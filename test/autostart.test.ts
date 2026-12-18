@@ -39,8 +39,10 @@ test('autostart is prepared per system, with no secrets and quoted paths', () =>
 test('the command Estado types in its terminal for «Instalar»: this node and this Battuta, quoted for the shell', () => {
   assert.equal(installCommand({ platform: 'darwin', node: '/opt/node/bin/node', main: '/apps/battuta/src/main.ts' }), '/opt/node/bin/node /apps/battuta/src/main.ts autostart install');
   assert.equal(installCommand({ platform: 'linux', node: '/opt/node/bin/node', main: "/apps/my battuta's/src/main.ts" }), `/opt/node/bin/node '/apps/my battuta'\\''s/src/main.ts' autostart install`);
-  // PowerShell, the shell of Windows' terminal: a quoted program needs «&».
-  assert.equal(installCommand({ platform: 'win32', node: 'C:\\Program Files\\node\\node.exe', main: 'C:\\b\\src\\main.ts' }), '& "C:\\Program Files\\node\\node.exe" "C:\\b\\src\\main.ts" autostart install');
+  // PowerShell, the shell of Windows' terminal: a quoted program needs «&». Single quotes, as in
+  // openCommand: inside double quotes PowerShell would expand a `$` or a backtick of the path.
+  assert.equal(installCommand({ platform: 'win32', node: 'C:\\Program Files\\node\\node.exe', main: 'C:\\b\\src\\main.ts' }), "& 'C:\\Program Files\\node\\node.exe' 'C:\\b\\src\\main.ts' autostart install");
+  assert.equal(installCommand({ platform: 'win32', node: 'C:\\node\\node.exe', main: "D:\\a$HOME`n\\it's\\main.ts" }), "& 'C:\\node\\node.exe' 'D:\\a$HOME`n\\it''s\\main.ts' autostart install");
 });
 
 /** The extension survives the restart: the file carries it, and only as an absolute path. */

@@ -165,6 +165,20 @@ test('page: its own policy goes before anything the document says', async () => 
   assert.ok(looksLikeHtml('<HTML lang="es">'));
   assert.ok(!looksLikeHtml('%PDF-1.4'));
   assert.ok(!looksLikeHtml('<htmlish>'));
+  assert.ok(looksLikeHtml('<!-- a --><!-- b -->\n<!DOCTYPE html>'));
+  assert.ok(!looksLikeHtml('<!-- not closed <!doctype html>'));
+  assert.ok(pageDoc('<!-- a --> <!-- b --><p>').startsWith(`<!-- a --> <!-- b -->${meta}`));
+});
+
+test('page: a run of comments is read in linear time', async () => {
+  // Each `-->` could end a comment or sit inside a longer one: thirty of them took seconds.
+  const { pageDoc, looksLikeHtml } = await import('../web/src/lib/formats/page.ts');
+  for (const text of [`<!--${'--><!--'.repeat(20_000)}x`, `${'<!---->'.repeat(20_000)}<!--`, `<!--${'-'.repeat(50_000)}`]) {
+    const started = performance.now();
+    assert.equal(looksLikeHtml(text), false);
+    assert.ok(pageDoc(text).includes('Content-Security-Policy'));
+    assert.ok(performance.now() - started < 500, `took ${Math.round(performance.now() - started)} ms`);
+  }
 });
 
 test('JSON tree: kinds, children, numbers with all their digits, errors', async () => {
