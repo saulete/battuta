@@ -210,9 +210,11 @@ test('a burst of three passes: fifty per pass, and the rest wait', async () => {
     await s.service.filtersApi.save({ ...rule, enabled: true }, true, saved.id);
     const first = await s.service.filtersApi.run();
     assert.ok(first.considered <= MAIL_FILTERS_PER_PASS, 'one pass considers at most fifty');
-    const moved = s.imap.mailboxes.get('Clientes')?.messages.length ?? 0;
-    assert.ok(moved >= MAIL_FILTERS_PER_PASS && moved < total, `fifty per pass, not the ${total} at once (${moved})`);
-    assert.ok(s.imap.mailboxes.get('INBOX')!.messages.length >= 2, 'the rest wait for the next pass');
+    // What the pass moved, by its own count: the moves go out through the account's writer and reach
+    // the server a moment later (and a pass after it may follow), so the server's count says neither.
+    assert.equal(first.moved, MAIL_FILTERS_PER_PASS, `fifty per pass, not the ${total} at once (${first.moved})`);
+    assert.equal(first.more, true, 'the rest wait for the next pass');
+    await until(() => (s.imap.mailboxes.get('Clientes')?.messages.length ?? 0) >= first.moved, 'the pass\'s moves in the account');
     // With the filter on and mail still waiting, the check answers: the filter does not hold the sync.
     await s.service.checkNowAccount(s.account);
   } finally { await s.close(); }
