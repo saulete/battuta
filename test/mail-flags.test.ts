@@ -334,10 +334,14 @@ test('an existing store and the first pass after updating: it reads, the server 
       await s.store.mark(id, { seen: true, serverSeen: null, serverFlagged: null, flagged: null, seenPending: null, flaggedPending: null, flagsPending: null, flaggedLocal: null } as never);
     }
     await s.store.saveModSeq(s.accountId, 'INBOX', null);
+    // The account does not answer yet: the pass the restart starts cannot read it before the list is
+    // looked at (with a quick server it could, and the marks would already be the account's).
+    s.opts.bye = ['SELECT', 'EXAMINE'];
     await s.restart();
     const view = await s.service.mailInbox('all');
     assert.equal(view.threads.length, 3, 'the list reads without the new fields');
     assert.equal(view.threads.every((t) => !t.unread), true, 'the marks are kept until the account answers');
+    s.opts.bye = [];
     await s.checkNow();
     const marks = await Promise.all(ids.map(async (id) => (await s.store.mark(id))!.data));
     assert.deepEqual(marks.map((m) => m.seen), [false, true, false], 'read as the account has it');

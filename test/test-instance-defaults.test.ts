@@ -49,7 +49,9 @@ test('with a data folder of its own, Mi Espacio, the demo and «Clonar» go next
   const home = join(root, 'home');
   const data = join(root, 'instance', 'data');
   await mkdir(home, { recursive: true });
-  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: data, CLAUDE_CONFIG_DIR: join(root, 'claude') });
+  // The start asks `gh auth status` (checks.ts) when gh is there, and a recent gh keeps a state of its
+  // own (~/.local/state/gh): gh's, not something Battuta puts in the home folder, so it goes apart.
+  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: data, CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_STATE_HOME: join(root, 'state') });
   try {
     const next = join(root, 'instance');
     assert.equal((await get<AppState>('/api/state')).firstTime?.parent, join(next, 'Battuta'));
