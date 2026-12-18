@@ -59,15 +59,20 @@ export interface Page {
 }
 
 /**
- * The middle of the first visible element that matches `selector`, brought into view, once that point
- * is on the element itself: while the page still moves (a picture that loads above it, a panel that
- * opens), the point is on something else and the press would land there. Null until then.
+ * The middle of the first visible element that matches `selector`, brought into view, once it stands
+ * still (the same place on two frames) and that point is on the element itself: while the page still
+ * moves (a picture that loads above it, a panel or a menu coming in), the press would land elsewhere.
+ * Null until then.
  */
 function pointOn(selector: string): string {
   return `(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent !== null);
     if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2; const y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y);
-    return hit && (hit === el || el.contains(hit)) ? { x, y } : null; })()`;
+    return new Promise((ok) => requestAnimationFrame(() => {
+      const again = el.getBoundingClientRect();
+      if (again.left !== r.left || again.top !== r.top || again.width !== r.width || again.height !== r.height) return ok(null);
+      const x = r.left + r.width / 2; const y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y);
+      ok(hit && (hit === el || el.contains(hit)) ? { x, y } : null);
+    })); })()`;
 }
 
 /**
