@@ -128,7 +128,9 @@ test('the system probe is a real run, and a covered system keeps reads and write
     const cmd = e.wrap([process.execPath, '-e', script], { folder, network: false, cwd: folder, read: [dirname(process.execPath)] });
     assert.equal(execFileSync(cmd[0]!, cmd.slice(1), { encoding: 'utf8', timeout: 15_000, cwd: folder }).trim(), 'no-read no-write no-net');
     // The folder with a quote and parentheses is still the one it may write.
-    const write = e.wrap([process.execPath, '-e', 'require("fs").writeFileSync("inside.txt","ok")'], { folder, network: false, cwd: folder });
+    // Node's own folder read, as a connector's command gets it (enclosedRead): outside the system's
+    // folders (a version manager's, the CI's /opt/hostedtoolcache) it could not start otherwise.
+    const write = e.wrap([process.execPath, '-e', 'require("fs").writeFileSync("inside.txt","ok")'], { folder, network: false, cwd: folder, read: [dirname(process.execPath)] });
     execFileSync(write[0]!, write.slice(1), { timeout: 10_000, cwd: folder });
     assert.equal(await readFile(join(folder, 'inside.txt'), 'utf8'), 'ok');
   } finally { await rm(outsideRead, { force: true }); await rm(outsideWrite, { force: true }); await cleanup(); }

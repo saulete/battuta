@@ -59,6 +59,18 @@ export interface Page {
 }
 
 /**
+ * The middle of the first visible element that matches `selector`, brought into view, once that point
+ * is on the element itself: while the page still moves (a picture that loads above it, a panel that
+ * opens), the point is on something else and the press would land there. Null until then.
+ */
+function pointOn(selector: string): string {
+  return `(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent !== null);
+    if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2; const y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y);
+    return hit && (hit === el || el.contains(hit)) ? { x, y } : null; })()`;
+}
+
+/**
  * The DevTools address of a Chrome that is starting, once it listens: from its «DevTools listening
  * on» line, or from the `DevToolsActivePort` file it writes in its profile (the caller removes an old
  * one before it starts Chrome). It waits for that, not for a fixed time: on a busy machine Chrome can
@@ -166,15 +178,13 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
         }
       },
       mouseClick: async (selector) => {
-        const at = await page.waitFor<{ x: number; y: number }>(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent !== null);
-          if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`, `a visible ${selector} to press`);
+        const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to press`);
         for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
           await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
         }
       },
       mouseMove: async (selector) => {
-        const at = await page.waitFor<{ x: number; y: number }>(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent !== null);
-          if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`, `a visible ${selector} to move the mouse over`);
+        const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to move the mouse over`);
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
       },
       key: async (name) => {

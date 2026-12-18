@@ -49,7 +49,9 @@ test('with a data folder of its own, Mi Espacio, the demo and «Clonar» go next
   const home = join(root, 'home');
   const data = join(root, 'instance', 'data');
   await mkdir(home, { recursive: true });
-  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: data, CLAUDE_CONFIG_DIR: join(root, 'claude') });
+  // The start asks `gh auth status` (checks.ts) when gh is there, and a recent gh keeps a state of its
+  // own (~/.local/state/gh): gh's, not something Battuta puts in the home folder, so it goes apart.
+  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: data, CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_STATE_HOME: join(root, 'state') });
   try {
     const next = join(root, 'instance');
     assert.equal((await get<AppState>('/api/state')).firstTime?.parent, join(next, 'Battuta'));
@@ -60,7 +62,7 @@ test('with a data folder of its own, Mi Espacio, the demo and «Clonar» go next
     const demo = await post<{ project: { path: string } }>('/api/demo-project', { action: 'create' });
     assert.equal(demo.status, 201, JSON.stringify(demo.body));
     assert.ok(demo.body.project.path.startsWith(join(next, 'Battuta')), demo.body.project.path);
-    assert.deepEqual(await names(home), [], 'nothing in the home folder');
+    assert.deepEqual(await names(home), [], `nothing in the home folder: ${(await readdir(home, { recursive: true })).sort().join(', ')}`);
   } finally { await app.close().catch(() => {}); await t.cleanup(); }
 });
 
@@ -95,12 +97,15 @@ test('an ordinary install (BATTUTA_HOME is <home>/.battuta, or not given, as in 
   await t.cleanup();
 });
 
-/** A made-up home where Battuta is cloned as `battuta`; `Battuta` is the same folder, by the disk's case or by a link. */
-async function homeWithClone() {
+/**
+ * A made-up home where Battuta is cloned as `folder` (`battuta` unless given); `Battuta` is the same
+ * folder, by the disk's case or by a link.
+ */
+async function homeWithClone(folder = 'battuta') {
   const t = await tempDir('battuta-test-instance-');
   const root = await realpath(t.dir);
   const home = join(root, 'home');
-  const code = join(home, 'battuta');
+  const code = join(home, folder);
   await mkdir(code, { recursive: true });
   execFileSync('git', ['init', '-q'], { cwd: code });
   await writeFile(join(code, 'package.json'), '{}');
@@ -144,7 +149,9 @@ test('a ~/Battuta-workspace that is already there is adopted with what it holds'
 });
 
 test('an install that already has Mi Espacio inside ~/Battuta keeps it there: nothing moves and the demo goes next to it', async () => {
-  const { root, home, code, more, cleanup } = await homeWithClone();
+  // Cloned as `Battuta` itself: on a disk that tells the case apart, `Battuta` as a link to
+  // `battuta` is not the same folder, and a link is never followed (the demo would be refused).
+  const { root, home, code, more, cleanup } = await homeWithClone('Battuta');
   const data = join(home, '.battuta');
   const old = join(home, 'Battuta', 'my-space');
   await mkdir(old);
