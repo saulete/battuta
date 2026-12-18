@@ -4,7 +4,7 @@ import type { RecordLine } from './test-record.ts';
  * The suite's inventory: every test the runner saw in a whole run, by file, and which of them were
  * skipped or are todos. A photo before and a check after: `.ci/test-inventory.json` is the
  * photo, kept in the repository; the CI's `inventory` job builds the same from the records of the
- * four parts (scripts/test-record.ts) and fails when a test of the photo is no longer there (a file
+ * parts (scripts/test-record.ts) and fails when a test of the photo is no longer there (a file
  * that no longer loads, a test deleted or renamed by the way) or when a skip or a todo appears that
  * the photo did not have. A new test is welcome and fails nothing. A test taken out on purpose
  * leaves the photo in the same change, so the review sees it go. The assertions that cannot fail

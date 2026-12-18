@@ -6,7 +6,7 @@ import { INVENTORY_FILE, compare, inventoryOf, report, totals, type Inventory } 
 import { isMain } from './test.ts';
 
 /**
- * What the records of a whole run (BATTUTA_TEST_RECORD, scripts/test-record.ts; in the CI, the four
+ * What the records of a whole run (BATTUTA_TEST_RECORD, scripts/test-record.ts; in the CI, the
  * parts of the `tests` job) are used for, and the two files kept from them:
  *
  * - `check <records…>`: the run against the inventory kept (scripts/test-inventory.ts): fails when a
@@ -16,7 +16,7 @@ import { isMain } from './test.ts';
  *   run and leaves them in its `test-baselines` artifact; to bring them here,
  *   `gh run download <run> -n test-baselines -D .ci/` and commit the two files. The times only
  *   need it now and then (when the parts drift apart); the inventory, when tests are added.
- * - `parts [n]`: how the suite comes out in n parts (4 by default) with the times kept today.
+ * - `parts [n]`: how the suite comes out in n parts (6 by default, as the CI) with the times kept today.
  */
 export function usage(): string {
   return 'usage: node scripts/test-baselines.ts check <records…> | write <folder> <records…> | parts [n]\n';
@@ -46,7 +46,7 @@ if (isMain(process.argv[1], import.meta.url)) {
     writeFileSync(inventoryTo, `${JSON.stringify(inventory, null, 1)}\n`);
     process.stdout.write(`test-baselines: ${Object.keys(durations).length} file times in ${durationsTo}; ${totals(inventory)} in ${inventoryTo}\n`);
   } else if (what === 'parts' && rest.length <= 1) {
-    const n = Number(rest[0] ?? 4);
+    const n = Number(rest[0] ?? 6);
     if (!Number.isInteger(n) || n < 1) fail(usage(), 2);
     for (let i = 1; i <= n; i++) {
       const r = partFiles(`${i}/${n}`);
