@@ -1,0 +1,119 @@
+/*
+ * The drawing of a flow (plan of Flujos, tanda 3): in «Qué hace» of a routine and in the column
+ * beside the chat. Only the scheme's tokens; the SVG keeps the shapes Mermaid gives it and takes the theme's
+ * colours (the page's, read as tokens), in light and dark.
+ */
+.fdd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  min-width: 0;
+}
+
+.fdd-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  min-width: 0;
+}
+
+.fdd-stage {
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--s-sheet-gap) 0;
+  border-radius: var(--s-radius-lg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-border-strong) transparent;
+}
+
+/* A drawing wider than its sheet shows that it slides, instead of hiding the rest. */
+.fdd-stage::-webkit-scrollbar {
+  height: var(--s-col-gap);
+}
+
+.fdd-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fdd-stage::-webkit-scrollbar-thumb {
+  background: var(--s-border-strong);
+  border-radius: var(--s-radius-round);
+}
+
+/* The pre Mermaid reads is never seen: while it draws, the page says so; if it fails, the list comes. */
+.fdd-stage pre[data-battuta-mermaid] {
+  display: none;
+}
+
+.fdd-stage figure.diagram {
+  margin: 0;
+  min-width: 0;
+}
+
+/* A narrow place fits the drawing to its width; it only keeps its own size, and slides, when
+   `sizeDrawing` sets a floor under the words. */
+.fdd-stage svg {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--brand-font-sans);
+}
+
+/* Beside the chat the drawing sits on the same card surface as the page's. */
+.fdd--sheet {
+  background: var(--brand-surface);
+}
+
+/* A box: what the pointer and the keyboard say of it before its card opens. */
+.fdd-stage svg .node[data-flow-step] {
+  cursor: pointer;
+}
+
+.fdd-stage svg .node[data-flow-step]:hover > rect,
+.fdd-stage svg .node[data-flow-step]:hover > polygon,
+.fdd-stage svg .node[data-flow-step]:hover > path,
+.fdd-stage svg .node[data-flow-step]:hover > circle,
+.fdd-stage svg .node[data-flow-step]:hover > ellipse {
+  stroke: var(--brand-accent);
+}
+
+.fdd-stage svg .node[data-flow-step]:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: var(--s-radius-sm);
+}
+
+/* The words of the boxes and their arrows, in the interface's own face and scale. */
+.fdd-stage svg .nodeLabel,
+.fdd-stage svg .edgeLabel {
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-meta);
+}
+
+.fdd-stage svg .nodeLabel {
+  font-size: var(--s-text-ui);
+}
+
+.fdd-hint {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.fdd-meta {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.fdd-empty {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+

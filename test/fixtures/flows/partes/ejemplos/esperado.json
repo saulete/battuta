@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-12-11",
+  "tolerancia": 0.01,
+  "casos": {
+    "Bar Pepe": { "cliente": "Bar Pepe", "horas": 5.5, "fichero": "parte-bar-pepe.docx" },
+    "Gestoría Ruiz": { "cliente": "Gestoría Ruiz", "horas": 1, "fichero": "parte-gestoría-ruiz.docx" },
+    "Panadería Sol": { "cliente": "Panadería Sol", "horas": 1.5, "fichero": "parte-panadería-sol.docx" }
+  }
+}

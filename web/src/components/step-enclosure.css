@@ -1,0 +1,3 @@
+/* «¿Qué significa?» under the box of a Mac's enclosure: a short line, folded. */
+.se-what { margin-top: 4px; }
+.se-what summary { color: var(--s-muted); font-size: var(--s-text-meta); cursor: pointer; }

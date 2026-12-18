@@ -1,0 +1,61 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 335 >>
+stream
+BT
+/F1 11 Tf
+56 770 Td
+16 TL
+(Factura 9022) Tj
+T*
+(Talleres Bermejal) Tj
+T*
+(Para: Papelería Alba) Tj
+T*
+(Fecha: 24 de noviembre de 2026) Tj
+T*
+() Tj
+T*
+(Concepto: reparación de la guillotina) Tj
+T*
+(Base: 150,00 €) Tj
+T*
+(IVA \(21 %\): 31,50 €) Tj
+T*
+(Total: 181,50 €) Tj
+T*
+() Tj
+T*
+(Pago: a 30 días de la fecha de la factura.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Factura 9022) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+0000000724 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+767
+%%EOF

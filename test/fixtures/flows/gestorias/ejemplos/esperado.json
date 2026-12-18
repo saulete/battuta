@@ -1,0 +1,8 @@
+{
+  "fecha": "2026-12-11",
+  "casos": {
+    "Gestoría Pérez · Valencia": { "nombre": "Gestoría Pérez", "correo": "hola@gestoriaperez.example", "estado": "nueva" },
+    "Asesoría Sol · Sevilla": { "nombre": "Asesoría Sol", "correo": null, "estado": "incompleta" },
+    "Gestoría Luna · Bilbao": { "nombre": "Gestoría Luna", "correo": "info@gestorialuna.example", "estado": "nueva" }
+  }
+}

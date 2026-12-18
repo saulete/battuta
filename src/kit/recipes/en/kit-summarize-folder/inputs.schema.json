@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "focus": {
+      "type": "string",
+      "title": "What to look at",
+      "description": "Optional: what you are looking for in these documents."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

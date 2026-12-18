@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "sidebar": {
+    "collapsed": true,
+    "width": 278
+  },
+  "context": {
+    "width": 319
+  },
+  "folds": {
+    "tree": true,
+    "agents": false,
+    "treeDone": true,
+    "answersDone": false
+  },
+  "keys": {
+    "letters": true
+  },
+  "pins": [
+    "e7bf70cc-c0ef-4c9f-ae2d-8b1271cb12f7"
+  ],
+  "recents": {
+    "hours": 4
+  },
+  "files": {
+    "showHidden": false
+  },
+  "skin": {
+    "id": "warm"
+  },
+  "gitOfferDismissed": []
+}

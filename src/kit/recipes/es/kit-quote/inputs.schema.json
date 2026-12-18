@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "client": {
+      "type": "string",
+      "title": "Cliente"
+    },
+    "items": {
+      "type": "string",
+      "title": "Conceptos y precios",
+      "description": "Uno por línea: concepto; cantidad; precio por unidad."
+    },
+    "taxes": {
+      "type": "string",
+      "title": "Impuestos",
+      "description": "Opcional: por ejemplo «IVA 21 %» o «sin impuestos»."
+    },
+    "conditions": {
+      "type": "string",
+      "title": "Condiciones",
+      "description": "Opcional: validez, forma de pago, moneda."
+    }
+  },
+  "required": [
+    "client",
+    "items"
+  ],
+  "additionalProperties": false
+}

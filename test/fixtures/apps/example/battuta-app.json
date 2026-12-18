@@ -1,0 +1,14 @@
+{
+  "id": "example",
+  "contract": 8,
+  "names": { "es": "Ejemplo", "en": "Example" },
+  "descriptions": { "es": "Una aplicación de prueba del contrato de aplicaciones.", "en": "A test app of the app contract." },
+  "icon": "dashboards",
+  "module": { "requires": [], "profiles": { "development": false, "office": false } },
+  "server": "server/index.ts",
+  "page": "page/index.tsx",
+  "messages": "messages",
+  "templates": "templates/index.ts",
+  "views": "templates/views.tsx",
+  "projectsFolder": "Ejemplos"
+}

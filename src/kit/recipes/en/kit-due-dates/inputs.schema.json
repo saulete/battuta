@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "string",
+      "title": "Sheet with the dates",
+      "description": "Optional: its path in the project, for example deadlines.xlsx. Left empty, a sheet with dates is looked for in the project."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

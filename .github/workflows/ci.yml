@@ -1,0 +1,248 @@
+name: ci
+
+# Every push and pull request runs the quick check: Linux, one Node, split over several machines,
+# reported as «quick» (the check main requires); a pull request of documentation only passes it
+# without a code check. The whole matrix (macOS, Linux and Windows, Node 24 and 26) runs weekly, by hand, and on a pull request
+# that changes code depending on the system (scripts/ci-scope.ts says which) or carries the
+# «full-ci» label (spec 10.2, portability).
+on:
+  push:
+    branches: [main]
+    # A documentation-only change needs no CI. Pull requests are not filtered here (the required
+    # «quick» would never report and stay waiting): their scope job says documentation only.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  pull_request:
+    # «labeled»: adding the «full-ci» label starts the matrix without a new commit.
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    # Mondays at 03:00 UTC: the full matrix, once a week.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      os:
+        description: 'Where to run the full suite (all: the three systems)'
+        type: choice
+        options:
+          - all
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+        default: all
+
+permissions:
+  contents: read
+
+# A newer run on the same ref cancels the previous one. Push and schedule runs do not cancel
+# each other, so the weekly matrix is never cut by a push.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  # What the change needs. On a pull request: documentation only (no code check), and whether it
+  # changes code that depends on the system or carries the «full-ci» label (the whole matrix). A
+  # push to main already leaves documentation out (paths-ignore above): it is code.
+  scope:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ github.event_name == 'push' || steps.files.outputs.code == 'true' }}
+      full: ${{ steps.files.outputs.full == 'true' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          # The merge commit and its parents: what the pull request changes is HEAD^1..HEAD.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: 24
+      - id: files
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci-scope.ts
+
+  # The quick check, split to run at once: types, secrets and licences here…
+  static:
+    needs: [scope]
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm run typecheck
+      - run: npm run check:secrets
+      - run: npm run check:licenses
+
+  # …and the whole suite in four parts (BATTUTA_TEST_SHARD: every test file in exactly one part,
+  # balanced by the times in .ci/test-durations.json, scripts/test-shards.ts), on Linux and
+  # Node 24. A real Postgres 17 is there for the common store battery; the job requires it
+  # (BATTUTA_TEST_STORE_REQUIRED), so a missing service is red, not a skipped green. The same with
+  # the enclosure (BATTUTA_TEST_ENCLOSURE_REQUIRED, bubblewrap). Each part keeps a record of its run
+  # (BATTUTA_TEST_RECORD: each file's time, each test's name) for the inventory job.
+  tests:
+    needs: [scope]
+    if: needs.scope.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # By digest, as the actions by SHA: Dependabot does not watch a service image, so a new
+        # digest of postgres:17 is taken by hand.
+        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        env:
+          POSTGRES_USER: battuta
+          POSTGRES_PASSWORD: battuta
+          POSTGRES_DB: battuta_test
+        ports:
+          - 5432:5432
+        # Its data in memory: a test database is thrown away with the machine, and the battery
+        # writes a lot. The image's start makes the folder its own (postgres, 0700) before initdb.
+        options: >-
+          --health-cmd "pg_isready -U battuta -d battuta_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --tmpfs /var/lib/postgresql/data
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      # The enclosure of «Encerrada» and of the routines' steps of code is proved for real, never
+      # skipped (BATTUTA_TEST_ENCLOSURE_REQUIRED): bubblewrap installed, the user namespaces Ubuntu
+      # 24.04 restricts by default let through, and checked here to keep a write out of a read-only bind.
+      - name: Prepare the enclosure (bubblewrap)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+          bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev -- /bin/sh -c 'if touch /usr/battuta-enclosure-probe 2>/dev/null; then echo "bwrap does not enclose"; exit 1; fi'
+      - run: npm test
+        env:
+          BATTUTA_TEST_SHARD: ${{ matrix.shard }}/4
+          BATTUTA_TEST_RECORD: test-record-${{ matrix.shard }}.jsonl
+          BATTUTA_TEST_POSTGRES: postgres://battuta:battuta@127.0.0.1:5432/battuta_test
+          BATTUTA_TEST_STORE_REQUIRED: '1'
+          BATTUTA_TEST_ENCLOSURE_REQUIRED: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-record-${{ matrix.shard }}
+          path: test-record-${{ matrix.shard }}.jsonl
+          retention-days: 14
+
+  # The suite's inventory (scripts/test-inventory.ts): the four records together against
+  # .ci/test-inventory.json. Red when a test it has is gone or a skip or a todo is new. It also
+  # leaves this run's file times and inventory in the «test-baselines» artifact, to bring them to the
+  # repository when they drift (scripts/test-baselines.ts says how).
+  inventory:
+    needs: [scope, tests]
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-record-*
+          path: records
+          merge-multiple: true
+      - run: mkdir baselines && node scripts/test-baselines.ts write baselines records/*.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-baselines
+          path: baselines
+          retention-days: 30
+      - run: node scripts/test-baselines.ts check records/*.jsonl
+
+  # The check main requires, by this name: green when every part is green, or when the change is
+  # documentation only. It always reports, so a required check never stays waiting.
+  quick:
+    needs: [scope, static, tests, inventory]
+    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the quick check
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          CODE: ${{ needs.scope.outputs.code }}
+          STATIC: ${{ needs.static.result }}
+          TESTS: ${{ needs.tests.result }}
+          INVENTORY: ${{ needs.inventory.result }}
+        run: |
+          echo "scope: $SCOPE, code: $CODE, static: $STATIC, tests: $TESTS, inventory: $INVENTORY"
+          [ "$SCOPE" = success ] || { echo "The scope job did not finish."; exit 1; }
+          if [ "$CODE" != true ]; then echo "Documentation only: no code check."; exit 0; fi
+          [ "$STATIC" = success ] && [ "$TESTS" = success ] && [ "$INVENTORY" = success ] || { echo "A part of the quick check is not green."; exit 1; }
+
+  # The full check: macOS, Linux and Windows, once a week, by hand from the Actions tab, or for a
+  # pull request that the scope job says needs it.
+  full:
+    needs: [scope]
+    if: >-
+      !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request' && needs.scope.outputs.full == 'true'))
+    strategy:
+      fail-fast: false
+      matrix:
+        # One system by hand (workflow_dispatch, `os`), the three of them for the weekly run and
+        # for `os: all`: a Windows-only turn costs a fraction of the three systems.
+        os: >-
+          ${{ github.event.inputs.os == 'ubuntu-latest' && fromJSON('["ubuntu-latest"]')
+              || github.event.inputs.os == 'macos-latest' && fromJSON('["macos-latest"]')
+              || github.event.inputs.os == 'windows-latest' && fromJSON('["windows-latest"]')
+              || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm run typecheck
+      # The enclosure of «Encerrada» and of the routines' steps of code is proved for real, never
+      # skipped (BATTUTA_TEST_ENCLOSURE_REQUIRED): bubblewrap installed, the user namespaces Ubuntu
+      # 24.04 restricts by default let through, and checked here to keep a write out of a read-only bind.
+      - name: Prepare the enclosure (bubblewrap)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+          bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev -- /bin/sh -c 'if touch /usr/battuta-enclosure-probe 2>/dev/null; then echo "bwrap does not enclose"; exit 1; fi'
+      - run: npm test
+        env:
+          # Linux and macOS enclose for real; Windows has no enclosure yet (P11) and asks for the confirmation.
+          BATTUTA_TEST_ENCLOSURE_REQUIRED: ${{ runner.os != 'Windows' && '1' || '' }}
+          # A Windows runner has a per-session limit on processes; with several test files at once
+          # (Node's own choice, one per core) it reached it and every later process failed to start
+          # (STATUS_DLL_INIT_FAILED). Two at a time runs the whole suite there without that.
+          BATTUTA_TEST_CONCURRENCY: ${{ runner.os == 'Windows' && '2' || '' }}
+      - run: npm run check:secrets
+      - run: npm run check:licenses

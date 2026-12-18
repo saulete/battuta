@@ -1,0 +1,17 @@
+node_modules
+web/dist/
+*.log
+.DS_Store
+.public-text-deny
+
+# Environment files with keys (a server's battuta.env, .env.local…): never in git nor in the image.
+*.env
+.env
+.env.*
+
+# A working copy's own: the local app's scratch and its sessions' worktrees, and an assistant's
+# local settings (Claude Code's settings.local.json; OpenCode's folder). The shared .claude/settings.json stays.
+.battuta-tmp/
+.battuta-worktrees/
+.claude/settings.local.json
+.opencode/

@@ -1,0 +1,28 @@
+{
+  "kinds": ["font-size", "color", "radius", "width", "button", "tabs", "badge", "import", "page", "empty", "field", "retired", "control"],
+  "loose": {
+    "web/src/components/Menu.tsx": {"import":1},
+    "web/src/components/Palette.tsx": {"field":1,"control":1},
+    "web/src/components/RenameField.tsx": {"field":1,"control":1},
+    "web/src/components/SchedulePicker.tsx": {"control":1},
+    "web/src/components/composer/ComposerFrame.tsx": {"control":1},
+    "web/src/components/composer/ComposerOff.tsx": {"control":1},
+    "web/src/panels/InstructionsPanel.tsx": {"control":1},
+    "web/src/screens/SettingsModels.tsx": {"field":2},
+    "web/src/screens/task-board.css": {"width":1},
+    "web/src/screens/task-table.css": {"width":2},
+    "web/src/screens/tasks.css": {"font-size":2},
+    "web/src/screens/workspace.css": {"width":1},
+    "web/src/shell/base.css": {"font-size":1},
+    "web/src/shell/shared.css": {"font-size":1,"color":46,"width":2},
+    "web/styles/instructions.css": {"font-size":1,"radius":1},
+    "web/styles/mobile.css": {"font-size":1},
+    "web/styles/projects.css": {"font-size":2},
+    "web/styles/session.css": {"font-size":1,"radius":1,"width":5},
+    "web/styles/start.css": {"font-size":1}
+  },
+  "notInDesign": {
+    "tokens": [],
+    "pieces": []
+  }
+}

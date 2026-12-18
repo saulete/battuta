@@ -1,0 +1,113 @@
+/* Ajustes › Conectores and the project's connector switch: a list, its detail and the add/import panes. */
+.cn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cn-intro { margin: 0; flex: 1 1 260px; }
+.cn-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.cn-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border: 1px solid var(--s-red); background: var(--s-red-soft); color: var(--s-red); border-radius: var(--s-radius-md); padding: 8px 10px; }
+.cn-note { margin: 0; overflow-wrap: anywhere; }
+/* The catalogue on the screen: a search, the groups, one card per entry. */
+.cn-catalog-wrap { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.cn-catalog-head p { margin: 2px 0 0; }
+.cn-search { width: 100%; }
+.cn-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+.cn-cat-chip { border: 1px solid var(--s-border); background: var(--s-soft); color: var(--s-ink2); border-radius: var(--s-radius-round); padding: 3px 11px; font: inherit; font-size: var(--s-text-meta); cursor: pointer; }
+.cn-cat-chip.on { background: var(--s-accent-soft); color: var(--brand-accent); border-color: var(--s-accent-soft); font-weight: 600; }
+.cn-cat-top { display: flex; align-items: center; gap: 9px; }
+.cn-cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.cn-cat-added { display: inline-flex; align-items: center; gap: 8px; }
+.cn-cat-done { font-size: var(--s-text-meta); font-weight: 600; color: var(--s-green); }
+.cn-cat.is-added { background: var(--s-soft); }
+.cn-cat .cn-logo { width: 30px; height: 30px; border-radius: var(--s-radius-sm); }
+.cn-cat.is-added .cn-logo { background: var(--brand-surface); }
+
+/* The list: a row opens its detail; what needs the person is said in words and with a button. */
+.cn-list { display: flex; flex-direction: column; gap: 8px; }
+.cn-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: var(--s-radius-lg); background: var(--brand-surface); }
+.cn-row.needs { border-color: var(--s-amber-border); background: var(--brand-surface); box-shadow: inset 3px 0 0 var(--s-amber); }
+.cn-logo { width: 36px; height: 36px; border-radius: var(--s-radius-sm); display: grid; place-items: center; background: var(--s-soft); color: var(--s-ink2); font-weight: 650; flex: none; }
+.cn-row-open { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; border-radius: var(--s-radius-sm); }
+.cn-row-open:hover .cn-name { text-decoration: underline; text-underline-offset: 3px; }
+.cn-name { font-weight: 650; font-size: var(--s-text-ui); overflow-wrap: anywhere; }
+.cn-desc { font-size: var(--s-text-meta); color: var(--s-muted); overflow-wrap: anywhere; }
+.cn-tags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.cn-reason { font-size: var(--s-text-meta); color: var(--s-muted); }
+.cn-row-side { display: flex; align-items: center; gap: 6px; justify-content: flex-end; padding-top: 4px; }
+
+/* The detail, in the same screen. */
+.cn-detail { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--s-border); padding-top: 12px; }
+.cn-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cn-detail-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.cn-detail-title { margin: 0; font-size: var(--s-text-col-title); font-weight: 650; overflow-wrap: anywhere; }
+.cn-detail-title:focus:not(:focus-visible) { outline: none; }
+.cn-subtitle { margin: 0; font-size: var(--s-text-ui); font-weight: 650; }
+.cn-banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--s-amber-border); background: var(--s-amber-soft); color: var(--s-amber); border-radius: var(--s-radius-md); padding: 10px 12px; }
+.cn-banner strong { display: block; }
+.cn-banner p { margin: 2px 0 0; color: var(--s-ink2); }
+.cn-banner > div:first-child { flex: 1 1 240px; min-width: 0; }
+.cn-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cn-access { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cn-access .cn-form { width: min(360px, 100%); }
+.cn-edit { border: 1px solid var(--s-border); border-radius: var(--s-radius-lg); padding: 12px; background: var(--brand-surface); }
+.cn-facts { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 0 12px; margin: 0; font-size: var(--s-text-meta); }
+.cn-facts dt { color: var(--s-muted); padding: 8px 0; border-bottom: 1px solid var(--s-border); }
+.cn-facts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--s-border); min-width: 0; }
+.cn-hint { margin: 4px 0 0; font-size: var(--s-text-meta); color: var(--s-muted); }
+.cn-code { font-family: var(--brand-font-mono); font-size: var(--s-text-meta); background: var(--s-soft); border-radius: var(--s-radius-sm); padding: 2px 5px; overflow-wrap: anywhere; }
+.cn-switch-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+.cn-keys { display: flex; flex-direction: column; gap: 6px; }
+.cn-key { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 30px; }
+.cn-key-name { min-width: 110px; overflow-wrap: anywhere; }
+.cn-key-input { width: min(220px, 100%); }
+.cn-tools-wrap { display: flex; flex-direction: column; gap: 6px; }
+.cn-tools { width: 100%; border-collapse: collapse; font-size: var(--s-text-meta); }
+.cn-tools th, .cn-tools td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--s-border); }
+.cn-tools thead th { font-size: var(--s-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); font-weight: 600; }
+.cn-tool-name { font-family: var(--brand-font-mono); font-size: var(--s-text-meta); overflow-wrap: anywhere; }
+.cn-tools th .ds-badge { margin-left: 6px; }
+.cn-tool-what { color: var(--s-ink2); overflow-wrap: anywhere; }
+.cn-tool-fixed { font-size: var(--s-text-meta); font-weight: 550; }
+.cn-tool-perm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* The «Permitir siempre» rules that answer a tool now, and the way to take each one back. */
+.cn-always { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.cn-key-where { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cn-key-header { width: min(360px, 100%); }
+.cn-tool-select { width: auto; min-width: 96px; height: 30px; font-size: var(--s-text-meta); }
+.cn-detail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+
+/* Add and bring: a pane in place of the list, never a second page. */
+.cn-pane { display: flex; flex-direction: column; gap: 12px; }
+.cn-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cn-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+.cn-cat { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--s-border); border-radius: var(--s-radius-lg); padding: 12px; background: var(--brand-surface); }
+.cn-cat-name { margin: 0; font-size: var(--s-text-heading); font-weight: 650; }
+.cn-cat-desc { margin: 0; font-size: var(--s-text-meta); color: var(--s-muted); }
+.cn-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+.cn-import-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cn-import { border: 1px solid var(--s-border); border-radius: var(--s-radius-md); padding: 8px 10px; background: var(--brand-surface); }
+.cn-import.blocked { background: var(--s-soft); }
+.cn-import-main { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; min-height: 32px; }
+.cn-import-main input { width: 18px; height: 18px; margin: 3px 0 0; flex: none; }
+.cn-import-main > span { min-width: 0; }
+.cn-import-meta { display: block; font-size: var(--s-text-meta); color: var(--s-muted); overflow-wrap: anywhere; }
+.cn-import-bad { display: block; font-size: var(--s-text-meta); color: var(--s-red); margin-top: 2px; }
+
+/* The project's own switch, in the project's page. */
+.cn-project-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--s-border); min-height: 40px; flex-wrap: wrap; }
+.cn-project-name { flex: 1 1 140px; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
+.cn-project-flags { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none; }
+
+@media (max-width: 720px) {
+  .cn-head { flex-direction: column; align-items: stretch; }
+  .cn-intro { flex: none; }
+  .cn-actions { justify-content: flex-start; }
+  .cn-actions .btn { min-height: 40px; }
+  .cn-row { grid-template-columns: 30px minmax(0, 1fr); padding: 10px; }
+  .cn-row .cn-logo { width: 30px; height: 30px; border-radius: var(--s-radius-sm); }
+  .cn-row-side { grid-column: 2; justify-content: flex-start; padding-top: 0; }
+  .cn-facts { grid-template-columns: minmax(0, 1fr); }
+  .cn-facts dt { padding-bottom: 0; border-bottom: 0; font-size: var(--s-text-meta); }
+  .cn-facts dd { padding-top: 2px; }
+  .cn-tools thead th:nth-child(2), .cn-tools tbody td:nth-child(2) { display: none; }
+  .cn-detail-head { align-items: flex-start; }
+  .cn-catalog { grid-template-columns: minmax(0, 1fr); }
+  .cn-detail-actions .btn { min-height: 40px; }
+}

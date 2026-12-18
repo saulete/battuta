@@ -1,0 +1,87 @@
+/* The basic editor of Correo: a bar of format and the text it writes, in the window and in a signature. */
+
+.bt-mail-rich {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bt-mail-rich-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-mail-rich-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-mail-rich-link .ds-input,
+.bt-mail-rich-link [role='textbox'] {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.bt-mail-rich-text {
+  font-size: var(--s-text-doc);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
+
+/* The window's text: not a form field, so it has no box of its own and takes the room it has. */
+.bt-mail-rich-text:not(.ds-textarea) {
+  min-height: 190px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 8px 2px;
+  border: 0;
+  outline: none;
+}
+
+.bt-mail-rich-text:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-mail-rich-text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--s-muted);
+  pointer-events: none;
+}
+
+.bt-mail-rich-text p {
+  margin: 0 0 0.55em;
+}
+
+.bt-mail-rich-text ul,
+.bt-mail-rich-text ol {
+  margin: 0.35em 0;
+  padding-left: 1.4em;
+}
+
+.bt-mail-rich-text blockquote {
+  margin: 0.5em 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--s-border-strong);
+  color: var(--s-ink2);
+}
+
+.bt-mail-rich-text a {
+  color: var(--brand-accent);
+}
+
+@media (max-width: 899.98px) {
+  .bt-mail-rich-text:not(.ds-textarea) {
+    min-height: 32vh;
+    max-height: none;
+  }
+}

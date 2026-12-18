@@ -1,0 +1,294 @@
+/* Tareas' table: the default view, columns, filters and the row's «···». */
+
+.bt-tasks-page {
+  --tk-table-min: 900px;
+  --tk-table-phone-min: 860px;
+}
+
+.bt-tasks-page .tk-table-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bt-tasks-page .tk-table-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* Tabla/Tablero closes the line, at its right. */
+.bt-tasks-page .tk-table-tools > .ds-seg { margin-left: auto; }
+
+/* The chips wrap under the tools; «Quitar todos» stays on their line. */
+.bt-tasks-page .tk-active-chips {
+  align-items: center;
+}
+
+.bt-tasks-page .tk-chips-clear { flex: none; }
+
+/* The search takes the free room of the tools row and is never narrower than a word to type. */
+.bt-tasks-page .tk-search-slot {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.bt-tasks-page .tk-search-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bt-tasks-page .tk-search-row .ds-input {
+  min-width: 0;
+}
+
+/* The field brings its own clear button: the browser's cross is not drawn twice. */
+.bt-tasks-page .tk-search-row input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.bt-tasks-page .tk-search-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.bt-tasks-page .tk-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+}
+
+.bt-tasks-page .tk-table-scroll:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-tasks-page .tk-table {
+  width: 100%;
+  min-width: var(--tk-table-min);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--s-text-ui);
+}
+
+.bt-tasks-page .tk-table caption { text-align: left; }
+
+.bt-tasks-page .tk-table th,
+.bt-tasks-page .tk-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--s-border);
+  vertical-align: top;
+  text-align: left;
+  min-width: 0;
+}
+
+.bt-tasks-page .tk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--s-soft);
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-muted);
+  white-space: nowrap;
+}
+
+.bt-tasks-page .tk-table thead th:nth-child(1) { width: 29%; }
+.bt-tasks-page .tk-table thead th:nth-child(2) { width: 12%; }
+.bt-tasks-page .tk-table thead th:nth-child(3) { width: 10%; }
+.bt-tasks-page .tk-table thead th:nth-child(4) { width: 14%; }
+.bt-tasks-page .tk-table thead th:nth-child(5) { width: 9%; }
+.bt-tasks-page .tk-table thead th:nth-child(6) { width: 9%; }
+.bt-tasks-page .tk-table thead th:nth-child(7) { width: 13%; }
+.bt-tasks-page .tk-table thead th:nth-child(8) { width: 44px; }
+
+/* Only the table's real last row: each main task has its own tbody, and all of them are a last child. */
+.bt-tasks-page .tk-table tr.tk-table-row--last > th,
+.bt-tasks-page .tk-table tr.tk-table-row--last > td { border-bottom: 0; }
+
+.bt-tasks-page .tk-table tbody[hidden] { display: none; }
+
+.bt-tasks-page .tk-table-row {
+  cursor: pointer;
+}
+
+.bt-tasks-page .tk-table-row:hover,
+.bt-tasks-page .tk-table-row:focus-within {
+  background: var(--s-hover);
+}
+
+.bt-tasks-page .tk-table-row--child {
+  background: var(--s-soft);
+}
+
+.bt-tasks-page .tk-table-row--child:hover,
+.bt-tasks-page .tk-table-row--child:focus-within {
+  background: var(--s-hover);
+}
+
+.bt-tasks-page .tk-table-row--done .tk-table-title {
+  text-decoration: line-through;
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-table-task { font-weight: 400; }
+
+.bt-tasks-page .tk-table-title-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bt-tasks-page .tk-table-branch {
+  flex: none;
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-table-title {
+  min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  font: inherit;
+  color: var(--brand-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+/* The title is a flex item: it takes the line and wraps; «tk-open» alone would keep it from shrinking. */
+.bt-tasks-page .tk-table-title-line > .tk-table-title {
+  flex: 1 1 auto;
+}
+
+.bt-tasks-page .tk-table-row--parent .tk-table-title {
+  font-weight: 600;
+}
+
+.bt-tasks-page .tk-table-parent {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  overflow-wrap: anywhere;
+}
+
+/* A task a session wrote: a line of its own under the title, which keeps all its room. */
+.bt-tasks-page .tk-table-origin {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bt-tasks-page .tk-table-progress-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.bt-tasks-page .tk-progress {
+  width: 74px;
+  height: 6px;
+  border: 0;
+  border-radius: var(--s-radius-round);
+  overflow: hidden;
+  background: var(--s-border);
+  accent-color: var(--brand-accent);
+}
+
+.bt-tasks-page .tk-progress::-webkit-progress-bar { background: var(--s-border); }
+.bt-tasks-page .tk-progress::-webkit-progress-value { background: var(--brand-accent); }
+.bt-tasks-page .tk-progress::-moz-progress-bar { background: var(--brand-accent); }
+
+.bt-tasks-page .tk-table-progress-count {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-table-project,
+.bt-tasks-page .tk-table-agent,
+.bt-tasks-page .tk-table-delivery,
+.bt-tasks-page .tk-table-model {
+  overflow-wrap: anywhere;
+}
+
+.bt-tasks-page .tk-table-agent { font-size: var(--s-text-meta); }
+.bt-tasks-page .tk-table-model { color: var(--s-muted); }
+
+.bt-tasks-page .tk-table-empty { color: var(--s-muted); }
+.bt-tasks-page .tk-table-pending { color: var(--s-amber); font-weight: 600; }
+.bt-tasks-page .tk-table-done { color: var(--s-green); }
+
+.bt-tasks-page .tk-table-delivery {
+  display: block;
+  max-height: 3.2em;
+  overflow: hidden;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+}
+
+.bt-tasks-page .tk-table-subtasks { white-space: nowrap; }
+
+.bt-tasks-page .tk-subtasks-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--brand-radius);
+  cursor: pointer;
+}
+
+.bt-tasks-page .tk-subtasks-toggle:hover { background: var(--s-hover); }
+
+.bt-tasks-page .tk-table-actions {
+  width: 44px;
+  text-align: right;
+}
+
+.bt-tasks-page .tk-row-menu { display: inline-block; }
+
+/* The box the two folds at the table's end share (Hechas and Descartadas). Descartada keeps the
+   rest of its rules in task-board.css, where its board column lives. */
+.bt-tasks-page .tk-fold {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  padding: 4px 10px 10px;
+}
+
+.bt-tasks-page .tk-fold .tk-col-title { display: block; }
+
+@media (max-width: 899.98px) {
+  .bt-tasks-page .tk-table {
+    min-width: var(--tk-table-phone-min);
+    font-size: var(--s-text-meta);
+  }
+  .bt-tasks-page .tk-table th,
+  .bt-tasks-page .tk-table td { padding: 8px; }
+  .bt-tasks-page .tk-table-title { min-height: 44px; }
+  .bt-tasks-page .tk-subtasks-toggle { min-height: 44px; min-width: 44px; justify-content: center; }
+  .bt-tasks-page .tk-row-menu summary,
+  .bt-tasks-page .tk-row-menu .ds-action-trigger { min-width: 44px; min-height: 44px; }
+  .bt-tasks-page .tk-chips-clear { min-height: var(--s-control-touch); }
+}
+
+@media (max-width: 899.98px) {
+  .bt-tasks-page .tk-search-slot { flex: 1 1 100%; }
+}

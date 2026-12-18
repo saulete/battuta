@@ -1,0 +1,82 @@
+/*
+ * The charts of several series (pieces.md, «3.10 Gráficos y cifras»): areas, piles, a comparison
+ * with the period before, a second value axis and the legend that tells them apart. Every hue is a
+ * class of the palette (--chart-1…8); nothing here writes a colour.
+ */
+
+/* The palette as the colour of HTML (a dashed swatch draws with its border). */
+.ds-ink-1 { color: var(--chart-1); }
+.ds-ink-2 { color: var(--chart-2); }
+.ds-ink-3 { color: var(--chart-3); }
+.ds-ink-4 { color: var(--chart-4); }
+.ds-ink-5 { color: var(--chart-5); }
+.ds-ink-6 { color: var(--chart-6); }
+.ds-ink-7 { color: var(--chart-7); }
+.ds-ink-8 { color: var(--chart-8); }
+.ds-ink-muted { color: var(--chart-muted); }
+
+/* Faint, so several read through each other; the line above carries the hue. */
+.ds-chart-area {
+  fill-opacity: 0.14;
+  stroke: none;
+}
+
+/* A band of a pile: fuller, its top edge the line of its series. */
+.ds-chart-area--piled {
+  fill-opacity: 0.5;
+}
+
+/* A part of a piled column or bar: a hairline of the sheet between it and the next. */
+.ds-chart-mark--piled {
+  stroke: var(--brand-surface);
+  stroke-width: 1;
+}
+
+/* The period before: dashed, thinner than the line it compares. */
+.ds-chart-line--compare {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* The period before over a column: a short line on a halo of the sheet, so it shows on its own hue. */
+.ds-chart-compare-halo {
+  stroke: var(--brand-surface);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.ds-chart-compare-mark {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* With two value axes, each side in the hue of its series. */
+.ds-chart-side {
+  stroke-width: 2;
+}
+
+.ds-chart-side--plain {
+  stroke: var(--chart-axis);
+}
+
+/* The legend's marks besides the dot: the period before with the dashes and gaps of its line, three
+   of them, and the mark across a column. Two classes: the dot's rule comes later in the page's styles. */
+.ds-chart-swatch.ds-chart-swatch--dash {
+  width: 23px;
+  height: 2px;
+  border-radius: 0;
+  background: repeating-linear-gradient(to right, currentColor 0 5px, transparent 5px 9px);
+}
+
+.ds-chart-swatch.ds-chart-swatch--tick {
+  width: 12px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+}
+
+.ds-chart-legend-note {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "focus": {
+      "type": "string",
+      "title": "What to look at",
+      "description": "Optional: a subject, a client or a folder you care about most."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

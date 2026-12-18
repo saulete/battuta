@@ -1,0 +1,40 @@
+/* Los filtros del correo: la línea de un correo tocado y el formulario de Ajustes › Correo. */
+.bt-mail-filter-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 2px;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.bt-filter-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bt-filter-actions {
+  margin: 14px 0 0;
+}
+
+.bt-filter-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bt-filter-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@media (max-width: 640px) {
+  .bt-filter-form,
+  .bt-filter-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}

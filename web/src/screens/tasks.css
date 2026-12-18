@@ -1,0 +1,263 @@
+/* Tareas (#/tasks): the big box and the task's own page. Only the style's tokens: every skin, light and dark. */
+
+.bt-tasks-page .tk-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The box and its project on one line; the project wraps under it when the line is too narrow. */
+.bt-tasks-page .tk-new-line {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.bt-tasks-page .tk-new-box { flex: 1 1 20rem; min-width: 0; }
+.bt-tasks-page .tk-new-project { flex: 0 1 14rem; min-width: 0; }
+
+/* The task's page: the brief and the criteria in their sheet, the data and the history in the side
+   column. A long brief is read at the page's width, never in a 460 px drawer. */
+.bt-task-page .bt-task-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-task-page .bt-task-block + .bt-task-block {
+  margin-top: var(--s-page-gap);
+  padding-top: var(--s-page-gap);
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-task-page .bt-task-block.is-editable {
+  cursor: pointer;
+}
+
+.bt-task-page .bt-task-block.is-editable:hover {
+  background: var(--s-hover);
+  border-radius: var(--s-radius-md);
+}
+
+.bt-task-page .bt-task-block-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  color: var(--brand-ink);
+}
+
+.bt-task-page .bt-task-read-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bt-task-page .bt-task-stage {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bt-task-page .bt-task-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+}
+
+.bt-task-page .bt-task-read-meta {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-task-page .bt-task-data-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+}
+
+.bt-task-page .bt-task-data-row dt,
+.bt-task-page .bt-task-data-row dd {
+  margin: 0;
+}
+
+.bt-task-page .bt-task-static {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bt-task-link,
+.bt-task-file {
+  color: var(--brand-accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* The brief and the criteria as the house reads Markdown: the interface's own size, never the
+   reading face (pieces.md 2.7). */
+.bt-task-page .bt-task-md {
+  overflow-wrap: anywhere;
+  color: var(--brand-ink);
+}
+
+.bt-task-page .bt-task-md > :first-child { margin-top: 0; }
+.bt-task-page .bt-task-md > :last-child { margin-bottom: 0; }
+.bt-task-page .bt-task-md p { margin: 0 0 0.6em; }
+.bt-task-page .bt-task-md ul,
+.bt-task-page .bt-task-md ol { margin: 0.3em 0 0.6em; padding-left: 1.4em; }
+.bt-task-page .bt-task-md li { margin: 0.1em 0; }
+.bt-task-page .bt-task-md a { color: var(--brand-accent); text-decoration: underline; }
+.bt-task-page .bt-task-md code {
+  padding: 0 4px;
+  font-family: var(--brand-font-mono);
+  font-size: 0.95em;
+  background: var(--s-soft);
+  border-radius: var(--s-radius-sm);
+}
+.bt-task-page .bt-task-md pre { margin: 0.5em 0; padding: 8px 10px; overflow: auto; background: var(--s-soft); border-radius: var(--s-radius-md); }
+.bt-task-page .bt-task-md pre code { padding: 0; background: none; }
+.bt-task-page .bt-task-md blockquote { margin: 0.5em 0; padding-left: 10px; border-left: 3px solid var(--s-border-strong); color: var(--s-ink2); }
+.bt-task-page .bt-task-md table { border-collapse: collapse; margin: 0.5em 0; max-width: 100%; }
+.bt-task-page .bt-task-md th,
+.bt-task-page .bt-task-md td { padding: 4px 8px; border: 1px solid var(--s-border); }
+.bt-task-page .bt-task-md input[type="checkbox"] { accent-color: var(--brand-accent); }
+
+/* The form of a task (TaskForm) and «Convertir esta sesión en tarea»: the same fields today, in the
+   page's first sheet and in the quick drawer. */
+.bt-task-panel .ds-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The quick drawer keeps the 44 px actions it had, also with a mouse. */
+.bt-task-panel .bt-task-actions .ds-btn {
+  min-height: var(--s-control-touch);
+}
+
+.bt-task-fields,
+.bt-task-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-task-label {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.bt-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bt-task-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-red-soft);
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+}
+
+.bt-task-page .ds-page-aside-actions > .bt-task-actions {
+  display: contents;
+}
+
+/* Subtasks, delivery and history inside their sheets. */
+.bt-task-page .bt-task-slices,
+.bt-task-page .bt-task-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-task-page .bt-task-slice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bt-task-page .bt-task-slice-open {
+  width: 100%;
+  min-height: var(--s-control-touch);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  cursor: pointer;
+}
+
+.bt-task-page .bt-task-slice-open:hover { background: var(--s-hover); }
+.bt-task-page .bt-task-slice-open:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.bt-task-page .bt-task-slice-text { overflow-wrap: anywhere; }
+.bt-task-page .bt-task-slice-new { display: flex; flex-direction: column; gap: 6px; }
+.bt-task-page .bt-task-summary { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bt-task-page .bt-task-files { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+.bt-task-page .bt-task-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bt-task-page .bt-task-event { font-size: var(--s-text-meta); }
+.bt-task-page .bt-task-event--red .bt-task-event-action { color: var(--s-red); }
+.bt-task-page .bt-task-event--green .bt-task-event-action { color: var(--s-green); }
+
+/* The review detail of Te toca (TaskReviewDetail): the same words and links as before. */
+.bt-task-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bt-task-review-text {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.bt-task-review-summary {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.bt-task-review-files {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.bt-task-review-label {
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+}
+
+/* The quick «Convertir esta sesión en tarea» keeps its drawer as it was: the phone, its screen. */
+@media (max-width: 899.98px) {
+  .ds-drawer.bt-task-panel {
+    width: 100% !important;
+    max-width: none;
+    height: 100%;
+    border-radius: 0;
+  }
+}

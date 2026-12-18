@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entrada": { "tipo": "carpeta", "explica": "La carpeta donde el escáner deja los documentos." },
+  "salida": { "explica": "Cada documento va a la subcarpeta que le toca: facturas por año, contratos, otros." },
+  "casos": { "nombre": { "uno": "documento", "varios": "documentos" } },
+  "pasos": [
+    {
+      "id": "documentos",
+      "tipo": "python",
+      "ambito": "reparto",
+      "script": "documentos.py",
+      "explica": "Hace un caso por cada documento de la carpeta, sin entrar en las subcarpetas ya ordenadas."
+    },
+    {
+      "id": "clasificar",
+      "tipo": "ia",
+      "instrucciones": "clasificar.md",
+      "esquema": "clasificar.schema.json",
+      "documento": true,
+      "explica": "Lee el documento y dice a qué carpeta va."
+    },
+    {
+      "id": "guardar",
+      "tipo": "dejar",
+      "carpeta": "clasificar.carpeta",
+      "explica": "Deja el documento en su carpeta."
+    }
+  ],
+  "resultado": { "carpeta": "clasificar.carpeta", "destino": "guardar.destino" }
+}

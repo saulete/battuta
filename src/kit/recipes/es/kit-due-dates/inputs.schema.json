@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "type": "string",
+      "title": "Hoja con las fechas",
+      "description": "Opcional: su ruta dentro del proyecto, por ejemplo vencimientos.xlsx. Si la dejas vacía, se busca una hoja con fechas en el proyecto."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

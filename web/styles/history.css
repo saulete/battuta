@@ -1,0 +1,32 @@
+/* Historial: the versions of a file or a folder, and one read only. */
+.hist-file-panel, .hist-version, .hist-tab { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.hist-tab { overflow: auto; }
+.hist-body { padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 10px; max-width: var(--s-page-narrow); }
+.hist-tab .hist-body { padding: 18px 22px 28px; }
+.hist-title, .hist-viewing { font-size: var(--s-text-ui); font-weight: 500; }
+.hist-viewing { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-intro { margin: 0; }
+.hist-empty { margin: 6px 0; }
+.hist-not, .hist-git { margin: 4px 0 0; }
+.hist-days { display: flex; flex-direction: column; gap: 14px; }
+.hist-day { display: flex; flex-direction: column; gap: 6px; }
+.hist-day-title { margin: 0; }
+.hist-list { list-style: none; margin: 0; padding: 0; }
+.hist-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--s-border); }
+.hist-row:first-child { border-top: 0; }
+.hist-row.on { background: var(--s-accent-soft); }
+.hist-time { font-size: var(--s-text-meta); color: var(--s-muted); flex: 0 0 auto; min-width: 3.2em; }
+.hist-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: var(--s-text-ui); }
+.hist-file { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.hist-now { margin-right: 2px; }
+.hist-acts { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.hist-restore { white-space: nowrap; }
+.hist-ro { margin-bottom: 4px; }
+.hist-as { padding: 0 14px; }
+.hist-days-input { width: 6em; flex: none; }
+@media (max-width: 720px) {
+  .hist-row { flex-wrap: wrap; gap: 6px 10px; }
+  .hist-what { flex-basis: calc(100% - 4.5em); }
+  .hist-acts { margin-left: auto; }
+  .hist-tab .hist-body { padding: 14px; }
+}

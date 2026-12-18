@@ -1,0 +1,192 @@
+/* Layer 2 tokenized styles for Search (#/search) and Usage (#/usage). */
+
+.bt-search-box {
+  flex: 1 1 100%;
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--brand-radius);
+  box-shadow: var(--s-shadow-sheet);
+  padding: 0 12px;
+  min-height: 42px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.bt-search-box:focus-within {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 2px var(--s-accent-soft);
+}
+
+.bt-search-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bt-search-box .search-icon {
+  color: var(--s-muted);
+}
+
+.bt-search-box input {
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+}
+
+.bt-search-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-search-menu-item:hover {
+  background: var(--s-hover);
+}
+
+.bt-search-menu-item .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-search-row {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  padding: 10px 14px;
+  gap: 4px;
+  color: var(--brand-ink);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.bt-search-row:hover {
+  border-color: var(--s-border-strong);
+  background: var(--s-hover);
+}
+
+.bt-search-row:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-search-row .search-title {
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.bt-search-row .search-snippet {
+  color: var(--s-ink2);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.bt-search-group {
+  margin: 10px 0 2px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+/* Usage (#/usage) */
+.bt-usage-page .us-stat {
+  padding: 14px 16px;
+  gap: 5px;
+}
+
+.bt-usage-page .us-stat.bad {
+  border-color: color-mix(in srgb, var(--s-red) 45%, transparent);
+  background: color-mix(in srgb, var(--s-red-soft) 50%, var(--brand-surface));
+}
+
+.bt-usage-page .us-big {
+  font-size: var(--s-text-page-title);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--brand-ink);
+}
+
+.bt-usage-page .us-meter {
+  height: 6px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-border);
+  overflow: hidden;
+}
+
+.bt-usage-page .us-meter > span {
+  background: var(--brand-accent);
+  border-radius: var(--s-radius-round);
+}
+
+.bt-usage-page .us-stat.bad .us-meter > span {
+  background: var(--s-red);
+}
+
+.bt-us-tiny {
+  font-size: var(--s-text-label);
+}
+
+.bt-usage-page .us-days {
+  padding: 14px 16px;
+  overflow: visible;
+}
+
+.bt-usage-page .us-list {
+  padding: 14px 16px;
+  gap: 8px;
+}
+
+.bt-us-label {
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-ink2);
+}
+
+.bt-usage-page .us-proj .us-meter {
+  background: var(--s-soft);
+}
+
+.bt-usage-page .us-ses {
+  padding: 5px 6px;
+  margin: 0 -6px;
+  width: calc(100% + 12px);
+  border-radius: var(--s-radius-sm);
+  color: var(--brand-ink);
+}
+
+.bt-usage-page .us-ses:hover {
+  background: var(--s-hover);
+}
+
+.bt-usage-page .us-ses.static:hover {
+  background: transparent;
+}
+
+/* The phone's compact design keeps the search box and hides the filters and the types. */
+@media (max-width: 899.98px) {
+  .bt-search-page .bt-search-filters,
+  .bt-search-page .bt-search-kinds {
+    display: none !important;
+  }
+}
+
+

@@ -1,0 +1,39 @@
+{
+  "api": {
+    "invalid": {
+      "type": "Missing or not of the expected type.",
+      "tooSmall": "Too short or too low.",
+      "tooBig": "Too long or too high.",
+      "format": "Not in the expected format.",
+      "value": "Not one of the allowed values.",
+      "custom": "Does not meet what this field asks.",
+      "other": "Not valid."
+    }
+  },
+  "app": {
+    "name": "Battuta"
+  },
+  "notify": {
+    "permission": "Asks permission for {tool}",
+    "question": "Has a question for you",
+    "plan": "Has a plan to approve",
+    "failed": "Failed",
+    "refused": "The model declined to answer",
+    "outside": "Asks for permission in the IDE",
+    "outsideOffice": "Asks for permission in your editor"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "techDetail": "Technical detail"
+  },
+  "pins": {
+    "pin": "Pin to the top",
+    "unpin": "Unpin",
+    "pinned": "Pinned to the top: {name}",
+    "unpinned": "No longer pinned: {name}",
+    "full": "You already have {n} pinned: unpin one first",
+    "notPinnable": "Only an open session that is not a routine's can be pinned",
+    "failed": "It could not be changed: try again"
+  }
+}

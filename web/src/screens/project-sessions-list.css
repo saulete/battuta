@@ -1,0 +1,35 @@
+/* Proyecto › Sesiones: the project's one list, in the room the other panels leave. */
+.bt-project-sessions {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 24px;
+  box-sizing: border-box;
+}
+
+/* The search is a field in a column: its height, never the height the frame has left. */
+.bt-project-sessions > .ds-col-search {
+  flex: none;
+  height: var(--s-control-md);
+}
+
+@media (pointer: coarse) {
+  .bt-project-sessions > .ds-col-search {
+    height: var(--s-control-touch);
+  }
+}
+
+.bt-project-sessions-scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.bt-project-sessions .bt-inbox-group + .bt-inbox-group {
+  margin-top: 14px;
+}
+
+.bt-project-sessions-empty {
+  padding: 16px 4px;
+}

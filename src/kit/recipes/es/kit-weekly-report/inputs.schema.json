@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "focus": {
+      "type": "string",
+      "title": "En qué fijarte",
+      "description": "Opcional: un tema, un cliente o una carpeta que te importe más."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

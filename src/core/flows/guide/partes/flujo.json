@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "entrada": { "tipo": "carpeta", "explica": "La carpeta donde dejas los partes de trabajo de la semana, una hoja por día." },
+  "salida": { "explica": "Deja un parte en Word por cliente, con las horas y el resumen de la semana." },
+  "casos": { "nombre": { "uno": "cliente", "varios": "clientes" } },
+  "pasos": [
+    {
+      "id": "repartir",
+      "tipo": "python",
+      "ambito": "reparto",
+      "script": "repartir.py",
+      "explica": "Junta las líneas de todos los partes y hace un caso por cliente."
+    },
+    {
+      "id": "resumir",
+      "tipo": "ia",
+      "instrucciones": "resumir.md",
+      "datos": ["caso"],
+      "explica": "Escribe dos frases con lo que se hizo para el cliente esa semana."
+    },
+    {
+      "id": "documento",
+      "tipo": "python",
+      "script": "documento.py",
+      "explica": "Suma las horas y deja el parte del cliente en Word."
+    }
+  ],
+  "resultado": {
+    "cliente": "documento.cliente",
+    "horas": "documento.horas",
+    "fichero": "documento.fichero"
+  }
+}

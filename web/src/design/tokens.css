@@ -1,0 +1,4626 @@
+/*
+ * 2-layer skinnable design system (Layer 1: --brand-*, Layer 2: --s-* derived via color-mix + fixed states).
+ * Skins: warm (default), corp, terra. Light default + dark via data-theme="dark" or prefers-color-scheme: dark.
+ */
+
+:root {
+  --brand-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /*
+   * The closed scale (docs/design/pieces.md, «La escala»): six sizes for the interface, two for
+   * reading, and one for a field on a touch screen. Nothing else sets a font size.
+   */
+  /* A group's name in small capitals, a badge, a key, a count inside a tab. */
+  --s-text-label: 11px;
+  /* Grey data: a time, a path, a project, the help under a field, a tooltip. */
+  --s-text-meta: 12px;
+  /* The interface: row names, buttons (small ones too), menus, fields, tabs. */
+  --s-text-ui: 13px;
+  /* A title inside a screen: a sheet's, a dialog's, a detail's, a one-line bar's. */
+  --s-text-heading: 15px;
+  /* A list column's title (its h1) and an empty pane's. */
+  --s-text-col-title: 16px;
+  /* A page's title (its h1) and a big figure. */
+  --s-text-page-title: 22px;
+  /* Long text in the interface's face (chat answers, a mail's body), and a document on its sheet. */
+  --s-text-doc: 14.5px;
+  --s-text-reading: 16.5px;
+  /* A field's text on a touch screen only: below 16 px, Safari on iOS zooms the page in. */
+  --s-text-touch-field: 16px;
+  --s-lh-ui: 1.55;
+  --s-lh-doc: 1.65;
+  --s-lh-reading: 1.62;
+  /* Titles of 15 px and up. */
+  --s-lh-title: 1.25;
+  /* Page widths, centred: wide for tables and cards, narrow for what is read top to bottom. */
+  --s-page-wide: 1120px;
+  --s-page-narrow: 760px;
+  /* The side column of a page, next to its main one (the task page, Proyecto if its cards fit). */
+  --s-page-aside: 260px;
+  --s-page-pad-top: 28px;
+  --s-page-pad-bottom: 48px;
+  /* Between the blocks of a page. */
+  --s-page-gap: 18px;
+  /* A dialog, and one holding a list or a tree. */
+  --s-dialog-w: 480px;
+  --s-dialog-wide: 640px;
+  --s-field-label-w: 150px;
+  /* A main control's height on a touch screen. */
+  --s-control-touch: 44px;
+  /* Pills, avatars and dots: a shape, the same in every skin. */
+  --s-radius-round: 999px;
+  --s-measure-doc: 740px;
+  --s-topbar-h: 46px;
+  --s-rail-folded: 56px;
+  --s-rail-expanded: 216px;
+  --s-inbox-w: 320px;
+  /* The navigation column of a list and detail (MasterDetail, variant «nav»): its folders and
+     tags. The same number as the unfolded rail, with a name of its own for its role. */
+  --s-nav-col-w: 216px;
+  --s-page-tab-gap: 18px;
+  /* Above and below a page tab's words alike: never glued to the line above, never far from its underline. */
+  --s-page-tab-pad-y: 10px;
+  --s-page-tab-underline: 2px;
+  --s-indicator-h: 30px;
+  --s-avatar-size: 24px;
+  /* The rail's avatars and the slot of its nav icons: initials big enough to read at a glance. */
+  --s-avatar-size-md: 28px;
+  /* Between the blocks a sheet holds (a sentence, a block of code, a row of buttons). */
+  --s-sheet-gap: 12px;
+  /* A list column's head (ColumnHead): its padding, the gap between its rows, its title. */
+  --s-col-pad: 12px;
+  --s-col-gap: 8px;
+  --s-text-col-title: 16px;
+  /* Control heights: a small button, a tab row. */
+  --s-control-sm: 28px;
+  --s-control-md: 32px;
+  /* The line of keys under a session's box: one line, always this tall. */
+  --s-composer-foot-h: 18px;
+  /* The round icon of an empty pane (EmptyPane). */
+  --s-empty-icon: 44px;
+
+  /* Paper on a desk: the document sheet, its margins and the reading column. */
+  --s-sheet-pad: clamp(24px, 5vw, 56px);
+  --s-sheet-pad-flush: clamp(16px, 4vw, 24px);
+  --s-desk-pad: clamp(16px, 3vw, 40px);
+  /* 72 characters of the reading face at `--s-text-reading`, as a fixed length: a sheet drawn
+   * before the font arrives keeps its width when it does (a `ch` would be the fallback face's). */
+  --s-measure: 39.28rem;
+  --s-motion: 160ms;
+  /* Floating pieces without the browser's top layer: above every bar, panel and dialog of the page. */
+  --s-z-float: 90;
+  /* A dialog's scrim: above the palette (40), below the floating menus (--s-z-float). */
+  --s-z-dialog: 50;
+  /* A view enlarged over the page, below the header (the reader's «Ampliar», Ficheros'). */
+  --s-z-expanded: 26;
+
+  /* The chat: a reading column for long answers, and more air where a new turn starts. */
+  --s-chat-measure: 720px;
+  --s-turn-gap: 20px;
+}
+
+/* Layer 1: Warm (default) */
+:root,
+:root[data-skin="warm"],
+[data-skin="warm"] {
+  --brand-font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --brand-font-reading: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --brand-accent: #276254;
+  /* Between sessions: its own hue, apart from the accent (AA on its soft ground and on the sheet). */
+  --brand-peer: #5a4aa8;
+  --brand-accent-ink: #ffffff;
+  --brand-canvas: #f5f2eb;
+  --brand-chrome: #ece8de;
+  --brand-surface: #ffffff;
+  --brand-ink: #1e1b16;
+  --brand-radius: 10px;
+  /* Charts: eight hues in a fixed order (docs/design/pieces.md, «Gráficos»). Each skin starts with
+     the hue nearest its accent; the order is a rotation, checked by test/chart-palette.test.ts. */
+  --chart-1: #1c8c76;
+  --chart-2: #d06a2e;
+  --chart-3: #3b6fc0;
+  --chart-4: #b08a14;
+  --chart-5: #c4557f;
+  --chart-6: #55922c;
+  --chart-7: #7b5bd0;
+  --chart-8: #c04040;
+  /* A change up or down (a client that grows, one that falls): the skin's own first green or blue
+     and the palette's red, apart under red and green colour blindness. */
+  --chart-up: var(--chart-1);
+  --chart-down: var(--chart-8);
+}
+
+/* Layer 1: Corp */
+:root[data-skin="corp"],
+[data-skin="corp"] {
+  --brand-font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --brand-font-reading: var(--brand-font-sans);
+  --brand-accent: #1e4e8c;
+  /* Between sessions: its own hue, apart from the accent (AA on its soft ground and on the sheet). */
+  --brand-peer: #7b3f8c;
+  --brand-accent-ink: #ffffff;
+  --brand-canvas: #f4f6f9;
+  --brand-chrome: #e8edf4;
+  --brand-surface: #ffffff;
+  --brand-ink: #141c27;
+  --brand-radius: 8px;
+  --chart-1: #3b6fc0;
+  --chart-2: #b08a14;
+  --chart-3: #c4557f;
+  --chart-4: #55922c;
+  --chart-5: #7b5bd0;
+  --chart-6: #c04040;
+  --chart-7: #1c8c76;
+  --chart-8: #d06a2e;
+  /* A change up or down (a client that grows, one that falls): the skin's own first green or blue
+     and the palette's red, apart under red and green colour blindness. */
+  --chart-up: var(--chart-1);
+  --chart-down: var(--chart-6);
+}
+
+/* Layer 1: Terra */
+:root[data-skin="terra"],
+[data-skin="terra"] {
+  --brand-font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --brand-font-reading: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --brand-accent: #9e432c;
+  /* Between sessions: its own hue, apart from the accent (AA on its soft ground and on the sheet). */
+  --brand-peer: #2f6386;
+  --brand-accent-ink: #ffffff;
+  /* The desk sets the sheet apart as Warm's does (1.12:1); grey text stays at 4.87:1 on it. */
+  --brand-canvas: #f5efe9;
+  --brand-chrome: #efe8e0;
+  --brand-surface: #fffdfb;
+  --brand-ink: #241915;
+  --brand-radius: 12px;
+  --chart-1: #d06a2e;
+  --chart-2: #3b6fc0;
+  --chart-3: #b08a14;
+  --chart-4: #c4557f;
+  --chart-5: #55922c;
+  --chart-6: #7b5bd0;
+  --chart-7: #c04040;
+  --chart-8: #1c8c76;
+  /* A change up or down (a client that grows, one that falls): the skin's own first green or blue
+     and the palette's red, apart under red and green colour blindness. */
+  --chart-up: var(--chart-8);
+  --chart-down: var(--chart-7);
+}
+
+/* Dark theme overrides for Layer 1 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]),
+  :root[data-skin="warm"]:not([data-theme="light"]) {
+    --brand-accent: #4da892;
+    --brand-peer: #a99cf0;
+    --brand-accent-ink: #0d1714;
+    --brand-canvas: #181715;
+    --brand-chrome: #121110;
+    --brand-surface: #211f1c;
+    --brand-ink: #f2eee7;
+    --chart-1: #2aa58c;
+    --chart-2: #e07a3e;
+    --chart-3: #6b9be6;
+    --chart-4: #bf9426;
+    --chart-5: #d4668f;
+    --chart-6: #62a238;
+    --chart-7: #9a86ee;
+    --chart-8: #e2625a;
+  }
+
+  :root[data-skin="corp"]:not([data-theme="light"]) {
+    /* A touch lighter than the light theme's accent: 13 px accent text on the dark sheet needs 4.5:1. */
+    --brand-accent: #639ae4;
+    --brand-peer: #cfa0e6;
+    --brand-accent-ink: #0b121e;
+    --brand-canvas: #12161d;
+    --brand-chrome: #0d1016;
+    --brand-surface: #1a202b;
+    --brand-ink: #eef2f7;
+    --chart-1: #6b9be6;
+    --chart-2: #bf9426;
+    --chart-3: #d4668f;
+    --chart-4: #62a238;
+    --chart-5: #9a86ee;
+    --chart-6: #e2625a;
+    --chart-7: #2aa58c;
+    --chart-8: #e07a3e;
+  }
+
+  :root[data-skin="terra"]:not([data-theme="light"]) {
+    --brand-accent: #df7b61;
+    --brand-peer: #8dbbe0;
+    --brand-accent-ink: #1c0e0a;
+    --brand-canvas: #1b1614;
+    --brand-chrome: #14100f;
+    --brand-surface: #251e1b;
+    --brand-ink: #f6efe9;
+    --chart-1: #e07a3e;
+    --chart-2: #6b9be6;
+    --chart-3: #bf9426;
+    --chart-4: #d4668f;
+    --chart-5: #62a238;
+    --chart-6: #9a86ee;
+    --chart-7: #e2625a;
+    --chart-8: #2aa58c;
+  }
+}
+
+:root[data-theme="dark"],
+:root[data-skin="warm"][data-theme="dark"],
+[data-skin="warm"][data-theme="dark"],
+[data-theme="dark"] [data-skin="warm"]:not([data-theme="light"]) {
+  --brand-accent: #4da892;
+  --brand-peer: #a99cf0;
+  --brand-accent-ink: #0d1714;
+  --brand-canvas: #181715;
+  --brand-chrome: #121110;
+  --brand-surface: #211f1c;
+  --brand-ink: #f2eee7;
+  --chart-1: #2aa58c;
+  --chart-2: #e07a3e;
+  --chart-3: #6b9be6;
+  --chart-4: #bf9426;
+  --chart-5: #d4668f;
+  --chart-6: #62a238;
+  --chart-7: #9a86ee;
+  --chart-8: #e2625a;
+}
+
+:root[data-skin="corp"][data-theme="dark"],
+[data-skin="corp"][data-theme="dark"] {
+  --brand-accent: #639ae4;
+  --brand-peer: #cfa0e6;
+  --brand-accent-ink: #0b121e;
+  --brand-canvas: #12161d;
+  --brand-chrome: #0d1016;
+  --brand-surface: #1a202b;
+  --brand-ink: #eef2f7;
+  --chart-1: #6b9be6;
+  --chart-2: #bf9426;
+  --chart-3: #d4668f;
+  --chart-4: #62a238;
+  --chart-5: #9a86ee;
+  --chart-6: #e2625a;
+  --chart-7: #2aa58c;
+  --chart-8: #e07a3e;
+}
+
+:root[data-skin="terra"][data-theme="dark"],
+[data-skin="terra"][data-theme="dark"] {
+  --brand-accent: #df7b61;
+  --brand-peer: #8dbbe0;
+  --brand-accent-ink: #1c0e0a;
+  --brand-canvas: #1b1614;
+  --brand-chrome: #14100f;
+  --brand-surface: #251e1b;
+  --brand-ink: #f6efe9;
+  --chart-1: #e07a3e;
+  --chart-2: #6b9be6;
+  --chart-3: #bf9426;
+  --chart-4: #d4668f;
+  --chart-5: #62a238;
+  --chart-6: #9a86ee;
+  --chart-7: #e2625a;
+  --chart-8: #2aa58c;
+}
+
+/*
+ * Layer 2: Derived tokens & fixed semantic states (light default). Declared again on every
+ * [data-skin] / [data-theme] element, so a preview that sets them on a descendant (#/design)
+ * derives from its own --brand-* values instead of inheriting the page's.
+ */
+:root,
+[data-skin],
+[data-theme] {
+  --s-font-reading: var(--brand-font-reading);
+  /*
+   * Three radii from the skin's base: inside something else (a row, a menu option, a segment), a
+   * control on its own (a button, a field, a menu), a surface (a sheet, a card, a dialog).
+   */
+  --s-radius-sm: calc(var(--brand-radius) * 0.6);
+  --s-radius-md: calc(var(--brand-radius) * 0.8);
+  --s-radius-lg: calc(var(--brand-radius) + 4px);
+  /* A field's edge: 3:1 on the sheet in every skin, light and dark (the strong border is 1.6:1). */
+  --s-field-border: color-mix(in srgb, var(--brand-ink) 48%, var(--brand-surface));
+  /* The sheet: white paper with a soft shadow on a warm desk; no visible edge in light. */
+  --s-desk: var(--brand-canvas);
+  --s-sheet: var(--brand-surface);
+  --s-sheet-border: transparent;
+  --s-sheet-shadow:
+    0 1px 2px color-mix(in srgb, var(--brand-ink) 5%, transparent),
+    0 12px 32px -8px color-mix(in srgb, var(--brand-ink) 12%, transparent);
+  --s-soft: color-mix(in srgb, var(--brand-ink) 4%, var(--brand-surface));
+  --s-hover: color-mix(in srgb, var(--brand-ink) 7%, transparent);
+  --s-accent-soft: color-mix(in srgb, var(--brand-accent) 12%, var(--brand-surface));
+  --s-accent-border: color-mix(in srgb, var(--brand-accent) 32%, transparent);
+  /* Between sessions (a message from another session): its stripe and words, its soft ground, its edge. */
+  --s-peer: var(--brand-peer);
+  --s-peer-soft: color-mix(in srgb, var(--brand-peer) 10%, var(--brand-surface));
+  --s-peer-border: color-mix(in srgb, var(--brand-peer) 35%, transparent);
+  --s-border: color-mix(in srgb, var(--brand-ink) 10%, transparent);
+  --s-border-strong: color-mix(in srgb, var(--brand-ink) 20%, transparent);
+  --s-ink2: color-mix(in srgb, var(--brand-ink) 72%, var(--brand-surface));
+  /* Dark enough for 12 px text on surface, canvas and chrome (WCAG AA 4.5:1). */
+  --s-muted: color-mix(in srgb, var(--brand-ink) 66%, var(--brand-surface));
+  --s-shadow-sheet:
+    0 1px 2px color-mix(in srgb, var(--brand-ink) 6%, transparent),
+    0 8px 24px color-mix(in srgb, var(--brand-ink) 7%, transparent);
+  --s-shadow-pop:
+    0 4px 16px color-mix(in srgb, var(--brand-ink) 12%, transparent),
+    0 1px 3px color-mix(in srgb, var(--brand-ink) 8%, transparent);
+  /* A dialog: its shadow and the scrim behind it, today's values (the old --shadow and --overlay). A
+   * scrim mixed from the ink would light the screen in dark, where the ink is light. */
+  --s-shadow-dialog: 0 18px 50px rgba(18, 22, 30, 0.14);
+  --s-scrim: rgba(18, 22, 30, 0.38);
+  /* The sheet is paper: rows are flat, separated by a line, and only the selected one is tinted. */
+  --s-paper: var(--brand-surface);
+  --s-panel: var(--brand-canvas);
+  --s-row-border: var(--s-border);
+  --s-row-hover: var(--s-hover);
+  --s-row-selected: var(--s-accent-soft);
+  --s-row-selected-bar: var(--brand-accent);
+  --s-row-selected-bar-width: 2px;
+
+  /* Charts (docs/design/pieces.md, «Gráficos»): grid and axis recede; a comparison series (last
+   * year) is a quiet grey, read through its legend and the table view; magnitude is one hue, from
+   * almost the sheet to the full first hue. */
+  --chart-grid: var(--s-border);
+  --chart-axis: var(--s-border-strong);
+  --chart-muted: color-mix(in srgb, var(--brand-ink) 22%, var(--brand-surface));
+  --chart-seq-0: color-mix(in srgb, var(--chart-1) 8%, var(--brand-surface));
+  --chart-seq-1: color-mix(in srgb, var(--chart-1) 30%, var(--brand-surface));
+  --chart-seq-2: color-mix(in srgb, var(--chart-1) 55%, var(--brand-surface));
+  --chart-seq-3: color-mix(in srgb, var(--chart-1) 80%, var(--brand-surface));
+  --chart-seq-4: color-mix(in srgb, var(--chart-1) 80%, var(--brand-ink));
+
+  /* Fixed semantic states (independent of client brand skin) */
+  --s-amber: #a84d08; /* 4.5:1 or more on every light surface, for 11px text too */
+  --s-amber-soft: #fef3c7;
+  --s-amber-border: #f59e0b;
+  --s-green: #147a39;
+  --s-green-soft: #dcfce7;
+  --s-red: #b91c1c;
+  --s-red-soft: #fee2e2;
+  --s-code-bg: #16181d;
+  --s-code-ink: #e8ecf2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* Dark: the desk sinks below the sheet and a thin border replaces the shadow. */
+    --s-desk: color-mix(in srgb, var(--brand-chrome) 50%, var(--brand-canvas));
+    --s-sheet-border: color-mix(in srgb, var(--brand-ink) 12%, transparent);
+    --s-sheet-shadow: none;
+    --s-shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.42);
+    --s-shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.35);
+    --s-shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.5);
+    --s-scrim: rgba(0, 0, 0, 0.6);
+    --s-amber: #f59e0b;
+    --s-amber-soft: rgba(245, 158, 11, 0.16);
+    --s-amber-border: rgba(245, 158, 11, 0.42);
+    --s-green: #4ade80;
+    --s-green-soft: rgba(74, 222, 128, 0.14);
+    --s-red: #f87171;
+    --s-red-soft: rgba(248, 113, 113, 0.15);
+    --s-code-bg: #0e1014;
+    --s-code-ink: #e8ecf2;
+    --s-muted: color-mix(in srgb, var(--brand-ink) 60%, var(--brand-surface));
+  }
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  --s-desk: color-mix(in srgb, var(--brand-chrome) 50%, var(--brand-canvas));
+  --s-sheet-border: color-mix(in srgb, var(--brand-ink) 12%, transparent);
+  --s-sheet-shadow: none;
+  --s-shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.42);
+  --s-shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --s-shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.5);
+  --s-scrim: rgba(0, 0, 0, 0.6);
+  --s-amber: #f59e0b;
+  --s-amber-soft: rgba(245, 158, 11, 0.16);
+  --s-amber-border: rgba(245, 158, 11, 0.42);
+  --s-green: #4ade80;
+  --s-green-soft: rgba(74, 222, 128, 0.14);
+  --s-red: #f87171;
+  --s-red-soft: rgba(248, 113, 113, 0.15);
+  --s-code-bg: #0e1014;
+  --s-code-ink: #e8ecf2;
+  --s-muted: color-mix(in srgb, var(--brand-ink) 60%, var(--brand-surface));
+}
+
+/* Typography utilities */
+.ds-ui {
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+.ds-prose {
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-doc);
+  line-height: var(--s-lh-doc);
+  max-width: var(--s-measure-doc);
+  color: var(--brand-ink);
+}
+
+/* A heading inside long interface text is part of that text, never the page's: h1 is a column's
+   title, h2 a heading, h3 a h6 the text's own size. One rule here; the brief's own sizes go. */
+.ds-prose h1,
+.ds-prose h2,
+.ds-prose h3,
+.ds-prose h4,
+.ds-prose h5,
+.ds-prose h6 {
+  margin: 1.2em 0 0.4em;
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  letter-spacing: normal;
+}
+
+.ds-prose h1 { font-size: var(--s-text-col-title); }
+.ds-prose h2 { font-size: var(--s-text-heading); }
+.ds-prose h3, .ds-prose h4, .ds-prose h5, .ds-prose h6 { font-size: var(--s-text-doc); }
+.ds-prose > :first-child { margin-top: 0; }
+
+.ds-meta {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.ds-title {
+  margin: 0;
+  font-size: var(--s-text-page-title);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--brand-ink);
+}
+
+.ds-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-mono {
+  font-family: var(--brand-font-mono);
+}
+
+/*
+ * Floating pieces (floating.ts): tooltips and menus float in the page's top layer, `position: fixed`
+ * at the place the script gives them. A `[popover]` brings the browser's own box (inset, margin,
+ * border, colours): reset here, so the pieces look the same with or without the Popover API.
+ */
+.ds-tooltip,
+.ds-popover,
+.menu[data-floating] {
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: var(--s-z-float);
+}
+
+/* The tooltip of the whole page (TooltipLayer): one bubble, never in the pointer's way. */
+.ds-tooltip {
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-ink);
+  color: var(--brand-surface);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: var(--s-shadow-pop);
+}
+
+/* Page tabs: underlined text, never a pill; the pill is for filters and compact choices. */
+.ds-page-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s-page-tab-gap);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--s-border);
+  /* More tabs than fit: a shade at the side that has more, which goes once scrolled to its end. */
+  background:
+    linear-gradient(to right, var(--s-paper) 40%, transparent) left center / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--s-paper) 40%, transparent) right center / 32px 100% no-repeat local,
+    linear-gradient(to right, var(--s-border-strong), transparent) left center / 10px 100% no-repeat scroll,
+    linear-gradient(to left, var(--s-border-strong), transparent) right center / 10px 100% no-repeat scroll,
+    var(--s-paper);
+  overflow-x: auto;
+  flex: none;
+}
+
+/* First child of a column that already pads: its first tab starts at the column's text. */
+.ds-page-tabs--flush {
+  padding-inline: 0;
+}
+
+.ds-page-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: var(--s-page-tab-pad-y) 0;
+  border: 0;
+  line-height: 1.3;
+  background: transparent;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-page-tab:hover {
+  color: var(--brand-ink);
+}
+
+.ds-page-tab.is-active {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.ds-page-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Inside the strip: one pixel lower would overflow it and the strip, with overflow-x: auto, would scroll. */
+  bottom: 0;
+  height: var(--s-page-tab-underline);
+  border-radius: 999px 999px 0 0;
+  background: var(--brand-accent);
+}
+
+.ds-page-tab:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: var(--s-radius-sm);
+}
+
+.ds-page-tab-count {
+  font-size: var(--s-text-label);
+  font-weight: 500;
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-page-tab.is-active .ds-page-tab-count {
+  color: var(--brand-accent);
+}
+
+/* Under a finger, a page tab is as tall as any main control. */
+@media (pointer: coarse) {
+  .ds-page-tab {
+    min-height: var(--s-control-touch);
+  }
+}
+
+/*
+ * The bar on top of a canvas (a session's, a recipe's, a routine's): a container with three gaps —
+ * start, tabs and end — on the surface, with the line under it. It draws nothing it is not given.
+ * Without a title the gaps share one row (the session's toolbar); with a title (`DetailHeader`) the
+ * tabs take a row of their own underneath, and each gap keeps the document's side margin.
+ */
+.ds-canvas-bar {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: var(--brand-surface);
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ds-canvas-bar-start,
+.ds-canvas-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: none;
+}
+
+/* The tabs give way (they slide) before the bar's own buttons do: its × never leaves the screen. */
+.ds-canvas-bar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ds-canvas-bar-tabs > * {
+  min-width: 0;
+}
+
+/*
+ * Two rows: the start with its actions on top and the tabs underneath, with the document's margins.
+ * The title keeps at least 12rem: when the actions do not fit beside it (a phone), they go to a line
+ * of their own under it, never squeezing the title into a few letters per line.
+ */
+.ds-canvas-bar--two {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 12px;
+  padding: 10px 0 0;
+}
+
+.ds-canvas-bar--two .ds-canvas-bar-start,
+.ds-canvas-bar--two .ds-canvas-bar-end {
+  padding: 0 20px;
+}
+
+.ds-canvas-bar--two .ds-canvas-bar-start {
+  flex: 1 1 12rem;
+}
+
+/* The title block takes the whole start gap: its actions go to the right, never under the title. */
+.ds-canvas-bar .ds-canvas-bar-start > .ds-detail-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Beside the title; on a line of its own, from the same left margin as the title. */
+.ds-canvas-bar--two .ds-canvas-bar-end {
+  flex: none;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-self: center;
+}
+
+.ds-canvas-bar--two .ds-canvas-bar-tabs {
+  flex: 1 1 100%;
+  padding: 0 20px;
+}
+
+/* The title in two lines at most, cut with «…»; a word longer than the line breaks, never letter by letter. */
+.ds-canvas-bar--two .ds-detail-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* The tabs' line is the bar's: one line under both, never two. They take the gap and slide sideways. */
+.ds-canvas-bar .ds-page-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* Work tabs: the active panel has text; the others are icons with a tooltip. */
+.ds-work-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+  overflow-x: auto;
+}
+
+.ds-work-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+.ds-work-tab:hover:not([aria-disabled='true']) {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+.ds-work-tab.is-active {
+  padding: 0 10px;
+  background: var(--brand-surface);
+  border-color: var(--s-border);
+  color: var(--brand-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand-ink) 8%, transparent);
+}
+
+.ds-work-tab[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Inside the button: the strip clips what sticks out of it (it slides sideways). */
+.ds-work-tab:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+.ds-work-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--s-amber-soft);
+  color: var(--s-amber);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-work-tab-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--s-amber);
+}
+
+.ds-work-tab-dot--narrow {
+  display: none;
+}
+
+/* On a phone the open tab is its icon too (highlighted; its name stays for a screen reader), and a
+   strip that still does not fit slides without a scroll bar. */
+.ds-work-tabs {
+  scrollbar-width: none;
+}
+
+.ds-work-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .ds-work-tab.is-active {
+    padding: 0 7px;
+  }
+
+  .ds-work-tab.is-active .ds-work-tab-label,
+  .ds-work-tab.is-active .ds-work-tab-count {
+    display: none;
+  }
+
+  .ds-work-tab-dot--narrow {
+    display: block;
+  }
+}
+
+/* Tabs that close (open files, terminals): the name level with its ×, the page tabs' room above and below. */
+.ds-ctabs-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 0;
+  border-bottom: 1px solid var(--s-border);
+  background: var(--s-soft);
+}
+
+.ds-ctabs {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.ds-ctab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: 260px;
+  border-right: 1px solid var(--s-border);
+  color: var(--s-muted);
+}
+
+.ds-ctab:hover {
+  color: var(--brand-ink);
+}
+
+.ds-ctab.is-active {
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  box-shadow: inset 0 calc(-1 * var(--s-page-tab-underline)) 0 var(--brand-accent);
+}
+
+.ds-ctab-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--s-page-tab-pad-y) 4px var(--s-page-tab-pad-y) 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-ctab-name:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.ds-ctab-sub {
+  font-size: 11px;
+  color: var(--s-muted);
+}
+
+.ds-ctab.is-muted .ds-ctab-name > span:first-child {
+  color: var(--s-muted);
+}
+
+.ds-ctab-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--s-muted);
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.ds-ctab:hover .ds-ctab-x,
+.ds-ctab.is-active .ds-ctab-x,
+.ds-ctab.is-dirty .ds-ctab-x {
+  visibility: visible;
+}
+
+.ds-ctab-x:hover {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+/* Not saved: the dot in place of the ×, which comes back under the mouse (as in editors). */
+.ds-ctab-dot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-ink);
+}
+
+.ds-ctab.is-dirty .ds-ctab-dot { display: block; }
+.ds-ctab.is-dirty .ds-ctab-x svg { display: none; }
+.ds-ctab.is-dirty .ds-ctab-x:hover .ds-ctab-dot { display: none; }
+.ds-ctab.is-dirty .ds-ctab-x:hover svg { display: block; }
+
+/* Topbar indicators: one height, one radius, one type scale. */
+.ds-topbar-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--s-indicator-h);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--s-radius-md);
+  background: transparent;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-topbar-indicator:hover {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+.ds-topbar-indicator.is-active,
+.ds-topbar-indicator--accent {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent-border);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.ds-topbar-indicator--surface {
+  background: var(--brand-surface);
+  border-color: var(--s-border);
+  color: var(--brand-ink);
+}
+
+.ds-topbar-indicator--icon {
+  padding: 0 6px;
+}
+
+/* A limit drawing near (usage at 80 % or more): amber, also while hovered or open. */
+.ds-topbar-indicator.ds-topbar-indicator--warn {
+  background: var(--s-amber-soft);
+  border-color: var(--s-amber-border);
+  color: var(--s-amber);
+  font-weight: 600;
+}
+
+.ds-topbar-indicator.ds-topbar-indicator--warn:hover,
+.ds-topbar-indicator.ds-topbar-indicator--warn.is-active {
+  border-color: var(--s-amber);
+}
+
+.ds-topbar-indicator--warn .ds-topbar-value {
+  color: inherit;
+}
+
+.ds-topbar-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--s-amber-soft);
+  color: var(--s-amber);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* «!»: the limit is reached. */
+.ds-topbar-count--alert {
+  background: var(--s-red-soft);
+  color: var(--s-red);
+}
+
+.ds-topbar-value {
+  color: var(--s-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-topbar-rule {
+  width: 1px;
+  height: 18px;
+  background: var(--s-border);
+  flex: none;
+}
+
+.ds-topbar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--s-green);
+  flex: none;
+}
+
+.ds-topbar-dot.is-pulse {
+  animation: ds-pulse 1.4s ease-in-out infinite;
+}
+
+.ds-topbar-marker {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-accent);
+}
+
+.ds-topbar-indicator {
+  position: relative;
+}
+
+/* Project avatar: the initial in a rounded square; the activity dot sits inside its top-right corner. */
+.ds-project-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s-avatar-size);
+  height: var(--s-avatar-size);
+  border-radius: var(--s-radius-sm);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+  font-family: var(--brand-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  flex: none;
+}
+
+.ds-project-avatar--md {
+  width: var(--s-avatar-size-md);
+  height: var(--s-avatar-size-md);
+  font-size: 14px;
+}
+
+/* Two letters are a hint, not an identity: they are read beside the project's name, never alone. */
+.ds-project-avatar--initials {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.ds-project-avatar--space {
+  background: var(--s-soft);
+  color: var(--s-ink2);
+}
+
+.ds-project-avatar-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-surface);
+  background: var(--brand-accent);
+}
+
+.ds-project-avatar-dot--amber {
+  background: var(--s-amber);
+}
+
+.ds-project-avatar-dot--green {
+  background: var(--s-green);
+}
+
+.ds-project-avatar-dot--red {
+  background: var(--s-red);
+}
+
+.ds-project-avatar-dot--neutral {
+  background: var(--s-muted);
+}
+
+/* The kind of an item, at the right of its row: a word, not another pill. */
+.ds-type-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ds-type-label--accent { color: var(--brand-accent); }
+.ds-type-label--amber { color: var(--s-amber); }
+.ds-type-label--green { color: var(--s-green); }
+.ds-type-label--red { color: var(--s-red); }
+.ds-type-label--muted { color: var(--s-muted); }
+
+/* Primitives */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--s-control-md);
+  padding: 0 12px;
+  border-radius: var(--s-radius-md);
+  border: 1px solid var(--s-border-strong);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.ds-btn:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--s-hover);
+}
+
+.ds-btn:focus-visible,
+.ds-seg-btn:focus-visible,
+.ds-row:focus-visible,
+.ds-deliv-open:focus-visible,
+.ds-sheet-fold:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-btn:disabled,
+.ds-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-btn--sm {
+  min-height: var(--s-control-sm);
+  padding: 0 9px;
+  font-size: var(--s-text-ui);
+}
+
+/* A link that acts: no box, the accent's words, underlined always (the old `.btnlink`). */
+.ds-btn--link {
+  min-height: 24px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--brand-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ds-btn--link:hover:not(:disabled):not([aria-disabled='true']) {
+  background: transparent;
+  color: var(--brand-accent);
+}
+
+/* The wrap sample: narrow, so the second line is seen. */
+.ds-btn.design-wrap-sample {
+  max-width: 180px;
+}
+
+/* Two lines at most, for a name that does not fit in one. */
+.ds-btn--wrap {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: auto;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* When the caller keeps the words in their own span (the old `btn-named` did), the span is what
+   takes the two lines, so its height is the words' and not the button's padding. */
+.ds-btn--wrap .btn-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.ds-btn--primary {
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  color: var(--brand-accent-ink);
+}
+
+.ds-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--brand-accent) 88%, var(--brand-ink));
+  border-color: color-mix(in srgb, var(--brand-accent) 88%, var(--brand-ink));
+}
+
+.ds-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--s-ink2);
+}
+
+.ds-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+/* On a dark surface (the toast): the dark code ink and its own border and hover, never the sheet's. */
+.ds-btn--on-dark {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--s-code-ink) 32%, transparent);
+  color: var(--s-code-ink);
+}
+
+.ds-btn--on-dark:hover:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--s-code-ink) 12%, transparent);
+  border-color: color-mix(in srgb, var(--s-code-ink) 48%, transparent);
+}
+
+.ds-btn--danger {
+  background: var(--brand-surface);
+  border-color: color-mix(in srgb, var(--s-red) 40%, transparent);
+  color: var(--s-red);
+}
+
+.ds-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--s-red-soft);
+}
+
+.ds-btn.is-active {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent-border);
+  color: var(--brand-accent);
+}
+
+.ds-popover-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.ds-popover {
+  min-width: 200px;
+  max-width: min(360px, 90vw);
+  padding: 6px;
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  border: 1px solid var(--s-border-strong);
+  box-shadow: var(--s-shadow-pop);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-menu-item:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--s-hover);
+}
+
+.ds-menu-item--danger {
+  color: var(--s-red);
+}
+
+.ds-menu-item:disabled,
+.ds-menu-item[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A group of a menu begins: a thin line, as on paper. */
+.ds-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--s-border);
+}
+
+/* A group of a menu, named by its caption: laid out as the menu itself. */
+.ds-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+/* The caption of a group inside a menu («Programar»): the group's name, never an option. */
+.ds-menu-heading {
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--s-muted);
+}
+
+.ds-action {
+  position: relative;
+  display: inline-flex;
+}
+
+.ds-action-trigger {
+  list-style: none;
+}
+
+.ds-action-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.ds-action-menu {
+  min-width: 220px;
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--s-radius-round);
+  font-size: var(--s-text-label);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  border: 1px solid var(--s-border);
+}
+
+.ds-badge--accent {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent-border);
+  color: var(--brand-accent);
+}
+
+.ds-badge--amber {
+  background: var(--s-amber-soft);
+  border-color: var(--s-amber-border);
+  color: var(--s-amber);
+}
+
+.ds-badge--green {
+  background: var(--s-green-soft);
+  border-color: color-mix(in srgb, var(--s-green) 32%, transparent);
+  color: var(--s-green);
+}
+
+.ds-badge--red {
+  background: var(--s-red-soft);
+  border-color: color-mix(in srgb, var(--s-red) 32%, transparent);
+  color: var(--s-red);
+}
+
+/* A status pill that opens what it sums up (PillToggle): a StatusBadge that is a button. */
+.ds-pill-toggle {
+  font-family: var(--brand-font-sans);
+  cursor: pointer;
+  min-height: 24px;
+  max-width: 100%;
+}
+.ds-pill-toggle:hover { filter: brightness(0.97); border-color: var(--s-border-strong); }
+.ds-pill-toggle:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.ds-pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ds-pill-caret { flex: none; opacity: 0.7; transition: transform 120ms ease; }
+.ds-pill-toggle[aria-expanded='true'] .ds-pill-caret { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .ds-pill-caret { transition: none; } }
+
+.ds-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.ds-badge-dot.is-pulse {
+  animation: ds-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ds-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.ds-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+}
+
+.ds-seg-select {
+  width: 100%;
+}
+
+.ds-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ds-seg-btn:hover:not(:disabled) {
+  color: var(--brand-ink);
+}
+
+.ds-seg-btn.is-active {
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand-ink) 8%, transparent);
+}
+
+.ds-seg--sm .ds-seg-btn {
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: var(--s-text-ui);
+}
+
+.ds-seg-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--s-text-label);
+  color: var(--s-muted);
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 12px);
+  margin: 0 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--s-border);
+  border-radius: calc(var(--brand-radius) * 0.55);
+  background: transparent;
+  color: var(--brand-ink);
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--brand-font-sans);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+div.ds-row {
+  cursor: default;
+}
+
+.ds-row:hover {
+  background: var(--s-hover);
+}
+
+.ds-row.is-selected {
+  background: var(--s-row-selected);
+  box-shadow: inset var(--s-row-selected-bar-width) 0 0 var(--s-row-selected-bar);
+}
+
+.ds-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ds-row-title {
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  color: var(--brand-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-row.is-unread .ds-row-title {
+  font-weight: 600;
+}
+
+.ds-row-sub {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-row-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/*
+ * A row in one line (`layout="line"`): a real control (the check) beside it, the name in its own
+ * column, the subtitle with its labels in the rest and the time at the end. Below 900 px it goes
+ * back to two lines: the name, then the subject and its grey fragment.
+ */
+.ds-row-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: var(--s-col-pad);
+}
+
+.ds-row-line > .ds-row {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0 6px 0 0;
+}
+
+.ds-row-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.ds-row--line .ds-row-main {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-row--line .ds-row-head {
+  flex: 0 0 auto;
+}
+
+.ds-row--line .ds-row-title {
+  flex: 0 0 170px;
+  max-width: 170px;
+}
+
+.ds-row--line .ds-row-sub {
+  flex: 1;
+  min-width: 0;
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+}
+
+.ds-row--line.is-unread .ds-row-sub {
+  font-weight: 600;
+}
+
+.ds-row--line .ds-row-sub .ds-meta {
+  font-weight: 400;
+}
+
+.ds-row--line .ds-badge {
+  margin-right: 6px;
+}
+
+@media (max-width: 899.98px) {
+  .ds-row--line .ds-row-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .ds-row--line .ds-row-title {
+    flex: none;
+    max-width: none;
+  }
+
+  .ds-row--line .ds-row-sub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .ds-row--line .ds-row-side {
+    align-self: flex-start;
+  }
+}
+
+/* A tree: each level sits to the right of its parent, joined by a guide line with a tick at every
+   row (the shape «le responde» already had twice in Sesiones). */
+.ds-tree,
+.ds-tree-kids {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ds-tree-kids {
+  position: relative;
+  margin-left: 22px;
+  padding-left: 10px;
+}
+
+.ds-tree-kids::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--s-border-strong);
+}
+
+.ds-tree-item {
+  position: relative;
+  list-style: none;
+}
+
+.ds-tree-kids > .ds-tree-item::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  width: 8px;
+  height: 1px;
+  background: var(--s-border-strong);
+}
+
+.ds-sheet {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  box-shadow: var(--s-shadow-sheet);
+  overflow: hidden;
+}
+
+.ds-sheet--flat {
+  box-shadow: none;
+}
+
+.ds-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ds-sheet-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ds-sheet-body {
+  padding: 16px;
+}
+
+/* Page: a whole screen of its own on the desk: title, views, tools and blocks in sheets. */
+.ds-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--s-desk);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+}
+
+.ds-page-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-page-gap);
+  width: 100%;
+  max-width: var(--s-page-wide);
+  margin: 0 auto;
+  padding: var(--s-page-pad-top) var(--s-desk-pad) var(--s-page-pad-bottom);
+}
+
+.ds-page--narrow .ds-page-inner {
+  max-width: var(--s-page-narrow);
+}
+
+/* A page with a side column: its main column's width plus the column, centred together. */
+.ds-page--aside .ds-page-inner {
+  max-width: calc(var(--s-page-narrow) + var(--s-page-gap) + var(--s-page-aside));
+}
+
+.ds-page--aside.ds-page--wide .ds-page-inner {
+  max-width: calc(var(--s-page-wide) + var(--s-page-gap) + var(--s-page-aside));
+}
+
+.ds-page-back {
+  align-self: flex-start;
+}
+
+.ds-page-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--s-page-aside);
+  grid-template-areas: 'body aside';
+  gap: var(--s-page-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+.ds-page-columns > .ds-page-body {
+  grid-area: body;
+}
+
+.ds-page-aside {
+  grid-area: aside;
+  position: sticky;
+  top: var(--s-page-pad-top);
+  max-height: calc(100dvh - var(--s-topbar-h) - 2 * var(--s-page-pad-top));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ds-page-aside-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-page-aside-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-page-gap);
+  min-width: 0;
+}
+
+.ds-page-aside-actions .ds-btn,
+.ds-page-aside-actions .ds-action-trigger {
+  width: 100%;
+  justify-content: center;
+}
+
+.ds-page-fold {
+  display: none;
+}
+
+.ds-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.ds-page-leading {
+  flex: none;
+  /* The avatar sits with the first line of the title, not with the last line of the subtitle. */
+  align-self: flex-start;
+}
+
+.ds-page-titles {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ds-page-title {
+  margin: 0;
+  font-size: var(--s-text-page-title);
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  overflow-wrap: anywhere;
+}
+
+.ds-page-sub {
+  margin: 4px 0 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.ds-page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+
+.ds-page-views {
+  min-width: 0;
+}
+
+/* On the desk, the views are underlined text aligned with the title and the cards: no paper strip. */
+.ds-page-views .ds-page-tabs {
+  padding: 0;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.ds-page-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ds-page-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-page-gap);
+  min-width: 0;
+}
+
+.ds-page--fill {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-page--fill .ds-page-inner {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding-bottom: 0;
+}
+
+.ds-page--fill .ds-page-body {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 899.98px) {
+  .ds-page-inner {
+    padding: 16px 16px 32px;
+  }
+
+  .ds-page-tools .ds-field {
+    flex: 1 1 100%;
+  }
+
+  .ds-page--aside .ds-page-inner {
+    max-width: var(--s-page-narrow);
+  }
+
+  .ds-page-columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'body' 'aside';
+  }
+
+  .ds-page-columns[data-phone='fold'] {
+    grid-template-areas: 'aside' 'body';
+  }
+
+  .ds-page-aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ds-page-aside-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ds-page-aside-actions .ds-btn,
+  .ds-page-aside-actions .ds-action-trigger {
+    width: auto;
+  }
+
+  .ds-page-aside[data-phone='fold'] .ds-page-fold {
+    display: inline-flex;
+  }
+
+  .ds-page-aside[data-phone='fold'] .ds-page-aside-content[data-folded] {
+    display: none;
+  }
+}
+
+/* EmptyNotice: one line that says there is nothing here. */
+.ds-empty-notice {
+  margin: 0;
+  padding: 12px var(--s-col-pad);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.ds-empty-notice-action {
+  margin-left: 8px;
+}
+
+/* Fields: name, control, hint or error; the same ids and descriptions through FieldContext. */
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ds-field--row {
+  display: grid;
+  grid-template-columns: var(--s-field-label-w) minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: start;
+}
+
+.ds-field--row > .ds-field-label {
+  color: var(--s-muted);
+  font-weight: 400;
+  padding-top: calc((var(--s-control-md) - var(--s-text-ui) * var(--s-lh-ui)) / 2);
+}
+
+.ds-field-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  .ds-field--row > .ds-field-label {
+    padding-top: calc((var(--s-control-touch) - var(--s-text-ui) * var(--s-lh-ui)) / 2);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .ds-field--row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .ds-field--row > .ds-field-label {
+    padding-top: 0;
+  }
+}
+
+.ds-field-label {
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+.ds-field-help {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.ds-field-help--error {
+  color: var(--s-red);
+}
+
+.ds-field--group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.ds-field--group > legend {
+  padding: 0;
+}
+
+.ds-field-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-field--inline {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-field--inline .ds-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.ds-field--inline .ds-field-label {
+  order: 1;
+}
+
+.ds-field--inline .ds-checkbox-wrap {
+  order: 0;
+}
+
+.ds-field--inline .ds-switch {
+  order: 2;
+  margin-left: auto;
+}
+
+.ds-input,
+.ds-select,
+.ds-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--s-control-md);
+  padding: 0 10px;
+  border: 1px solid var(--s-field-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+}
+
+.ds-input--sm,
+.ds-select--sm,
+.ds-textarea--sm {
+  min-height: var(--s-control-sm);
+}
+
+.ds-textarea {
+  min-height: calc(var(--s-lh-ui) * 3em);
+  max-height: calc(var(--s-lh-ui) * 12em);
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: var(--s-lh-ui);
+  resize: vertical;
+}
+
+.ds-input:hover:not(:disabled),
+.ds-select:hover:not(:disabled),
+.ds-textarea:hover:not(:disabled) {
+  border-color: var(--s-ink2);
+}
+
+.ds-input:focus-visible,
+.ds-select:focus-visible,
+.ds-textarea:focus-visible {
+  border-color: var(--brand-accent);
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-input:disabled,
+.ds-select:disabled,
+.ds-textarea:disabled {
+  background: var(--s-soft);
+  color: var(--s-muted);
+  cursor: not-allowed;
+}
+
+.ds-input[readonly],
+.ds-textarea[readonly] {
+  background: var(--s-soft);
+  color: var(--brand-ink);
+  cursor: text;
+}
+
+.ds-input[aria-invalid='true'],
+.ds-select[aria-invalid='true'],
+.ds-textarea[aria-invalid='true'] {
+  border-color: var(--s-red);
+}
+
+.ds-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.ds-select {
+  appearance: none;
+  padding-right: 30px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-select-chev {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--s-muted);
+}
+
+.ds-checkbox-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.ds-checkbox {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--s-field-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  cursor: pointer;
+}
+
+.ds-checkbox:checked,
+.ds-checkbox[data-indeterminate='true'] {
+  border-color: var(--brand-accent);
+  background: var(--brand-accent);
+}
+
+.ds-checkbox:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-checkbox:disabled {
+  background: var(--s-soft);
+  border-color: var(--s-border);
+  cursor: not-allowed;
+}
+
+.ds-checkbox-mark {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: var(--brand-accent-ink);
+  pointer-events: none;
+}
+
+.ds-checkbox:checked + .ds-checkbox-mark,
+.ds-checkbox[data-indeterminate='true'] + .ds-checkbox-mark {
+  display: grid;
+}
+
+.ds-checkbox-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: var(--s-radius-round);
+  background: var(--brand-accent-ink);
+}
+
+.ds-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+
+.ds-switch::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.ds-switch-lane {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-field-border);
+  transition: background var(--s-motion) ease;
+}
+
+.ds-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--s-radius-round);
+  background: var(--brand-surface);
+  transition: transform var(--s-motion) ease;
+}
+
+.ds-switch[aria-checked='true'] .ds-switch-lane {
+  background: var(--brand-accent);
+}
+
+.ds-switch[aria-checked='true'] .ds-switch-knob {
+  transform: translateX(16px);
+}
+
+.ds-switch:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: var(--s-radius-round);
+}
+
+.ds-switch[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.ds-switch[aria-disabled='true'] .ds-switch-lane,
+.ds-switch:disabled .ds-switch-lane {
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+}
+
+.ds-switch[aria-disabled='true'] .ds-switch-knob,
+.ds-switch:disabled .ds-switch-knob {
+  background: var(--s-muted);
+}
+
+.ds-switch:disabled {
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .ds-input,
+  .ds-select,
+  .ds-textarea {
+    min-height: var(--s-control-touch);
+    font-size: var(--s-text-touch-field);
+  }
+
+  .ds-field--inline .ds-field-row {
+    min-height: var(--s-control-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-switch-lane,
+  .ds-switch-knob {
+    transition: none;
+  }
+}
+
+/* Dialog: a question or a short form over the screen, with its scrim. */
+.ds-dialog-back {
+  position: fixed;
+  inset: 0;
+  z-index: var(--s-z-dialog);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 140px 16px 16px;
+  background: var(--s-scrim);
+}
+
+.ds-dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(var(--s-dialog-w), 100%);
+  /* Never taller than the scrim leaves: the body scrolls, the head and the buttons stay in view. */
+  max-height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  box-shadow: var(--s-shadow-dialog);
+}
+
+.ds-dialog--wide {
+  width: min(var(--s-dialog-wide), 100%);
+}
+
+/*
+ * Docked: a window at the bottom right, not a modal. There is no scrim and no focus trap, so what
+ * is under it stays usable; the head keeps its title, the caller's own buttons and the X.
+ */
+.ds-dialog--dock {
+  position: fixed;
+  right: 16px;
+  bottom: 0;
+  z-index: var(--s-z-dialog);
+  width: min(var(--s-dialog-wide), calc(100vw - 32px));
+  max-height: calc(100% - 96px);
+  border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+  box-shadow: var(--s-shadow-dialog);
+}
+
+.ds-dialog-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ds-dialog-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-dialog-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  color: var(--brand-ink);
+}
+
+.ds-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring of what touches the edge, which the scroll would cut. */
+  margin: -4px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+/* The old modal's rhythm: a paragraph is one line of the body, with no margins of its own. */
+.ds-dialog-body p {
+  margin: 0;
+}
+
+.ds-dialog-body > p {
+  white-space: pre-line;
+}
+
+/* A body that needs a ref for its fields keeps the same rhythm as the piece. */
+.ds-dialog-body > .ds-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-dialog-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+
+/* Only its own body: a sheet nested inside it keeps its padding (Ejecuciones' waiting card). */
+.ds-sheet--unpadded > .ds-sheet-body {
+  padding: 0;
+}
+
+/* What a sheet holds keeps its distance: a row of buttons under a block of code or text never sits
+   glued to it. Zero specificity, so a piece with its own margin keeps it; lists (unpadded) are left alone. */
+:where(.ds-sheet:not(.ds-sheet--unpadded) > .ds-sheet-body) > :where(* + *) {
+  margin-top: var(--s-sheet-gap);
+}
+
+/* A sheet that folds with its title: the title is the button; folded, only its head shows. */
+.ds-sheet-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: calc(var(--brand-radius) * 0.5);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ds-sheet-fold:hover {
+  background: var(--s-hover);
+}
+
+.ds-sheet--folded .ds-sheet-head {
+  border-bottom: 0;
+}
+
+.ds-sheet-body[hidden] {
+  display: none;
+}
+
+/*
+ * Paper on a desk (PaperSheet): the work area is the desk; the document is a centred sheet with
+ * generous margins, as wide as the reading column. Its type size is the reading size, so the 72ch
+ * of the column and of the sheet measure the same.
+ */
+.ds-desk {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--s-desk-pad);
+  background: var(--s-desk);
+}
+
+.ds-desk > .ds-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--s-measure) + 2 * var(--s-sheet-pad));
+  margin: 0 auto;
+  padding: var(--s-sheet-pad);
+  border: 1px solid var(--s-sheet-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--s-sheet);
+  box-shadow: var(--s-sheet-shadow);
+  color: var(--brand-ink);
+  font-family: var(--s-font-reading);
+  font-size: var(--s-text-reading);
+  line-height: var(--s-lh-reading);
+  overflow: visible;
+  animation: ds-sheet-in var(--s-motion) ease-out;
+}
+
+/* Flush (phone, editors): the sheet fills the area, with smaller margins and no shadow or edge. */
+.ds-desk.is-flush {
+  padding: 0;
+}
+
+.ds-desk.is-flush > .ds-sheet {
+  max-width: none;
+  min-height: 100%;
+  padding: var(--s-sheet-pad-flush);
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 899.98px) {
+  .ds-desk {
+    padding: 0;
+  }
+
+  .ds-desk > .ds-sheet {
+    max-width: none;
+    min-height: 100%;
+    padding: var(--s-sheet-pad-flush);
+    border-color: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@keyframes ds-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/*
+ * A list and its detail (MasterDetail): the list column on the panel colour, the chosen row's
+ * detail on a sheet. The detail is interface, not a document: the interface face and size, and a
+ * sheet as wide as a document's reading column.
+ */
+.ds-md {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.ds-md-list {
+  flex: none;
+  width: var(--ds-md-list-w);
+  border-right: 1px solid var(--s-border);
+}
+
+/*
+ * A list column (ListColumn, MasterDetail's list): the head stays, the rows scroll. The same in
+ * Bandeja, Entregables and Automatizar.
+ */
+.ds-col {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-panel);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  overflow: hidden;
+}
+
+.ds-col-head {
+  --ds-col-pad: var(--s-col-pad);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  padding: var(--ds-col-pad);
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ds-col-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+  min-height: var(--s-control-sm);
+}
+
+.ds-col-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--s-text-col-title);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--brand-ink);
+}
+
+.ds-col-title > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-col-count {
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+.ds-col-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* The views sit on the head's line: the head draws it, the active tab's underline lies on it. */
+.ds-page-tabs.ds-col-views {
+  padding: 0;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.ds-col-views:last-child {
+  margin-bottom: calc(-1 * var(--ds-col-pad));
+}
+
+.ds-col-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+/* The tools row's search takes what the create button leaves, and never less than room to type. */
+.ds-col-search {
+  flex: 1 1 120px;
+  min-width: 120px;
+}
+
+.ds-col-tools > .ds-btn {
+  flex: none;
+}
+
+.ds-col-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ds-col-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Notices that say nothing now (a bridge with no problem): no row, no gap. */
+.ds-col-notices:empty {
+  display: none;
+}
+
+.ds-col-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 16px;
+}
+
+/* A group of rows: its name in small capitals on a soft band, as in Entregables. */
+.ds-md-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 6px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+  background: var(--s-soft);
+  border-bottom: 1px solid var(--s-border);
+}
+
+/* GroupHeading: «NAME · n», its ⓘ right after the words, a label at the far end. */
+.ds-group-heading {
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+/* The band inside a column with its own side inset: none of its own, so the name lines up once. */
+.ds-group-heading--flush {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* The group's tone, before its name: the same dot a list uses for what waits. */
+.ds-group-heading-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-muted);
+}
+
+.ds-group-heading-dot--accent { background: var(--brand-accent); }
+.ds-group-heading-dot--amber { background: var(--s-amber); }
+.ds-group-heading-dot--green { background: var(--s-green); }
+.ds-group-heading-dot--red { background: var(--s-red); }
+
+.ds-group-heading-title {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+/* The ⓘ keeps its 32 px to aim at (a finger too) without making the band taller. */
+.ds-group-heading-info {
+  margin: -8px 0;
+}
+
+/* InfoTip: the ⓘ and, open, its bubble (a popover's card with one sentence in it). */
+.ds-infotip-wrap {
+  display: inline-flex;
+}
+
+.ds-icon-btn.ds-infotip-btn {
+  color: var(--s-muted);
+}
+
+/* The tooltip's width, the popover's padding. */
+.ds-popover.ds-infotip {
+  display: block;
+  min-width: 0;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 8px;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
+
+.ds-group-heading-end {
+  margin-left: auto;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* GroupHead: the band of GroupHeading when the whole group is a button (Sesiones' projects).
+   The band keeps its ground and border; the button fills it, and the end label stays a count. */
+.ds-group-head {
+  padding: 0;
+  justify-content: flex-start;
+}
+
+.ds-group-head-button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-col-gap);
+  min-width: 0;
+  min-height: var(--s-control-sm);
+  padding: 8px var(--s-col-pad) 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+div.ds-group-head-button {
+  cursor: default;
+}
+
+button.ds-group-head-button:hover {
+  background: var(--s-hover);
+}
+
+button.ds-group-head-button:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+.ds-group-head-leading {
+  display: inline-flex;
+  flex: none;
+}
+
+.ds-group-head-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The head of the group, not its rows: the interface's size, but bold and in the band. */
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+}
+
+.ds-group-head-end {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-group-head.is-selected {
+  background: var(--s-row-selected);
+  box-shadow: inset var(--s-row-selected-bar-width) 0 0 var(--s-row-selected-bar);
+}
+
+.ds-group-head.is-selected .ds-group-head-button:hover {
+  background: transparent;
+}
+
+/* A finger's target, in the element itself: the screens do not have to remember it. */
+@media (max-width: 899.98px) {
+  .ds-group-head-button {
+    min-height: 44px;
+  }
+}
+
+.ds-md-detail {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-desk);
+}
+
+.ds-md-back {
+  display: none;
+}
+
+.ds-md-desk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ds-md-desk > .ds-sheet {
+  max-width: calc(var(--s-measure-doc) + 2 * var(--s-desk-pad));
+  padding: var(--s-desk-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+/*
+ * MasterDetail, variant «nav» (Correo): a narrow navigation column on the surface and one wide
+ * work area on the desk, where the list takes the whole width and the detail replaces it. The
+ * sheet has no reading measure: it fills the desk and holds a column that scrolls inside.
+ */
+.ds-md-nav {
+  flex: none;
+  width: var(--s-nav-col-w);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--s-border);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+}
+
+.ds-md-work {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: var(--s-desk);
+}
+
+.ds-md--nav .ds-md-desk {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: var(--s-desk-pad);
+  overflow: hidden;
+}
+
+.ds-md--nav .ds-md-desk > .ds-sheet {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* The list and the detail in the same place: both stay mounted, one shows. */
+.ds-md-pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.ds-md-pane.is-shown {
+  display: flex;
+}
+
+.ds-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.ds-detail-head-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-detail-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+.ds-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.ds-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: none;
+}
+
+@media (max-width: 899.98px) {
+  .ds-md-list,
+  .ds-md-detail {
+    width: 100%;
+    flex: 1 1 100%;
+    border-right: 0;
+  }
+
+  .ds-md[data-pane="detail"] .ds-md-list,
+  .ds-md[data-pane="list"] .ds-md-detail {
+    display: none;
+  }
+
+  .ds-md-desk > .ds-sheet {
+    max-width: none;
+    padding: var(--s-sheet-pad-flush);
+  }
+
+  .ds-md-back {
+    display: flex;
+    flex: none;
+    padding: 6px 8px;
+    background: var(--s-sheet);
+    border-bottom: 1px solid var(--s-border);
+  }
+
+  /* The nav variant on a phone: the folders live in the screen's drawer, and the work area is the
+     whole screen, edge to edge. */
+  .ds-md-nav {
+    display: none;
+  }
+
+  .ds-md--nav .ds-md-desk {
+    padding: 0;
+  }
+
+  .ds-md--nav .ds-md-desk > .ds-sheet {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* The detail pane with nothing chosen (EmptyPane): the section's icon, its sentence, one way on. */
+.ds-empty-pane {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-col-gap);
+  padding: var(--s-desk-pad);
+  text-align: center;
+  background: var(--s-desk);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+}
+
+.ds-empty-pane-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s-empty-icon);
+  height: var(--s-empty-icon);
+  border-radius: 999px;
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.ds-empty-pane-title {
+  margin: 0;
+  max-width: var(--s-measure);
+  font-size: var(--s-text-col-title);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--brand-ink);
+}
+
+/* What the thing is, close under the title. */
+.ds-empty-pane-body {
+  max-width: var(--s-measure);
+  margin: -4px 0 0;
+  line-height: 1.45;
+}
+
+.ds-empty-pane-action {
+  margin-top: 4px;
+}
+
+/* Reading body (ReadingBody): rendered document text, set for reading rather than for the interface. */
+.ds-reading {
+  max-width: var(--s-measure);
+  color: var(--brand-ink);
+  font-family: var(--s-font-reading);
+  font-size: var(--s-text-reading);
+  line-height: var(--s-lh-reading);
+  overflow-wrap: break-word;
+}
+
+.ds-reading > :first-child {
+  margin-top: 0;
+}
+
+.ds-reading > :last-child {
+  margin-bottom: 0;
+}
+
+.ds-reading p,
+.ds-reading ul,
+.ds-reading ol,
+.ds-reading blockquote,
+.ds-reading pre,
+.ds-reading table {
+  margin: 0 0 1em;
+}
+
+.ds-reading ul,
+.ds-reading ol {
+  padding-left: 1.4em;
+}
+
+.ds-reading li + li {
+  margin-top: 0.3em;
+}
+
+/* Headings breathe more above than below: they belong to the text that follows. */
+.ds-reading h1,
+.ds-reading h2,
+.ds-reading h3,
+.ds-reading h4 {
+  margin: 1.9em 0 0.55em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--brand-ink);
+}
+
+.ds-reading h1 { font-size: 1.75em; letter-spacing: -0.015em; }
+.ds-reading h2 { font-size: 1.4em; }
+.ds-reading h3 { font-size: 1.17em; }
+.ds-reading h4 { font-size: 1em; }
+
+.ds-reading a {
+  color: var(--brand-accent);
+  text-underline-offset: 2px;
+}
+
+.ds-reading blockquote {
+  padding-left: 1em;
+  border-left: 3px solid var(--s-border-strong);
+  color: var(--s-ink2);
+}
+
+.ds-reading code {
+  padding: 0.1em 0.35em;
+  border-radius: calc(var(--brand-radius) * 0.4);
+  background: var(--s-soft);
+  font-family: var(--brand-font-mono);
+  font-size: 0.85em;
+}
+
+/* Code wraps instead of scrolling sideways: the whole line stays readable on the sheet. */
+.ds-reading pre {
+  padding: 12px 14px;
+  border-radius: calc(var(--brand-radius) * 0.6);
+  background: var(--s-soft);
+  font-family: var(--brand-font-mono);
+  font-size: 0.82em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ds-reading pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+/* Tables in the interface face, with tabular figures, so columns of numbers line up. */
+.ds-reading table {
+  max-width: 100%;
+  border-collapse: collapse;
+  font-family: var(--brand-font-sans);
+  font-size: 0.86em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-reading th,
+.ds-reading td {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--s-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ds-reading th {
+  border-bottom-color: var(--s-border-strong);
+  font-weight: 600;
+}
+
+.ds-reading hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--s-border);
+}
+
+.ds-reading img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Icon button (IconButton): an icon with its name in aria-label and in the tooltip. */
+.ds-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s-control-md);
+  height: var(--s-control-md);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--s-radius-md);
+  background: transparent;
+  color: var(--s-ink2);
+  cursor: pointer;
+  flex: none;
+  transition: background var(--s-motion) ease, color var(--s-motion) ease;
+}
+
+.ds-icon-btn:hover:not(:disabled) {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+/*
+ * The AI rule: everything that starts a session or asks the AI for something wears the style's
+ * accent and the ✦ (AiIcon): «Nueva sesión», «Crear», «Pedir un cambio», «Nueva receta / rutina /
+ * skill», the Asistente.
+ */
+.ds-icon-btn.ds-icon-btn--ai,
+.ds-icon-btn.ds-icon-btn--ai:hover:not(:disabled),
+.ds-btn--ai:not(.ds-btn--primary),
+.ds-menu-item--ai {
+  color: var(--brand-accent);
+}
+
+.ds-ai-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.ds-ai-spark {
+  position: absolute;
+  top: -35%;
+  right: -40%;
+}
+
+.ds-icon-btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-btn--on-dark:focus-visible,
+.ds-icon-btn--on-dark:focus-visible {
+  outline-color: var(--s-code-ink);
+}
+
+.ds-icon-btn[aria-pressed="true"],
+.ds-icon-btn[aria-expanded="true"] {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent-border);
+  color: var(--brand-accent);
+}
+
+.ds-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ds-icon-btn--on-dark {
+  color: var(--s-code-ink);
+}
+
+.ds-icon-btn--on-dark:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--s-code-ink) 12%, transparent);
+  color: var(--s-code-ink);
+}
+
+/* The small one: 24 px (xbtn) beside a 32 px default. */
+.ds-icon-btn--sm {
+  width: 24px;
+  height: 24px;
+}
+
+/* A finger's target in the piece itself: a narrow screen with a coarse pointer. */
+@media (max-width: 899.98px) and (pointer: coarse) {
+  .ds-btn:not(.ds-btn--link) {
+    min-height: var(--s-control-touch);
+  }
+  .ds-seg-btn {
+    min-height: var(--s-control-touch);
+  }
+  .ds-icon-btn,
+  .ds-icon-btn--sm {
+    width: var(--s-control-touch);
+    height: var(--s-control-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-desk > .ds-sheet {
+    animation: none;
+  }
+
+  .ds-icon-btn {
+    transition: none;
+  }
+}
+
+.ds-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--s-radius-lg);
+  border: 1px solid var(--s-border-strong);
+  background: var(--brand-surface);
+}
+
+.ds-ask--amber {
+  border-color: var(--s-amber-border);
+  background: color-mix(in srgb, var(--s-amber-soft) 55%, var(--brand-surface));
+}
+
+.ds-ask--accent {
+  border-color: var(--s-accent-border);
+  background: var(--s-accent-soft);
+}
+
+.ds-ask--red {
+  border-color: color-mix(in srgb, var(--s-red) 35%, transparent);
+  background: color-mix(in srgb, var(--s-red-soft) 45%, var(--brand-surface));
+}
+
+.ds-ask-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-ask-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+  flex: 1;
+}
+
+.ds-ask-body {
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-ink2);
+}
+
+.ds-ask-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ds-deliv {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--s-radius-lg);
+  border: 1px solid var(--s-border-strong);
+  background: var(--brand-surface);
+}
+
+.ds-deliv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-deliv-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-deliv-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-deliv-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--s-radius-md);
+  border: 1px solid var(--s-border);
+  background: var(--s-soft);
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+}
+
+.ds-banner--amber {
+  background: var(--s-amber-soft);
+  border-color: var(--s-amber-border);
+  color: var(--s-amber);
+}
+
+.ds-banner--green {
+  background: var(--s-green-soft);
+  border-color: color-mix(in srgb, var(--s-green) 32%, transparent);
+  color: var(--s-green);
+}
+
+.ds-banner--red {
+  background: var(--s-red-soft);
+  border-color: color-mix(in srgb, var(--s-red) 32%, transparent);
+  color: var(--s-red);
+}
+
+.ds-banner--accent {
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent-border);
+  color: var(--brand-accent);
+}
+
+.ds-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--brand-ink) 28%, transparent);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ds-backdrop--left {
+  justify-content: flex-start;
+}
+
+.ds-drawer {
+  height: 100%;
+  max-width: 92vw;
+  background: var(--brand-surface);
+  border-left: 1px solid var(--s-border-strong);
+  box-shadow: var(--s-shadow-pop);
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-backdrop--left .ds-drawer {
+  border-left: 0;
+  border-right: 1px solid var(--s-border-strong);
+}
+
+.ds-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ds-drawer-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ds-drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+
+/* FilterPopover: «Filtros (n) ▾», a popover on a desk, a sheet from the bottom on a phone. */
+.ds-filter-pop {
+  width: 280px;
+  max-height: min(480px, 70vh);
+  padding: 0;
+  gap: 0;
+}
+
+.ds-filter-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ds-filter-pop-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ds-filter-pop-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ds-filter-pop-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px;
+  border-top: 1px solid var(--s-border);
+}
+
+/* A group of choices inside it: a legend, then radios or boxes. */
+.ds-filter-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ds-filter-group > legend {
+  padding: 0 0 4px;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-muted);
+}
+
+.ds-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: calc(var(--brand-radius) * 0.6);
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+
+.ds-filter-option:hover {
+  background: var(--s-hover);
+}
+
+.ds-filter-option > input {
+  margin: 0;
+  accent-color: var(--brand-accent);
+}
+
+.ds-filter-option > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-filter-search {
+  width: 100%;
+  min-height: 28px;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: calc(var(--brand-radius) * 0.6);
+  border: 1px solid var(--s-border-strong);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+}
+
+.ds-filter-backdrop {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .ds-filter-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: color-mix(in srgb, var(--brand-ink) 28%, transparent);
+  }
+
+  /* `data-sheet`: the floating code leaves its place to this rule below 900 px. */
+  .ds-popover.ds-filter-pop[data-sheet] {
+    inset: auto 0 0 0;
+    width: auto;
+    max-width: none;
+    max-height: 80vh;
+    border-radius: var(--brand-radius) var(--brand-radius) 0 0;
+    border-bottom: 0;
+    animation: ds-filter-sheet-in var(--s-motion) ease-out;
+  }
+
+  .ds-filter-option {
+    min-height: 40px;
+  }
+}
+
+@keyframes ds-filter-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-popover.ds-filter-pop {
+    animation: none;
+  }
+}
+
+/* FilterChip: a filter that is on, with its ×. */
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 2px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--s-accent-border);
+  background: var(--s-accent-soft);
+  color: var(--brand-ink);
+  font-size: var(--s-text-meta);
+}
+
+.ds-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-chip-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--s-muted);
+  cursor: pointer;
+}
+
+.ds-chip-remove:hover {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+.ds-chip-remove:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}
+
+/* On a phone the × is a finger's target: 32 px at least. */
+@media (max-width: 899.98px) {
+  .ds-chip {
+    min-height: 32px;
+  }
+
+  .ds-chip-remove {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* DesignScreen showcase */
+.design-screen {
+  min-height: 100%;
+  background: var(--brand-canvas);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  padding: 24px 28px 48px;
+}
+
+.design-wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.design-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.design-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.design-swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: calc(var(--brand-radius) * 0.75);
+  border: 1px solid var(--s-border);
+  background: var(--s-soft);
+}
+
+.design-spark {
+  max-width: 240px;
+}
+
+.design-swatch-chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--s-border-strong);
+  flex: none;
+}
+
+.design-swatch-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.design-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.design-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* «Gráficos y cifras» in #/design (DesignCharts.tsx): each chart token with its name. */
+.design-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.design-chart-token {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+/* «La escala» in #/design (DesignScale.tsx): each size, radius and width drawn with its token. */
+.design-scale-head {
+  margin: 6px 0 0;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.design-scale-list,
+.design-scale-radii,
+.design-scale-spaces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.design-scale-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--brand-ink);
+}
+
+.design-scale-radii {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.design-scale-radii li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.design-scale-box {
+  display: block;
+  width: 64px;
+  height: 40px;
+  background: var(--s-accent-soft);
+  border: 1px solid var(--s-accent-border);
+}
+
+.design-scale-bar {
+  display: block;
+  height: 8px;
+  margin-bottom: 4px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-accent-border);
+}
+
+/* A token's name and its values: each one whole (a name never breaks at its hyphens), wrapping between them. */
+.design-scale-data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.design-scale-data code {
+  white-space: nowrap;
+}
+
+/* A colour token's chip: the value it takes here, beside its name. */
+.design-scale-color {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+}
+
+.design-existing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s-col-gap);
+}
+
+.design-existing-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.design-existing-column {
+  width: 100%;
+  max-width: 360px;
+}
+
+.design-existing-panel {
+  width: 100%;
+  max-width: 360px;
+  padding: var(--s-sheet-pad);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+}
+
+.design-existing-info {
+  display: flex;
+  align-items: center;
+  gap: var(--s-col-gap);
+}
+
+.design-scale-swatches {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.design-scale-field-box {
+  width: 160px;
+  height: var(--s-control-md);
+  border: 1px solid var(--s-field-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+}
+
+/* A dialog over its scrim, in small: what --s-scrim and --s-shadow-dialog give in this skin and theme. */
+.design-scale-scrim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 72px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-scrim);
+}
+
+.design-scale-dialog {
+  width: 96px;
+  height: 40px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  box-shadow: var(--s-shadow-dialog);
+}
+
+.design-on-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-code-bg);
+  color: var(--s-code-ink);
+}
+
+.design-row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.design-desk {
+  border-radius: var(--brand-radius);
+}
+
+/* CanvasBar's samples: each bar in the frame of its canvas, with the line under it. */
+.design-canvas-demo {
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  overflow: hidden;
+  background: var(--brand-canvas);
+}
+
+/* MasterDetail's sample: a fixed height, as a screen would give it. */
+.design-md {
+  display: flex;
+  height: 340px;
+}
+
+/* MasterDetail's «nav» sample: the navigation column's own column and the work area's content. */
+.design-md-nav-col {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.design-md-nav-list {
+  overflow: auto;
+  padding: 6px 0;
+}
+
+.design-md-work-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--s-desk-pad);
+}
+
+/* EmptyPane's sample: the height of a short detail. */
+.design-empty {
+  display: flex;
+  height: 240px;
+}
+
+/* Page's sample: a real page in a fixed frame, with its ficha above it. */
+.design-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.design-ficha-label {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.design-ficha-sub {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.design-page-frame {
+  height: 420px;
+  overflow: auto;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+}
+
+.design-geo-bar {
+  display: flex;
+  gap: 6px;
+  min-height: 54px;
+  padding: 6px;
+  border-radius: var(--brand-radius);
+  background: var(--brand-chrome);
+  border: 1px solid var(--s-border);
+}
+
+.design-geo-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--brand-radius) * 0.65);
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border-strong);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px;
+}
+
+/*
+ * The panel pieces (pieces.md, «3.10 Gráficos y cifras»): figures, a chart on its sheet, the charts,
+ * the table with a bar and the filter row. The hues are the skin's palette (--chart-1…8).
+ */
+
+/* The palette as classes: a mark takes its hue by class, never by a value written in the drawing. */
+.ds-fill-1 { fill: var(--chart-1); }
+.ds-fill-2 { fill: var(--chart-2); }
+.ds-fill-3 { fill: var(--chart-3); }
+.ds-fill-4 { fill: var(--chart-4); }
+.ds-fill-5 { fill: var(--chart-5); }
+.ds-fill-6 { fill: var(--chart-6); }
+.ds-fill-7 { fill: var(--chart-7); }
+.ds-fill-8 { fill: var(--chart-8); }
+.ds-fill-muted { fill: var(--chart-muted); }
+.ds-stroke-1 { stroke: var(--chart-1); }
+.ds-stroke-2 { stroke: var(--chart-2); }
+.ds-stroke-3 { stroke: var(--chart-3); }
+.ds-stroke-4 { stroke: var(--chart-4); }
+.ds-stroke-5 { stroke: var(--chart-5); }
+.ds-stroke-6 { stroke: var(--chart-6); }
+.ds-stroke-7 { stroke: var(--chart-7); }
+.ds-stroke-8 { stroke: var(--chart-8); }
+.ds-stroke-muted { stroke: var(--chart-muted); }
+.ds-bg-1 { background: var(--chart-1); }
+.ds-bg-2 { background: var(--chart-2); }
+.ds-bg-3 { background: var(--chart-3); }
+.ds-bg-4 { background: var(--chart-4); }
+.ds-bg-5 { background: var(--chart-5); }
+.ds-bg-6 { background: var(--chart-6); }
+.ds-bg-7 { background: var(--chart-7); }
+.ds-bg-8 { background: var(--chart-8); }
+.ds-bg-muted { background: var(--chart-muted); }
+/* A change up or down, when its sign is what it means (a client that grows, one that falls). */
+.ds-fill-up { fill: var(--chart-up); }
+.ds-fill-down { fill: var(--chart-down); }
+.ds-bg-up { background: var(--chart-up); }
+.ds-bg-down { background: var(--chart-down); }
+/* Magnitude, one hue from almost the sheet to full. */
+.ds-seq-0 { fill: var(--chart-seq-0); background: var(--chart-seq-0); }
+.ds-seq-1 { fill: var(--chart-seq-1); background: var(--chart-seq-1); }
+.ds-seq-2 { fill: var(--chart-seq-2); background: var(--chart-seq-2); }
+.ds-seq-3 { fill: var(--chart-seq-3); background: var(--chart-seq-3); }
+.ds-seq-4 { fill: var(--chart-seq-4); background: var(--chart-seq-4); }
+
+/* — The surface every chart sits on — */
+.ds-chart {
+  position: relative;
+  width: 100%;
+  font-family: var(--brand-font-sans);
+  border-radius: var(--s-radius-sm);
+}
+
+.ds-chart:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-chart-svg {
+  display: block;
+  overflow: visible;
+}
+
+.ds-chart-text {
+  font-size: var(--s-text-meta);
+  fill: var(--s-muted);
+}
+
+.ds-chart-text--on,
+.ds-chart-text--strong,
+.ds-chart-text--value {
+  fill: var(--brand-ink);
+}
+
+.ds-chart-text--strong {
+  font-weight: 600;
+}
+
+.ds-chart-text--name {
+  fill: var(--brand-ink);
+  font-size: var(--s-text-ui);
+}
+
+.ds-chart-text--value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-chart-rule {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.ds-chart-zero {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.ds-chart-band {
+  fill: var(--s-hover);
+}
+
+.ds-chart-cross {
+  stroke: var(--chart-axis);
+  stroke-dasharray: 3 3;
+}
+
+.ds-chart-hit {
+  fill: transparent;
+}
+
+.ds-chart-mark--partial {
+  stroke-width: 0;
+}
+
+.ds-chart-partial-line {
+  stroke: var(--s-muted);
+  stroke-dasharray: 3 3;
+}
+
+.ds-chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ds-chart-line--dashed {
+  stroke-dasharray: 4 4;
+}
+
+.ds-chart-dot {
+  stroke: var(--brand-surface);
+  stroke-width: 2;
+}
+
+.ds-chart-row--on .ds-chart-text--name {
+  font-weight: 600;
+}
+
+.ds-chart-row--on .ds-chart-mark {
+  opacity: 0.85;
+}
+
+/* The tip: the lit mark's values, on paper above the drawing. */
+.ds-chart-tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  box-shadow: var(--s-shadow-pop);
+  font-size: var(--s-text-meta);
+  color: var(--brand-ink);
+  pointer-events: none;
+}
+
+.ds-chart-tip-title {
+  font-weight: 600;
+}
+
+.ds-chart-tip-line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Said to a screen reader, not drawn. */
+.ds-chart-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* — Legend — */
+.ds-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.ds-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-chart-legend-item--on .ds-chart-legend-name {
+  font-weight: 600;
+}
+
+.ds-chart-legend-value {
+  font-weight: 600;
+}
+
+.ds-chart-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--s-radius-round);
+}
+
+/* — Ring — */
+.ds-donut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.ds-donut--beside {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.ds-donut-arc {
+  fill: none;
+}
+
+.ds-donut-legend {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.ds-donut-legend .ds-chart-legend-value {
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+/* — Calendar — */
+.ds-calendar {
+  overflow-x: auto;
+}
+
+.ds-calendar-row {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* The weekdays stay in sight while the year slides sideways under them. */
+.ds-calendar-weekdays {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  background: var(--brand-surface);
+}
+
+.ds-calendar-day--none {
+  fill: transparent;
+  stroke: var(--chart-grid);
+}
+
+.ds-calendar-day--on {
+  stroke: var(--brand-ink);
+  stroke-width: 1.5;
+}
+
+.ds-calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.ds-calendar-key {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--s-radius-sm);
+}
+
+/* — Small line under a figure — */
+.ds-spark {
+  display: block;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+}
+
+.ds-spark-line {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* — Figures — */
+.ds-indicators {
+  display: grid;
+  grid-template-columns: repeat(var(--ds-indicator-cols, 4), minmax(0, 1fr));
+  padding: 20px 0;
+  border: 1px solid var(--s-sheet-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--s-sheet);
+  box-shadow: var(--s-sheet-shadow);
+}
+
+.ds-indicators--2 { --ds-indicator-cols: 2; }
+.ds-indicators--3 { --ds-indicator-cols: 3; }
+.ds-indicators--4 { --ds-indicator-cols: 4; }
+.ds-indicators--5 { --ds-indicator-cols: 5; }
+
+/* A row of figures sharing a row of sheets (half or a third, beside a chart): two by two, in the middle. */
+.ds-chart-grid > .ds-indicators.ds-span-half,
+.ds-chart-grid > .ds-indicators.ds-span-third {
+  --ds-indicator-cols: 2;
+  row-gap: 20px;
+  align-content: center;
+}
+
+.ds-chart-grid > .ds-indicators.ds-span-half > .ds-indicator:nth-child(odd),
+.ds-chart-grid > .ds-indicators.ds-span-third > .ds-indicator:nth-child(odd) {
+  border-left: 0;
+}
+
+.ds-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 20px;
+}
+
+.ds-indicator + .ds-indicator {
+  border-left: 1px solid var(--s-border);
+}
+
+.ds-indicator-label {
+  /* Two lines kept for every label: the figures of a row line up. */
+  min-height: calc(2 * var(--s-text-ui) * var(--s-lh-ui));
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.ds-indicator-value {
+  /* --s-text-figure is proposed; until then, the scale's big figure. */
+  font-size: var(--s-text-page-title);
+  line-height: var(--s-lh-title);
+  font-weight: 600;
+  color: var(--brand-ink);
+  /* A figure never parts from its sign: its space is a non-breaking one. A name («Librería Ámbar»)
+     may go on two lines rather than leave its column. */
+  text-wrap: balance;
+}
+
+/* A name in the figure's place («Hotel Brisa», «junio»): a heading, not a headline; the big size is for numbers. */
+.ds-indicator-value--name {
+  font-size: var(--s-text-col-title);
+  overflow-wrap: anywhere;
+}
+
+.ds-indicator-note {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.ds-indicator-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ds-indicator-delta--good { color: var(--s-green); }
+.ds-indicator-delta--bad { color: var(--s-red); }
+.ds-indicator-delta--flat { color: var(--brand-ink); }
+.ds-indicator-delta--muted { color: var(--s-muted); font-weight: 400; }
+
+.ds-indicator-spark {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* — A chart on its sheet, and the grid of sheets — */
+.ds-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-page-gap);
+}
+
+.ds-chart-grid > * { grid-column: span 12; }
+.ds-chart-grid > .ds-span-two-thirds { grid-column: span 8; }
+.ds-chart-grid > .ds-span-half { grid-column: span 6; }
+.ds-chart-grid > .ds-span-third { grid-column: span 4; }
+
+.ds-chart-frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A sheet stretched by a taller neighbour keeps its drawing in the middle, not a gap at the foot. */
+.ds-chart-frame > .ds-sheet-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ds-chart-note {
+  margin: 12px 0 0;
+}
+
+.ds-chart-table-wrap {
+  overflow-x: auto;
+}
+
+.ds-chart-table,
+.ds-bar-table-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.ds-chart-table th,
+.ds-chart-table td,
+.ds-bar-table-grid th,
+.ds-bar-table-grid td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--s-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ds-chart-table thead th,
+.ds-bar-table-grid thead th {
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.ds-chart-table tbody th,
+.ds-bar-table-grid tbody th {
+  font-weight: 500;
+}
+
+.ds-chart-table .ds-num,
+.ds-bar-table-grid .ds-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* — Table with a bar — */
+.ds-bar-table {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ds-bar-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--s-radius-sm);
+}
+
+.ds-bar-table-scroll:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* A name stays on one line; the table slides before it breaks «Hotel / Brisa». */
+.ds-bar-table-grid tbody th {
+  white-space: nowrap;
+}
+
+.ds-bar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.ds-bar-track {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+}
+
+.ds-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--s-radius-round);
+}
+
+/* — Funnel: steps of one path, each bar its share of the first — */
+.ds-funnel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ds-funnel-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-funnel-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 32%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-funnel-name {
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ds-funnel-track {
+  display: block;
+  height: 18px;
+}
+
+.ds-funnel-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--s-radius-sm);
+}
+
+.ds-funnel-value {
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  white-space: nowrap;
+}
+
+/* The share that goes on sits under the name's column, by the bar it leads to. */
+.ds-funnel-rate {
+  padding-left: calc(min(32%, 100%) + 12px);
+}
+
+@media (max-width: 639.98px) {
+  .ds-funnel-row { grid-template-columns: minmax(72px, 36%) minmax(0, 1fr) auto; gap: 8px; }
+  .ds-funnel-rate { padding-left: calc(36% + 8px); }
+}
+
+/* — Filters — */
+.ds-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-filter-bar-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* A phone: the figures two by two and every sheet across. A panel in a reader column (some 880 px)
+   still holds them side by side. */
+@media (max-width: 639.98px) {
+  .ds-chart-grid > .ds-span-two-thirds,
+  .ds-chart-grid > .ds-span-half,
+  .ds-chart-grid > .ds-span-third {
+    grid-column: span 12;
+  }
+
+  .ds-indicators,
+  .ds-indicators--3,
+  .ds-indicators--4,
+  .ds-indicators--5 {
+    --ds-indicator-cols: 2;
+    row-gap: 16px;
+  }
+
+  .ds-indicator:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .ds-indicator-spark {
+    display: none;
+  }
+
+  .ds-filter-bar-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The switch to the table goes under the title, not beside its subtitle. */
+  .ds-chart-frame > .ds-sheet-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

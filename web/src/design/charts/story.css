@@ -1,0 +1,582 @@
+/*
+ * The charts that tell a story in time and relations (pieces.md, 3.10): TimelineChart, NetworkChart
+ * and PeriodChart. Imported by their pieces, so they travel wherever the pieces go (the page engine
+ * too). Sizes, colours and radii come from tokens.css; the hues of the marks from the palette classes.
+ */
+
+/* — Shared: a mark that is filtered out or not the one chosen steps back — */
+.ds-tl-ghost,
+.ds-net-dim,
+.ds-pc-dim {
+  opacity: 0.28;
+}
+
+.ds-tl-pill,
+.ds-tl-chip,
+.ds-net-node,
+.ds-net-edge,
+.ds-pc-bar,
+.ds-pc-milestone {
+  transition: opacity var(--s-motion) ease;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-tl-pill,
+  .ds-tl-chip,
+  .ds-net-node,
+  .ds-net-edge,
+  .ds-pc-bar,
+  .ds-pc-milestone {
+    transition: none;
+  }
+}
+
+/* The lit mark (the pointer or the arrows) wears the focus ring: the keyboard sees where it is. */
+.ds-chart:focus-visible .ds-tl-pill--on .ds-tl-pill-box,
+.ds-chart:focus-visible .ds-tl-chip--on .ds-tl-chip-box,
+.ds-chart:focus-visible .ds-pc-bar--on .ds-pc-bar-box,
+.ds-chart:focus-visible .ds-pc-milestone--on .ds-pc-diamond {
+  stroke: var(--brand-accent);
+  stroke-width: 2;
+}
+
+.ds-tag-disputed,
+.ds-tl-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px dashed var(--s-border-strong);
+  border-radius: var(--s-radius-round);
+  font-size: var(--s-text-label);
+  font-weight: 500;
+  color: var(--s-muted);
+  white-space: nowrap;
+}
+
+/* — Timeline — */
+.ds-tl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-tl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-tl-zoom {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ds-tl-svg {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.ds-tl-drag {
+  cursor: grab;
+}
+
+.ds-tl-drag:active {
+  cursor: grabbing;
+}
+
+.ds-tl-sep {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.ds-tl-lane-name {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  fill: var(--brand-ink);
+}
+
+.ds-tl-tick--major {
+  stroke-dasharray: none;
+}
+
+.ds-tl-pill-box {
+  fill: var(--brand-surface);
+  stroke: var(--s-border-strong);
+  stroke-width: 1;
+}
+
+.ds-tl-pill:hover .ds-tl-pill-box,
+.ds-tl-pill--on .ds-tl-pill-box {
+  fill: var(--s-hover);
+}
+
+.ds-tl-pill--sel .ds-tl-pill-box {
+  stroke: var(--brand-ink);
+  stroke-width: 1.5;
+}
+
+.ds-tl-pill--sel .ds-tl-pill-text {
+  font-weight: 600;
+}
+
+.ds-tl-pill--disputed .ds-tl-pill-box {
+  stroke-dasharray: 3 2;
+}
+
+.ds-tl-pill-hatch {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ds-tl-pill-text {
+  font-size: var(--s-text-ui);
+  fill: var(--brand-ink);
+  pointer-events: none;
+}
+
+.ds-tl-dot:not(.ds-tl-dot--open) {
+  stroke: var(--brand-surface);
+  stroke-width: 1.5;
+}
+
+/* A date without its exact day or hour: a ring, and its whisker says what it covers. */
+.ds-tl-dot--open {
+  fill: var(--brand-surface);
+  stroke-width: 2;
+}
+
+.ds-tl-whisker {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.ds-tl-chip-box {
+  fill: var(--s-hover);
+  stroke: var(--s-border-strong);
+  stroke-width: 1;
+}
+
+.ds-tl-chip:hover .ds-tl-chip-box,
+.ds-tl-chip--on .ds-tl-chip-box {
+  fill: var(--s-border);
+}
+
+.ds-tl-chip-text {
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  fill: var(--brand-ink);
+  pointer-events: none;
+}
+
+/* The timeline on a phone: a list by date. */
+.ds-tl-list,
+.ds-tl-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-tl-list-day + .ds-tl-list-day {
+  margin-top: 12px;
+}
+
+.ds-tl-day {
+  margin: 0 0 4px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.ds-tl-item {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--s-control-touch);
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--s-border);
+  background: none;
+  font: inherit;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-tl-items--timed .ds-tl-item {
+  grid-template-columns: 3.2em 10px 1fr;
+}
+
+.ds-tl-item[aria-pressed='true'] .ds-tl-item-title {
+  font-weight: 600;
+}
+
+.ds-tl-item:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-tl-item-hour {
+  color: var(--s-muted);
+}
+
+.ds-tl-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* — Network — */
+.ds-net {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-net-legend {
+  margin: 0;
+}
+
+.ds-net-mark {
+  flex: none;
+}
+
+.ds-net-key {
+  stroke: var(--s-muted);
+  stroke-width: 1.5;
+}
+
+.ds-net-key--disputed {
+  stroke-dasharray: 4 3;
+}
+
+/* The lines stay quiet: they are many, and the names are what is read. */
+.ds-net-edge {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-width: 1.25;
+  cursor: default;
+}
+
+.ds-net-edge--disputed {
+  stroke-dasharray: 5 4;
+}
+
+.ds-net-edge--on {
+  stroke: var(--brand-ink);
+  stroke-width: 1.75;
+}
+
+.ds-net-arrow {
+  fill: var(--brand-ink);
+}
+
+.ds-net-edge-label {
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  fill: var(--brand-ink);
+  paint-order: stroke;
+  stroke: var(--brand-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.ds-net-shape {
+  stroke: var(--brand-surface);
+  stroke-width: 1.5;
+}
+
+.ds-net-node:hover .ds-net-shape,
+.ds-net-node--on .ds-net-shape {
+  stroke: var(--brand-ink);
+}
+
+.ds-chart:focus-visible .ds-net-node--on .ds-net-shape {
+  stroke: var(--brand-accent);
+  stroke-width: 2.5;
+}
+
+.ds-net-node--sel .ds-net-shape {
+  stroke: var(--brand-ink);
+  stroke-width: 2;
+}
+
+/* A name over a line keeps a halo of the sheet, so the line passes under it. */
+.ds-net-name,
+.ds-net-sub {
+  paint-order: stroke;
+  stroke: var(--brand-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.ds-net-name {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  fill: var(--brand-ink);
+}
+
+.ds-net-name--center {
+  font-weight: 700;
+}
+
+.ds-net-node--sel .ds-net-name {
+  text-decoration: underline;
+}
+
+.ds-net-sub {
+  font-size: var(--s-text-meta);
+  fill: var(--s-muted);
+}
+
+.ds-net-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The network on a phone: the centre, its relations by type, the rest as sentences. */
+.ds-net-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-net-group-title {
+  margin: 0 0 4px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.ds-net-items,
+.ds-net-sentences {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-net-item,
+.ds-net-sentence {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--s-control-touch);
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--s-border);
+  background: none;
+  font: inherit;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-net-sentence {
+  display: block;
+  min-height: 0;
+}
+
+.ds-net-list-center .ds-net-item {
+  border-top: 0;
+}
+
+.ds-net-list-center .ds-net-item-name {
+  font-size: var(--s-text-heading);
+}
+
+.ds-net-item:focus-visible,
+.ds-net-sentence:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-net-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ds-net-item-name {
+  font-weight: 600;
+}
+
+.ds-net-item[aria-pressed='true'] .ds-net-item-name,
+.ds-net-sentence[aria-pressed='true'] {
+  text-decoration: underline;
+}
+
+/* — Periods of a life — */
+.ds-pc {
+  min-width: 0;
+}
+
+.ds-pc-track-name {
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  fill: var(--s-muted);
+}
+
+/* A tint of the lane's hue, its edge in the full hue, the name in ink: read like a row of text. */
+.ds-pc-bar-box {
+  fill-opacity: 0.2;
+}
+
+.ds-pc-bar:hover .ds-pc-bar-box,
+.ds-pc-bar--on .ds-pc-bar-box {
+  fill-opacity: 0.32;
+}
+
+.ds-pc-bar--sel .ds-pc-bar-box {
+  fill-opacity: 0.32;
+  stroke: var(--brand-ink);
+  stroke-width: 1.5;
+}
+
+.ds-pc-hatch {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.ds-pc-tail {
+  opacity: 0.8;
+}
+
+.ds-pc-bar-text {
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  fill: var(--brand-ink);
+  pointer-events: none;
+}
+
+.ds-pc-bar-text--out {
+  font-weight: 400;
+}
+
+.ds-pc-bar--sel .ds-pc-bar-text {
+  font-weight: 600;
+}
+
+.ds-pc-today {
+  stroke: var(--s-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.ds-pc-age {
+  font-size: var(--s-text-label);
+}
+
+.ds-pc-diamond {
+  fill: var(--brand-ink);
+  stroke: var(--brand-surface);
+  stroke-width: 1.5;
+}
+
+.ds-pc-diamond--disputed {
+  fill: var(--brand-surface);
+  stroke: var(--brand-ink);
+  stroke-dasharray: 2 1.5;
+}
+
+.ds-pc-milestone:hover .ds-pc-diamond,
+.ds-pc-milestone--sel .ds-pc-diamond {
+  fill: var(--brand-accent);
+}
+
+.ds-pc-guide {
+  stroke: var(--s-border-strong);
+  stroke-width: 1;
+}
+
+.ds-pc-group-text {
+  font-size: var(--s-text-meta);
+  fill: var(--brand-ink);
+  paint-order: stroke;
+  stroke: var(--brand-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.ds-pc-group-date {
+  font-weight: 600;
+}
+
+.ds-pc-group-more {
+  fill: var(--s-muted);
+  font-weight: 600;
+}
+
+.ds-pc-group--on .ds-pc-group-text {
+  text-decoration: underline;
+}
+
+.ds-pc-group--on .ds-pc-guide {
+  stroke: var(--brand-ink);
+}
+
+/* The life on a phone: a list from today backwards. */
+.ds-pc-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-pc-item {
+  display: grid;
+  grid-template-columns: 6.5em 10px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--s-control-touch);
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--s-border);
+  background: none;
+  font: inherit;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-pc-item:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-pc-item[aria-pressed='true'] .ds-tl-item-title {
+  font-weight: 600;
+}
+
+.ds-pc-item-when {
+  color: var(--s-muted);
+  white-space: nowrap;
+}
+
+.ds-pc-item-diamond {
+  width: 8px;
+  height: 8px;
+  background: var(--brand-ink);
+  transform: rotate(45deg);
+}

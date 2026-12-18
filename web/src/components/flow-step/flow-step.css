@@ -1,0 +1,22 @@
+/* «Cambiar este paso», at the foot of a step's card: one field and its button, apart from the facts. */
+.fs-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin: 0;
+  padding-top: var(--s-col-gap);
+  border-top: 1px solid var(--s-border);
+}
+
+.fs-ask-title {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.fs-ask-actions {
+  display: flex;
+  justify-content: flex-end;
+}

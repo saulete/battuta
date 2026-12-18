@@ -1,0 +1,56 @@
+#!/bin/sh
+# Before a push, the quick check (scripts/check.ts --pre-push), a minute or two: secrets, licenses,
+# types, the messages of the commits the branch adds, and the tests of what changed since it left
+# origin/main. The whole check (npm run check) runs daily on main, and in the CI when it runs;
+# BATTUTA_CHECK_FULL=1 git push runs it here instead (one at a time per repository on this computer:
+# it may wait for another run, and says for whom). Both run on the working tree, so with uncommitted
+# changes they check a bit more than what is pushed: it says so. After a whole run that passed on
+# this very tree (clean, the same files, package-lock.json, install and Node, within 24 h) nothing
+# runs; BATTUTA_CHECK_FORCE=1 git push runs it anyway.
+# Turned on with the pre-commit hook (scripts/setup-hooks.ts sets core.hooksPath to .githooks).
+# Off for one push: git push --no-verify (the whole check still runs: daily on main, and in the CI when it runs).
+skip='Only if you must push now: git push --no-verify (the whole check still runs: daily on main, and in the CI when it runs).'
+
+# git gives one line per ref: <local ref> <local sha> <remote ref> <remote sha>. A push that only
+# deletes remote branches sends no code (its local sha is all zeros, 40 or 64 of them), so it needs
+# no check. The checks run on what is checked out: a push of another branch is said out loud.
+head=$(git rev-parse --verify -q HEAD 2>/dev/null)
+sends=no
+others=
+while read -r local_ref local_sha _ _; do
+  case "$local_sha" in
+    *[!0]*) sends=yes ;;
+    *) continue ;;
+  esac
+  commit=$(git rev-parse --verify -q "$local_sha^{commit}" 2>/dev/null)
+  { [ -z "$commit" ] || [ "$commit" != "$head" ]; } && others="$others $local_ref"
+done
+[ "$sends" = no ] && exit 0
+
+if ! command -v npm >/dev/null 2>&1; then
+  echo "pre-push: npm is not on the PATH that git gives this hook, so the checks cannot run; the push is stopped." >&2
+  echo "  Fix: push from a terminal where npm works, or make node visible to your git app." >&2
+  echo "  $skip" >&2
+  exit 1
+fi
+
+if [ -n "$others" ]; then
+  echo "pre-push: pushing what is not checked out ($others ); the checks run on the checked-out tree, not on it." >&2
+  echo "  To check it: check it out and push from there." >&2
+fi
+if [ -n "$(git status --porcelain --untracked-files=normal 2>/dev/null)" ]; then
+  echo "pre-push: there are uncommitted changes; the checks run on the working tree, so they include them." >&2
+fi
+
+# Git hands a hook the repository it runs in (GIT_DIR and friends; from a worktree, GIT_DIR is
+# always set). The tests build throwaway repositories of their own: with those variables they would
+# commit into, and rewrite the config of, this repository instead.
+unset $(git rev-parse --local-env-vars) 2>/dev/null
+
+# The lines above are said whether the run then goes ahead or is left out.
+echo "pre-push: the checks before a push…" >&2
+if ! npm run --silent check -- --pre-push; then
+  echo "pre-push: the checks failed; the push is stopped. Fix it and push again." >&2
+  echo "  $skip" >&2
+  exit 1
+fi

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "meeting": {
+      "type": "string",
+      "title": "Meeting",
+      "description": "Optional: title and date."
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes",
+      "description": "Paste the notes here if you do not attach the transcript."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entrada": { "tipo": "fichero", "explica": "La lista de gestorías que quieres captar: un CSV con su nombre y su ciudad." },
+  "salida": { "explica": "Deja el registro de la ejecución: qué gestorías se dieron de alta en Odoo y cuáles no, y por qué." },
+  "casos": { "nombre": { "uno": "gestoría", "varios": "gestorías" } },
+  "pasos": [
+    { "id": "repartir", "tipo": "python", "ambito": "reparto", "script": "repartir.py",
+      "explica": "Hace un caso por cada gestoría de la lista." },
+    { "id": "buscar", "tipo": "ia", "instrucciones": "buscar.md", "esquema": "buscar.schema.json", "datos": ["caso"],
+      "herramientas": ["brave-search__brave_web_search", "leer_web"],
+      "explica": "Busca la web de la gestoría y lee en ella su correo y su teléfono." },
+    { "id": "preparar", "tipo": "python", "script": "preparar.py",
+      "explica": "Comprueba el correo y prepara el contacto tal como lo pide Odoo." },
+    { "id": "existe", "tipo": "conector", "herramienta": "odoo__search_read", "entrada": "preparar.busqueda",
+      "si": "preparar.completa == true", "explica": "Mira si Odoo ya tiene un contacto con ese correo." },
+    { "id": "decidir", "tipo": "python", "script": "decidir.py",
+      "explica": "Decide si es nueva, si ya está en Odoo o si le faltan datos." },
+    { "id": "revisar", "tipo": "visto_bueno", "si": "decidir.estado == nueva",
+      "campos": [ { "nombre": "Motivo", "campo": "decidir.motivo" }, { "nombre": "Gestoría", "campo": "preparar.nombre" }, { "nombre": "Correo", "campo": "preparar.correo" },
+                  { "nombre": "Teléfono", "campo": "preparar.telefono" }, { "nombre": "Web", "campo": "preparar.web" } ],
+      "salidas": [ { "id": "alta", "texto": "Darla de alta" }, { "id": "no", "texto": "No" } ],
+      "explica": "Te enseña la gestoría nueva antes de darla de alta." },
+    { "id": "alta", "tipo": "conector", "herramienta": "odoo__create", "entrada": "preparar.contacto",
+      "si": "revisar.salida == alta", "explica": "La da de alta en Odoo como contacto." },
+    { "id": "registro", "tipo": "python", "ambito": "vuelta", "script": "registro.py",
+      "explica": "Deja el registro de la ejecución con cada gestoría y lo que pasó con ella." }
+  ],
+  "resultado": { "nombre": "preparar.nombre", "correo": "preparar.correo", "estado": "decidir.estado" }
+}

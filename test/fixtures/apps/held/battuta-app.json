@@ -1,0 +1,10 @@
+{
+  "id": "held",
+  "contract": 8,
+  "names": { "es": "Retenida", "en": "Held" },
+  "descriptions": { "es": "Una aplicación de prueba cuyos proyectos tienen los límites que fija la prueba.", "en": "A test app whose projects hold the limits the test sets." },
+  "icon": "search",
+  "module": { "requires": [], "profiles": { "development": false, "office": false } },
+  "server": "server/index.ts",
+  "projectsFolder": "Retenidos"
+}

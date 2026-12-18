@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "language": {
+      "type": "string",
+      "title": "Into which language"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Indications",
+      "description": "Optional: register, terms not to translate, who it is for."
+    }
+  },
+  "required": [
+    "language"
+  ],
+  "additionalProperties": false
+}

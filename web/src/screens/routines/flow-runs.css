@@ -1,0 +1,257 @@
+/*
+ * The register of a flow routine's runs (Ejecuciones, P9b): the runs of the saved state, opened one
+ * by one, with their decisions and their cases. Paper on paper: flat sheets inside the tab's sheet.
+ * Everything that comes from a document, the AI or a script is plain text; nothing here turns it
+ * into a picture or a link.
+ */
+.fr-runs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin-bottom: var(--s-page-gap);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.fr-run + .fr-run,
+.fr-run-slot + .fr-run-slot,
+.fr-case + .fr-case {
+  margin-top: var(--s-col-gap);
+}
+
+.fr-run-title,
+.fr-case-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fr-counts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fr-cases,
+.fr-more {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+/* The decisions of the whole flow, once below its runs. */
+.fr-download {
+  margin: 0;
+}
+
+.fr-run-body {
+  padding: var(--s-col-gap) 16px 16px;
+}
+
+.fr-block + .fr-block {
+  margin-top: var(--s-page-gap);
+}
+
+.fr-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.fr-h3 {
+  margin: 0 0 6px;
+  font-size: var(--s-text-heading);
+  line-height: var(--s-lh-title);
+  font-weight: 600;
+}
+
+.fr-cost {
+  margin: 6px 0 0;
+}
+
+.fr-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fr-files li {
+  padding: 3px 0;
+}
+
+.fr-file-name {
+  overflow-wrap: anywhere;
+}
+
+/* How a file was written, and its «Volver a esta versión», after where it is. */
+.fr-file-versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-col-gap);
+}
+
+/* One decision a row: the case and its facts; its decision, who and when, the one it corrects and «Cambiar». */
+.fr-decisions,
+.fr-waiting-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fr-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--s-col-gap);
+  padding: 10px 0;
+  border-top: 1px solid var(--s-border);
+}
+
+.fr-decision:first-child {
+  border-top: 0;
+}
+
+.fr-decision-case,
+.fr-decision-what {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fr-decision-case b {
+  font-weight: 600;
+}
+
+.fr-decision-what > .ds-badge,
+.fr-decision-what > .ds-btn {
+  align-self: flex-start;
+}
+
+/* The card's fields, label and value, as the routine's own facts. */
+.fr-facts {
+  margin-top: 3px;
+}
+
+.fr-case-body > .fr-facts {
+  margin: 0 0 var(--s-col-gap);
+}
+
+.fr-case-body {
+  padding: 0 12px 12px;
+}
+
+.fr-case-why {
+  overflow-wrap: anywhere;
+}
+
+.fr-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fr-step {
+  padding: 9px 0;
+  border-top: 1px solid var(--s-border);
+}
+
+.fr-step:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.fr-step-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+}
+
+.fr-step-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fr-step-meta {
+  margin: 2px 0 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.fr-error {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-red-soft);
+  color: var(--s-red);
+  overflow-wrap: anywhere;
+}
+
+.fr-details {
+  margin-top: 6px;
+}
+
+/* The run's own reason, above its blocks. */
+.fr-failure--run {
+  margin-bottom: var(--s-page-gap);
+}
+
+.fr-details summary {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  cursor: pointer;
+}
+
+.fr-details h4 {
+  margin: 8px 0 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fr-pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  max-height: 18rem;
+  overflow: auto;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A phone: one column, the decision's parts one under another, and its action at the start. */
+@media (max-width: 900px) {
+  .fr-decision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fr-step-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}
+
+/* «Arreglarla» of an open run, at the top of its body, and the fix the latest runs already show. */
+.fr-run-fix {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fr-hint {
+  margin-bottom: var(--s-col-gap);
+}

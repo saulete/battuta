@@ -1,0 +1,136 @@
+/*
+ * The timeline's navigation (TimelineChart, pieces.md 3.10): the period buttons, the levels, «Ir a»,
+ * the filters, a day's count, the unreviewed mark and the detail under the drawing. Imported by
+ * timeline-controls.tsx; sizes, colours and radii from tokens.css.
+ */
+
+.ds-tl-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ds-tl-zoom {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ds-tl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.ds-tl-goto {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1 1 16em;
+  max-width: 22em;
+  min-width: 0;
+}
+
+.ds-tl-goto .ds-tl-goto-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ds-tl-filter {
+  flex: 1 1 11em;
+  max-width: 16em;
+  min-width: 0;
+}
+
+/* A day's facts: their count, after the label. */
+.ds-tl-count-box {
+  fill: var(--s-hover);
+}
+
+.ds-tl-count-text {
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  fill: var(--brand-ink);
+  pointer-events: none;
+}
+
+/* What no person has reviewed yet: a dashed outline in amber, and its words in the detail and the list. */
+.ds-tl-pill--unreviewed .ds-tl-pill-box {
+  stroke: var(--s-amber);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.ds-tl-tag--unreviewed {
+  border-color: var(--s-amber);
+  color: var(--s-amber);
+}
+
+.ds-tl-item[aria-expanded='true'] .ds-tl-item-title {
+  font-weight: 600;
+}
+
+/* The detail of the fact chosen, under the drawing (or under its row in the list). */
+.ds-tl-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+}
+
+.ds-tl-list .ds-tl-detail {
+  margin: 4px 0 8px;
+}
+
+.ds-tl-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-tl-detail-when {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ds-tl-detail-when:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-tl-detail-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-tl-detail-fact + .ds-tl-detail-fact {
+  padding-top: 10px;
+  border-top: 1px solid var(--s-border);
+}
+
+.ds-tl-detail-fact p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-tl-detail-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ds-tl-detail-text {
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}

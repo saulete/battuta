@@ -1,0 +1,27 @@
+/* Paneles (spec 6): the list column and the reader are the common ones (MasterDetail, DocumentBar). */
+
+.bt-dash-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A row and its «···» side by side: the line under both, the row's button taking the room left. */
+.bt-dash-item {
+  display: flex;
+  align-items: center;
+  margin: 0 6px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-dash-item > .ds-row {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.bt-dash-more {
+  flex: none;
+}

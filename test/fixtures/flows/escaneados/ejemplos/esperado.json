@@ -1,0 +1,8 @@
+{
+  "fecha": "2026-12-11",
+  "casos": {
+    "escaneo-001.txt": { "carpeta": "facturas/2025", "destino": "facturas/2025/escaneo-001.txt" },
+    "escaneo-002.txt": { "carpeta": "contratos", "destino": "contratos/escaneo-002.txt" },
+    "escaneo-003.txt": { "carpeta": "facturas/2026", "destino": "facturas/2026/escaneo-003.txt" }
+  }
+}

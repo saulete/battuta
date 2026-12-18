@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "title": "Qué revisar",
+      "oneOf": [
+        {
+          "const": "spelling",
+          "title": "Solo ortografía y gramática"
+        },
+        {
+          "const": "spelling-clarity",
+          "title": "Ortografía, gramática y claridad"
+        },
+        {
+          "const": "all",
+          "title": "Todo: también el tono"
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "title": "Texto",
+      "description": "Pégalo aquí si no adjuntas el documento."
+    },
+    "audience": {
+      "type": "string",
+      "title": "Para quién es",
+      "description": "Opcional: quién lo va a leer."
+    }
+  },
+  "required": [
+    "scope"
+  ],
+  "additionalProperties": false
+}

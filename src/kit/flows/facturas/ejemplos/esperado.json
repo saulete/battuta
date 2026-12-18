@@ -1,0 +1,102 @@
+{
+  "fecha": "2026-11-19",
+  "tolerancia": 0.01,
+  "casos": {
+    "gen-9001.pdf": {
+      "numero": "9001",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9002.pdf": {
+      "numero": "9002",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9003.pdf": {
+      "numero": "9003",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9004.pdf": {
+      "numero": "9004",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9005.pdf": {
+      "numero": "9005",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9006.pdf": {
+      "numero": "9006",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9007.pdf": {
+      "numero": "9007",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9009.pdf": {
+      "numero": "9009",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9010.pdf": {
+      "numero": "9010",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9014.pdf": {
+      "numero": "9014",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9016.pdf": {
+      "numero": "9016",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9018.pdf": {
+      "numero": "9018",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    }
+  }
+}

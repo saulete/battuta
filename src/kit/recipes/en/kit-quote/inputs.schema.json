@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "client": {
+      "type": "string",
+      "title": "Client"
+    },
+    "items": {
+      "type": "string",
+      "title": "Items and prices",
+      "description": "One per line: item; quantity; unit price."
+    },
+    "taxes": {
+      "type": "string",
+      "title": "Taxes",
+      "description": "Optional: for example \"VAT 20%\" or \"no taxes\"."
+    },
+    "conditions": {
+      "type": "string",
+      "title": "Terms",
+      "description": "Optional: validity, payment terms, currency."
+    }
+  },
+  "required": [
+    "client",
+    "items"
+  ],
+  "additionalProperties": false
+}

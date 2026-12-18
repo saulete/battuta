@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "length": {
+      "type": "string",
+      "title": "Extensión",
+      "oneOf": [
+        {
+          "const": "brief",
+          "title": "Breve (unas líneas)"
+        },
+        {
+          "const": "one-page",
+          "title": "Una página"
+        },
+        {
+          "const": "detailed",
+          "title": "Detallado, por apartados"
+        }
+      ]
+    },
+    "focus": {
+      "type": "string",
+      "title": "En qué fijarte",
+      "description": "Opcional: un tema, una pregunta o una parte del documento."
+    }
+  },
+  "required": [
+    "length"
+  ],
+  "additionalProperties": false
+}

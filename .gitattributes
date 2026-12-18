@@ -1,0 +1,9 @@
+# Sources are LF on every system, Windows included: what the tests read from the checkout and
+# compare with what they wrote is the same bytes everywhere (a CRLF would reach a CSS rule, a
+# Dockerfile line or a file a fixture commits). First, so the rules below win over it.
+* text=auto eol=lf
+
+# Hooks run with sh, also on Windows: a CRLF would break them.
+.githooks/* text eol=lf
+# The demo project's invoices are compared byte by byte with what scripts/make-demo-pdfs.ts makes.
+*.pdf binary

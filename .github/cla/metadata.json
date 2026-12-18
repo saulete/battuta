@@ -1,0 +1,23 @@
+{
+  "name": {
+    "title": "Full name",
+    "description": "Your first name and surname(s), as in an official document.",
+    "type": "string",
+    "githubKey": "name",
+    "required": true
+  },
+  "adult": {
+    "title": "I am of legal age in my country of residence, or my parent or legal guardian accepts this Agreement on my behalf (section 5(e))",
+    "type": "boolean",
+    "required": true
+  },
+  "entity": {
+    "title": "I contribute on behalf of my employer or another entity (section 5(b))",
+    "type": "boolean"
+  },
+  "entityName": {
+    "title": "Name of that employer or entity",
+    "description": "Fill this in only if you ticked the box above.",
+    "type": "string"
+  }
+}

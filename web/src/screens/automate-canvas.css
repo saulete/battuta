@@ -1,0 +1,715 @@
+/*
+ * The canvas of a piece of Automatizar (4B): its bar (`CanvasBar`) and, under it, the document, the
+ * runs or the form of the piece. The body is what scrolls; the bar stays.
+ */
+.ac-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--s-desk);
+}
+
+.ac-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The document's paper fills the canvas, as a deliverable's does in its reader. */
+.ac-body > .ds-desk {
+  min-height: 100%;
+}
+
+/* The facts line under a document's title (the mockup's line): interface type, quiet. */
+.ac-lead {
+  margin: 0 0 1.2em;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+/* Warnings and notes of a piece, above its document: they belong to the canvas, not to the text. */
+.ac-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 1.2em;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+/* A copy of an included recipe that changed: its badge and two actions, wrapped, never wider than the sheet. */
+.ac-kit-changed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+/* What is said at the top of the body, over the document (a routine's «Eliminar…»). */
+.ac-notes--above {
+  padding: 12px 20px;
+  margin: 0;
+}
+
+/* An order with its own line breaks, as it was written. */
+.ac-order {
+  white-space: pre-wrap;
+}
+
+/* Label and value, never a table: the document reads as prose. */
+.ac-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 0 0 1.2em;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.ac-fact {
+  display: contents;
+}
+
+.ac-fact dt {
+  color: var(--s-muted);
+  font-weight: 500;
+}
+
+.ac-fact dd {
+  margin: 0;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+/* A command or a log inside the reading body: the code's own dark surface, not the paper's. */
+.ds-reading pre.code {
+  background: var(--s-code-bg);
+  color: var(--s-code-ink);
+}
+
+/* A session's canvas of the element it was opened from (4B): the element's own document or form,
+   beside the chat, with a soft entrance unless the system asks for less motion. */
+.bt-session-canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+/* Its Editar is the Automatizar panel in its own tab: the tab's padding is what keeps the form from
+   the canvas edge and its sticky actions (with their negative margins) inside. */
+.bt-session-canvas > .automate-tab {
+  background: var(--brand-surface);
+}
+
+/* The Automatizar panel behind Vista: mounted for its proposal effects, never seen nor reached. */
+.ac-automate-hidden {
+  display: none;
+}
+
+@keyframes bt-canvas-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bt-session-canvas {
+    animation: bt-canvas-in 140ms ease-out;
+  }
+}
+
+/* The document's own text, formatted by the reader's renderer, keeps its reading face. */
+.ac-doc-text {
+  font-family: var(--s-font-reading);
+  font-size: var(--s-text-reading);
+  line-height: var(--s-lh-reading);
+  overflow-wrap: break-word;
+}
+
+.ac-doc-text > :first-child {
+  margin-top: 0;
+}
+
+.ac-doc-text > :last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * The runs of a recipe and of a cloud routine: one table on the paper, its rows sharing the columns
+ * (subgrid) — when · state · note (what is left, one line with «…») · documents (one under another,
+ * each name on one line with «…», giving way to the note) · action (never broken). A cell a row does
+ * not have leaves its column empty. The note keeps at least 12.5rem; a sheet too narrow for that (a
+ * phone, a small window) reads each run in two lines instead.
+ */
+.ac-runs-box {
+  container: ac-runs / inline-size;
+}
+
+.ac-runs {
+  display: grid;
+  grid-template-columns:
+    [when] max-content [state] max-content [note] minmax(12.5rem, 1fr)
+    [docs] fit-content(11rem) [action] max-content [end];
+  column-gap: 12px;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.ac-runs-title {
+  margin: 0 0 4px;
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.ac-run {
+  display: grid;
+  grid-column: when / end;
+  grid-template-columns: subgrid;
+  align-items: start;
+  row-gap: 4px;
+  min-height: 44px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ac-run:last-child {
+  border-bottom: 0;
+}
+
+.ac-run-when {
+  grid-column: when;
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ac-run-state {
+  grid-column: state;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ac-run-note {
+  grid-column: note;
+  min-width: 0;
+  color: var(--s-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «Arreglarla» and «Se arregló en …»: the run's actions, in one line before «Qué hizo». */
+.run-fix {
+  display: inline-flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-col-gap);
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The session's name can be long: the link gives way, keeps one line and says the rest in its tip. */
+.run-fix-link {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.run-fix-link-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-run-docs {
+  grid-column: docs;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* RunLeft's names, one under another: no commas between them, each cut on its own line. */
+.ac-run-docs .run-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ac-run-docs .run-left-item {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ac-run-docs .run-left-item > [aria-hidden="true"] {
+  display: none;
+}
+
+.ac-run-docs .run-left-file {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-run-open {
+  grid-column: action;
+  justify-self: end;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--brand-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ac-runs-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--s-muted);
+}
+
+/* Each run in two lines: when and state (and its cost); then the note, the documents and the action. */
+@container ac-runs (max-width: 38rem) {
+  .ac-runs {
+    display: block;
+  }
+
+  .ac-run {
+    grid-template-columns: max-content minmax(0, 1fr) fit-content(11rem) max-content;
+    column-gap: 10px;
+  }
+
+  .ac-run-when {
+    grid-area: 1 / 1;
+  }
+
+  .ac-run-state {
+    grid-area: 1 / 2 / auto / 4;
+  }
+
+  .ac-run-note {
+    grid-area: 2 / 1 / auto / 3;
+  }
+
+  .ac-run-docs {
+    grid-area: 2 / 3;
+  }
+
+  .ac-run-open {
+    grid-area: 2 / 4;
+  }
+}
+
+/*
+ * The runs as cards (routines, 2a): one rule for every execution — state, hour and duration (and the
+ * cost only when it cost something), what it said (the reason in red when it failed), the documents
+ * it left and its worktree, with «Arreglarla» and «Qué hizo» at the right. A skipped streak is a
+ * thin line, never a card. The day is a quiet heading, not a band.
+ */
+.rc-runs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.rc-day-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.rc-day {
+  margin: 10px 0 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rc-day-group:first-child .rc-day {
+  margin-top: 0;
+}
+
+.rc-run {
+  padding: 10px 14px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+}
+
+/* It failed: said by the border too, faint enough to read the reason inside without noise. */
+.rc-run--failed {
+  border-color: color-mix(in srgb, var(--s-red) 35%, var(--s-border));
+}
+
+.rc-run-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rc-run-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.rc-run-when {
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rc-run-spacer {
+  flex: 1;
+}
+
+.rc-run-cost {
+  color: var(--s-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rc-run-reason {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-red-soft);
+  color: var(--s-red);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rc-run-said {
+  margin: 6px 0 8px;
+}
+
+.rc-run-said-text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--brand-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.rc-run-said-text.is-open {
+  display: block;
+  overflow: visible;
+}
+
+.rc-run-more {
+  margin-top: 2px;
+}
+
+/* The documents give way (never the actions): the cards are narrower than the old table. */
+.rc-run-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.rc-run-docs {
+  display: flex;
+  align-items: center;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rc-run-nodocs {
+  color: var(--s-muted);
+}
+
+.rc-run-docs .run-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rc-run-docs .run-left-item {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rc-run-docs .run-left-item > [aria-hidden="true"] {
+  display: none;
+}
+
+/* A document is a chip that opens: one line, cut with «…», the whole name in its tip. */
+.rc-run-docs .run-left-file {
+  display: block;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 3px 9px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+  color: var(--brand-ink);
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rc-run-docs .run-left-file:hover {
+  text-decoration: underline;
+}
+
+.rc-run-docs .run-left-more {
+  flex: none;
+}
+
+.rc-run-actions {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+  justify-content: flex-end;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rc-run-wt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rc-run-wt .mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-run-what {
+  margin: 10px 0 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--s-border);
+}
+
+.rc-run-what-note {
+  margin: 0 0 8px;
+  color: var(--s-muted);
+}
+
+.rc-run-what-note .rc-run-reason {
+  color: var(--s-red);
+}
+
+.rc-run-what-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.rc-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-step {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.rc-step-tag {
+  flex: none;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.rc-step-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rc-step.is-error .rc-step-text {
+  color: var(--s-red);
+}
+
+.rc-log {
+  margin: 0;
+}
+
+/* A skipped streak: a thin line, its reason and the way to the run that went on. */
+.rc-skip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 24px;
+  padding: 2px 4px;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.rc-skip-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The document of an execution, with the reader of Entregables inside the canvas. */
+.ac-doc-slot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.ac-doc-slot > .bt-deliv-reader {
+  flex: 1;
+  min-height: 0;
+}
+
+/* A file the run left that is not a deliverable: the reader's bar over Ficheros' viewer. */
+.ac-file-slot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--brand-surface);
+}
+
+.ac-file-slot > .bt-reader-head {
+  flex: none;
+}
+
+.ac-file-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.ac-file-note {
+  margin: 24px;
+  color: var(--s-muted);
+}
+
+.ac-log {
+  margin: 16px 24px;
+}
+
+/* The form to launch a recipe (or to change a routine, from task 4): a sheet on the desk, in UI type. */
+.ac-form {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--s-measure) + 2 * var(--s-sheet-pad));
+  margin: 0 auto;
+  padding: var(--s-sheet-pad);
+  background: var(--s-sheet);
+  border: 1px solid var(--s-sheet-border);
+  border-radius: var(--s-radius-lg);
+  box-shadow: var(--s-sheet-shadow);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.ac-form-title {
+  margin: 0 0 4px;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+}
+
+.ac-form-lead {
+  margin: 0 0 16px;
+  color: var(--s-muted);
+}
+
+@media (max-width: 899.98px) {
+  /* A phone: the sheet takes the width, with its flush margins (as the session's canvas). */
+  .ac-body > .ds-desk {
+    padding: 0;
+  }
+
+  .ac-body > .ds-desk > .ds-sheet {
+    max-width: none;
+    min-height: 100%;
+    padding: var(--s-sheet-pad-flush);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .ac-form {
+    max-width: none;
+    min-height: 100%;
+    padding: var(--s-sheet-pad-flush);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Label over its value: the long pills and selects fit the phone's width. */
+  .ac-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+
+  .ac-fact {
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .ac-fact dt {
+    font-size: var(--s-text-label);
+  }
+}

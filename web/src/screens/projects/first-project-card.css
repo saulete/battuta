@@ -1,0 +1,75 @@
+/* «Crea tu primer proyecto»: the explanation on a sheet, beside Mi Espacio. */
+.first-project-card {
+  max-width: var(--s-page-narrow);
+}
+
+/* Mi Espacio keeps its card and the first-project card takes the rest of the row, as in the sketch. */
+.bt-projects-page .space-row.with-first {
+  grid-template-columns: var(--s-page-aside) minmax(0, 1fr);
+  align-items: start;
+}
+
+.first-project-slot {
+  display: block;
+}
+
+@media (max-width: 899.98px) {
+  .bt-projects-page .space-row.with-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.first-project-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+}
+
+.first-project-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-project-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-col-gap);
+  line-height: var(--s-lh-ui);
+}
+
+.first-project-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.first-project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-col-gap);
+}
+
+@media (max-width: 899.98px) and (pointer: coarse) {
+  /* A link-shaped action is still a finger's target here. */
+  .first-project-demo {
+    min-height: var(--s-control-touch);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .first-project-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,0 +1,53 @@
+# Dependabot proposes the new versions of what is watched here, grouped, once a week: one pull
+# request for npm, one for the actions and one for the base image. The CI runs on them; nothing
+# merges on its own. They are reviewed together once a week (CONTRIBUTING).
+version: 2
+updates:
+  # The npm packages, every one pinned exactly. The Agent SDK among them carries the Claude Code that
+  # Battuta falls back to when there is none on the PATH (SDK 0.3.N ships Claude Code 2.1.N; spec,
+  # «Motor»). When the week's group brings a new SDK, run the live smoke tests
+  # (scripts/smoke-live*.ts) before merging: a new SDK can change how sessions behave, which the
+  # fake engine of the tests does not see.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      npm:
+        patterns: ['*']
+    # Mermaid 12 brings elkjs (EPL-2.0 OR GPL-3.0-or-later), and a production dependency is never
+    # GPL, LGPL or AGPL (spec 9): the CLA allows distributing this project under other licences
+    # too, and a GPL dependency would end that. Its majors wait for a version without elkjs.
+    ignore:
+      - dependency-name: mermaid
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 2
+
+  # The actions the CI uses (checkout, setup-node), pinned by SHA with their tag beside it: the next SHA.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  # The container's base image, pinned by digest in the Dockerfile: the next digest of the same tag.
+  # A new Node major is moved by hand, and only to a long-term support line (even numbers), never to
+  # an odd one that loses support within months.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: docker
