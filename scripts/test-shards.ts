@@ -14,7 +14,7 @@ import { sep } from 'node:path';
  * times, so the parts are the same everywhere and every file runs in exactly one of them.
  *
  * The times come from the CI: each part of the `tests` job keeps a record of its run
- * (BATTUTA_TEST_RECORD, scripts/test-record.ts), and the `inventory` job joins the four and leaves
+ * (BATTUTA_TEST_RECORD, scripts/test-record.ts), and the `inventory` job joins them and leaves
  * the new times in its `test-baselines` artifact (scripts/test-baselines.ts says how to bring them
  * here, and how the parts come out today).
  */

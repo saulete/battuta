@@ -1,4 +1,9 @@
 {
+ "test/a11y-axe-apps.test.ts": {
+  "tests": [
+   "axe: no accessibility violations on Estado, Módulos, the rail with apps and an installed app's screen (light, desktop)"
+  ]
+ },
  "test/a11y-axe-canvas.test.ts": {
   "tests": [
    "axe: no accessibility violations on the canvas' Ejecuciones and Editar (light, desktop)",
@@ -114,9 +119,19 @@
    "axe: Ajustes › Asistentes y proveedores and its «Otro compatible con OpenAI» form, light desktop"
   ]
  },
+ "test/a11y-axe-routine-code.test.ts": {
+  "tests": [
+   "the card that approves a script routine's code again passes axe in one style"
+  ]
+ },
  "test/a11y-axe-secrets-env.test.ts": {
   "tests": [
    "axe: keys from variables only, Ajustes › Correo's read-only notice and Estado, light desktop"
+  ]
+ },
+ "test/a11y-axe-server-sign-in.test.ts": {
+  "tests": [
+   "axe: Ajustes › Servidor with its passkeys and open sessions, and the sign-out question"
   ]
  },
  "test/a11y-axe-skins-dark.test.ts": {
@@ -476,7 +491,9 @@
    "a remote connector does not follow a redirect to another origin",
    "a remote connector: a private network is refused unless it is this machine",
    "cloud metadata addresses outside link-local are always blocked, in any spelling",
-   "cloud metadata is the only address a connector never opens, even when it allows private networks"
+   "cloud metadata is the only address a connector never opens, even when it allows private networks",
+   "on a server, this computer and the container's host are a private network: reached only with the switch on",
+   "this machine by name: 127/8 only as a dotted IPv4, never a public name that starts with 127."
   ]
  },
  "test/adopt.test.ts": {
@@ -515,6 +532,13 @@
   "tests": [
    "Activity follows a working session over HTTP: since a revision, only what changed",
    "Activity over HTTP: skills and hooks of a session, and 404 for one that is not Battuta’s"
+  ]
+ },
+ "test/api-admin-only.test.ts": {
+  "tests": [
+   "every route of the shared settings is in the table above, refused for whoever does not administer",
+   "whoever administers, and the one person without a layer, still change the server: the list kept, the restart done",
+   "with several people, whoever does not administer acts on nothing of the whole server: 403 and nothing kept"
   ]
  },
  "test/api-ask-examples.test.ts": {
@@ -1370,6 +1394,11 @@
    "the route is Calendario's, under Rutinas'; off (or with Rutinas off) it answers module_disabled, and the list still answers"
   ]
  },
+ "test/api-routine-code.test.ts": {
+  "tests": [
+   "a script routine with changed code: refused, its code shown, approved by the print the card showed"
+  ]
+ },
  "test/api-routine-create.test.ts": {
   "tests": [
    "POST /api/routines creates from a text and from a recipe, with the choice of how it runs",
@@ -1513,6 +1542,21 @@
    "with several people, only whom the layer says administers changes Trazas or sends a test"
   ]
  },
+ "test/api-sign-in-security.test.ts": {
+  "tests": [
+   "a proxy that passes the browser’s own X-Forwarded-For through lets it choose its source: the guide asks the proxy to set it",
+   "adding or removing a passkey asks for a recent sign-in, never with a 401 that signs the page out",
+   "an open event stream ends at its next beat once its session is closed",
+   "behind the proxy of a public address each browser address has its own limit",
+   "closing every session ends an open event stream at once, without waiting for its beat",
+   "password guesses sent at once over HTTP are held to five, and the right one waits too",
+   "the headers: a Permissions-Policy everywhere, Strict-Transport-Security only with a public https address",
+   "the source of an attempt: the connection, the proxy’s last forwarded address, an IPv6 by its /64",
+   "with an extension that signs people in, «Cerrar sesión en todos los dispositivos» is not offered and its route is 404",
+   "without a public address a forwarded header is not believed: every request is the same source",
+   "«Cerrar sesión en todos los dispositivos» ends every page session, also after a restart; the token and new sign-ins still work"
+  ]
+ },
  "test/api-startup.test.ts": {
   "tests": [
    "a blocked start-up keeps its step waiting; «Ahora no» answers it",
@@ -1588,14 +1632,99 @@
    "an archived outside session still keeps its worktree out of the trash",
    "first start: pre-existing worktrees are «dudosos», never swept; one made later is another tool's; a Battuta session makes one Battuta's",
    "worktree owners: recorded when a session works there, seeded on the first start, unknown with a broken list"
-  ],
-  "skip": [
-   "first start: pre-existing worktrees are «dudosos», never swept; one made later is another tool's; a Battuta session makes one Battuta's"
   ]
  },
  "test/app-csp-images.test.ts": {
   "tests": [
    "an https image in a markdown screen never loads, and the page policy blocks one injected raw"
+  ]
+ },
+ "test/app-limits-down.test.ts": {
+  "tests": [
+   "apps.json cannot be read: a project in an app's folder is refused for the record, naming no app",
+   "the app cannot read its project's limits: no session starts until it can; then it starts, held to them",
+   "while the app cannot read its limits: a project it claimed outside its folder is refused; a sibling with the same start is not its own"
+  ]
+ },
+ "test/apps-backup.test.ts": {
+  "tests": [
+   "a copy takes an app's folder and names it; restored where the app is not installed, the folder comes back",
+   "what a copy may hold: an app's folder by its id's shape, never a core folder or another shape",
+   "while apps.json cannot be read, a copy takes every folder with an app's name that is not the core's"
+  ]
+ },
+ "test/apps-contract.test.ts": {
+  "tests": [
+   "a manifest: its id is not one of Battuta's names, its contract is one this core speaks, its folder name is fixed",
+   "after a prepared restart, a session of an app's project resumes once its app has started, however slowly; it is never closed for it",
+   "an app's store is only its own spaces",
+   "an app's tool never takes the name of a core tool, to say how far it reaches or to go without a card",
+   "apps.json: missing is empty; unreadable is never replaced, and every project in a subfolder of the projects folder fails closed",
+   "folders named for apps: relative, reserved, inside the data folder or brought twice are refused; an extension route under an app's path stops the start",
+   "the example app end to end: its route, its projects, its tools and limits; gone, its projects close and its data stays; back, it picks everything up",
+   "the kit an app gets and the door of core/apps: their names are fixed (a removed or renamed one needs a new contract)"
+  ]
+ },
+ "test/apps-former-installed.test.ts": {
+  "tests": [
+   "an app installed the first time: projects already in its folder are its own only by the record; any other stops it",
+   "its cases after the update: closed with their data until the app is installed again, then its own and held to its limits"
+  ]
+ },
+ "test/apps-kit.test.ts": {
+  "tests": [
+   "a link in its folder that leads out: no session there, nor a file of it kept; nor a project Battuta finds above it",
+   "an installed app cannot erase a project outside its folder, nor open a session there; it hears what its own sessions do",
+   "the kit's network: an address of this computer or its network is refused as written, with code `address`",
+   "the kit: a session opened with Battuta's context after the person's words; a request's language; a page's recipe checked by the core's rules",
+   "the kit: it erases in its own projects folder, the one the core says; none without one",
+   "the kit: sessions and Entregables only in the projects the app owns"
+  ]
+ },
+ "test/apps-page.test.ts": {
+  "tests": [
+   "Battuta builds the page it serves at start only from source, alone, without an extension and serving its own",
+   "at start: Battuta that builds its own page builds it first with the app; one that does not, never",
+   "at start: a page without its screens, given to Battuta, leaves the app not ready and its projects closed",
+   "the build reads only what is inside an app's folder: a file elsewhere, a link that leads out, or a folder it may not be in leave it out; its own packages are in its stamp",
+   "the build: an installed app's screen with the page's own preact; one with an icon Battuta lacks, left out and said",
+   "the page served and an app's screens: built, not built, changed since, left out at build, and one no longer installed"
+  ]
+ },
+ "test/apps-reserved.test.ts": {
+  "tests": [
+   "every first segment of a core route under /api/ is reserved",
+   "every name a running core puts right inside its data folder is reserved",
+   "the page's screens, the modules and the core's data folders are reserved"
+  ]
+ },
+ "test/apps-seed.test.ts": {
+  "tests": [
+   "Inteligencia is the one app that came with Battuta: its id and its projects folder",
+   "a case naming a project another app already claimed: that claim stays the other app's",
+   "a case whose project moved or is gone: the path it names is claimed, nothing is made there",
+   "a fresh install, or one that never opened a case: nothing to seed, apps.json is not written",
+   "an old copy restored over a used one: the live apps.json stays, and the copy's cases are claimed in it",
+   "an old copy restored with no apps.json, or one without the entry: seeded again from the copy's cases",
+   "apps.json cannot be written: this start holds the seed, and the next one writes it",
+   "apps.json unreadable: never written, and the cases' projects fail closed, also one outside the projects folder",
+   "apps.json without its entry (another app installed): added, the others and their projects kept",
+   "cases and no apps.json: one write, its folder and every case's project its own, even one outside it; nothing else is written",
+   "held without its projects for one start, then written by something else that start: the next start claims them",
+   "its data cannot be read: its folder is its own for this start, nothing is written, and the next start reads it",
+   "one case cannot be read, another outside can (first start after the update): the readable one is its own and held that start",
+   "one case cannot be read: nothing written, its folder its own for this start, and the next start claims every case",
+   "only case folders: a folder not shaped as a case id, or a link, is not read",
+   "the data folder itself cannot be looked at: no entry written, its folder its own for this start, the next start seeds it",
+   "the entry there but a case's project not claimed: claimed at the next start, the entry as it was, once",
+   "twice in a row, and an entry already there (a later start, a new copy restored): nothing is written again"
+  ]
+ },
+ "test/apps-templates.test.ts": {
+  "tests": [
+   "a template named like one Battuta has, or without its line and guide: the app does not load, and Estado says why",
+   "its template: offered with its line, guided, written as its own page and checked by its rules; Paneles never lists it",
+   "one app never takes another's template name; an app taking its own again replaces them"
   ]
  },
  "test/architecture.test.ts": {
@@ -1803,8 +1932,9 @@
    "a cross-site top-level navigation opens the page shell, and nothing more",
    "a foreign Host is 403 (DNS rebinding); localhost is not accepted either",
    "a foreign Origin or cross-site fetch is 403, the own origin passes",
-   "a session header passes for GET and POST and reports its sid",
+   "a session header passes for GET and POST and reports its sid and when it was issued",
    "allowed origins from settings are accepted for Host and Origin",
+   "closing every session refuses those issued before, keeps the master token, and lets new ones in",
    "cross-site requests to the page that are not a top-level GET navigation are 403",
    "no session or a wrong one is 401",
    "one-time open codes work once and expire after 60 s",
@@ -1918,6 +2048,7 @@
   "tests": [
    "Historial's disk code receives its folder and environment as data (in multiuser, each person's folder)",
    "Postgres is a test engine only: the core never imports pg",
+   "an app takes nothing of Battuta but types from the door of core/apps: the test apps",
    "no hard-coded user or system paths in the code",
    "no runtime import cycles in src/ or web/src/ (CONTRIBUTING, Architecture)",
    "nothing in src/core reads process.env: the environment comes from wiring, like the clock",
@@ -1928,7 +2059,8 @@
    "screen colours live in tokens.css, save the literal exceptions",
    "the Instrucciones tab asks the table of instruction files, never an assistant's name",
    "the Library's disk code receives its folders as data: no paths of its own, no environment",
-   "the SDK is imported only in src/engine, and fs/child_process/os/sqlite only in src/system",
+   "the SDK is imported only in src/engine, and fs/child_process/os/sqlite only in src/system (and an app's own code)",
+   "the app boundary rule catches what it must",
    "the assistant-name brake fails a new file, and a count that goes down without the table",
    "the assistant-name rule catches what it must, and not a comment, a key or a longer word",
    "the boundary rule catches what it must, and not a comment",
@@ -2362,6 +2494,7 @@
    "check:licenses reads the node_modules Node uses from a folder above, only with the same lock",
    "check:secrets --staged looks at what is being committed, as it is in the index",
    "check:secrets --staged reads a symlink that became a file holding a key (a type change)",
+   "check:secrets catches credentials in URLs, Bearer tokens and vendor tokens, and lets short or placeholder values through",
    "check:secrets fails on a file that holds a key, says where and what to do, and passes on a clean one",
    "check:secrets works on a folder that is not a git checkout (the public snapshot, a zip)",
    "pre-push runs check.ts --pre-push (the quick check, or the whole one with BATTUTA_CHECK_FULL=1), stops the push when it fails, and skips a push that only deletes",
@@ -2391,6 +2524,7 @@
   "tests": [
    "documentation only (docs/ and Markdown) needs no code check; anything else does",
    "the whole matrix for a change to code that depends on the system; the quick check for the rest",
+   "the workflow runs what it names by its commit or digest: each action at a SHA with its tag beside it, the service image by digest",
    "the workflow: «quick» in parts on every pull request, passed by documentation only; the matrix weekly, by hand, by the scope job or the full-ci label"
   ]
  },
@@ -2550,6 +2684,19 @@
    "parseRuns (cloud run screen): a summary, how long, the branch and its pull request, only if present",
    "parseRuns: hostile values are left out or cut, never passed on",
    "the runs read are kept in cloud-routines.json with when; a file from before loads; the run screen reads only them"
+  ]
+ },
+ "test/code-around.test.ts": {
+  "tests": [
+   "code around: Python runs with its cache outside the project, so a __pycache__ there is never written nor read",
+   "code around: a file over 4 MB is hashed whole, not by its size",
+   "code around: a folder that calls itself a Python environment is walked but its own folders, and appearing changes the print",
+   "code around: a new node_modules (or hidden folder) appearing, or gaining a package, changes the print; a change inside one does not",
+   "code around: compiled Python, Windows scripts, and a link to a folder whatever its name",
+   "code around: the manifests up to the root, the root written in another case"
+  ],
+  "skip": [
+   "code around: the manifests up to the root, the root written in another case"
   ]
  },
  "test/collected-after-restart.test.ts": {
@@ -2769,6 +2916,7 @@
    "last resort: a home folder planted as a link is not followed: nothing is made or chowned through it",
    "ownFolder: a home folder that is a link is not Battuta's, even with a real folder inside it",
    "the Dockerfile never gives /data to node: the setup makes it at start, as root, and setpriv hands over",
+   "the base image is pinned by its digest, with its tag for people and for Dependabot, which bumps it",
    "the chowns never follow a link: a dangling one is changed itself, not its (missing) target",
    "the container setup works only in real folders of Battuta's inside its home folder, and never writes through a link",
    "the image carries no Claude Agent SDK nor Claude Code: removed where installed, the build fails if any is left, and the volume copy is never on the PATH of the image, which root uses",
@@ -4725,6 +4873,7 @@
    "a flow with Python libraries: installed in a trial's space before anything runs; when that fails, it says why and nothing runs",
    "a flow with libraries is not downloaded for a trial that would be refused anyway: plan mode; a disk error names no path",
    "a folder that leads outside the project, a link in the flow or its examples: refused before anything runs",
+   "a project with limits (spec 6, «Los límites de un proyecto»): limits it cannot tell, or code this computer does not enclose without the web, try nothing and ask nobody",
    "a server several people share: without full enclosure the person is asked, told it is for everyone; their yes runs it",
    "an invalid flow says what to fix, line by line",
    "each example is read once: a change on the disk after the trial took them is not seen by any step",
@@ -5212,6 +5361,12 @@
    "the whole language files are gone"
   ]
  },
+ "test/ignore-files.test.ts": {
+  "tests": [
+   ".dockerignore keeps the same out of the image",
+   ".gitignore keeps out the scratch, the worktrees, the local settings of an assistant and every env file"
+  ]
+ },
  "test/install-app.test.ts": {
   "tests": [
    "Battuta serves its manifest and icons, with no session data, behind the same Host and Origin checks",
@@ -5298,6 +5453,14 @@
    "the two languages are the same recipe: fields, required ones, list values and files; only the words change",
    "what the kit recipes promise: Word and Excel with export_file, office files read with read_document, never a PDF, git or system commands",
    "with the real kit, Recetas lists the twelve in the language of the interface, ready to launch"
+  ]
+ },
+ "test/known-sources.test.ts": {
+  "tests": [
+   "another key, a broken list or an unreadable key start empty, never refuse",
+   "neither file goes into a backup",
+   "the addresses that signed in survive a restart, written only as an HMAC, 0600",
+   "the list keeps twenty addresses at most and drops the expired ones when it is read"
   ]
  },
  "test/launch-commands.test.ts": {
@@ -5442,6 +5605,13 @@
    "the person's layer is there from the start: battuta.json, skills/, agents/ and the reserved hooks/",
    "the proposals waiting, kept on disk without their «before», come back checked again against the Library as it is now",
    "the view: «Tuya», each project's .claude/skills and ~/.claude/skills read only, with the same-name warnings"
+  ]
+ },
+ "test/limits-refusal.test.ts": {
+  "tests": [
+   "a model or an assistant its limits do not allow; nothing for any other failure, and nothing but unknown limits for a command",
+   "an app by its name in the person's language; one not installed here, by its id",
+   "each reason its own sentence, at the start and for a command it asks for"
   ]
  },
  "test/linked-copies-app.test.ts": {
@@ -5708,6 +5878,7 @@
    "a server that is off, a name that does not exist and an untrusted certificate each say so",
    "a temporary refusal or a server that disables LOGIN is not a refused password",
    "checking an account signs in to IMAP and SMTP and sends nothing",
+   "on a server, a mail server on this computer or the private network needs «redes privadas» on",
    "the domain says where the mail lives, from its MX and nothing else",
    "the whole check has one deadline: past it, what is still open closes and says it did not answer"
   ]
@@ -6639,6 +6810,7 @@
    "Tareas is on for everyone: an Oficina module with a switch, its screen and its routes gated",
    "a change makes the profile «Personalizado»; going back to the profile reads its name again",
    "a choice that still names the modules taken out loads as before: they are left out and nothing else changes",
+   "an installed app has a switch and starts as its manifest says: off in both profiles, turned on it brings the modules it needs",
    "dependencies are carried: Control de versiones off takes Worktrees; Worktrees on brings Control de versiones",
    "each route of a module is found by its registered path; Núcleo has none",
    "every module has its name and description in both languages, and is in docs/modules.md when it is there",
@@ -7195,7 +7367,7 @@
    "a changed program asks again, once for all its sources; a no stops them all",
    "a panel of five sources of one program is one card and one approval; other arguments or another period ask nothing",
    "a program changed after its approval was checked, while its keys are read, does not run",
-   "a session of a case without the web, in bypass, never approves a program alone: the card",
+   "a session of a project held without the web, in bypass, never approves a program alone: the card",
    "a session that could run the program approves each command it could run, exact, with no card, and says so once in its Activity; one that could not shows the card",
    "an approval kept before of a command that is not code of the project stays exact: it never widens",
    "another person of the same core does not get the approvals of the first",
@@ -7326,7 +7498,7 @@
    "a good panel recipe has no warnings",
    "a page fits inside a tab of another, its tabs a second level; a third level is refused",
    "a time zone written wrong is said, never read as UTC",
-   "each template says the application it belongs to, a module that needs Páginas; Battuta never reads it from the name",
+   "each built-in template says the application it belongs to, a module that needs Páginas; Battuta never reads it from the name",
    "every day up to the last one, Monday first in the weekdays",
    "figures are written in the reader's language and never part from their sign",
    "filters by a column and by months; a filter that leaves nothing measures nothing",
@@ -7344,12 +7516,16 @@
  "test/pages-script-source.test.ts": {
   "tests": [
    "a changed program asks again; a key taken away is said; a no stops it before it runs",
+   "a command that names no code watches the folder it runs in: npm scripts, a Makefile, `node .`, `bash -c`; a file outside the project is not run",
+   "a module run with `-m` is watched in the page's folder; a folder with too much code to watch is said, not run",
    "a program is approved once on a card that says a program runs here, where the person types its key; its dates are filled",
    "a program never writes a key: only named in `env`, never in its command",
    "a program that fails says why; one that is not there is named; one in a forbidden place never runs",
    "a program too slow keeps its last rows and says so",
    "no rows is an answer, and what a program prints may be CSV",
+   "the approval covers the code around the program: what it imports from its folder, a module next to it, the lock files up to the project; not its data",
    "the runner stops a program past its time or its size, with what it started",
+   "what Python or a shell is given is code, whatever its name; Python by its path or with -c watches the page's folder",
    "what is approved of a program is what runs and the content of the files it names: not its arguments; a command that names no file, whole"
   ]
  },
@@ -7407,9 +7583,10 @@
    "a downloaded page carries its data as text no title can break out of",
    "a page is written again only over one this tool made and nobody changed",
    "a page is written in the session's folder with its sheet as data, and handed over",
+   "a page of a template this Battuta does not know now (its app removed or not loaded): opened, drawn and refreshed, its data stays whole",
    "a recipe written wrong is still written, and each problem is said with its place",
    "every template has its line and its guide for the sessions",
-   "only the templates of the applications on are offered and written: `case` waits for Inteligencia",
+   "only the templates of the applications on are offered and written: an installed app's waits for its module",
    "opened again: a changed sheet makes a new version, an unchanged one nothing, a missing one the last data",
    "the box runs only its own script, connects nowhere and stays closed on its own",
    "the description names each template in a line; its whole vocabulary comes with { guide }",
@@ -7431,22 +7608,30 @@
  },
  "test/passkeys.test.ts": {
   "tests": [
+   "a challenge this Battuta did not sign (forged, or from another run) is refused",
    "a passkey registers with the server origin and RP ID, and only its public key is stored",
    "a removed passkey can no longer sign in",
    "a sign-in challenge cannot be used to register",
-   "after ten failed sign-ins in a minute, sign-in stops answering until the minute passes",
+   "after ten failed sign-ins in a minute from one address, that address waits until the minute passes",
+   "made-up passkeys and floods of challenges from elsewhere do not lock the owner out",
+   "one address asking for challenges again and again is told to wait",
    "registration fails with another origin or RP ID, without user verification, or a reused challenge",
    "sign-in fails with an expired challenge, another origin, no user verification or an unknown passkey",
-   "signing in with the registered passkey works once per challenge and updates its use"
+   "signing in with the registered passkey works once per challenge and updates its use",
+   "two answers to one challenge sent at once sign in only once"
   ]
  },
  "test/password.test.ts": {
   "tests": [
+   "a burst of guesses sent at once is held to five: each takes its place before the hash is checked",
    "a damaged or edited hash is refused, never used",
    "a new password is a new key: it starts without the failures of the old one",
+   "a passing read error answers an error and keeps the failures counted so far",
    "a password is kept as a scrypt hash, never as the password itself",
    "a password that is too short or too long is not written",
+   "an address that signed in stays out of the global cap after a restart",
    "five wrong attempts in ten minutes close the door for a while; the right one opens it after",
+   "the guesses of one address do not lock the owner out of another",
    "the password file is 0600 in the installation folder, and the class reads it",
    "without a file there is no password; a broken one is set aside and does not open anything"
   ]
@@ -7566,6 +7751,57 @@
    "what git cannot answer is said as unchecked, never as nothing to lose: a damaged repository, a damaged index",
    "what would be lost, the rest: stashes, a detached checkout with commits on no branch, more than 100 branches, an untracked folder counted once",
    "what would be lost: changes per checkout, commits not pushed per branch, worktrees inside and outside"
+  ]
+ },
+ "test/project-erase-backups.test.ts": {
+  "tests": [
+   "the daily copy off: they stay until removed; no copies: none; a store of an administrator: theirs",
+   "the last copy made before the erase leaves with the rotation: the first of its week lasts four weeks"
+  ]
+ },
+ "test/project-erase-folder.test.ts": {
+  "tests": [
+   "only a folder inside the cases' folder passes, as it really is, also behind a link"
+  ]
+ },
+ "test/project-erase-service.test.ts": {
+  "tests": [
+   "a session of another project is never closed nor erased; one Battuta forgot, only from its folder",
+   "every owner is asked for each way the folder is written; what one could not erase is said, and the rest goes on",
+   "its sessions and the ones alive outside Battuta: only of a project in its folder",
+   "nothing outside its folder: another project, the folder itself, a link or a path that walks out erases nothing",
+   "the backups: whoever administers the store keeps its own; without backups, none; what assistants keep apart is said"
+  ]
+ },
+ "test/project-limits-engines.test.ts": {
+  "tests": [
+   "Claude Code, a model limit: subagents on the session's model; one that names another is refused; workflows off",
+   "Claude Code, any limits: only Battuta's MCP server, its plugins kept (their skills); without limits nothing changes",
+   "Claude Code, «Sin web»: its web search, fetch and every tool that runs a command taken away, in every mode",
+   "OpenCode, a model limit: its small model is the session's, never another",
+   "OpenCode, «Sin web»: its fetch, its browser and its shell denied by its own configuration, last so they win; web search stays off",
+   "the ACP translator, «Sin web»: a fetch and a command refused before the mode, even «Saltarse los permisos»"
+  ]
+ },
+ "test/project-limits-sessions.test.ts": {
+  "tests": [
+   "OpenCode where the limits allow only a model it cannot run (local Ollama): no start, and it says which assistant",
+   "OpenCode with a model the limits allow: its launch gets the limits too",
+   "a session of a project no app holds: no limits, as before",
+   "an app that is not ready (docs/spec.md, «Aplicaciones»): writing to a session of its project is refused, and so is a command it asks for, naming the app",
+   "changing to a model the limits do not allow is refused; to one it allows goes",
+   "its app cannot read the limits now (its store down): the session does not start, neither new nor resumed, and says so without calling the app not ready",
+   "its app cannot read the limits while a session runs: a command it asks for is refused, with no card",
+   "its app changes the limits: an idle process goes, and the next start keeps the new ones; a model no longer allowed does not start",
+   "made with a model the limits do not allow: refused, with the models it allows",
+   "made with no model named: the first the limits allow that its assistant runs; the engine gets the limits",
+   "opened to wait for its first message («Nuevo panel», an app): the first model the limits allow, never Ajustes' default",
+   "«Sin web»: a command the engine still asks for is refused by Battuta, with no card, whatever the mode"
+  ]
+ },
+ "test/project-limits-sources.test.ts": {
+  "tests": [
+   "find_tools lists only the connectors the limits allow; without a list, all that are on"
   ]
  },
  "test/project-search.test.ts": {
@@ -8464,6 +8700,15 @@
    "runs from before this feature load as they were: no files, nothing said"
   ]
  },
+ "test/routines-script-code.test.ts": {
+  "tests": [
+   "a proposal that keeps the command keeps the approval as it was: code changed meanwhile still asks",
+   "a routine from before asks once; a restart keeps the approval; a folder too big to watch says so; a new worktree is what is looked at",
+   "a script routine is bound to its code when it is made; changed, its run does not start and says so; approved again, it runs",
+   "a worktree routine: the card shows and approves the code where it ran, so «Permitir» ends the loop; it names the files that changed",
+   "the print of a command: its program, a helper next to it and the lock file count; its data does not"
+  ]
+ },
  "test/routines.test.ts": {
   "tests": [
    "Claude’s plan holds a routine only when Claude Code runs it with a Claude model: OpenCode, or another provider’s default, goes",
@@ -8526,10 +8771,12 @@
  "test/safe-net.test.ts": {
   "tests": [
    "a connector lookup refuses a private, loopback or mixed answer unless private networks are allowed",
+   "a literal local name is let in only while local is allowed, read at each lookup",
    "a literal local name keeps working, and a cloud metadata answer is never allowed",
    "a remote connector connects through the checked lookup and never resolves again for the socket",
    "a remote connector refuses a private name before opening a socket",
-   "a same-origin redirect is looked up again and a metadata answer stops it"
+   "a same-origin redirect is looked up again and a metadata answer stops it",
+   "an address typed as an IP is checked as a name's answer is: this computer's own, loopback when not local, never metadata"
   ]
  },
  "test/schedule.test.ts": {
@@ -8795,7 +9042,7 @@
    "restarted without rebuilding the page: only the page, with the commits since it was built",
    "startState: the commit Battuta started with, and only the uncommitted changes that run",
    "the checkout is ahead of Battuta and main is ahead of the checkout: one «Actualizar» for both",
-   "the page build writes its stamp (scripts/build-web.ts)",
+   "the page build writes its stamp (scripts/web-build.ts)",
    "the recipe for saved commits after an update from the origin rolled back: only the session commit, never a copy of the origin’s",
    "the recipe for saved commits is worked out now: local + new dependencies + something starting mid-apply + a session commit after the retry went forward",
    "the return point is per worktree: two checkouts never share the ref",
@@ -8901,6 +9148,31 @@
  "test/session-flow-draft-record.test.ts": {
   "tests": [
    "a session record whose flow draft mark does not validate keeps the session and drops only the mark"
+  ]
+ },
+ "test/session-limits-escapes.test.ts": {
+  "tests": [
+   "a held project's session with no web: what it wrote, proposed or made any other way stays inside, also opened later",
+   "a page's program asked about while its project allowed the web does not run once the limits change before the answer",
+   "routineBeyond: a script needs the web, a flow its steps within the limits, an AI routine an allowed model"
+  ]
+ },
+ "test/session-limits-models.test.ts": {
+  "tests": [
+   "firstAllowed: the first the assistant serves, in the limits' order; none, null",
+   "modelAllowed: a reference without provider is Claude's; both sides go by the reference that answers",
+   "modelAllowed: no list allows any model, even none named",
+   "modelAllowed: same provider and model; another provider or model is not"
+  ]
+ },
+ "test/session-limits-tools.test.ts": {
+  "tests": [
+   "a flow: its AI steps' models, the web and its connectors against the limits",
+   "a held project's session over HTTP: its tasks, pages, flows, mail and messages stay inside its project",
+   "a page's calls refuse beyond the limits whatever path reaches them",
+   "a page's recipe: web addresses and programs only with the web, connectors only those allowed",
+   "every Battuta tool says how far it reaches, so none reaches out by default",
+   "the gate: inside tools go as they are; held ones ask the limits, refuse while unknown, and follow their checks"
   ]
  },
  "test/session-name.test.ts": {
@@ -9196,6 +9468,11 @@
    "the menu lists one entry per group with something to show, in its order"
   ]
  },
+ "test/settings-shared.test.ts": {
+  "tests": [
+   "two cores on one server folder: a save keeps what the other wrote, and the other sees it without a restart"
+  ]
+ },
  "test/shared-api-exports.test.ts": {
   "tests": [
    "the shared API facade is only its lines of export *"
@@ -9309,6 +9586,20 @@
   "tests": [
    "a close that fails still releases what the start took, and its error is the one that goes out",
    "a release that fails is not hidden: it goes out after a good close"
+  ]
+ },
+ "test/sign-in-limit.test.ts": {
+  "tests": [
+   "a full table never refuses a new address: the oldest settled source is forgotten instead",
+   "a known source stays known for a while, not for ever",
+   "a source is limited on its own: another one still gets in",
+   "a table full of attempts still open grows for now rather than refuse",
+   "an attempt is reserved before its answer: concurrent attempts count against the limit at once",
+   "forgetting every failure starts again (a new password), without breaking attempts still open",
+   "settling twice changes nothing",
+   "success clears its own source only; the global count keeps the others",
+   "the global cap answers new sources once it is full, and opens again with the window",
+   "the known sources can be kept elsewhere (the password keeps them across restarts)"
   ]
  },
  "test/signals-skip.test.ts": {
@@ -9953,7 +10244,8 @@
   "tests": [
    "creates a 32-byte token once and reuses it",
    "readToken is null when there is none",
-   "rotate replaces the token"
+   "rotate replaces the token",
+   "the time every session was closed: missing is never, damaged or unreadable fails closed, the future is now"
   ]
  },
  "test/tool-call-view.test.ts": {
@@ -10149,16 +10441,32 @@
  },
  "test/trust-cards.test.ts": {
   "tests": [
-   "off: the same write asks as today; plan mode never lets a change through; a case without the web stays without it",
+   "off: the same write asks as today; plan mode never lets a change through; a project held without the web stays without it",
    "on: a page with five new sources shows no card and keeps no approval; a source that is given a key still asks",
    "on: a session in the normal mode writes and runs in its folder with no card, with Claude Code and OpenCode; deleting outside, a push to main and a send still ask"
   ]
  },
+ "test/trust-gaps.test.ts": {
+  "tests": [
+   "trust gaps (cd): a cd that may not happen leaves the folder unknown",
+   "trust gaps (git): global options with a value, unknown ones, and the other ways out",
+   "trust gaps (hidden lines): one that names a reader, a writer or a redirect asks; a commit message by a here-document is read",
+   "trust gaps (home): Battuta's data and the credential stores by any spelling of the home, from a program the rule does not know",
+   "trust gaps (links): `..` after a link goes up from where the link points",
+   "trust gaps (places): a write into a forbidden place inside the folders asks, by the redirect alone",
+   "trust gaps (push): where the branch pushes, read from git's files",
+   "trust gaps (readers): attached patterns and files, sed, xargs -a, env -C, git grep and diff without the index",
+   "trust gaps (writes): options that name the target, downloads, archives, patches and checkouts into an assistant's configuration"
+  ]
+ },
  "test/trust.test.ts": {
   "tests": [
+   "trust (push): only to the branch's own remote; a URL, a path, another remote or a change of remotes asks",
+   "trust (reads): a program that reads files reads only inside the folders; Battuta's data and the credential stores ask from any program",
    "trust (review): a session opened in a home, Documents or the disk's root works nowhere without asking",
    "trust (review): the shell's own words, a function's body, code by a here-document, `--`, links, the web and the net",
    "trust (second review): stdin to shells and interpreters, wrappers, git -c, tar, sed e, builtin cd, curl -H @, inline writes, python -m",
+   "trust (writes): an assistant's own configuration, git's folder and environment files ask, as the file rule does",
    "trust: a connector's read tool the person set to ask passes; a no and a company's ceiling stay",
    "trust: each kind of question, by what the caller knows",
    "trust: one door, off by default, the person's own: another person never takes it, and it survives a reload",
@@ -10377,6 +10685,39 @@
    "Ctrl+J too, and the bar's «Guía»",
    "⌘J opens the Asistente from Entregables, whose empty pane has no button",
    "⌘J opens with a closed «···» menu on screen, and stays still under an open one or a dialog"
+  ]
+ },
+ "test/web-app-launch.test.ts": {
+  "tests": [
+   "launchSession: a refusal of its project's limits in their own words; nothing thrown",
+   "launchSession: made as the launch box does, known to the page before it opens",
+   "openLaunchBox: the launch box of its project with the message written; a project the page does not know, false"
+  ]
+ },
+ "test/web-app-registry.test.ts": {
+  "tests": [
+   "Estado: the apps that run, and each one that asks for whoever administers Battuta",
+   "Módulos: each app with its switch, one that did not load, and one with data here not installed",
+   "Te toca: its rows, of its projects only, wait for a decision and count one",
+   "a box whose app's text or part throws keeps Battuta's text and draws nothing above it",
+   "an app joins the page once, by an id of its own",
+   "an app that throws while the page draws takes down only its own part",
+   "it shows with its module on and the server not saying it failed",
+   "its part on a project's summary: it folds (for the visit, an app the preferences do not know); off, it leaves",
+   "its screen at #/<id>; with its module off it says so; an address of an app the page lacks goes to Te toca",
+   "its server's event goes to it alone; the load at start reaches it",
+   "its sessions: its panel first and beside the chat, its strip, its box, its place name; another session, none",
+   "its strip above its sessions' chat, its box, its row in «Más» and in the palette",
+   "the door an installed app imports (@battuta/app-kit/web): its names are the contract's",
+   "the door of the box an installed app's template views import (@battuta/app-kit/page): its names are the contract's",
+   "the rail: under «Aplicaciones» with its number; on its screen its places unfold; off, it leaves"
+  ]
+ },
+ "test/web-app-template.test.ts": {
+  "tests": [
+   "an app's template whose rules or drawing throw: that page is said as not one, never a blank box",
+   "left out whole: a template without its view, or one named like the box's own",
+   "the example app's page in the box: its notes, a note its rules refuse said in its place, its words for an empty tab"
   ]
  },
  "test/web-ask-args.test.ts": {
@@ -11124,6 +11465,7 @@
  },
  "test/web-dashboards.test.ts": {
   "tests": [
+   "Paneles on a project's summary, folded through the apps' parts: saved for that project in ui.json, as the core's sheets",
    "a page opened anywhere else says it is in Paneles too, by its template, with the way there",
    "a panel opens beside the list in the same box as Entregables; the address follows a newer version; a gone one is said",
    "a project's summary lists its own panels by their sheet, with the way to all of them",
@@ -11553,7 +11895,7 @@
    "«Cambiar» opens the three ways, still able to start with the one ready",
    "«Cambiar» takes the keyboard's focus to the first way",
    "«Cancelar» during the download drops the kept order",
-   "«Mi cuenta de Claude»: the command to paste; «Comprobar y empezar» says when it is not signed in yet, and starts once it is",
+   "«La sesión que ya usa Claude Code»: the command to paste; «Comprobar y empezar» says when it is not signed in yet, and starts once it is",
    "«Probar gratis» only where it may be tried",
    "«Probar gratis»: the whole warning describes the button, one press asks nothing more, and it starts once OpenCode is ready",
    "«Tengo una clave»: Anthropic and the providers with a key that serve Claude Code, each with where to get one"
@@ -12953,7 +13295,7 @@
    "Sesiones is marked on its page, on a session with no origin and on one from the Bandeja",
    "each entry leaves with its module; without its tools, Automatizar goes with the last one",
    "in English too",
-   "on Inteligencia, its places unfold beneath it: portada, Por revisar with its number, the open cases (the one on show with its Datos y legal), Abrir un caso, Entidades, Informes",
+   "on an app's screen its places unfold beneath it, with their dot; away, its number waits on it; folded, a dot on its icon",
    "the foot has only the fold button: Uso, Ajustes, Estado and add are not rail rows",
    "the page on screen is marked",
    "the rail draws its icons and project initials big enough to read, in the same rail and rows",
@@ -13131,6 +13473,13 @@
    "what «Arreglarla» hands to the assistant is a row, never its run marks",
    "«Pedir un cambio» that opened a new session (its first message in data blocks) is the short row",
    "«Proponme qué automatizar» sent with a draft open (inside data blocks) is the short row"
+  ]
+ },
+ "test/web-routine-code-approval.test.ts": {
+  "tests": [
+   "a changed code: why, what runs with the limit, its program, and «Permitir» with the print it read",
+   "changed again while the card was open: it says so and reads the code again",
+   "each reason a script cannot be watched has its own words"
   ]
  },
  "test/web-routine-delivered.test.ts": {
@@ -13336,12 +13685,12 @@
  },
  "test/web-server-account.test.ts": {
   "tests": [
-   "Estado's notice on a server with no way in: «Iniciar sesión» in its terminal, as on a desktop",
-   "on a computer, the button that copies the command says so: «Copiar la orden», never «Iniciar sesión»",
+   "Estado's notice on a server with no way in: «Abrir el inicio de sesión de Claude Code» in its terminal, as on a desktop",
+   "on a computer, the button that copies the command says so: «Copiar la orden», never «Abrir el inicio de sesión de Claude Code»",
    "on a server without a terminal: the command to copy, never a door to a terminal that is not there",
-   "on a server, Claude Code's card offers the account beside the key: the command, the link and the code explained, «Iniciar sesión» to Estado's terminal",
+   "on a server, Claude Code's card offers the account beside the key: the command, the link and the code explained, «Abrir el inicio de sesión de Claude Code» to Estado's terminal",
    "signed in from the terminal on a server: the account is the way in to save",
-   "the Terminal module off (Office on a server): the command to copy, no «Iniciar sesión» that would open nothing"
+   "the Terminal module off (Office on a server): the command to copy, no «Abrir el inicio de sesión de Claude Code» that would open nothing"
   ]
  },
  "test/web-server-fields.test.ts": {
@@ -13442,7 +13791,7 @@
   "tests": [
    "SessionView, the session as a piece",
    "SessionView, the session as a piece › a canvas of the element replaces the session tabs, keeps the address and its × leaves the chat",
-   "SessionView, the session as a piece › a case's session opens with its case beside the chat, never Automatizar, also coming from another session; another session opens at the chat",
+   "SessionView, the session as a piece › a session of an app's project opens with the app's panel beside the chat, never Automatizar, also coming from another session; another session opens at the chat",
    "SessionView, the session as a piece › an outside session is the piece too",
    "SessionView, the session as a piece › changing the canvas tab writes the address, keeping the origin",
    "SessionView, the session as a piece › closing the session closes its canvas and gives the phone back to the list",
@@ -14281,9 +14630,6 @@
    "a worktree with another repository or worktree inside is never removed: kept as «dudoso», with the reason",
    "closing a session sends to the trash only a worktree that is Battuta's: never the loop of «trash» with no «remove»",
    "which worktree a file edited in mid-session is in: only one of its own repository, in a folder of worktrees"
-  ],
-  "skip": [
-   "a worktree with another repository or worktree inside is never removed: kept as «dudoso», with the reason"
   ]
  },
  "test/worktree-dirs.test.ts": {
@@ -14331,12 +14677,6 @@
    "the very folder Battuta recorded: removed by hand and made again there, it is not Battuta's, nor swept; an entry without identity is only «unknown»",
    "through forProject and the sweep: a worktree nested in another's, one holding a Battuta project, the trash loop",
    "with the owners file missing or broken, the real sweep touches nothing; once trusted, only Battuta's"
-  ],
-  "skip": [
-   "the sweep acts only on Battuta's own worktrees, in test and in real mode: never another tool's nor one it cannot tell",
-   "the very folder Battuta recorded: removed by hand and made again there, it is not Battuta's, nor swept; an entry without identity is only «unknown»",
-   "through forProject and the sweep: a worktree nested in another's, one holding a Battuta project, the trash loop",
-   "with the owners file missing or broken, the real sweep touches nothing; once trusted, only Battuta's"
   ]
  },
  "test/worktree-squash.test.ts": {
@@ -14373,9 +14713,6 @@
    "a worktree whose ignored files weigh more than the trash keeps is not removed: «dudoso», with the reason",
    "the cleanup mode: a new installation starts real; an existing one in test is offered the change once, never changed",
    "what goes to the trash before a removal: the ignored files but its temporary folder and what is rebuilt; past the cap, nothing"
-  ],
-  "skip": [
-   "a worktree whose ignored files weigh more than the trash keeps is not removed: «dudoso», with the reason"
   ]
  },
  "test/worktrees.test.ts": {
@@ -14401,9 +14738,6 @@
    "why it cannot be merged, in order: PR only, uncommitted, conflicts, its session working, main busy, main dirty, other branch",
    "«Juntar con main» end to end: offered only on the main branch, counts as merged after it, quiet time from the reflog",
    "«Subir» pushes main only when it follows a remote branch and is ahead of it"
-  ],
-  "skip": [
-   "the daily sweep leaves alone the worktree of a session taken to the terminal"
   ]
  },
  "test/ws.test.ts": {
@@ -14413,7 +14747,9 @@
    "a 1 MiB message is taken in linear time, however the bytes are sliced",
    "a frame read a byte at a time keeps few objects: the heap stays near the bytes read",
    "a terminal over the app: in the project folder, input and output; or why there is none",
+   "a terminal whose session is closed since (every device signed out) closes at the next ping with 4401",
    "any slicing of the reads gives the same messages: small then big, odd sizes, a frame's tail with the next header",
+   "closing every session closes a terminal at once through the watch, and a closed one leaves it",
    "more than 4096 fragments in a message closes with 1009 at the first one over",
    "over 1 MiB closes with 1009, in one frame or in fragments",
    "pings every 30 s; a peer that answers nothing for a whole round is closed, and its handlers hear it",

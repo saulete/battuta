@@ -75,7 +75,7 @@ do; that way the approach is decided before any code is written.
   `scripts/`, `.githooks/` or `.github/workflows/`, `src/launcher.ts`, `src/container-*`,
   `package.json`, `package-lock.json` or `.node-version`, or a code file that mentions
   `process.platform`, `platform()`, `os.EOL`, `path.win32` or `path.posix`. The `quick` job runs
-  in parts at once: types, secrets and licences in one machine, the suite split in four
+  in parts at once: types, secrets and licences in one machine, the suite split in six
   (`BATTUTA_TEST_SHARD`, balanced by each test file's time, see «Tests»), the suite's inventory
   (`inventory`), and a last job, `quick`, green when all of them are. A pull request of
   documentation only (`docs/` and Markdown files) passes `quick` without a code check.
@@ -118,10 +118,10 @@ do; that way the approach is decided before any code is written.
   how many files at once. `BATTUTA_TEST_CONCURRENCY` changes it (from 1 to 24; any other value counts
   as unset). With the computer free, more files at once is somewhat faster; with other tasks running,
   some tests that measure real time fail, which is why it is not the default.
-- **The suite's times and inventory:** the CI splits the suite in four parts of about the same time,
+- **The suite's times and inventory:** the CI splits the suite in six parts of about the same time,
   from each test file's time kept in `.ci/test-durations.json` (`scripts/test-shards.ts`; a new
   file with no time yet counts as the median and starts first). Each part keeps a record of its run
-  (`BATTUTA_TEST_RECORD`), and the `inventory` job checks the four together against
+  (`BATTUTA_TEST_RECORD`), and the `inventory` job checks them together against
   `.ci/test-inventory.json`: a test it has that is gone (deleted, renamed, or its file no
   longer loads) or a new skip or todo is red. A test taken out on purpose leaves the inventory in
   the same change, so the review sees it go. Both files come from the CI's `test-baselines`

@@ -39,10 +39,12 @@ test('the workflow: «quick» in parts on every pull request, passed by document
   assert.match(yml, /\n  quick:\n    needs: \[scope, static, tests, inventory\]\n    if: always\(\) && \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request'\)\n/);
   assert.match(yml, /if \[ "\$CODE" != true \]; then echo "Documentation only: no code check\."; exit 0; fi/);
   assert.match(yml, /\[ "\$STATIC" = success \] && \[ "\$TESTS" = success \] && \[ "\$INVENTORY" = success \]/);
-  // The suite in four parts, every one run; nothing left out.
-  assert.match(yml, /shard: \[1, 2, 3, 4\]/);
-  assert.match(yml, /BATTUTA_TEST_SHARD: \$\{\{ matrix\.shard \}\}\/4/);
-  // Each part keeps its record, and the inventory job checks the four together (scripts/test-baselines.ts).
+  // The suite in parts, every one run (1 to n, and each says it is of n); nothing left out.
+  const parts = /shard: \[([\d, ]+)\]/.exec(yml)?.[1]?.split(',').map(Number) ?? [];
+  assert.ok(parts.length > 1, 'the suite in parts');
+  assert.deepEqual(parts, parts.map((_, i) => i + 1));
+  assert.match(yml, new RegExp(`BATTUTA_TEST_SHARD: \\$\\{\\{ matrix\\.shard \\}\\}/${parts.length}\\n`));
+  // Each part keeps its record, and the inventory job checks them together (scripts/test-baselines.ts).
   assert.match(yml, /BATTUTA_TEST_RECORD: test-record-\$\{\{ matrix\.shard \}\}\.jsonl/);
   assert.match(yml, /\n  inventory:\n    needs: \[scope, tests\]\n/);
   assert.match(yml, /run: node scripts\/test-baselines\.ts check records\/\*\.jsonl/);
