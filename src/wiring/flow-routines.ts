@@ -46,6 +46,8 @@ import type { MailService, MailDraftOrder } from '../core/mail/index.ts';
 
 export interface FlowRoutinesDeps {
   records: FlowRecords | null;
+  /** False while the person's own store is not made yet: no run can be open in it (boot.ts). */
+  storeMade?: () => Promise<boolean>;
   cards: FlowCards;
   trials: Pick<FlowTrials, 'latest'> | null;
   python: Pick<PythonRuntime, 'ensure' | 'status' | 'use'>;
@@ -282,6 +284,9 @@ export function mountFlowRoutines(d: FlowRoutinesDeps) {
   }
   async function resumeNow(): Promise<void> {
     if (!d.records || !d.modules.on('routines')) return;
+    // A store not made yet has no run left open, and reading it would make it (spec 6: no store
+    // until a module needs one).
+    if (d.storeMade && !(await d.storeMade())) return;
     const routines = d.routines();
     const waiting = new Map<string, string>();
     const flows = () => routines.view().routines.filter((r) => r.kind === 'flow');

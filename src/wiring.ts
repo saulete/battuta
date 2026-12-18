@@ -146,7 +146,7 @@ function box<T>(value: T): { get(): T; set(next: T): void } {
 
 /** Wires every piece together. The only place that knows them all. */
 export async function createApp(opts: AppOptions = {}): Promise<App> {
-  const { env, container, selfRoot, packaged, install, selfStart, basePaths, core, extension, tenancy, principal, ownsRequest, administers, peopleOf, madeHome, paths, serverHome, restored, dataStore, dataStoreError, storeSnapshot, notifyPerson } = await bootApp(opts);
+  const { env, container, selfRoot, packaged, install, selfStart, basePaths, core, extension, tenancy, principal, ownsRequest, administers, peopleOf, madeHome, paths, serverHome, restored, dataStore, dataStoreError, storeSnapshot, storeMade, notifyPerson } = await bootApp(opts);
   const auditLog = createAudit({ tenancy, principal, extension, peopleOf });
   const { writeAudit, personOf } = auditLog;
   // The installation's apps, read before the catalogue and the forbidden places are (wiring/apps.ts).
@@ -445,7 +445,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     records: flowRecords, register: flowRegister, forbidden,
   });
   const flowRoutines = mountFlowRoutines({
-    records: flowRecords, cards: flowCards, trials: dataStore ? new FlowTrials({ store: dataStore, person: principal }) : null,
+    records: flowRecords, cards: flowCards, storeMade, trials: dataStore ? new FlowTrials({ store: dataStore, person: principal }) : null,
     python, forbidden, deny: [paths.battutaHome, serverHome], questions: shortQuestions, exporter, onePerson, principal, modules,
     routines: () => routines, sessions: () => sessionsRef, tryFlow: () => tryFlowRef, audit: (e) => tenancy.audit.record(e), convertsOf: flowSessions.convertsView, connectors: () => connectors, privateNetwork: flowsPrivate, mail, tracing, heldLimits, canonModel,
     // A routine's reach (web, connectors, private network) was chosen when it was created; trust only takes the box of the enclosure.

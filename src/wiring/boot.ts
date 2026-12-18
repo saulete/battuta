@@ -45,6 +45,8 @@ export interface Boot {
   dataStore: DataStore | null;
   dataStoreError: DataStoreErrorCode | null;
   storeSnapshot: (to: string) => Promise<boolean>;
+  /** Whether the store has data to read: false only for a person's own SQLite whose file is not made yet. */
+  storeMade: () => Promise<boolean>;
   notifyPerson: (title: string, body: string) => void;
 }
 
@@ -183,10 +185,14 @@ export async function bootApp(opts: AppOptions = {}): Promise<Boot> {
     const one = new SqliteDataStore({ file: storeFile, idleMs: 0, timeoutMs: 120_000 });
     try { return await one.snapshot(to); } finally { await one.close(); }
   };
+  // The person's own SQLite starts on first use: before its file is made, it holds nothing to read
+  // (asking would make the file and start its process). Another store (a layer's, a test's) is there.
+  const ownSqlite = !extension && !opts.testDataStore;
+  const storeMade = async (): Promise<boolean> => !ownSqlite || fileExists(storeFile);
   /** A message from the operating system when no tab is open (spec 6), started as this person. */
   const notifyPerson = (title: string, body: string) => notifyNative(title, body, { launch: (c) => tenancy.launcher.launch(principal, c) });
   return {
     env, container, selfRoot, packaged, install, selfStart, basePaths, core, extension, tenancy, principal,
-    ownsRequest, administers, peopleOf, madeHome, paths, serverHome, restored, dataStore, dataStoreError, storeSnapshot, notifyPerson,
+    ownsRequest, administers, peopleOf, madeHome, paths, serverHome, restored, dataStore, dataStoreError, storeSnapshot, storeMade, notifyPerson,
   };
 }
