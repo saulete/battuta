@@ -59,6 +59,25 @@ test('inline styles keep only the safe properties and values: no URLs, positioni
   }
 });
 
+test('a crafted inline style is judged in linear time, and quoted values and colour functions still pass', () => {
+  // A long run of plain characters before a value the check refuses used to backtrack exponentially:
+  // twenty-four letters took seconds, and a received message could hang the server.
+  const hostile = [
+    `color:${'a'.repeat(380)} calc(rgb(1))`,
+    `font-family:${'a,'.repeat(190)}'x' calc(rgb(1))`,
+    `margin:${'1 '.repeat(190)}calc((1px))`,
+    `font-family:${"'a' ".repeat(95)}'a"b'`,
+  ];
+  const html = hostile.map((s, i) => `<p style="${s.replaceAll('"', '&quot;')};color:red">${i}</p>`).join('');
+  const started = performance.now();
+  const clean = mailBodyHtml(html, false);
+  assert.ok(performance.now() - started < 500, `took ${Math.round(performance.now() - started)} ms`);
+  for (let i = 0; i < hostile.length; i++) assert.match(clean, new RegExp(`<p style="color:red">${i}</p>`), `value ${i} is dropped, the rest kept`);
+
+  const kept = mailBodyHtml(`<p style="font-family:'Helvetica Neue',&quot;Segoe UI&quot;,Arial;color:rgb(1, 2, 3);margin:calc(10px + 2px) 0;font:12px 'a(b)'">x</p>`, false);
+  assert.match(kept, /style="font-family:'Helvetica Neue',&quot;Segoe UI&quot;,Arial;color:rgb\(1, 2, 3\);margin:calc\(10px \+ 2px\) 0;font:12px 'a\(b\)'"/);
+});
+
 test('oversized CSS lengths and viewport units never reach the frame', () => {
   const html = '<div style="height:999999px;width:20001px;margin:30000px;padding:2vmin;font-size:12px;line-height:1.5;color:#123456">x</div>'
     + '<p style="height:20000px;width:80%">ok</p>'

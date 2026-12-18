@@ -83,7 +83,9 @@ function safeCssValue(raw: string): string | null {
     }
   }
   if (depth !== 0 || quote) return null;
-  if (/['"()]/.test(value) && !/^([\p{L}\p{N}\s#%.,+\-_/]+|['"][^'"]*['"]|[^'"()]*\([^()]*\))+$/u.test(value)) return null;
+  // Plain characters, quoted strings and unnested calls. One character per plain step, so each
+  // alternative starts with a different character and the check is linear on any input.
+  if (/['"()]/.test(value) && !/^(?:[\p{L}\p{N}\s#%.,+\-_/]|['"][^'"]*['"]|\([^()]*\))+$/u.test(value)) return null;
   return value;
 }
 
