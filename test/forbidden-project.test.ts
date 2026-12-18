@@ -329,7 +329,7 @@ test('a session whose folder became a link into a forbidden place never starts t
   await writeFile(join(p.base, 'data', 'routines.json'), JSON.stringify({ version: 1, routines: [
     routine('wt-repo', repo, { command: ['true'], where: 'worktree' }),
     routine('wt-outside', wt, { command: ['true'], where: 'worktree' }),
-    routine('script', join(p.home, '.ssh'), { command: [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, '1')`] }),
+    routine('script', join(p.home, '.ssh'), { command: ['node', '-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, '1')`] }),
   ] }));
   const app = await createApp({ env: { HOME: p.home, BATTUTA_HOME: join(p.base, 'data'), CLAUDE_CONFIG_DIR: join(p.base, 'claude'), BATTUTA_CLONE_DIR: join(p.home, 'Projects'), PATH: process.env.PATH }, port: 0, webRoot: p.base, engine });
   const url = `http://127.0.0.1:${app.port}`;
