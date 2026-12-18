@@ -136,11 +136,14 @@ test('a code step with red goes out only through Battuta\'s proxy: its sites, ne
 test('real internet over https from inside the enclosure (DNS and certificates); skipped without network', async (t) => {
   const e = await enclosed(t);
   if (!e) return;
-  if (!(await lookup('example.com').then(() => true, () => false))) { t.skip('this computer has no network'); return; }
+  // GitHub: a CI reaches it by definition, and its chain ends in a root every system's store has had
+  // for years. example.com's chain changed to one the macOS runner's store (/etc/ssl/cert.pem, which
+  // Python's OpenSSL reads) cannot complete, while the Keychain can.
+  if (!(await lookup('github.com').then(() => true, () => false))) { t.skip('this computer has no network'); return; }
   const p = await project();
   try {
-    const r = await run(p.dir, e.enclosure, e.python)(request(p.root, fetchScript('https://example.com/'), ['example.com']));
+    const r = await run(p.dir, e.enclosure, e.python)(request(p.root, fetchScript('https://github.com/robots.txt'), ['github.com']));
     assert.ok(r.ok, r.ok ? '' : r.error);
-    assert.match((JSON.parse((r as { salida: string }).salida) as { r: string }).r, /Example Domain/i);
+    assert.match((JSON.parse((r as { salida: string }).salida) as { r: string }).r, /github/i);
   } finally { await p.cleanup(); }
 });
