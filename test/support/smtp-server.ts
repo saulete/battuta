@@ -204,9 +204,12 @@ export async function startSmtpServer(o: SmtpServerOptions = {}): Promise<SmtpSe
     bind(socket);
     if (!o.silent) say(o.failAt === 'greeting' ? '554 5.7.1 no service' : '220 localhost Battuta test SMTP');
   };
+  // Each reply goes out as it is written (noDelay), as a mail server's does: with Nagle's rule, a
+  // reply of several writes waits for the client's ACK, which Linux delays by 40 ms, and every
+  // command took ~90 ms there (a few ms on macOS).
   const server: TcpServer | TlsServer = o.tls
-    ? createTlsServer({ key: o.cert!.key, cert: o.cert!.cert }, handler)
-    : createTcpServer(handler);
+    ? createTlsServer({ key: o.cert!.key, cert: o.cert!.cert, noDelay: true }, handler)
+    : createTcpServer({ noDelay: true }, handler);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve(); });
