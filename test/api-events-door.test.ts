@@ -94,8 +94,9 @@ const WRITES_ON_PURPOSE: Record<string, string> = {
 
 /** What a first call may create or touch: stores, indexes and caches that open on use, each with its reason. */
 const LAZY_INIT: { file: RegExp; why: string }[] = [
-  { file: /^store\.sqlite(?:-(?:shm|wal))?$/, why: 'the data store opens on first use, and SQLite touches its shared-memory and write-ahead files whenever it is read' },
-  { file: /^index\.sqlite(?:-(?:shm|wal))?$/, why: 'the search index opens on first use, and SQLite touches its shared-memory and write-ahead files whenever it is read' },
+  // A new file is made in SQLite's rollback mode before it turns to write-ahead: `-journal` for that moment.
+  { file: /^store\.sqlite(?:-(?:shm|wal|journal))?$/, why: 'the data store opens on first use, and SQLite touches its shared-memory and write-ahead files whenever it is read' },
+  { file: /^index\.sqlite(?:-(?:shm|wal|journal))?$/, why: 'the search index opens on first use, and SQLite touches its shared-memory and write-ahead files whenever it is read' },
   { file: /^mail\.json$/, why: 'the mail store opens and backfills on first use' },
   { file: /^assistants\/opencode\/tmp\/\.exec-probe-/, why: 'the start probe of OpenCode rewrites its temporary file' },
 ];
