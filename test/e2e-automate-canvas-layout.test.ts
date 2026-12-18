@@ -23,7 +23,7 @@ const OTHER = 'resumen-de-incidencias-abiertas-en-el-almacen-central.csv';
 async function routineWithRuns(s: Awaited<ReturnType<typeof browserApp>>) {
   const proj = await s.project();
   const code = `const fs = require('fs'); fs.writeFileSync(${JSON.stringify(LONG)}, 'x'); fs.writeFileSync(${JSON.stringify(OTHER)}, 'y'); console.log('**Verda** (antes de ayer)'); console.log('# Hecho'); console.log('[ver el informe](http://x.test)');`;
-  const r = await s.app.routines.add({ name: 'Informe de ventas', kind: 'script', command: [process.execPath, '-e', code], schedule: '0 9 * * *', projectPath: proj, notify: 'problems', missed: 'skip' });
+  const r = await s.app.routines.add({ name: 'Informe de ventas', kind: 'script', command: ['node', '-e', code], schedule: '0 9 * * *', projectPath: proj, notify: 'problems', missed: 'skip' });
   await s.app.routines.runNow(r.id);
   await until(() => {
     const v = s.app.routines.view().routines.find((x) => x.id === r.id);

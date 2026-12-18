@@ -193,7 +193,8 @@ test('a very narrow header folds the tabs into one button and unfolds them when 
     const wide = await headAt(b.page, null, UNFOLDED);
     assert.ok(wide.tabsShown && !wide.folded && wide.tabsLine2, `wide again: the tabs back on the second line: ${JSON.stringify(wide)}`);
     await b.page.waitFor(`!document.querySelector('.ds-work-tabs-menu')`, 'the menu closed');
-    assert.equal(await b.page.eval(`!!document.activeElement?.closest('.bt-session-head .bt-session-panels [role="tab"]')`), true, 'the focus on a tab, not on the page');
+    // The focus is put on the tab once the tabs are drawn again, after the menu goes: waited for.
+    await b.page.waitFor(`!!document.activeElement?.closest('.bt-session-head .bt-session-panels [role="tab"]')`, 'the focus on a tab, not on the page');
 
     await headAt(b.page, 250, FOLDED);
     const tabs = await b.page.eval<number>(`document.querySelectorAll('.bt-session-panels [role="tab"]').length`);

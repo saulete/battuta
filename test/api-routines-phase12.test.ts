@@ -27,7 +27,7 @@ test('over HTTP: the card\'s model, effort, permissions and place reach each run
   const custom = { name: 'informe', kind: 'ai', schedule: '0 9 * * 1', prompt: 'Resume la semana', model: 'claude/haiku', effort: 'low', where: 'worktree', why: 'es corto y no toca main' };
   const engine = new FakeEngine({ turns: {
     'propose custom': [{ propose: custom }],
-    'propose script': [{ propose: { name: 'genera', kind: 'script', schedule: '0 8 * * *', command: [process.execPath, '-e', 'require("fs").writeFileSync("out.txt", "x"); console.log("out.txt escrito")'], where: 'worktree', tested: 'out.txt escrito' } }],
+    'propose script': [{ propose: { name: 'genera', kind: 'script', schedule: '0 8 * * *', command: ['node', '-e', 'require("fs").writeFileSync("out.txt", "x"); console.log("out.txt escrito")'], where: 'worktree', tested: 'out.txt escrito' } }],
     'propose plan': [{ propose: { ...custom, name: 'plan', permissionMode: 'plan' } }],
     'propose bypass': [{ propose: { ...custom, name: 'sin-permisos', permissionMode: 'bypassPermissions' } }],
     // The fixed message of «Convertir en rutina», in either language: a plain answer here.

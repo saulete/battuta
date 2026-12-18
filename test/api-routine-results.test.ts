@@ -24,7 +24,7 @@ test('each run keeps what it said and left: a script\'s named files and last lin
   // Reports go to a folder the repository ignores: a worktree that only left one stays clean.
   await writeFile(join(proj, '.gitignore'), 'informes/\n.claude/\n');
   git(proj, 'add', '.'); git(proj, 'commit', '-qm', 'a');
-  const script = (name: string, code: string, where = 'main') => [{ propose: { name, kind: 'script', schedule: '0 6 * * *', command: [process.execPath, '-e', code], where, tested: 'ok' } }];
+  const script = (name: string, code: string, where = 'main') => [{ propose: { name, kind: 'script', schedule: '0 6 * * *', command: ['node', '-e', code], where, tested: 'ok' } }];
   const engine = new FakeEngine({ turns: {
     'propose report': script('informe', REPORT),
     'propose fails': script('falla', FAILS),

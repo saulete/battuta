@@ -26,7 +26,7 @@ test('a script routine with changed code: refused, its code shown, approved by t
     const h = { 'x-battuta-session': session, 'content-type': 'application/json' };
     const post = (path: string, body: unknown = {}) => fetch(`${base}${path}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
     const get = (path: string) => fetch(`${base}${path}`, { headers: h });
-    const r = await app.routines.add({ name: 'Informe', kind: 'script', command: [process.execPath, 'scripts/informe.mjs'], schedule: '0 2 * * *', projectPath: work, notify: 'problems', missed: 'skip' });
+    const r = await app.routines.add({ name: 'Informe', kind: 'script', command: ['node', 'scripts/informe.mjs'], schedule: '0 2 * * *', projectPath: work, notify: 'problems', missed: 'skip' });
     const lastRun = async (n: number) => until(() => {
       const runs = app.routines.view().routines.find((x) => x.id === r.id)!.runs;
       return runs.length >= n && runs.at(-1)!.status !== 'running' ? runs.at(-1)! : null;

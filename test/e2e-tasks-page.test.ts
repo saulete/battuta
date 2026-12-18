@@ -74,15 +74,20 @@ test('the task page: long brief, sticky side column, phone fold and Office', { s
     assert.equal(desktop.font, '14.5px', 'the brief is read at 14.5, never the reading face');
     assert.equal(desktop.h1, 'Revisar el contrato de la tienda');
 
-    const sticky = await page.eval<{ a: number; b: number }>(`(() => {
+    // Measured from where the column sticks (its own CSS top), not from fixed scrolls: how tall what is
+    // above it comes out depends on the machine's fonts.
+    const sticky = await page.eval<{ a: number; b: number; room: boolean }>(`(() => {
       const screen = document.querySelector('main .screen');
       const aside = document.querySelector('.bt-task-page .ds-page-aside');
-      screen.scrollTop = 300;
+      screen.scrollTop = 0;
+      const sticksAt = Math.ceil(aside.getBoundingClientRect().top - screen.getBoundingClientRect().top - (parseFloat(getComputedStyle(aside).top) || 0)) + 10;
+      screen.scrollTop = sticksAt;
       const a = Math.round(aside.getBoundingClientRect().top);
-      screen.scrollTop = 390;
+      screen.scrollTop = sticksAt + 90;
       const b = Math.round(aside.getBoundingClientRect().top);
-      return { a, b };
+      return { a, b, room: screen.scrollHeight - screen.clientHeight >= sticksAt + 90 };
     })()`);
+    assert.equal(sticky.room, true, 'the brief is long enough to scroll past where the column sticks');
     assert.equal(sticky.a, sticky.b, 'the side column stays while the brief is scrolled');
 
     await page.setViewport(390, 844);
