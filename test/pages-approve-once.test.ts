@@ -231,7 +231,9 @@ test('only code of the project is approved with any argument; any other command,
   assert.equal(await shape(['awk', '-f', 'scripts/a.awk', '-f', '/tmp/other.awk']), 'exact: awk -f scripts/a.awk -f /tmp/other.awk');
   assert.equal(await shape([node, '-e', 'require("x")', 'scripts/estrella.mjs']), 'exact: node -e require("x") scripts/estrella.mjs', 'an option before the file');
   assert.equal(await shape(['env', 'node', 'scripts/estrella.mjs']), 'exact: env node scripts/estrella.mjs');
-  assert.equal(await shape([process.execPath, 'scripts/estrella.mjs']), `exact: ${process.execPath} scripts/estrella.mjs`, 'an interpreter by a path, not by its name');
+  // A system's own interpreter: one in a place no approval can watch (Node in a home folder that is no
+  // version manager's, as on a CI) does not run at all (code-around.ts, unwatchable).
+  assert.equal(await shape(['/bin/sh', 'scripts/run.sh']), 'exact: /bin/sh scripts/run.sh', 'an interpreter by a path, not by its name');
 });
 
 test('an approval kept before of a command that is not code of the project stays exact: it never widens', async () => {

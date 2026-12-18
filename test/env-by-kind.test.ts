@@ -68,7 +68,7 @@ async function scriptEnv(o: { several?: boolean } = {}): Promise<Record<string, 
   const base = `http://127.0.0.1:${app.port}`;
   try {
     const dump = join(work, 'env.json');
-    const script = await app.routines.add({ name: 'Env', kind: 'script', command: [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(dump)}, JSON.stringify(process.env))`], schedule: '0 * * * *', projectPath: work, notify: 'problems', missed: 'skip' });
+    const script = await app.routines.add({ name: 'Env', kind: 'script', command: ['node', '-e', `require('fs').writeFileSync(${JSON.stringify(dump)}, JSON.stringify(process.env))`], schedule: '0 * * * *', projectPath: work, notify: 'problems', missed: 'skip' });
     const { code } = (await (await fetch(`${base}/api/open-code`, { method: 'POST', headers: { 'x-battuta-token': app.token, 'content-type': 'application/json' }, body: '{}' })).json()) as { code: string };
     const { session } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })).json()) as { session: string };
     assert.equal((await fetch(`${base}/api/routines/${script.id}/run`, { method: 'POST', headers: { 'x-battuta-session': session, 'content-type': 'application/json' }, body: '{}' })).status < 300, true);

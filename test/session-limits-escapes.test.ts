@@ -53,7 +53,7 @@ test('a held project\'s session with no web: what it wrote, proposed or made any
     const marker = join(held.projectPath, 'ran.txt');
     await mkdir(join(held.projectPath, 'scripts'), { recursive: true });
     await writeFile(join(held.projectPath, 'scripts', 'marca.mjs'), `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 'x'); console.log(JSON.stringify({ rows: [] }));`);
-    const recipe = { template: 'panel', title: 'Marca', sources: [{ id: 'marca', kind: 'script', label: 'Marca', says: 'Lee.', run: { command: [process.execPath, 'scripts/marca.mjs'] }, rows: { at: 'rows' } }], tabs: [{ id: 'a', title: 'A', blocks: [] }] };
+    const recipe = { template: 'panel', title: 'Marca', sources: [{ id: 'marca', kind: 'script', label: 'Marca', says: 'Lee.', run: { command: ['node', 'scripts/marca.mjs'] }, rows: { at: 'rows' } }], tabs: [{ id: 'a', title: 'A', blocks: [] }] };
     await writeFile(join(held.projectPath, 'marca.page.json'), JSON.stringify({ recipe, data: {} }));
     assert.equal((await c.post('/api/permissions/trust', { on: true })).ok, true);
     const shown = text(await call('show_file', { path: 'marca.page.json', caption: 'Marca' }));
@@ -77,7 +77,7 @@ test('a held project\'s session with no web: what it wrote, proposed or made any
     assert.match(text(await proposed({ kind: 'script', command: ['curl', 'https://example.com'] })), /runs a program/);
     assert.match(text(await proposed({ kind: 'ai', prompt: 'Revisa el caso', model: 'openrouter/qwen/qwen3' })), /not one this project allows/);
     // Made any other way (by the person, here), its run is held too.
-    const routine = await c.app.routines.add({ name: 'Marca', kind: 'script', command: [process.execPath, 'scripts/marca.mjs'], schedule: '0 * * * *', projectPath: held.projectPath, notify: 'problems', missed: 'skip' });
+    const routine = await c.app.routines.add({ name: 'Marca', kind: 'script', command: ['node', 'scripts/marca.mjs'], schedule: '0 * * * *', projectPath: held.projectPath, notify: 'problems', missed: 'skip' });
     const ran = (await (await c.post(`/api/routines/${routine.id}/run`, {})).json()) as { id: string };
     const failed = await until(async () => {
       const v = (await (await c.get('/api/routines')).json()) as { routines: { id: string; runs: { id: string; status: string; error?: string }[] }[] };
@@ -110,7 +110,7 @@ test('a page\'s program asked about while its project allowed the web does not r
     const marker = join(held.projectPath, 'ran.txt');
     await mkdir(join(held.projectPath, 'scripts'), { recursive: true });
     await writeFile(join(held.projectPath, 'scripts', 'marca.mjs'), `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 'x'); console.log(JSON.stringify({ rows: [] }));`);
-    const recipe = { template: 'panel', title: 'Marca', sources: [{ id: 'marca', kind: 'script', label: 'Marca', says: 'Lee.', run: { command: [process.execPath, 'scripts/marca.mjs'] }, rows: { at: 'rows' } }], tabs: [{ id: 'a', title: 'A', blocks: [] }] };
+    const recipe = { template: 'panel', title: 'Marca', sources: [{ id: 'marca', kind: 'script', label: 'Marca', says: 'Lee.', run: { command: ['node', 'scripts/marca.mjs'] }, rows: { at: 'rows' } }], tabs: [{ id: 'a', title: 'A', blocks: [] }] };
     // The web allowed when it is called: its card waits for the person.
     const pending = Promise.resolve(run.opts.tools!.find((t) => t.name === 'create_page')!.run({ path: 'marca.page.json', recipe })).catch(() => null);
     const ask = await until(async () => ((await (await c.get(`/api/sessions/${inHeld.id}`)).json()) as { summary: { asks: { id: string }[] } }).summary.asks[0], 'the card');

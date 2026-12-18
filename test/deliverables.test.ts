@@ -168,7 +168,7 @@ test('Entregables over HTTP: what a routine\'s run left is suggested with its ro
   const { dir, cleanup } = await tempDir();
   const proj = await realpath(await mkdir(join(dir, 'correo'), { recursive: true }).then(() => join(dir, 'correo')));
   const script = 'const fs=require("fs");fs.mkdirSync("docs",{recursive:true});fs.writeFileSync("docs/resumen-2026-11-05.md","# Resumen");fs.writeFileSync("docs/datos.json","{}");console.log("Escrito docs/resumen-2026-11-05.md y docs/datos.json")';
-  const engine = new FakeEngine({ turns: { 'propose it': [{ propose: { name: 'resumen-correo', kind: 'script', schedule: '0 7 * * *', command: [process.execPath, '-e', script], tested: 'ok' } }] } }, fakeDisk);
+  const engine = new FakeEngine({ turns: { 'propose it': [{ propose: { name: 'resumen-correo', kind: 'script', schedule: '0 7 * * *', command: ['node', '-e', script], tested: 'ok' } }] } }, fakeDisk);
   const outside = '00000000-0000-4000-8000-0000000000e7';
   await seedOutsideSession(join(dir, 'home'), proj, outside);
   const app = await createApp({ env: { BATTUTA_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH, LANG: 'en_US.UTF-8' }, port: 0, webRoot: dir, engine });

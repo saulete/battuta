@@ -15,8 +15,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip-link { position: fixed; left: 8px; top: 8px; z-index: 100; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
 
+/* Less motion asked for: no transition at all. A short duration instead would make every property a
+   transition (the default property is «all»), and a menu would show one frame where it was before. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* The page itself: the document, its surface and the screen frame. */

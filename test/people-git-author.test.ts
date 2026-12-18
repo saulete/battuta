@@ -182,7 +182,7 @@ test('with several people, a script routine gets the person\'s git env: author, 
       await mkdir(project, { recursive: true });
       await p.post('/api/projects', { path: project });
       const code = "require('fs').writeFileSync('env.json', JSON.stringify(process.env))";
-      const routine = await p.app.routines.add({ name: 'env', kind: 'script', command: [process.execPath, '-e', code], schedule: '0 0 * * *', projectPath: project, notify: 'problems', missed: 'skip' });
+      const routine = await p.app.routines.add({ name: 'env', kind: 'script', command: ['node', '-e', code], schedule: '0 0 * * *', projectPath: project, notify: 'problems', missed: 'skip' });
       await p.post(`/api/routines/${routine.id}/run`, {});
       await until(() => existsSync(join(project, 'env.json')), `${name}'s script writes its env`);
       const env = JSON.parse(await readFile(join(project, 'env.json'), 'utf8')) as Record<string, string | undefined>;
