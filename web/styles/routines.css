@@ -1,0 +1,529 @@
+/* Rutinas, Uso, Ajustes and Estado (phase 10). Loaded after app.css: these rules win over its older ones. */
+
+/* More base rules moved here from app.css, in the same order. */
+.md-needs { font-size: var(--s-text-meta); }
+.shortcut-combo .key { min-width: 22px; height: 22px; padding: 0 5px; font-size: var(--s-text-label); }
+.st-tech > summary { cursor: pointer; padding: 10px 14px; color: var(--s-ink2); font-size: var(--s-text-ui); }
+
+/* Base rules moved here from app.css: this screen's oldest layer. The sheet's own rules come
+   below and still win, as they did when app.css was loaded first. */
+
+
+.nav-item:hover { background: var(--s-hover); }
+.nav-item[aria-current="page"] { background: var(--s-accent-soft); color: var(--brand-ink); }
+.nav-item .label { flex: 1; min-width: 0; }
+.shortcuts-group { display: flex; flex-direction: column; gap: 6px; }
+.shortcuts dl { margin: 0; }
+.shortcuts dd { margin: 0; }
+.shortcut-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 190px; }
+.shortcut-combo { display: inline-flex; align-items: center; gap: 4px; }
+.st-tech { padding: 0; }
+.st-tech > .st-list { border-top: 1px solid var(--s-border); }
+.rt-cloud-foot { margin-top: 18px; }
+.md-cat { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.md-cat-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.md-cat-head .h2 { margin: 0; }
+.st-row.md-row { flex-wrap: nowrap; align-items: center; }
+.md-row > .ds-badge, .md-row > .switch { flex: none; }
+.md-text { gap: 2px; }
+.md-name { font-weight: 500; }
+.cal-chip.assistant-off { color: var(--s-muted); text-decoration: line-through; }
+
+/* Rutinas (mockup «Rutinas») */
+.rt-banner { padding: 8px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--s-amber-soft); border-color: var(--s-amber-border); font-size: var(--s-text-meta); }
+.rt-banner > span { flex: 1; }
+.rt-filter2 { align-self: flex-start; }
+.rt-list { display: flex; flex-direction: column; min-width: 0; }
+.rt-card-time { font-size: var(--s-text-meta); color: var(--s-ink2); width: 70px; flex: none; }
+.rt-card-time.paused { font-style: italic; }
+.rt-card-name { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-marks { display: inline-flex; gap: 3px; flex: none; }
+.rt-mark { width: 14px; height: 14px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--brand-accent-ink); font-size: var(--s-text-label); font-weight: 700; line-height: 1; flex: none; }
+.rt-mark.run-ok { background: var(--s-green); }
+.rt-mark.run-failed { background: var(--s-red); }
+.rt-mark.run-asked { background: var(--s-amber); }
+.rt-mark.run-running { background: transparent; border: 2px solid var(--brand-accent); }
+.dot.run-ok { background: var(--s-green); }
+.dot.run-failed { background: var(--s-red); }
+.dot.run-asked { background: var(--s-amber); }
+.dot.run-running { background: var(--brand-accent); }
+/* Skipped: it did not run, a hollow grey mark. */
+.dot.run-skipped { background: transparent; border: 2px solid var(--s-muted); }
+.rt-detail2 { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.rt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-head-name { font-weight: 600; font-size: var(--s-text-heading); flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rt-facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 5px 12px; font-size: var(--s-text-ui); margin: 0; }
+.ac-facts .ds-select-wrap { width: fit-content; max-width: 100%; }
+.rt-fact { display: contents; }
+.rt-fact dt { font-size: var(--s-text-ui); }
+.rt-fact dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.rt-confirm { padding: 10px 12px; border-radius: var(--s-radius-md); border: 1px solid var(--s-red); background: var(--s-red-soft); display: flex; flex-direction: column; gap: 8px; }
+.rt-runs-section { display: flex; flex-direction: column; gap: 6px; }
+.rt-runs2 { display: flex; flex-direction: column; overflow: hidden; }
+.rt-run2 { border-bottom: 1px solid var(--s-border); }
+.rt-run2:last-child { border-bottom: 0; }
+.rt-run2-line { display: grid; grid-template-columns: 96px minmax(0, 1fr) 54px 54px 64px; gap: 10px; align-items: center; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--brand-ink); text-decoration: none; min-height: 32px; }
+.rt-run2-line:hover:not([disabled]) { background: var(--s-hover); }
+.rt-run2-line[disabled] { cursor: default; }
+.rt-run2-when { font-size: var(--s-text-meta); }
+.rt-run2-state { display: flex; flex-direction: column; min-width: 0; }
+.rt-run2-status { display: flex; align-items: center; gap: 6px; font-size: var(--s-text-meta); }
+.rt-run2-link { font-size: var(--s-text-meta); color: var(--brand-accent); text-decoration: underline; text-underline-offset: 3px; }
+.rt-run2-log { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.rt-load-runs { align-self: flex-start; }
+
+/* Entregables (spec 6.23): the file's actions and its versions */
+.dl-icon { color: var(--s-ink2); flex: none; }
+.dl-actions { display: flex; gap: 6px; flex: none; margin-left: auto; }
+/* Shown but not copied (a secret, a file over 50 MB): said, without the alarm of «Ya no está». */
+.dl-notkept { color: var(--s-ink2); }
+/* New or set aside: a quiet chip, said in words; «Nuevo» in the accent's own text colour. */
+.dl-state { color: var(--s-ink2); }
+.dl-new { background: var(--s-accent-soft); border-color: var(--s-accent-soft); color: var(--brand-accent); }
+.dl-more { align-self: flex-start; }
+/* A document's earlier versions: folded under its row, each with its own copy. */
+.dl-versions { padding-left: 101px; display: flex; flex-direction: column; gap: 4px; }
+.dl-versions-toggle { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: var(--s-text-meta); color: var(--s-ink2); }
+.dl-versions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+/* «El original ha cambiado»: a quiet line with «Actualizar», on the row and in the viewer. */
+.dl-changed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 101px; font-size: var(--s-text-ui); color: var(--s-ink2); }
+.dl-auto { color: var(--s-ink2); }
+/* Folded: `display: flex` above would win over the browser's own rule for `hidden`. */
+.dl-versions-list[hidden] { display: none; }
+.dl-version { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--s-text-ui); color: var(--s-ink2); }
+.dl-version-caption { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.dl-version-open { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; padding: 4px 6px; border: 0; border-radius: var(--s-radius-sm); background: none; color: var(--s-ink2); text-align: left; font: inherit; cursor: pointer; }
+.dl-version-open:hover:not(:disabled) { background: var(--s-soft); color: var(--brand-ink); }
+.dl-version-open[aria-current="true"] { background: var(--s-soft); color: var(--brand-ink); font-weight: 600; }
+.dl-version-open:disabled { cursor: default; }
+.copy-gone { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--s-border); font-size: var(--s-text-ui); }
+@media (max-width: 720px) {
+  .dl-versions, .dl-changed { padding-left: 0; }
+  .dl-actions { margin-left: 0; flex-wrap: wrap; }
+}
+
+/* Uso (mockup «Uso») */
+.usage-page { max-width: var(--s-page-wide); }
+.us-top { align-items: flex-start; }
+/* The period and, beside it, one project (debate 12 nov). */
+.us-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.us-filters .ds-select-wrap { width: auto; }
+.us-project { width: auto; max-width: 220px; }
+@media (max-width: 899.98px) {
+  .us-filters .ds-select-wrap { flex: 1 1 100%; width: 100%; max-width: none; }
+  .us-filters .us-project { width: 100%; max-width: none; }
+}
+.us-limits-title { display: block; margin: 0 0 6px; }
+.us-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.us-stat { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.us-stat.bad { border-color: var(--s-red); background: var(--s-red-soft); }
+.us-big { font-size: var(--s-text-page-title); font-weight: 600; }
+.us-meter { height: 6px; border-radius: var(--s-radius-round); background: var(--s-border); overflow: hidden; display: block; }
+.us-meter > span { display: block; height: 100%; background: var(--brand-accent); }
+.us-stat.bad .us-meter > span { background: var(--s-red); }
+.us-days { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.us-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 18px; }
+.us-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.us-proj { display: grid; grid-template-columns: 110px minmax(0, 1fr) 60px 60px; gap: 8px; align-items: center; font-size: var(--s-text-meta); }
+.us-proj .us-meter { background: var(--s-border); }
+.num { text-align: right; }
+.us-ses { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; border: 0; background: transparent; text-align: left; cursor: pointer; min-height: 32px; color: var(--brand-ink); border-radius: var(--s-radius-sm); }
+.us-ses:hover { background: var(--s-hover); }
+.us-ses.static { cursor: default; }
+.us-ses.static:hover { background: transparent; }
+.us-ses-name { flex: 1; min-width: 0; }
+.us-ses .num { width: 60px; flex: none; }
+
+/* Ajustes (mockup «Ajustes»: the dialog's shape, as a page) and Estado */
+.st-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 0; }
+.st-nav { background: var(--s-soft); border-right: 1px solid var(--s-border); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
+.st-nav-title { padding: 4px 8px 8px; }
+.st-nav .nav-item { font-weight: 500; }
+.st-status { margin-top: 10px; }
+/* The bare amber is 4.1:1 on the list's background in the light skins: mixed with the text it reads (darker in light, lighter in dark). */
+.st-status.warn { color: color-mix(in srgb, var(--s-amber) 80%, var(--brand-ink)); }
+.st-body { min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
+/* The phone's way to the sections: the list itself would fill the screen before the chosen one. */
+.st-mobile-nav { display: none; }
+.st-mobile-select { width: 100%; }
+.st-section { display: flex; flex-direction: column; gap: 8px; }
+.st-sub { padding-top: 8px; }
+.st-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Apariencia: the design scheme keeps its name and opens the same page as before (#/design). */
+.st-design-link { display: flex; align-items: center; gap: 8px; align-self: flex-start; padding: 7px 10px; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); color: var(--brand-ink); font-size: var(--s-text-ui); text-decoration: none; }
+.st-design-link:hover { background: var(--s-hover); }
+.st-design-link:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.st-label { width: 120px; flex: none; }
+.st-select { width: 200px; }
+.st-grow { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
+.st-list { display: flex; flex-direction: column; }
+.st-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--s-border); flex-wrap: wrap; min-height: 40px; }
+.st-row:last-child { border-bottom: 0; }
+/* Up to 20 proposals per session; the list scrolls, the view's buttons stay in sight. */
+.restart-proposals { max-height: 30vh; overflow-y: auto; }
+.restart-proposal-link { overflow-wrap: anywhere; text-align: start; }
+.st-rule { font-size: var(--s-text-meta); flex: 1 1 280px; overflow-wrap: anywhere; }
+.st-fix { font-size: var(--s-text-meta); }
+/* The button of a notice in Estado (phase 14), and its terminal below the list. */
+.st-act { flex: none; text-decoration: none; }
+.st-term { display: flex; flex-direction: column; overflow: hidden; }
+.st-term-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--s-border); flex-wrap: wrap; }
+.st-term .terminal-panel { flex: none; min-height: 0; }
+.st-term .terminal-box { flex: none; min-height: 0; height: 300px; }
+.st-link { align-self: flex-start; }
+.st-log { max-height: 320px; }
+/* Ajustes › Acerca de › Actualizar Battuta */
+.su-block { border-top: 1px solid var(--s-border); padding-top: 8px; margin-top: 4px; }
+.su-new { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border-color: var(--s-accent-border); background: var(--s-accent-soft); }
+.su-new-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.su-commits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; font-size: var(--s-text-meta); }
+.su-commits .mono { color: var(--s-ink2); font-size: var(--s-text-meta); }
+.su-refusal { color: var(--s-amber); }
+.su-failed { align-items: flex-start; }
+.su-failed .grow { flex: 1 1 300px; }
+.su-detail { flex-basis: 100%; }
+.st-path { font-size: var(--s-text-meta); overflow-wrap: anywhere; }
+.st-check { cursor: pointer; }
+.st-check:hover { background: var(--s-hover); }
+.st-proj .mono { font-size: var(--s-text-meta); overflow-wrap: anywhere; }
+
+@media (max-width: 899.98px) {
+  .st-layout { grid-template-columns: minmax(0, 1fr); }
+  .st-nav { display: none; }
+  .st-body { padding: 16px; gap: 12px; }
+  .st-mobile-nav { display: flex; }
+}
+
+/* Phase 12: how a routine is made (no «Nueva rutina»), how each run works, and its worktree. */
+.rt-empty { display: flex; flex-direction: column; gap: 10px; max-width: var(--s-dialog-wide); margin-top: 6px; }
+.rt-how { padding: 12px 14px; background: var(--s-accent-soft); border-color: var(--s-accent-border); }
+.rt-how-text { margin: 0; font-size: var(--s-text-ui); line-height: 1.6; color: var(--s-ink2); }
+.rt-how-key { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 20px; border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-sm); background: var(--brand-surface); vertical-align: -4px; color: var(--s-ink2); }
+.rt-how-line { display: flex; flex-direction: column; gap: 8px; max-width: var(--s-page-narrow); }
+.rt-how-toggle { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; }
+.bad-text { color: var(--s-red); }
+.rt-run2-wt { display: inline-flex; align-items: center; gap: 4px; margin: -4px 12px 8px 118px; font-size: var(--s-text-meta); }
+.proposal-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.proposal-pills .pill { min-height: 26px; font-size: var(--s-text-meta); }
+.proposal-note { display: inline-flex; align-items: center; gap: 6px; font-size: var(--s-text-meta); }
+.proposal-note.warn { color: var(--s-amber); background: var(--s-amber-soft); border: 1px solid var(--s-amber-border); border-radius: var(--s-radius-md); padding: 6px 10px; }
+.pill-menu.where-menu { width: min(380px, calc(100vw - 32px)); }
+.rt-empty { margin-top: 18px; }
+.rt-empty-title { margin: 0; font-size: var(--s-text-col-title); font-weight: 600; color: var(--brand-ink); }
+.rt-empty .rt-how { padding: 16px 18px; }
+.rt-empty .rt-how-text { font-size: var(--s-text-heading); }
+/* What each run left, each file opening in Ficheros. */
+.run-left { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; min-width: 0; font-size: var(--s-text-meta); }
+.run-left-lead { color: var(--s-ink2); }
+.run-left-item { display: inline-flex; align-items: baseline; gap: 2px; min-width: 0; }
+.run-left-file { overflow-wrap: anywhere; text-align: left; }
+.run-left-file.off { color: var(--s-ink2); }
+.rt-run2-left { margin: -4px 12px 8px 118px; }
+/* The coordinator cap in Ajustes (spec 6.3): a short number field. */
+.st-num { width: 6rem; }
+
+/* Rutinas en un calendario: day, week and month, each run a mark with its sign (shape, not only colour). */
+.cal { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cal-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* The read-only .ics link: a quiet button in the header, a dialog that fits a phone. */
+.cal-sub-btn { margin-left: auto; }
+.cal-sub { width: min(560px, 100%); }
+.cal-sub-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+.cal-sub-url { flex: 1 1 16rem; min-width: 0; resize: none; overflow-wrap: anywhere; word-break: break-all; }
+.cal-sub-copy { flex: none; }
+.cal-sub-note { margin: 0; font-size: var(--s-text-meta); }
+.cal-step { display: inline-flex; gap: 2px; }
+.cal-title { margin: 0 6px 0 4px; font-size: var(--s-text-heading); font-weight: 600; flex: 1; min-width: 10rem; }
+.cal-title::first-letter { text-transform: uppercase; }
+.cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--s-text-meta); }
+.cal-legend-list { display: contents; }
+.cal-info { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--s-radius-round); color: var(--s-ink2); cursor: help; }
+.cal-info:hover, .cal-info:focus-visible { background: var(--s-hover); color: var(--brand-ink); }
+.cal-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.cal-notes { display: flex; flex-direction: column; gap: 2px; }
+.cal-note { margin: 0; font-size: var(--s-text-meta); }
+.cal-mark { width: 14px; height: 14px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--brand-accent-ink); font-size: var(--s-text-label); font-weight: 700; line-height: 1; box-sizing: border-box; }
+.cal-mark.run-ok { background: var(--s-green); }
+.cal-mark.run-failed { background: var(--s-red); }
+.cal-mark.run-asked { background: var(--s-amber); color: var(--on-attn); }
+.cal-mark.run-running { background: var(--brand-accent); }
+.cal-mark.run-skipped { background: transparent; border: 2px solid var(--s-muted); color: var(--s-muted); font-size: var(--s-text-label); }
+.cal-mark.run-recovered { background: var(--s-green-soft); border: 2px solid var(--s-green); color: var(--s-green); font-size: var(--s-text-label); }
+.cal-mark.run-next { background: transparent; border: 2px solid var(--brand-accent); }
+.cal-chip { display: flex; align-items: flex-start; gap: 5px; width: 100%; min-height: 26px; padding: 2px 6px; border: 1px solid transparent; border-radius: var(--s-radius-sm); background: transparent; color: var(--brand-ink); cursor: pointer; text-align: left; font-size: var(--s-text-meta); min-width: 0; }
+.cal-chip:hover { background: var(--s-hover); border-color: var(--s-border-strong); }
+.cal-chip-time { color: var(--s-ink2); font-size: var(--s-text-label); flex: none; }
+.cal-chip > * { padding-top: 1px; }
+.cal-chip > .cal-mark { margin-top: 2px; padding-top: 0; }
+/* Up to two lines (names are often one hyphenated word); the whole name is in the tooltip. */
+.cal-chip-name { flex: 1; min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+/* One line where there is room for it (the day) or none for two (a day of the month): the name cut, its count kept. */
+.cal-dayview .cal-chip-name, .cal-cell .cal-chip-name { display: flex; gap: 4px; white-space: nowrap; }
+.cal-dayview .cal-chip-title, .cal-cell .cal-chip-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cal-dayview .cal-chip-n, .cal-cell .cal-chip-n { flex: none; }
+.cal-chip-n { font-size: var(--s-text-label); font-weight: 600; color: var(--s-ink2); white-space: nowrap; }
+.cal-chip.look-failed .cal-chip-name { color: var(--s-red); font-weight: 600; }
+.cal-chip.look-asked .cal-chip-name { color: var(--s-amber); font-weight: 600; }
+.cal-chip.look-skipped .cal-chip-name, .cal-chip.look-next .cal-chip-name { color: var(--s-ink2); }
+.cal-more { font-size: var(--s-text-meta); min-height: 24px; padding-left: 6px; white-space: nowrap; }
+.cal-none { font-size: var(--s-text-meta); padding: 2px 6px; }
+/* Week: seven columns, each day its chips in time order, a line at «now» in today's. */
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.cal-day { display: flex; flex-direction: column; min-width: 0; min-height: 180px; overflow: hidden; }
+.cal-day.past { background: var(--brand-canvas); }
+.cal-day.today { border-color: var(--s-accent-border); box-shadow: 0 0 0 1px var(--s-accent-border); }
+.cal-day-head { display: flex; align-items: baseline; gap: 6px; padding: 7px 8px 5px; border: 0; border-bottom: 1px solid var(--s-border); background: transparent; cursor: pointer; color: var(--brand-ink); text-align: left; min-height: 32px; }
+.cal-day-head:hover { background: var(--s-hover); }
+.cal-dow { font-size: var(--s-text-label); font-weight: 600; color: var(--s-ink2); text-transform: uppercase; letter-spacing: .05em; }
+.cal-date { font-size: var(--s-text-heading); font-weight: 600; }
+.cal-today-tag { margin-left: auto; font-size: var(--s-text-label); font-weight: 600; color: var(--brand-accent); }
+.cal-day.today .cal-date { color: var(--brand-accent); }
+.cal-day-body { display: flex; flex-direction: column; gap: 1px; padding: 4px 2px 6px; }
+.cal-now { display: flex; align-items: center; gap: 4px; margin: 3px 4px; color: var(--brand-accent); font-size: var(--s-text-label); font-weight: 600; }
+.cal-now::before, .cal-now::after { content: ''; flex: 1; height: 0; border-top: 1.5px solid var(--brand-accent); }
+.cal-now::before { flex: none; width: 6px; }
+/* Day: the hours that have something, each with its chips. */
+.cal-dayview { display: flex; flex-direction: column; overflow: hidden; max-width: var(--s-page-narrow); }
+.cal-hour { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--s-border); align-items: start; }
+.cal-hour:last-child { border-bottom: 0; }
+.cal-hour.now { background: var(--s-accent-soft); }
+.cal-hour-label { font-size: var(--s-text-meta); color: var(--s-ink2); padding-top: 5px; }
+.cal-hour-chips { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cal-empty { margin: 0; padding: 14px 16px; }
+/* Month: whole weeks, three chips a day and «+N más», which opens that day. */
+.cal-month { display: flex; flex-direction: column; border: 1px solid var(--s-border); border-radius: var(--brand-radius); overflow: hidden; background: var(--brand-surface); }
+.cal-month-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-month-head { border-bottom: 1px solid var(--s-border); background: var(--brand-canvas); }
+.cal-month-dow { padding: 6px 8px; font-size: var(--s-text-label); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.cal-cell { min-height: 96px; padding: 3px 2px 4px; border-right: 1px solid var(--s-border); border-bottom: 1px solid var(--s-border); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cal-month-row .cal-cell:last-child { border-right: 0; }
+.cal-month-row:last-child .cal-cell { border-bottom: 0; }
+.cal-cell.out { background: var(--brand-canvas); }
+.cal-cell.out .cal-cell-date { color: var(--s-muted); }
+.cal-cell-date { align-self: flex-start; border: 0; background: transparent; font-weight: 600; font-size: var(--s-text-meta); color: var(--brand-ink); cursor: pointer; min-width: 26px; min-height: 24px; border-radius: var(--s-radius-round); padding: 0 6px; }
+.cal-cell-date:hover { background: var(--s-hover); }
+.cal-cell.today .cal-cell-date { background: var(--brand-accent); color: var(--brand-accent-ink); }
+.cal-cell .cal-chip-time { display: none; }
+.rt-focus .rt-runs2.on { border-color: var(--brand-accent); background: var(--s-accent-soft); }
+/* The phone: the week as a list by days, the month as marks only. */
+@media (max-width: 720px) {
+  .cal-title { flex-basis: 100%; order: -1; margin: 0; }
+  .cal-week { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cal-day { min-height: 0; }
+  .cal-day-head { min-height: 40px; }
+  .cal-chip { min-height: 36px; font-size: var(--s-text-ui); }
+  .cal-chip-time { font-size: var(--s-text-meta); }
+  .cal-hour { grid-template-columns: 52px minmax(0, 1fr); padding: 6px 10px; }
+  .cal-cell { min-height: 64px; }
+  .cal-cell .cal-chip { min-height: 22px; padding: 1px 2px; justify-content: center; }
+  .cal-cell .cal-chip-name { display: none; }
+  .cal-cell .cal-more { font-size: var(--s-text-label); padding-left: 2px; }
+  .cal-month-dow { padding: 6px 2px; text-align: center; }
+}
+
+/* A cloud run's screen (spec 6.13, mockup Sesion-nube): the session's layout, read only. */
+.rt-cloud-read { margin: 0; }
+.cloud-run .day-line { display: flex; align-items: center; gap: 10px; }
+.cloud-run .day-line > span:not(.meta) { flex: 1; height: 1px; background: var(--s-border); }
+.cloud-run .day-line .meta { font-size: var(--s-text-label); }
+.cloud-run-from { align-self: center; margin: 0; font-weight: 400; }
+.cloud-run-say { display: flex; flex-direction: column; gap: 8px; }
+.cloud-run-summary { max-width: 72ch; }
+.cloud-run-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 4px 0 0; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); background: var(--brand-canvas); max-width: 72ch; }
+.cloud-run-fact { display: contents; }
+.cloud-run-fact dt { color: var(--s-muted); }
+.cloud-run-fact dd { margin: 0; overflow-wrap: anywhere; }
+.cloud-run-link { overflow-wrap: anywhere; }
+.cloud-run-read { margin: 0; }
+.cloud-run-empty { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; max-width: 72ch; }
+.cloud-run-empty .actions, .cloud-run .chat-col > .actions { margin: 0; }
+@media (max-width: 720px) {
+  /* The phone keeps the status and when: there is no other place that says them. */
+  .cloud-run .session-head .title-sub > .meta { display: inline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .cloud-run .session-head .title-sub { padding-left: 48px; flex-wrap: nowrap; }
+  .cloud-run .session-banner .banner-text { min-width: 0; flex-basis: 100%; }
+  .cloud-run .session-banner .cloud-run-open { min-height: 44px; }
+  .cloud-run .chat-col { padding: 12px; }
+}
+.cloud-run-crumb { align-self: flex-start; }
+/* «Incluidas en Battuta»: the routine templates and their form. */
+.rt-templates { gap: 8px; }
+.rt-template { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.rt-template-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.rt-template-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 16rem; }
+.rt-template-head .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-template-form { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--s-border-strong); padding-top: 10px; }
+.rt-template-form .rc-field, .rt-template-form .rc-box { display: flex; flex-direction: column; gap: 4px; max-width: 28rem; }
+.rt-template-form > .ds-field { max-width: 28rem; }
+.rt-template-form .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* «Editar» in a local routine's detail, and the schedule picker (spec 6). */
+.rt-edit-prompt { min-height: 5.5rem; resize: vertical; }
+.rt-edit-recipe { border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sp-picker { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sp-modes { flex-wrap: wrap; align-self: flex-start; }
+.sp-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.sp-time { width: 8rem; }
+.sp-minute { width: 5rem; }
+.sp-expr { flex: 1 1 16rem; max-width: 24rem; }
+.sp-days { display: flex; gap: 6px; flex-wrap: wrap; }
+.sp-day { position: relative; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--s-border-strong); display: grid; place-items: center; font-size: var(--s-text-meta); font-weight: 600; cursor: pointer; color: var(--s-ink2, inherit); }
+.sp-day input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.sp-day.on { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--brand-accent-ink); }
+.sp-day:focus-within { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.sp-say { margin: 0; padding: 7px 10px; border-radius: var(--s-radius-sm); background: var(--s-soft, rgba(127, 127, 127, 0.08)); font-size: var(--s-text-ui); }
+@media (max-width: 720px) {
+  .sp-day { width: 44px; height: 44px; }
+}
+/* A routine proposal's card: name, when and what changed by the person before «Crear» (spec 6). */
+.proposal-change { margin-left: 6px; }
+.proposal-edit { display: flex; flex-direction: column; gap: 8px; margin: 4px 0; }
+.proposal-edit .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.proposal-edit-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 14rem; }
+.proposal-name-input { max-width: 22rem; }
+/* A local routine's model, permissions and place, changed in its detail (spec 6). */
+.rt-mode-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+/* On a phone the facts go one under another, so a pill's menu opens from the panel's edge and fits. */
+@media (max-width: 720px) {
+  .rt-detail2 .rt-facts { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .rt-detail2 .rt-fact dd { margin-bottom: 6px; }
+  .rt-detail2 .pill-wrap .pill-menu { width: min(400px, calc(100vw - 64px)); max-width: calc(100vw - 64px); }
+}
+
+/* «Nueva rutina» (spec 6): the steps on the left, «Así queda» on the right; one column on a phone. */
+.rn-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 16px; align-items: start; }
+.rn-steps { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* The steps are one group, so the builder can disable them together while the assistant answers. */
+.rn-fields { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: flex; flex-direction: column; gap: 12px; }
+/* What the assistant filled, said with a line and in words (never colour alone). */
+.bd-new { outline: 2px solid var(--brand-accent); outline-offset: 2px; border-radius: var(--s-radius-md); }
+.bd-new-tag { color: var(--brand-accent); font-weight: 600; margin-left: 6px; }
+.rn-script { display: flex; flex-direction: column; gap: 6px; }
+.rn-command { margin: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: var(--s-radius-sm); background: var(--brand-surface); white-space: pre-wrap; word-break: break-word; font-size: var(--s-text-meta); }
+.rn-step { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.rn-step .h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.rn-n { width: 20px; height: 20px; border-radius: 50%; background: var(--brand-accent); color: var(--brand-accent-ink); font-size: var(--s-text-label); display: inline-grid; place-items: center; flex: none; }
+.rn-row { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.rn-row .rc-field, .rn-row .rc-box { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rn-steps .rc-field, .rn-steps .rc-box { display: flex; flex-direction: column; gap: 4px; }
+.rn-kind { align-self: flex-start; }
+.rn-choice { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.rn-choice legend { margin-bottom: 4px; }
+.rn-card { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); padding: 6px 10px; cursor: pointer; }
+.rn-card.on { border-color: var(--brand-accent); }
+.rn-card:focus-within { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.rn-how summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.rn-how summary::-webkit-details-marker { display: none; }
+.rn-how > summary .rn-how-chev { flex: none; color: var(--s-muted); }
+.rn-how[open] > summary .rn-how-chev { transform: rotate(90deg); }
+.rn-how > * + * { margin-top: 8px; }
+.rn-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rn-side { position: sticky; top: 12px; }
+.rn-what-text { white-space: pre-wrap; }
+.rn-next { margin: 0; padding-left: 1.1em; font-size: var(--s-text-ui); }
+@media (max-width: 820px) {
+  .rn-layout { grid-template-columns: minmax(0, 1fr); }
+  .rn-side { position: static; }
+  .rn-card { min-height: 44px; }
+}
+.builder-project { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.builder-change { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-color: var(--s-accent-border); }
+/* What stops «Crear»/«Guardar», next to the field and read with it (form-note.tsx). */
+.field-note { margin: 2px 0 0; font-size: var(--s-text-meta); }
+
+/* A clean trial of the builder's draft (spec 6, C3): its state, permissions and result in the panel. */
+.builder-trial { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.builder-trial.live { border-color: var(--s-accent-border); }
+.builder-trial-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.builder-trial-head > strong { display: inline-flex; align-items: center; gap: 4px; }
+.builder-trial-said { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The orders a trial was allowed once, with the button that saves each as a rule. */
+.builder-trial-rules { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--s-border); padding-top: 6px; }
+.builder-trial-rules p { margin: 0; }
+.builder-trial-rules ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.builder-trial-rules li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+.builder-trial-rules code { overflow-wrap: anywhere; }
+/* A script trial's log, as «Ver el registro» shows it. */
+.builder-trial-log { margin: 6px 0 0; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--brand-font-mono); font-size: var(--s-text-meta); line-height: 1.5; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: var(--s-radius-sm); }
+.builder-trial-chat { max-height: 18rem; overflow: auto; border-top: 1px solid var(--s-border); padding-top: 6px; }
+
+/* «Automatizar» in the session panel (spec 6, piece 2). It copies the «Sesión» tab beside it: flat
+   sections with their small title, thin rows, no card inside a card. The draft's actions stay at the
+   foot of the tab, in sight; the empty tab is the list of the box's menu. No colour of its own. */
+.automate { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.automate .ctx-title { margin: 0; }
+.automate-body { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.automate-body > form { display: flex; flex-direction: column; gap: 6px; }
+.automate-note { margin: -8px 0 0; }
+/* The draft's head: a level above the sections' small titles, with a thin line under it. */
+.automate-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--s-border); }
+.automate-title { margin: 0; font-size: var(--s-text-ui); font-weight: 600; color: var(--brand-ink); }
+.automate-head > .meta { font-size: var(--s-text-label); }
+/* What the assistant changed: one line of the head, in the form's order, «Deshacer» at its end. */
+.builder-change-line { flex-basis: 100%; margin: 0; font-size: var(--s-text-label); line-height: 1.45; color: var(--s-ink2); }
+.builder-change-line strong { font-weight: 600; color: var(--s-ink2); }
+.builder-change-line [role=status]:not(.sr-only) { display: block; }
+/* The empty tab: the menu's rows, its icon at the edge of the titles; the wait takes their place. */
+.automate-start { gap: 2px; }
+/* Its blocks are the panel's blocks (.panel-block): the column's 16 px gap minus 4 leaves the same 12 px as in a project's. */
+.automate > .panel-block:not(:first-of-type) { margin-top: -4px; }
+.automate-options { display: flex; flex-direction: column; gap: 0; margin: 0 -8px; }
+.automate-option { align-items: flex-start; gap: 9px; padding: 7px 8px; }
+.automate-option > .group-mark { margin-top: 1px; color: var(--s-ink2); flex: none; }
+.automate-option[disabled] > .group-mark { color: var(--s-muted); }
+.automate-option-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.automate-option-name { font-weight: 500; }
+.automate-option .meta { font-size: var(--s-text-label); }
+.automate-cost { white-space: nowrap; }
+.automate-or-chat { margin: 0; padding: 2px 8px 0 32px; }
+.automate-start > p { margin: 0; }
+.automate-waiting { display: flex; align-items: center; gap: 7px; min-height: 28px; color: var(--s-ink2); }
+.automate-waiting:empty { min-height: 0; }
+/* «Creado en esta sesión»: the rows of the panel's lists; «Nada todavía» where a row would be. */
+.automate-created-list { list-style: none; margin: 0 -4px; padding: 0; display: flex; flex-direction: column; }
+.automate-created > p.meta { margin: 0; min-height: 26px; display: flex; align-items: center; }
+.automate-gone { cursor: default; }
+.automate-gone:hover { background: transparent; }
+.automate-gone-link { flex: none; }
+/* A clean trial: a flat section «Prueba», its state on the right. */
+.automate-trial { gap: 4px; }
+.automate-trial > p { margin: 0; }
+.automate-trial-actions { display: flex; align-items: center; gap: 8px; }
+.automate-trial .builder-trial-chat { margin-top: 4px; }
+/* The compact routine form: the panel's type and spacing; a field the assistant filled is tinted. */
+.rn-compact { gap: 16px; }
+.rn-compact section { gap: 6px; }
+.rn-compact .rc-field, .rn-compact .rc-box { gap: 4px; }
+.rn-compact .rn-what-field { margin-top: 6px; gap: 6px; }
+.rn-compact .rc-label { display: flex; align-items: baseline; gap: 6px; font-size: var(--s-text-meta); font-weight: 500; }
+.rn-compact .rn-kind { display: flex; width: 100%; }
+.rn-compact .rn-kind .ds-seg-btn { flex: 1; white-space: nowrap; }
+.bd-new-field.rn-kind, .bd-new-field .rn-command { background: var(--s-accent-soft); }
+.bd-new-field.rn-what-field > .rn-kind { background: var(--s-soft); }
+.rn-compact .sp-compact { gap: 6px; }
+.rn-compact .sp-compact .sp-row { gap: 8px; }
+.rn-compact .sp-say { margin: 0; padding: 0; background: none; font-size: var(--s-text-label); color: var(--s-ink2); }
+.rn-compact .sp-compact > .meta { font-size: var(--s-text-label); }
+/* «Cómo corre», folded: its name, and under it what it runs with, free to wrap. */
+.rn-how-compact > summary { list-style: none; display: flex; align-items: flex-start; gap: 6px; min-height: 28px; cursor: pointer; }
+.rn-how-compact > summary::-webkit-details-marker { display: none; }
+.rn-how-compact > summary .rn-how-chev { flex: none; margin-top: 3px; color: var(--s-muted); }
+.rn-how-compact[open] > summary .rn-how-chev { transform: rotate(90deg); }
+.rn-how-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rn-how-label { font-size: var(--s-text-meta); font-weight: 500; color: var(--s-ink2); }
+.rn-how-sum { font-size: var(--s-text-label); overflow-wrap: anywhere; }
+.rn-how-body { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 0 17px; }
+/* The actions, always at the foot of the tab, in one row: Crear first, Probar and Descartar after. */
+.automate-actions { position: sticky; bottom: -12px; z-index: 2; margin: auto -14px -12px; padding: 8px 14px 10px; background: var(--brand-canvas); border-top: 1px solid var(--s-border); display: flex; flex-direction: column; gap: 4px; }
+/* The three fit the panel at its default width even with its scrollbar; narrower, they wrap, never overflow. */
+.automate-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.automate-actions > .meta { line-height: 1.35; }
+/* Below 1100 px the tab is one of the session's tabs: its own scroll, the actions at the window's foot. */
+.automate-tab { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 0; display: flex; flex-direction: column; }
+.automate-tab .automate-actions { bottom: 0; margin: auto -16px 0; padding: 8px 16px 10px; background: var(--brand-surface); }
+/* What a session made, beside its name: one mark per kind, with how many. */
+.auto-mark { display: inline-flex; align-items: center; gap: 2px; }
+/* The mark is an icon and a number, not a text link: no underline, as before. */
+.ds-btn.auto-mark { text-decoration: none; }
+.auto-count { font-size: var(--s-text-label); font-weight: 600; line-height: 1; }

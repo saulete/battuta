@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check-public-text.ts\" --hook",
+            "statusMessage": "Checking text bound for GitHub",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

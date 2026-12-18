@@ -1,0 +1,64 @@
+{
+  "title": "Lectura de una factura",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["legible"],
+  "properties": {
+    "legible": {
+      "type": "boolean",
+      "description": "false cuando el documento no tiene texto que leer"
+    },
+    "motivo": {
+      "type": ["string", "null"],
+      "description": "por qué no se ha podido leer, cuando legible es false"
+    },
+    "numero": {
+      "type": ["string", "null"],
+      "description": "solo los dígitos del número de factura"
+    },
+    "fecha": {
+      "type": ["string", "null"],
+      "description": "la fecha como está escrita en la factura"
+    },
+    "proveedor": {
+      "type": ["string", "null"]
+    },
+    "conceptos": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["descripcion"],
+        "properties": {
+          "descripcion": { "type": "string" }
+        }
+      }
+    },
+    "base": {
+      "type": ["number", "null"]
+    },
+    "iva_pct": {
+      "type": ["number", "null"]
+    },
+    "iva": {
+      "type": ["number", "null"]
+    },
+    "total": {
+      "type": ["number", "null"]
+    },
+    "citas": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "la línea exacta del documento de donde sale cada dato",
+      "properties": {
+        "numero": { "type": ["string", "null"] },
+        "fecha": { "type": ["string", "null"] },
+        "proveedor": { "type": ["string", "null"] },
+        "conceptos": { "type": ["string", "null"] },
+        "base": { "type": ["string", "null"] },
+        "iva": { "type": ["string", "null"] },
+        "total": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+/*
+ * Editing a piece by hand in its canvas (4B): the form on the desk's sheet (`PaperSheet`, the same
+ * desk and sheet as Vista and a document in Entregables, with no measures of its own), what only the
+ * AI changes, and what is said when the piece changed meanwhile or is being edited in a session.
+ */
+.ac-edit,
+.ac-edit-elsewhere {
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.ac-edit-lead {
+  margin: 0 0 16px;
+  color: var(--s-muted);
+}
+
+.ac-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.ac-edit-problems {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--s-red);
+}
+
+.ac-edit-changed {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--s-amber-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-amber-soft);
+}
+
+.ac-edit-changed p {
+  margin: 0 0 8px;
+}
+
+.ac-edit-changed .actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* A change whose draft is open in a session: said, with its two ways out; no form over it. */
+.ac-edit-elsewhere p {
+  margin: 0 0 12px;
+}
+
+.ac-edit-elsewhere .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* What only the AI changes, in the routine's form: read, never a field. */
+.rn-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+}
+
+.rn-hand p {
+  margin: 0;
+}
+
+.rn-hand-values {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rn-hand-note {
+  margin: 4px 0 0;
+}

@@ -1,0 +1,68 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 352 >>
+stream
+BT
+/F2 18 Tf
+56 770 Td
+(Invoice 002) Tj
+ET
+BT
+/F1 11 Tf
+16 TL
+56 730 Td
+(Sun Printers) Tj
+T*
+(To: Alba Stationery) Tj
+T*
+(Date: 2 November 2026) Tj
+T*
+() Tj
+T*
+(Item: 500 business cards and 300 posters) Tj
+T*
+(Net: \200180.00) Tj
+T*
+(VAT \(21 %\): \20037.80) Tj
+T*
+(Total: \200217.80) Tj
+T*
+() Tj
+T*
+(Payment: within 30 days of the invoice date.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Title (Invoice 002) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
+0000000853 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+895
+%%EOF

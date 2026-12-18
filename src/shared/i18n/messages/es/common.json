@@ -1,0 +1,39 @@
+{
+  "api": {
+    "invalid": {
+      "type": "Falta o no es del tipo esperado.",
+      "tooSmall": "Es demasiado corto o bajo.",
+      "tooBig": "Es demasiado largo o alto.",
+      "format": "No tiene el formato esperado.",
+      "value": "No es uno de los valores admitidos.",
+      "custom": "No cumple lo que pide este campo.",
+      "other": "No es válido."
+    }
+  },
+  "app": {
+    "name": "Battuta"
+  },
+  "notify": {
+    "permission": "Pide permiso para {tool}",
+    "question": "Te hace una pregunta",
+    "plan": "Tiene un plan para aprobar",
+    "failed": "Ha fallado",
+    "refused": "El modelo no quiso responder",
+    "outside": "Pide permiso en el IDE",
+    "outsideOffice": "Pide permiso en tu editor"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "techDetail": "Detalle técnico"
+  },
+  "pins": {
+    "pin": "Fijar arriba",
+    "unpin": "Quitar de arriba",
+    "pinned": "Fijada arriba: {name}",
+    "unpinned": "Ya no está fijada: {name}",
+    "full": "Ya tienes {n} fijadas: quita una antes",
+    "notPinnable": "Solo se fija una sesión abierta que no sea de una rutina",
+    "failed": "No se pudo cambiar: prueba otra vez"
+  }
+}

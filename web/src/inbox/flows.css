@@ -1,0 +1,158 @@
+/* «Te toca» › a flow routine's waiting invoices: the facts and their quotes, the invoice beside them
+   on a computer, and the outputs under both. Only tokens of the design scheme. */
+
+.flow-cases-inner {
+  max-width: var(--s-page-wide);
+  container-type: inline-size;
+}
+
+/* Inside a sheet of another screen (Ejecuciones): the card alone, without the page's own frame. */
+.bt-turn-detail.flow-cases-embedded {
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  background: none;
+}
+
+.flow-case-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flow-case-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.flow-case-split--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.flow-case-main,
+.flow-case-aside {
+  min-width: 0;
+}
+
+.flow-case {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline: none;
+}
+
+.flow-case:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+
+.flow-case-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.flow-case-fact {
+  display: grid;
+  grid-template-columns: minmax(90px, max-content) minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: baseline;
+}
+
+.flow-case-fact dt {
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.flow-case-fact dd {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  overflow-wrap: anywhere;
+}
+
+.flow-case-value {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.flow-case-quote {
+  display: block;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  overflow-wrap: anywhere;
+}
+
+/* Why the case is here, in the flow's sentence, before its facts. */
+.flow-case-reason {
+  margin: 0 0 var(--s-col-gap);
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+.flow-case-note {
+  padding: 12px 14px;
+  border: 1px solid var(--s-accent-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-accent-soft);
+}
+
+.flow-case-note-text {
+  margin: 4px 0 8px;
+  font-size: var(--s-text-ui);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.flow-case-pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+/* The browser's viewer, as big as the column lets it be (the plan asks for the invoice at sight). */
+.flow-case-pdf .file-view {
+  width: 100%;
+  min-height: 460px;
+  margin: 0;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+}
+
+.flow-case-pdf .pdf-view {
+  width: 100%;
+}
+
+.flow-case-pdf-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-case-decide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@container (max-width: 600px) {
+  .flow-case-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow-case-pdf .file-view {
+    min-height: 320px;
+  }
+}

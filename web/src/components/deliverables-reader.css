@@ -1,0 +1,268 @@
+/* Shared styles for DeliverableReader and DeliverablesScreen using Layer 2 design tokens. */
+
+/* The list column and its head are the common ones (ColumnHead, MasterDetail in tokens.css). */
+
+.bt-deliv-empty-list {
+  padding: 16px 12px;
+  margin: 0;
+}
+
+.bt-deliv-superseded {
+  border-top: 1px solid var(--s-border);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-deliv-reader {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-doc, 14.5px);
+  line-height: var(--s-lh-doc, 1.65);
+}
+
+/* «Ampliar»: the whole reader, with its one bar, over the page below the header (like Ficheros'). */
+.bt-deliv-reader.is-expanded {
+  position: fixed;
+  inset: var(--s-topbar-h) 0 0 0;
+  z-index: var(--s-z-expanded);
+}
+
+.bt-deliv-reader--empty {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  color: var(--s-muted);
+  text-align: center;
+}
+
+/*
+ * One bar (spec 5.3): a single line of about 48 px. The name is cut with «…»; the icons that do
+ * not fit go to «···» (DeliverableReader measures the bar), so it never wraps to a second line.
+ */
+.bt-reader-head {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px 6px 16px;
+  background: var(--brand-surface);
+  border-bottom: 1px solid var(--s-border);
+  flex: none;
+}
+
+/* Only there to be measured: its button (‹ Entregables, phones) sits in the bar as if unwrapped. */
+.bt-reader-lead {
+  display: contents;
+}
+
+.bt-reader-head > .dl-icon {
+  flex: none;
+  color: var(--s-muted);
+}
+
+/*
+ * The name and its line: what does not fit is cut here, never spilled over the buttons. One line
+ * high: a line with no room for a few characters wraps below, out of sight, instead of showing a
+ * cut letter.
+ */
+.bt-reader-titles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(var(--s-text-heading) * 1.3);
+  overflow: hidden;
+}
+
+/*
+ * Never shrinks (any share of the shrink, even a fraction of a pixel, cuts a short name with «…»);
+ * a long name stops at its maximum, which leaves a little room for its line. In a narrow row it
+ * keeps about 18 characters (or the whole row) before its line gets any.
+ */
+.bt-reader-title {
+  flex: none;
+  max-width: max(70%, min(100%, 18ch));
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--brand-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Its line, in small: project · version · where it comes from · when it was updated. It gives way
+ * before the name does, so a short name is never cut for it; a long one leaves it some room.
+ */
+.bt-reader-meta {
+  /* A block, not a flex row: only a block's text ends in «…» when cut. */
+  display: block;
+  flex: 1 1 6ch;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-reader-meta-item + .bt-reader-meta-item::before {
+  content: '·';
+  display: inline-block;
+  margin: 0 6px;
+  color: var(--s-muted);
+}
+
+.bt-reader-origin {
+  color: var(--s-ink2);
+  text-decoration: underline;
+  text-decoration-color: var(--s-border-strong);
+  text-underline-offset: 2px;
+}
+
+.bt-reader-origin:hover {
+  color: var(--brand-ink);
+  text-decoration-color: currentColor;
+}
+
+/*
+ * «Solo lectura»: a label with its reason in the tooltip, never a strip. Beside the name's row, not
+ * in it, so the row can cut what does not fit without cutting the tooltip; the bar keeps its room.
+ */
+.bt-reader-ro {
+  flex: none;
+  cursor: default;
+}
+
+.bt-reader-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.bt-reader-actions > .ds-btn {
+  margin-left: 4px;
+}
+
+.bt-reader-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--s-soft);
+  border-bottom: 1px solid var(--s-border);
+  flex: none;
+}
+
+.bt-reader-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--s-soft);
+  border-bottom: 1px solid var(--s-border);
+  flex: none;
+}
+
+.bt-reader-ask-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bt-reader-ask-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.bt-reader-versions {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--s-border);
+  background: var(--brand-surface);
+  flex: none;
+}
+
+.bt-reader-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--brand-surface);
+}
+
+.bt-reader-body > .files {
+  flex: 1;
+  min-height: 0;
+}
+
+.bt-reader-problem {
+  margin: 16px;
+  max-width: var(--s-measure-doc, 740px);
+}
+
+.bt-deliv-mobile-back {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .bt-deliv-mobile-back {
+    display: inline-flex;
+  }
+}
+
+/* A page (spec 6, «Páginas»): its box fills the reader; the download above it, on the right. */
+.bt-reader-body > .bt-page-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-page-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+/* «También está en Paneles»: the line and its way there, from the start. */
+.bt-page-bar--app {
+  justify-content: flex-start;
+}
+
+/* Beside the button when both fit; on a phone the notice takes the row and the button goes under it. */
+.bt-page-bar > .ds-banner {
+  flex: 1 1 320px;
+}
+
+.bt-page-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--s-desk);
+}

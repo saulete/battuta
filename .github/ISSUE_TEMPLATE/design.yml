@@ -1,0 +1,48 @@
+name: Esquema de diseño
+description: Algo que el esquema de diseño no tiene (un tamaño, un color, una pieza) y una pantalla necesita.
+labels: [esquema de diseño]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mientras tanto, la pantalla usa lo más parecido que ya existe (CONTRIBUTING, «Design scheme»); nunca un valor suelto ni una pieza propia. Las propuestas aceptadas entran en el pull request semanal del esquema. Las capturas, de una Battuta de pruebas: sin datos personales, rutas de tu ordenador ni claves.
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué falta
+      description: La variable o la pieza, y cómo sería (tamaño, estados, móvil).
+    validations:
+      required: true
+  - type: input
+    id: screens
+    attributes:
+      label: Para qué pantallas
+      description: Una o varias; si solo una, por qué es un tipo de contenido nuevo.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Por qué no sirve lo que hay
+      description: La variable o pieza de `#/design` más parecida y qué le falta.
+    validations:
+      required: true
+  - type: textarea
+    id: meanwhile
+    attributes:
+      label: Qué se usa mientras tanto
+  - type: textarea
+    id: shots
+    attributes:
+      label: Capturas
+      description: La pantalla con lo que se usa hoy y, si se puede, con la propuesta, en Warm, Corp y Terra en claro, y una en oscuro.
+    validations:
+      required: true
+  - type: checkboxes
+    id: criteria
+    attributes:
+      label: Criterios
+      options:
+        - label: La piden dos pantallas, o es un tipo de contenido nuevo.
+        - label: No hay nada parecido en `#/design`.
+        - label: Pasa el contraste (WCAG 2.2 AA) en los tres estilos, en claro y en oscuro.

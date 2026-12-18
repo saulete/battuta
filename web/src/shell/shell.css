@@ -1,0 +1,892 @@
+/* Spatial shell layout and surface rules built on Layer 1 & Layer 2 tokens. */
+
+.bt-app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--brand-chrome);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  overflow: hidden;
+}
+
+.bt-topbar {
+  position: relative;
+  z-index: 30;
+  height: var(--s-topbar-h, 46px);
+  flex: none;
+  display: grid;
+  /* Two equal sides around the search: it sits in the middle of the window, not of the room left
+     between the brand and the indicators; a side wider than its half takes what it needs. */
+  grid-template-columns: minmax(min-content, 1fr) minmax(180px, 480px) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--brand-chrome);
+  border-bottom: 1px solid var(--s-border);
+  overflow: visible;
+}
+
+.bt-topbar-left,
+.bt-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bt-topbar-right {
+  justify-content: flex-end;
+}
+
+/* The running badge sits to the left of the bell without taking room: the bell never shifts. */
+.bt-topbar-alerts {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bt-running-slot {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+}
+
+.bt-topbar-center {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.bt-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  /* A long brand name ends in «…» rather than pushing the bar out of the window. */
+  max-width: min(100%, 240px);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--s-radius-md);
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* The box of a control, like the search's, without growing the bar: a hairline inside its own box,
+   so nothing moves. It stays drawn while the Bandeja is the screen. */
+.bt-brand-btn:hover,
+.bt-brand-btn[aria-current='page'] {
+  background: var(--s-hover);
+  box-shadow: inset 0 0 0 1px var(--s-border-strong);
+}
+
+.bt-brand-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-brand-btn:focus-visible,
+.bt-search-trigger:focus-visible,
+.bt-rail-item:focus-visible,
+.bt-mobile-item:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.bt-brand-logo svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.bt-history-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bt-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-meta);
+  cursor: pointer;
+  text-align: left;
+}
+
+.bt-search-trigger:hover {
+  border-color: var(--s-accent-border);
+  color: var(--brand-ink);
+}
+
+.bt-search-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--s-radius-sm);
+  border: 1px solid var(--s-border);
+  background: var(--s-soft);
+  color: var(--s-muted);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-label);
+  line-height: 1.3;
+  flex: none;
+}
+
+.bt-popover-panel {
+  width: min(340px, 92vw);
+  padding: 10px;
+  gap: 8px;
+}
+
+.bt-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-pop-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.bt-pop-link {
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  color: var(--brand-accent);
+  text-decoration: none;
+}
+
+.bt-pop-link:hover {
+  text-decoration: underline;
+}
+
+.bt-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.bt-pop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+}
+
+.bt-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bt-pop-item-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-pop-item-btn:hover {
+  color: var(--brand-accent);
+}
+
+.bt-pop-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  font-size: var(--s-text-meta);
+}
+
+.bt-pop-code {
+  display: block;
+  padding: 5px 7px;
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  color: var(--brand-ink);
+  font-size: var(--s-text-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-pop-empty {
+  margin: 4px 0;
+  padding: 8px 4px;
+}
+
+.bt-pop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 2px;
+}
+
+.bt-pop-sep {
+  height: 1px;
+  background: var(--s-border);
+  margin: 2px 0;
+}
+
+.bt-menu-row {
+  justify-content: flex-start;
+  width: 100%;
+  text-decoration: none;
+}
+
+.bt-shell-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 0 8px 8px 0;
+}
+
+.bt-rail {
+  position: relative;
+  z-index: 25;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 8px;
+  background: var(--brand-chrome);
+  overflow: visible;
+  transition: width 140ms ease;
+}
+
+.bt-rail.is-collapsed {
+  align-items: center;
+  padding: 10px 6px;
+}
+
+.bt-rail-new {
+  width: 100%;
+}
+
+.bt-rail.is-collapsed .bt-rail-new {
+  width: 38px;
+  padding: 0;
+}
+
+.bt-rail-nav,
+.bt-rail-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+.bt-rail-projects {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 4px;
+  padding: 8px 0 14px;
+  scroll-padding-bottom: 14px;
+}
+
+/* On a short screen the project rows scroll; the foot keeps its place, and tooltips live in the top layer. */
+.bt-rail.is-collapsed .bt-rail-projects {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* «Proyectos» sits after the separator, aligned with the upper destinations and fixed above the list. */
+.bt-rail-projects-door {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+.bt-rail-sep {
+  height: 1px;
+  width: 100%;
+  background: var(--s-border);
+  margin: 2px 0;
+  flex: none;
+}
+
+.bt-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--s-radius-md);
+  background: transparent;
+  color: var(--s-ink2);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.bt-rail.is-collapsed .bt-rail-item {
+  /* Full inner width (the rail's padding, not 38 px): the 24 px slot stays at the same x
+     folded and unfolded, so project and nav icons never jump sideways. */
+  width: 100%;
+  justify-content: center;
+  padding: 0;
+}
+
+.bt-rail-star {
+  margin-left: auto;
+  color: var(--s-amber);
+  flex: none;
+}
+
+.bt-rail-item:hover {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+.bt-rail-item.is-active {
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand-ink) 7%, transparent);
+}
+
+.bt-rail-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-rail-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* The same slot as the rail's avatars, so nav icons and project initials line up. */
+  width: var(--s-avatar-size-md);
+  height: var(--s-avatar-size-md);
+  flex: none;
+}
+
+.bt-rail-icon-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-chrome);
+  background: var(--brand-accent);
+}
+
+.bt-rail-icon-dot--amber {
+  background: var(--s-amber);
+}
+
+/* Sesiones' number of those that work, at the right of the unfolded rail. */
+.bt-rail-count {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+.bt-rail-foot {
+  padding-top: 6px;
+  border-top: 1px solid var(--s-border);
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bt-rail.is-collapsed .bt-rail-foot {
+  justify-content: center;
+}
+
+.bt-sheet-frame {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  box-shadow: var(--s-shadow-sheet);
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-sheet-frame:focus {
+  outline: none;
+}
+
+/* A page and the gallery bring their own margins; every other screen keeps the frame's padding. */
+.bt-sheet-frame > .screen:has(> .ds-page, > .design-screen) {
+  padding: 0;
+}
+
+
+.bt-workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.bt-col-inbox {
+  flex: none;
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--s-border);
+  background: var(--s-panel);
+}
+
+.bt-col-work {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--s-border);
+  background: var(--brand-canvas);
+}
+
+.bt-col-work.is-full {
+  border-right: 0;
+}
+
+/* The session's canvas bar (`CanvasBar`, design/primitives): its own height, padding and gap. */
+.ds-canvas-bar.bt-work-toolbar {
+  gap: 4px;
+  min-height: 42px;
+  padding: 4px 10px;
+  overflow: visible;
+}
+
+.bt-work-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bt-col-chat {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--brand-surface);
+  overflow: hidden;
+}
+
+.bt-details-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Calm sections: a fine line between them, no boxes. */
+.bt-details-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bt-details-section + .bt-details-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-details-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bt-details-label {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+}
+
+.bt-details-link {
+  font-size: var(--s-text-meta);
+  color: var(--brand-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bt-details-link:hover {
+  text-decoration: underline;
+}
+
+.bt-details-link:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: 0;
+}
+
+.bt-details-context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-details-kv,
+.bt-details-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.bt-details-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.bt-details-fact dt {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.bt-details-fact dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.bt-details-add {
+  color: var(--s-green);
+}
+
+.bt-details-del {
+  color: var(--s-red);
+}
+
+.bt-details-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bt-details-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.bt-meter {
+  height: 6px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-border);
+  overflow: hidden;
+}
+
+.bt-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--brand-accent);
+  border-radius: var(--s-radius-round);
+}
+
+.bt-tree-list,
+.bt-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bt-tree-child {
+  padding-left: 14px;
+}
+
+.bt-tree-grandchild {
+  padding-left: 28px;
+}
+
+.bt-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  height: 54px;
+  padding: 0 6px calc(env(safe-area-inset-bottom, 0px));
+  background: var(--brand-chrome);
+  border-top: 1px solid var(--s-border);
+  flex: none;
+}
+
+.bt-mobile-item {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--s-radius-md);
+  background: transparent;
+  color: var(--s-ink2);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-label);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bt-mobile-item.is-active {
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+/* The count of Correo, over its icon: small, and out of the item's name. */
+.bt-mobile-count {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--s-radius-round);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-accent);
+  color: var(--brand-accent-ink);
+  font-size: var(--s-text-label);
+  font-weight: 700;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.bt-mobile-item--primary {
+  background: var(--brand-accent);
+  color: var(--brand-accent-ink);
+  min-width: 44px;
+  min-height: 36px;
+  border-radius: var(--s-radius-round);
+}
+
+@media (min-width: 900px) {
+  .bt-mobile-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 899.98px) {
+  /* Atrás and Adelante stay in the app installed on a phone (it has no browser bar to give them). */
+  .bt-rail,
+  .bt-topbar-center {
+    display: none;
+  }
+
+  .bt-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  /* The installed app's Atrás and Adelante, big enough for a finger. */
+  .bt-history-nav .ds-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* The phone keeps the bell, the running count and the account; usage and the assistant live in «Más». */
+  .bt-topbar-usage,
+  .bt-topbar-assistant {
+    display: none;
+  }
+
+  .bt-topbar-running {
+    padding: 0 6px;
+  }
+
+  /* The work bar of a phone: a little less room around, so every panel's icon fits at 390 px. */
+  .ds-canvas-bar.bt-work-toolbar {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  /* The running pill keeps its number; only the word gives way. */
+  .bt-topbar-running .bt-running-word {
+    display: none;
+  }
+
+  .bt-shell-body {
+    padding: 0;
+  }
+
+  .bt-sheet-frame {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .bt-col-inbox,
+  .bt-col-work,
+  .bt-col-chat {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 1 1 100% !important;
+    border-right: 0;
+  }
+}
+
+/* «Aplicaciones» (spec 6): Paneles and the installed apps under one heading; an app's places unfold
+   beneath it on its screens. */
+.bt-rail-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.bt-rail-group {
+  margin: 4px 8px 2px;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  /* On the rail's ground the muted tone falls short of AA: the secondary ink. */
+  color: var(--s-ink2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bt-rail-item.is-open {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.bt-rail-chevron {
+  flex: none;
+  margin-left: 2px;
+  color: var(--s-muted);
+}
+
+.bt-rail-subs {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bt-rail-item.bt-rail-sub {
+  min-height: 30px;
+  padding-left: calc(var(--s-avatar-size-md) + 16px);
+  font-weight: 400;
+}
+
+.bt-rail-item.bt-rail-sub--deep {
+  padding-left: calc(var(--s-avatar-size-md) + 28px);
+}
+
+.bt-rail-item.bt-rail-sub.is-active {
+  font-weight: 600;
+}
+
+.bt-rail-subhead {
+  margin: 6px 8px 2px calc(var(--s-avatar-size-md) + 16px);
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-ink2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bt-rail-sub-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: -12px;
+  margin-right: 6px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-border-strong);
+}
+
+.bt-rail-sub-dot.is-waiting {
+  background: var(--s-amber);
+}
+
+.bt-rail-count--amber {
+  color: var(--s-amber);
+  font-weight: 600;
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "folder": {
+      "type": "string",
+      "title": "Folder",
+      "description": "Optional: its path in the project, for example inbox. Left empty, the whole project is looked at."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

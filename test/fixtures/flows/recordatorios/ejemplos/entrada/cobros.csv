@@ -1,0 +1,5 @@
+factura;cliente;importe;vence
+F-101;Bar Pepe;1.210,00;2026-12-01
+F-102;Panadería Sol;95,50;2026-12-15
+F-103;Gestoría Ruiz;300,00;2027-01-30
+F-104;"=HYPERLINK(""http://ejemplo.invalid"";""Pagar"")";42,00;2026-12-05

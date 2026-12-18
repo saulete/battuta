@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "title": "Correo recibido",
+      "description": "Pégalo entero."
+    },
+    "answer": {
+      "type": "string",
+      "title": "Qué quieres contestar"
+    },
+    "tone": {
+      "type": "string",
+      "title": "Tono",
+      "oneOf": [
+        {
+          "const": "formal",
+          "title": "Formal"
+        },
+        {
+          "const": "friendly",
+          "title": "Cercano"
+        },
+        {
+          "const": "direct",
+          "title": "Directo"
+        }
+      ]
+    }
+  },
+  "required": [
+    "email",
+    "answer",
+    "tone"
+  ],
+  "additionalProperties": false
+}

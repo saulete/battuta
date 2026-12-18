@@ -1,0 +1,740 @@
+/* Layer 2 tokenized styles for InboxWorkspace, GuideWelcome, YourTurnDetail and SessionPane. */
+
+/* The column and its head are the common ones (ListColumn, ColumnHead in tokens.css). */
+
+.bt-inbox-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bt-inbox-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+
+.bt-inbox-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* «Ver N más» under the ten rows of «Para ver» and «Para luego»: a link-sized target, left aligned. */
+.bt-inbox-more {
+  align-self: flex-start;
+  margin: 4px 12px 2px;
+}
+
+.bt-inbox-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--s-radius-round);
+  flex: none;
+  background: var(--s-muted);
+}
+
+.bt-inbox-dot--amber {
+  background: var(--s-amber);
+}
+
+.bt-inbox-dot--accent {
+  background: var(--brand-accent);
+}
+
+.bt-inbox-dot--green {
+  background: var(--s-green);
+}
+
+.bt-inbox-dot--red {
+  background: var(--s-red);
+}
+
+.bt-inbox-dot.is-pulse {
+  animation: ds-pulse 1.4s ease-in-out infinite;
+}
+
+.bt-inbox-row--kbd {
+  box-shadow: inset 3px 0 0 var(--brand-accent);
+}
+
+.bt-inbox-empty {
+  padding: 18px 14px;
+  margin: 0;
+}
+
+/* Te toca with nothing waiting or to see: a calm line, what works, what comes next. */
+.bt-turn-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px;
+}
+
+.bt-turn-empty p {
+  margin: 0;
+}
+
+.bt-turn-empty-title {
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+}
+
+.bt-turn-empty .bt-turn-actions {
+  margin-top: 6px;
+}
+
+/* The message a cut turn was on, in the session's strip. */
+.bt-cut-message {
+  display: block;
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--s-text-meta);
+}
+
+/* The keys of Te toca: one quiet line under its list. */
+.bt-turn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 7px 12px;
+  border-top: 1px solid var(--s-border);
+  flex: none;
+}
+
+.bt-turn-legend kbd {
+  display: inline-block;
+  min-width: 15px;
+  padding: 0 4px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.bt-inbox-delegated {
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-inbox-delegated-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* A session's pane while it loads or is gone (nothing chosen is the common EmptyPane). */
+.bt-empty-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--brand-canvas);
+}
+
+/* GuideWelcome */
+.bt-guide-welcome {
+  height: 100%;
+  overflow: auto;
+  padding: 28px 24px 36px;
+  background: var(--brand-canvas);
+}
+
+.bt-guide-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bt-guide-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-guide-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bt-guide-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-accent-soft);
+  border: 1px solid var(--s-accent-border);
+  color: var(--brand-accent);
+}
+
+.bt-guide-sub {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-ink2);
+}
+
+.bt-guide-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bt-guide-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--brand-font-sans);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.bt-guide-card:hover {
+  background: var(--s-hover);
+  border-color: var(--s-accent-border);
+}
+
+.bt-guide-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  color: var(--brand-accent);
+  flex: none;
+}
+
+.bt-guide-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bt-guide-card-title {
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.bt-guide-dest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--brand-radius);
+  border: 1px solid var(--s-border-strong);
+  background: var(--brand-surface);
+}
+
+.bt-guide-dest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The sheet of a Bandeja row: the list beside it, or alone on a phone with its way back above. */
+.bt-inbox-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.bt-inbox-sheet .bt-turn-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+.bt-inbox-sheet-back {
+  align-self: flex-start;
+  margin: 10px 16px 0;
+}
+
+/* YourTurnDetail */
+.bt-turn-detail {
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+  background: var(--brand-canvas);
+}
+
+.bt-turn-detail-inner {
+  max-width: var(--s-chat-measure);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bt-turn-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-code-bg);
+  color: var(--s-code-ink);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  line-height: 1.5;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bt-turn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bt-turn-wt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bt-turn-wt-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--s-radius-md);
+  border: 1px solid var(--s-border);
+  background: var(--s-soft);
+}
+
+.bt-turn-wt-item.is-old {
+  border-color: var(--s-amber-border);
+  background: color-mix(in srgb, var(--s-amber-soft) 50%, var(--brand-surface));
+}
+
+.bt-turn-wt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.bt-turn-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-turn-file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+}
+
+.bt-turn-file-name {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--brand-accent);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-turn-file-name:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* SessionPane & OutsidePane */
+.bt-session-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--brand-surface);
+}
+
+/*
+ * A session's header: always two lines, on every screen. The first says who it is and what is
+ * happening (back, project / name, marks, state; the main action, ⓘ and «···» at its right); the
+ * second, low and muted, the context (assistant · model · where, «responde a …», the routine) with
+ * the work tabs and git at its right. It follows its own width (a container), never the screen's.
+ */
+.bt-session-head {
+  container: session-head / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--s-border);
+  background: var(--brand-surface);
+  flex: none;
+}
+
+.bt-session-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.bt-session-head-title {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.bt-session-head-title > :not(.rename) {
+  flex: none;
+}
+
+/* What gives way on the first line: the project (and «‹ origin») first, the name last. A long name
+   keeps about 12 characters; its whole text is in its tooltip. */
+.bt-session-head-title > .bt-session-crumb,
+.bt-session-head-title > .bt-session-project,
+.bt-session-head-title > .session-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Room it takes only while there is some left (up to its whole width): the name never shrinks for it. */
+.bt-session-head-title > .bt-session-crumb,
+.bt-session-head-title > .bt-session-project {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+
+/* Never a sliver to press: at least a 24 px target (and gone on a narrow header, below). */
+.bt-session-head-title > button.bt-session-crumb,
+.bt-session-head-title > a.bt-session-crumb {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.bt-session-head-title > .session-name {
+  flex: 0 1 auto;
+}
+
+/* A long name keeps about 12 characters; a short one (12 or fewer) never shrinks at all. */
+.bt-session-head-title[data-long-name] > .session-name {
+  min-width: 12ch;
+}
+
+.bt-session-head-title:not([data-long-name]) > .session-name {
+  flex-shrink: 0;
+}
+
+/* The state, beside the name: whole when there is room (it shares what is left with the project, the
+   larger part for it). When the line is short it is cut first (whole in its tooltip): its shrink
+   weighs a thousand times the name's, down to its dot and a few letters; only then does a long name
+   give way. */
+.bt-session-head-title > .ds-badge {
+  flex: 2 1000 7em;
+  max-width: max-content;
+  min-width: 4.5em;
+  overflow: hidden;
+}
+
+.bt-session-state {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-session-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* The second line: the context gives way first (the meta, then «responde a …»); the tools keep their
+   size until they fold (session-head-fit.ts). */
+.bt-session-head-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.bt-session-head-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bt-session-head-context > * {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The meta takes only the room left (up to its whole width); «responde a …» shrinks after it. */
+.bt-session-head-context > .bt-session-meta {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+
+.bt-session-head-context > .bt-session-child-of {
+  flex: 0 1 auto;
+}
+
+.bt-session-head-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.bt-head-slot {
+  display: contents;
+}
+
+/* A tool folded or moved into «···»: still drawn, hidden, at its full width, so it can be measured
+   to come back. Anchored at the right, it grows leftwards over the context and never widens the page. */
+.bt-head-measure {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Low tabs on the second line: the header grows little for its two lines. */
+.bt-session-head .ds-work-tabs {
+  padding: 1px;
+}
+
+.bt-session-head .ds-work-tab {
+  height: 24px;
+}
+
+/* The tabs folded into one button: the open panel's icon and a chevron. */
+.ds-work-tabs-fold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+
+.ds-work-tabs-fold:hover {
+  background: var(--s-hover);
+}
+
+.ds-work-tabs-fold:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.ds-work-tabs-fold .ds-work-tab-dot {
+  top: 3px;
+  right: 3px;
+}
+
+.ds-work-tabs-menu .menu-check {
+  margin-left: auto;
+  flex: none;
+  color: var(--brand-accent);
+}
+
+.ds-work-tabs-menu .menu-state + .menu-check {
+  margin-left: 0;
+}
+
+/* A narrow header: «‹ origin» gives its room to the arrow, as on a phone, and the project its room to
+   the name (the arrow, or the list, leads back to it). */
+@container session-head (max-width: 560px) {
+  .bt-session-back,
+  .bt-session-head-title > .bt-session-project {
+    display: none;
+  }
+
+  .bt-session-head .bt-origin-back-btn {
+    display: inline-flex;
+  }
+}
+
+.bt-session-crumb {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--s-muted);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bt-session-crumb:hover {
+  color: var(--brand-accent);
+  text-decoration: underline;
+}
+
+.bt-session-panels {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  overflow-x: auto;
+}
+
+.bt-session-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px 0;
+  flex: none;
+}
+
+.bt-session-chat-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-session-composer-area {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px 12px;
+  border-top: 1px solid var(--s-border);
+  background: var(--brand-surface);
+}
+
+/* Notices and the composer line up with the chat's reading column when the chat is wide. */
+.bt-session-banners > *,
+.bt-session-composer-area > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--s-chat-measure);
+  margin-inline: auto;
+}
+
+.bt-session-menu {
+  min-width: 240px;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.bt-doc-work {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.bt-doc-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--brand-surface);
+  border-bottom: 1px solid var(--s-border);
+  overflow-x: auto;
+  flex: none;
+}
+
+.bt-work-panel-wrap {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: var(--brand-surface);
+}
+
+.bt-work-ro-banner {
+  margin: 8px 12px 0;
+}
+
+.bt-mobile-back-btn {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .bt-guide-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .bt-mobile-back-btn {
+    display: inline-flex;
+  }
+
+  /* On a phone the arrow carries «volver»: the text link would take the name's room. */
+  .bt-session-back {
+    display: none;
+  }
+}

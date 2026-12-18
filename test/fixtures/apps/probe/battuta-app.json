@@ -1,0 +1,10 @@
+{
+  "id": "probe",
+  "contract": 8,
+  "names": { "es": "Sonda", "en": "Probe" },
+  "descriptions": { "es": "Una aplicación de prueba que usa cada parte del kit.", "en": "A test app that uses each part of the kit." },
+  "icon": "search",
+  "module": { "requires": [], "profiles": { "development": false, "office": false } },
+  "server": "server/index.ts",
+  "projectsFolder": "Sondas"
+}

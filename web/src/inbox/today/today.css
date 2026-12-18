@@ -1,0 +1,284 @@
+/* «Hoy», the Bandeja's second pane with nothing open: a sheet with the day, its blocks and the box. */
+
+.bt-today-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+}
+
+.bt-today-date,
+.bt-today-calm {
+  margin: 0;
+  color: var(--brand-ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bt-today-date {
+  font-size: var(--s-text-heading);
+}
+
+.bt-today-calm {
+  font-size: var(--s-text-page-title);
+}
+
+.bt-today-summary {
+  margin: 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-ui);
+  line-height: 1.45;
+}
+
+/* The one thing that waits: amber, a dot, and the only primary button of the cover. */
+.bt-today-first {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--s-amber-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-amber-soft);
+}
+
+.bt-today-first-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bt-today-first-title,
+.bt-today-first-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bt-today-first-title {
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+  line-height: 1.35;
+}
+
+.bt-today-first-line {
+  color: var(--s-ink2);
+  font-size: var(--s-text-meta);
+  line-height: 1.4;
+}
+
+/* On the amber ground the muted grey is under 4.5:1 in the dark theme; the note uses the box's stronger ink, as its line does. */
+.bt-today-first .meta {
+  color: var(--s-ink2);
+}
+
+.bt-today-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Wide screens: the blocks side by side, as the sketch has them, so the cover is not a long column. */
+@media (min-width: 900px) {
+  .bt-today-blocks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px 24px;
+  }
+
+  .bt-today-block:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.bt-today-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bt-today-label {
+  margin: 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bt-today-more {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.bt-today-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--s-radius-round);
+  background: var(--s-muted);
+}
+
+.bt-today-dot--amber {
+  background: var(--s-amber);
+}
+
+.bt-today-dot--accent {
+  background: var(--brand-accent);
+}
+
+.bt-today-dot--green {
+  background: var(--s-green);
+}
+
+/* The Asistente's box: the same one as ⌘J, wide, with its words at the left and the shortcut at the right. */
+.bt-today-body .bt-today-ask {
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--s-muted);
+  text-align: left;
+}
+
+.bt-today-ask-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.bt-today-ask-key {
+  flex: none;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.bt-today-acta {
+  margin: 0;
+}
+
+/* «Primeros pasos»: a card under the blocks, with the progress and the one step still open. */
+.bt-today-steps-lead {
+  margin: 0;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  line-height: 1.4;
+}
+
+.bt-today-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+}
+
+.bt-today-steps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bt-today-steps-head .bt-today-label {
+  margin: 0;
+}
+
+.bt-today-steps-more {
+  flex: none;
+}
+
+.bt-today-steps-bar {
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: var(--s-radius-round);
+  overflow: hidden;
+  background: var(--s-border);
+  accent-color: var(--brand-accent);
+}
+
+.bt-today-steps-bar::-webkit-progress-bar {
+  background: var(--s-border);
+}
+
+.bt-today-steps-bar::-webkit-progress-value {
+  background: var(--brand-accent);
+}
+
+.bt-today-steps-bar::-moz-progress-bar {
+  background: var(--brand-accent);
+}
+
+.bt-today-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-today-step-check {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-sm);
+}
+
+.bt-today-step-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bt-today-step-title,
+.bt-today-step-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bt-today-step-title {
+  color: var(--brand-ink);
+  font-size: var(--s-text-ui);
+  line-height: 1.35;
+}
+
+.bt-today-step-line {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  line-height: 1.4;
+}
+
+/* The phone's line above the list: the cover's numbers, each one a way on. */
+.bt-today-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 8px 12px 4px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-today-line-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* The separator closes a part, so a line never starts with «·». */
+  white-space: nowrap;
+}
+
+.bt-today-line-sep {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+/* A finger's target on a phone: each part of the line is a link of its own. */
+@media (max-width: 899.98px) and (pointer: coarse) {
+  .bt-today-line .ds-btn {
+    min-height: var(--s-control-touch);
+  }
+}

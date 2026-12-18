@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "to": {
+      "type": "string",
+      "title": "Para quién",
+      "description": "Nombre y relación: un cliente, tu jefa, un proveedor…"
+    },
+    "message": {
+      "type": "string",
+      "title": "Qué quieres decir"
+    },
+    "tone": {
+      "type": "string",
+      "title": "Tono",
+      "oneOf": [
+        {
+          "const": "formal",
+          "title": "Formal"
+        },
+        {
+          "const": "friendly",
+          "title": "Cercano"
+        },
+        {
+          "const": "direct",
+          "title": "Directo"
+        }
+      ]
+    }
+  },
+  "required": [
+    "to",
+    "message",
+    "tone"
+  ],
+  "additionalProperties": false
+}

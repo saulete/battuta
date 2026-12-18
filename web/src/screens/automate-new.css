@@ -1,0 +1,82 @@
+/*
+ * «✦ Nueva receta / rutina / skill» (4B): the empty canvas and the box that creates it, side by side;
+ * one column on a phone, the box first. The canvas keeps its own bar and body.
+ */
+.an-page,
+.an-form-page {
+  padding: 20px 24px 40px;
+}
+
+.an-page > * {
+  max-width: var(--s-page-wide);
+  margin-inline: auto;
+}
+
+.an-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  gap: 20px;
+  align-items: start;
+}
+
+.an-canvas {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+}
+
+.an-canvas .ac-canvas {
+  background: var(--s-desk);
+}
+
+.an-chat {
+  min-width: 0;
+  padding: 16px;
+  background: var(--s-panel);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+}
+
+.an-chat-title {
+  margin: 0 0 10px;
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.an-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.an-split--narrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The form written by hand: as it was, inside the page that scrolls. */
+.an-form-page > * {
+  max-width: var(--s-page-wide);
+  margin-inline: auto;
+}
+
+/* «Nuevo flujo»: no form; the flow's drawing, empty until the session writes it. */
+.an-canvas--flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  padding: var(--s-col-pad);
+}
+
+.an-flow-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.an-flow-head .an-chat-title {
+  margin: 0;
+}

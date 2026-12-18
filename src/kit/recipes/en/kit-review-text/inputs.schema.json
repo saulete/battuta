@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "title": "What to review",
+      "oneOf": [
+        {
+          "const": "spelling",
+          "title": "Spelling and grammar only"
+        },
+        {
+          "const": "spelling-clarity",
+          "title": "Spelling, grammar and clarity"
+        },
+        {
+          "const": "all",
+          "title": "Everything: tone too"
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "Paste it here if you do not attach the document."
+    },
+    "audience": {
+      "type": "string",
+      "title": "Who it is for",
+      "description": "Optional: who is going to read it."
+    }
+  },
+  "required": [
+    "scope"
+  ],
+  "additionalProperties": false
+}

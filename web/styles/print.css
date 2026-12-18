@@ -1,0 +1,64 @@
+/* The paper tokens: they are not the screen's scale (print.css is paper, not screen). */
+:root {
+  --print-ink: #000000;
+  --print-soft: #444444;
+  --print-line: #999999;
+  --print-line-soft: #BBBBBB;
+}
+
+/*
+ * «Imprimir» in the document viewer (spec 6, web/src/print.ts): the document alone on paper.
+ * While printing, `html.printing` hides the whole page but the print view; the print view is
+ * never shown on screen. Paper is always white with black text, whatever the theme.
+ */
+@media screen {
+  #print-root { display: none !important; }
+}
+
+@media print {
+  @page { margin: 2cm 1.8cm; }
+  html.printing, html.printing body {
+    background: var(--paper) !important; color: var(--print-ink) !important;
+    height: auto !important; min-height: 0 !important; overflow: visible !important;
+  }
+  html.printing body > :not(#print-root) { display: none !important; }
+  #print-root {
+    display: block;
+    --text: var(--print-ink); --muted: var(--print-soft); --line: var(--print-line); --line-soft: var(--print-line-soft); --fill: var(--paper); --surface: var(--paper); --accent-text: var(--print-ink);
+    color: var(--print-ink); background: var(--paper);
+    font: 11pt/1.5 Georgia, 'Times New Roman', serif;
+  }
+  #print-root * { color: inherit; background: transparent; box-shadow: none !important; }
+  #print-root .doc, #print-root .table-view, #print-root .table-scroll {
+    max-width: none; padding: 0; margin: 0; overflow: visible; contain: none; max-height: none; height: auto;
+    display: block; border: 0; border-radius: 0; flex: none;
+  }
+  /* The screen's sticky header would stay on the first page; on paper it repeats as a table header. */
+  #print-root thead th { position: static; }
+  #print-root h1, #print-root h2, #print-root h3, #print-root h4, #print-root h5, #print-root h6 {
+    font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    break-after: avoid; page-break-after: avoid; break-inside: avoid;
+  }
+  #print-root p, #print-root li, #print-root blockquote { orphans: 3; widows: 3; }
+  #print-root img, #print-root svg { max-width: 100% !important; height: auto; }
+  #print-root img, #print-root figure, #print-root .diagram, #print-root pre, #print-root blockquote { break-inside: avoid; }
+  #print-root .diagram { overflow: visible; }
+  #print-root table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+  #print-root thead { display: table-header-group; }
+  #print-root tfoot { display: table-footer-group; }
+  #print-root tr { break-inside: avoid; page-break-inside: avoid; }
+  #print-root th, #print-root td { border: 1px solid var(--print-line); padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  #print-root th { font-weight: 600; }
+  #print-root td.num { text-align: right; }
+  #print-root a { color: var(--print-ink); text-decoration: underline; }
+  #print-root a[href^="http"]::after, #print-root a[href^="mailto:"]::after {
+    content: " (" attr(href) ")"; font-size: 90%; overflow-wrap: anywhere;
+  }
+  #print-root code, #print-root pre { font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 9.5pt; }
+  #print-root pre { border: 1px solid var(--print-line-soft); padding: 6pt 8pt; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #print-root code { border: 0; padding: 0; }
+  #print-root pre.print-text { border: 0; padding: 0; font-size: 10pt; line-height: 1.4; }
+  #print-root .print-note, #print-root .file-notice { font-style: italic; margin-top: 12pt; border: 0; padding: 0; }
+  /* What is only for the screen: row numbers, counts, «Ver más», buttons. */
+  #print-root .rn, #print-root .view-note, #print-root .more-rows, #print-root button { display: none !important; }
+}

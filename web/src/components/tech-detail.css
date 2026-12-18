@@ -1,0 +1,16 @@
+/* «Detalle técnico» under an error: closed, small and quiet; open, the file or variable to copy. */
+.tech-detail { color: var(--s-ink2); font-size: var(--s-text-meta); }
+.tech-detail summary { color: var(--s-muted); cursor: pointer; padding-block: var(--s-col-gap); }
+.tech-detail-text {
+  display: block;
+  margin-top: var(--s-col-gap);
+  padding: var(--s-col-gap);
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  max-height: 18rem;
+  overflow: auto;
+  font-family: var(--brand-font-mono);
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

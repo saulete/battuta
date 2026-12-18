@@ -1,0 +1,113 @@
+/* The phone (spec 6.19), after everything else (phase 10). Loaded after app.css: these rules win over its older ones. */
+.phone-only { display: none; }
+@media (max-width: 720px) {
+  body { font-size: 15px; }
+  .phone-only { display: inline-flex; }
+  .desk-only { display: none !important; }
+  .screen { padding: 12px 16px 16px; }
+  .screen-title { font-size: var(--s-text-page-title); display: flex; align-items: center; gap: 10px; }
+  .screen-title .badge { min-width: 22px; height: 22px; padding: 0 7px; font-size: var(--s-text-ui); margin-left: auto; }
+
+  /* Te toca: the cards only; the date, the keys and the summaries below are for the desk. */
+  .your-turn .screen-head .meta, .your-turn .offer, .your-turn .mini-section { display: none; }
+  .your-turn .screen-head { flex-wrap: nowrap; }
+  .wait-card { border-radius: var(--s-radius-lg); padding: 12px 14px; gap: 8px; }
+  .wait-icon { display: none; }
+  .wait-head { gap: 0; }
+  .wait-title { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .wait-title .meta { font-size: var(--s-text-meta); }
+  .wait-phrase { font-size: var(--s-text-doc); }
+  .wait-body { padding-left: 0; }
+  .wait-card .code-chip { background: var(--s-code-bg); color: var(--s-code-ink); border-radius: var(--s-radius-sm); padding: 8px 10px; font-size: var(--s-text-meta); align-self: stretch; }
+  .wait-card .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wait-card .actions .btn { min-height: 44px; border-radius: var(--s-radius-md); white-space: normal; }
+  .wait-card .actions .btn:nth-child(n+3) { grid-column: 1 / -1; }
+  .wait-card .actions .rule-text, .wait-card .actions > .meta, .wait-body > .meta { display: none; }
+  .opt { min-height: 44px; border-radius: var(--s-radius-md); padding: 6px 12px; }
+  .opt .key { display: none; }
+  .plan-steps { padding-left: 22px; font-size: var(--s-text-doc); }
+
+  /* En marcha: name and time, what it does, and «Parar el turno» across. */
+  .run-card { border-radius: var(--s-radius-lg); gap: 6px; }
+  .run-line .btn:not(.btn-danger) { display: none; }
+  .run-line .meta { flex-basis: 100%; order: 3; font-size: var(--s-text-ui); }
+  .run-line .spacer { display: none; }
+  .stop-wide { min-height: 44px; border-radius: var(--s-radius-md); font-weight: 600; }
+  .running > .meta { display: none; }
+
+  /* Proyectos: one row each, its name, its numbers and its «+». */
+  .pcard { border-radius: var(--s-radius-lg); }
+}
+@media (max-width: 720px) {
+  .pcard .star { display: none; }
+  .pcard .new-here { width: 44px; height: 44px; border-radius: var(--s-radius-md); }
+  .pcard { padding: 4px 6px 4px 14px; }
+  .pcard-head { min-height: 44px; }
+}
+
+/* The session on the phone (mockup Movil-sesion): name and state, the chat, a one-line box. */
+@media (max-width: 720px) {
+  .session-head { padding: 6px 12px 6px 4px; }
+  .session-head .title-row { flex-wrap: nowrap; gap: 4px; align-items: center; }
+  .session-head .title-main { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 0; }
+  .session-head .crumb, .session-head .cloud-run-crumb, .session-head .title-main > .meta, .session-head .remote, .session-head .title-main > .btnlink { display: none; }
+  .session-head .back { width: 44px; height: 44px; flex: none; }
+  .session-head .btn-danger { min-height: 44px; border-radius: var(--s-radius-md); font-weight: 600; }
+  .task-strip { display: none; }
+  .composer-area { padding: 0 12px; }
+  .queue-card { padding: 6px 10px; }
+  .queue-card .queue-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .composer { padding: 8px 0 10px; }
+  .attach-list { flex-basis: 100%; }
+}
+@media (max-width: 720px) {
+  .session-head #follow-reason, .session-head .title-sub > .meta { display: none; }
+  .session-head .title-sub { padding-left: 44px; }
+  .session-head .session-name { font-size: var(--s-text-col-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Buscar on the phone: title and when, then where, then the text (mockup Movil-buscar). */
+@media (max-width: 720px) {
+  .search-row { border-radius: var(--s-radius-lg); padding: 12px 14px; }
+  .search-line { flex-wrap: wrap; row-gap: 0; }
+  .search-title { flex: 1 1 0; }
+  .search-line > .spacer { display: none; }
+  .search-line > .meta:last-child { order: 1; }
+  .search-line > .meta:not(:last-child) { order: 2; flex-basis: 100%; }
+  .search-row .search-snippet { font-size: var(--s-text-doc); }
+}
+
+/* Fable's review of phase 10: the phone's compact designs. */
+@media (max-width: 720px) {
+  /* Te toca: chip with the kind and the time on top, the name, the project; numbered options. */
+  .wait-title .phone-head { order: -1; display: flex; align-items: center; gap: 8px; width: 100%; }
+  .wait-title .phone-head .meta { margin-left: auto; font-size: var(--s-text-meta); }
+  .wait-title .desk-meta { display: none; }
+  .wait-title .phone-project { display: inline; font-size: var(--s-text-meta); }
+  .wait-card .title-link { color: var(--brand-accent); text-decoration-color: currentColor; }
+  .wait-card.selected { border-color: var(--s-border); box-shadow: none; }
+  .opt .key { display: inline; border: 0; background: transparent; min-width: 0; height: auto; padding: 0; font-family: inherit; font-size: inherit; font-weight: 500; color: var(--brand-ink); }
+  .opt .key::after { content: ' ·'; }
+  .opt { gap: 6px; }
+  .opt-other .key { display: none; }
+
+  /* En marcha: dot, name and time; «proyecto · qué hace»; the button. */
+  .running > .titles .meta, .run-line > .meta:not(.run-time), .work-line .tool-tag { display: none !important; }
+  .run-line .run-time { font-size: var(--s-text-ui); flex: none; }
+  .run-line { flex-wrap: nowrap; }
+  .work-line { background: transparent; padding: 0; font-size: var(--s-text-ui); color: var(--s-muted); }
+
+  /* Proyectos: a list of rows with their «+». */
+  .projects-search, .bt-projects-page .projects-search-slot, .bt-projects-page .mini-section > .h2, .quiet-row > .btn { display: none !important; }
+  .bt-projects-page .pgrid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pcard .badge { display: none; }
+
+  /* Buscar: the field and the results. */
+}
+@media (max-width: 720px) {
+  .run-line .title-link { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .work-line .phone-only { display: inline; }
+}
+@media (max-width: 720px) {
+  /* The versions of a document, big enough for a finger. */
+  .dl-version-open { min-height: 44px; }
+}

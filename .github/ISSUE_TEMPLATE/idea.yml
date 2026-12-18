@@ -1,0 +1,31 @@
+name: Propuesta
+description: Una mejora o una función nueva.
+labels: [idea]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Qué problema resuelve y para quién.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Cómo funcionaría, visto desde quien lo usa.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impacto
+      description: "Qué pasa en escritorio, servidor y móvil; con varias personas; en los perfiles Desarrollo y Oficina; con los datos que ya existen; y en seguridad y privacidad (CONTRIBUTING, «Before you decide or change anything»)."
+  - type: textarea
+    id: out
+    attributes:
+      label: Fuera de alcance
+  - type: textarea
+    id: questions
+    attributes:
+      label: Preguntas abiertas

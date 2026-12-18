@@ -1,0 +1,486 @@
+{
+  "fecha": "2026-11-19",
+  "tolerancia": 0.01,
+  "casos": {
+    "gen-9001.pdf": {
+      "numero": "9001",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9002.pdf": {
+      "numero": "9002",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9003.pdf": {
+      "numero": "9003",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9004.pdf": {
+      "numero": "9004",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9005.pdf": {
+      "numero": "9005",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9006.pdf": {
+      "numero": "9006",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9007.pdf": {
+      "numero": "9007",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9007b.pdf": {
+      "numero": "9007",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9008.pdf": {
+      "numero": "9008",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9009.pdf": {
+      "numero": "9009",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9010.pdf": {
+      "numero": "9010",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9011.pdf": {
+      "numero": "9011",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9012.pdf": {
+      "numero": "9012",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9013.pdf": {
+      "numero": "9013",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9014.pdf": {
+      "numero": "9014",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9015.pdf": {
+      "numero": "9015",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9016.pdf": {
+      "numero": "9016",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9016b.pdf": {
+      "numero": "9016",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9017.pdf": {
+      "numero": "9017",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9018.pdf": {
+      "numero": "9018",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9019.pdf": {
+      "numero": "9019",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9020.pdf": {
+      "numero": "9020",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9021.pdf": {
+      "numero": "9021",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9022.pdf": {
+      "numero": "9022",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9023.pdf": {
+      "numero": "9023",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9024.pdf": {
+      "numero": "9024",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9025.pdf": {
+      "numero": "9025",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9025b.pdf": {
+      "numero": "9025",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9026.pdf": {
+      "numero": "9026",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9027.pdf": {
+      "numero": "9027",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9028.pdf": {
+      "numero": "9028",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9029.pdf": {
+      "numero": "9029",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9030.pdf": {
+      "numero": "9030",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9031.pdf": {
+      "numero": "9031",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9032.pdf": {
+      "numero": "9032",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9033.pdf": {
+      "numero": "9033",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9034.pdf": {
+      "numero": "9034",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9034b.pdf": {
+      "numero": "9034",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9035.pdf": {
+      "numero": "9035",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9036.pdf": {
+      "numero": "9036",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9037.pdf": {
+      "numero": "9037",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9038.pdf": {
+      "numero": "9038",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9039.pdf": {
+      "numero": "9039",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9040.pdf": {
+      "numero": "9040",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9041.pdf": {
+      "numero": "9041",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9042.pdf": {
+      "numero": "9042",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9043.pdf": {
+      "numero": "9043",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9043b.pdf": {
+      "numero": "9043",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9044.pdf": {
+      "numero": "9044",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9045.pdf": {
+      "numero": "9045",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9046.pdf": {
+      "numero": "9046",
+      "proveedor": "Imprenta Sol",
+      "base": 240.0,
+      "esperado": 240.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9047.pdf": {
+      "numero": "9047",
+      "proveedor": "Imprenta Sol",
+      "base": 264.0,
+      "esperado": 240.0,
+      "estado": "diferencia",
+      "diferencia": 24.0
+    },
+    "gen-9048.pdf": {
+      "numero": "9048",
+      "proveedor": "Papelera Surcalma",
+      "base": 70.0,
+      "esperado": null,
+      "estado": "sin_pedido",
+      "diferencia": null
+    },
+    "gen-9049.pdf": {
+      "numero": "9049",
+      "proveedor": "Talleres Bermejal",
+      "base": 150.0,
+      "esperado": null,
+      "estado": "proveedor_desconocido",
+      "diferencia": null
+    },
+    "gen-9050.pdf": {
+      "numero": "9050",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9051.pdf": {
+      "numero": "9051",
+      "proveedor": "Cartonajes del Norte",
+      "base": 95.0,
+      "esperado": 95.0,
+      "estado": "importe_incoherente",
+      "diferencia": 0.0
+    },
+    "gen-9052.pdf": {
+      "numero": "9052",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": 170.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    },
+    "gen-9052b.pdf": {
+      "numero": "9052",
+      "proveedor": "Imprenta Sol",
+      "base": 170.0,
+      "esperado": null,
+      "estado": "duplicada",
+      "diferencia": null
+    },
+    "gen-9053.pdf": {
+      "numero": "9053",
+      "proveedor": null,
+      "base": null,
+      "esperado": null,
+      "estado": "ilegible",
+      "diferencia": null
+    },
+    "gen-9054.pdf": {
+      "numero": "9054",
+      "proveedor": "Papelera Surcalma",
+      "base": 40.0,
+      "esperado": 40.0,
+      "estado": "correcta",
+      "diferencia": 0.0
+    }
+  }
+}

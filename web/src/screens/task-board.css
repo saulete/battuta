@@ -1,0 +1,283 @@
+/* Tareas' board: five columns by stage, «Cuándo» as the filter, cards; discarded behind a fold. */
+
+.bt-tasks-page {
+  --tk-board-min: calc(5 * 210px + 4 * 12px);
+  container-type: inline-size;
+}
+
+.bt-tasks-page .tk-board-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bt-tasks-page .tk-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+/* Tabla/Tablero, at the end of the board's line, as at the end of the table's. */
+.bt-tasks-page .tk-board-view { margin-left: auto; }
+
+.bt-tasks-page .tk-filter-title {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-card-title:focus-visible,
+.bt-tasks-page .tk-card-subtasks:focus-visible,
+.bt-tasks-page .tk-card-child:focus-visible,
+.bt-tasks-page .tk-done-toggle:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-tasks-page .tk-board {
+  display: grid;
+  inline-size: min(var(--tk-board-min), calc(100cqw - 2 * var(--s-desk-pad)));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  grid-template-columns: repeat(5, minmax(210px, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.bt-tasks-page .tk-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+}
+
+.bt-tasks-page .tk-col--review { border-color: var(--s-accent-border); }
+.bt-tasks-page .tk-col--done { border-color: var(--s-green-soft); }
+
+.bt-tasks-page .tk-col-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.bt-tasks-page .tk-count {
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-tasks-page .tk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+}
+
+.bt-tasks-page .tk-card-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bt-tasks-page .tk-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.bt-tasks-page .tk-row.is-done .tk-text {
+  text-decoration: line-through;
+  color: var(--s-muted);
+}
+
+/* The title opens the panel and does nothing else: no box, no check. */
+.bt-tasks-page .tk-open {
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--brand-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.bt-tasks-page .tk-card-title {
+  flex: 1 1 auto;
+  min-height: 32px;
+}
+
+.bt-tasks-page .tk-card-title:hover { text-decoration: underline; }
+
+.bt-tasks-page .tk-row--parent .tk-text { font-weight: 600; }
+
+/* The «2/5» with its chevron, beside the title and outside it: unfolding is not opening. */
+.bt-tasks-page .tk-card-subtasks {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--brand-radius);
+  cursor: pointer;
+}
+
+.bt-tasks-page .tk-card-subtasks:hover { background: var(--s-hover); }
+
+.bt-tasks-page .tk-card-menu { flex: none; }
+
+.bt-tasks-page .tk-card-children {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 2px solid var(--s-border);
+}
+
+.bt-tasks-page .tk-card-child {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  cursor: pointer;
+}
+
+.bt-tasks-page .tk-card-child:hover { background: var(--s-hover); }
+
+.bt-tasks-page .tk-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.bt-tasks-page .tk-stage {
+  flex: none;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+  background: var(--s-soft);
+  border-radius: var(--s-radius-round);
+  padding: 2px 8px;
+}
+
+.bt-tasks-page .tk-row--review .tk-stage,
+.bt-tasks-page .tk-row--running .tk-stage {
+  background: var(--s-accent-soft);
+  color: var(--brand-ink);
+}
+
+.bt-tasks-page .tk-row--done .tk-stage { background: var(--s-green-soft); }
+
+.bt-tasks-page .tk-slice-mark {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-round);
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-tasks-page .tk-slice-parent {
+  min-width: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  overflow-wrap: anywhere;
+}
+
+.bt-tasks-page .tk-discarded {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  padding: 4px 10px 10px;
+}
+
+.bt-tasks-page .tk-discarded .tk-col-title { display: block; }
+
+.bt-tasks-page .tk-done-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  color: var(--brand-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--brand-radius);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-tasks-page .tk-done-toggle:hover { background: var(--s-hover); }
+
+@media (max-width: 1199.98px) {
+  .bt-tasks-page .tk-board {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+}
+
+/* A phone: one stage after another; nothing hides behind a sideways scroll, and 44 px targets. */
+@media (max-width: 899.98px) {
+  .bt-tasks-page .tk-board {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+    gap: 10px;
+  }
+  .bt-tasks-page .tk-card-subtasks,
+  .bt-tasks-page .tk-card-child,
+  .bt-tasks-page .tk-done-toggle {
+    min-height: 44px;
+  }
+  .bt-tasks-page .tk-card-title,
+  .bt-tasks-page .tk-card-menu { min-height: 44px; min-width: 44px; }
+  .bt-tasks-page .tk-card-menu .ds-action-trigger { min-height: 44px; min-width: 44px; }
+}

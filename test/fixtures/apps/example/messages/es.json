@@ -1,0 +1,23 @@
+{
+  "example": {
+    "hello": "Hola desde la aplicación de ejemplo",
+    "name": "Ejemplo",
+    "screen": {
+      "title": "Ejemplo",
+      "body": "La pantalla de la aplicación de ejemplo, compilada en la página."
+    },
+    "panel": {
+      "label": "Notas",
+      "body": "Las notas de este proyecto de ejemplo."
+    },
+    "rail": {
+      "notes": "Notas",
+      "waiting": "Pendientes",
+      "label": "Ejemplo, {n} pendientes"
+    },
+    "pages": {
+      "empty": "No hay notas en esta pestaña.",
+      "wrong": "Esta nota no se puede dibujar"
+    }
+  }
+}

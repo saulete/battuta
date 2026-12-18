@@ -1,0 +1,121 @@
+/* Phase 11: the model and mode menus (as the Claude Code extension), Ajustes › Modelos, Proveedores and Permisos. Loaded after app.css. */
+
+/* Base rules moved here from app.css: this screen's oldest layer. The sheet's own rules come
+   below and still win, as they did when app.css was loaded first. */
+
+
+.switch[aria-disabled="true"] { cursor: not-allowed; opacity: .6; }
+.model-provider { color: var(--s-muted); font-weight: 400; }
+
+/* Model menu */
+.menu.model-menu, .pill-menu.model-menu { width: min(380px, calc(100vw - 32px)); max-height: none; padding: 0; overflow: hidden; }
+.model-menu-body { display: flex; flex-direction: column; max-height: min(460px, 70vh); }
+.model-search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--s-border); color: var(--s-muted); }
+.model-search:focus-within { box-shadow: inset 0 0 0 2px var(--brand-accent); }
+.model-search input { flex: 1; border: 0; outline: none; background: transparent; font-size: var(--s-text-ui); min-height: 26px; color: var(--brand-ink); padding: 0; }
+.model-list { overflow: auto; padding: 4px 6px; display: flex; flex-direction: column; gap: 1px; min-height: 0; }
+/* The chosen model's effort: fixed under the search, outside the list, reachable on a phone. */
+.model-effort { flex: none; padding: 2px 6px 4px; border-bottom: 1px solid var(--s-border); display: flex; flex-direction: column; }
+.model-effort > .menu-info { padding-top: 0; }
+.model-effort.inline { padding: 0; border-bottom: 0; }
+.model-effort.inline .effort-row { padding: 0; min-height: 28px; }
+.model-effort.inline .effort-row > .grow { flex: 0 1 auto; order: 1; color: var(--s-muted); }
+.model-group { display: flex; flex-direction: column; gap: 1px; }
+.menu-group { font-size: var(--s-text-label); font-weight: 600; color: var(--s-muted); padding: 8px 8px 3px; }
+/* Each assistant's models under its name, when both are offered. */
+.menu-assistant { display: block; font-size: var(--s-text-meta); font-weight: 700; color: var(--s-ink2); padding: 10px 8px 2px; border-top: 1px solid var(--s-border); }
+.menu-assistant:first-child { border-top: 0; }
+.model-row { display: flex; align-items: center; gap: 2px; }
+.model-item { font-size: var(--s-text-ui); min-height: 30px; }
+.model-item .meta { font-size: var(--s-text-label); }
+.star-btn { flex: none; }
+.star-btn:hover { color: var(--s-muted); }
+.star-btn[aria-pressed="true"] { color: var(--s-amber); background: transparent; border-color: transparent; }
+.star-btn[aria-pressed="true"] svg { fill: currentColor; }
+.model-menu-body > .menu-info { border-top: 1px solid var(--s-border); }
+.model-menu-body > .menu-item.add { margin: 0; border-radius: 0; padding: 9px 12px; }
+
+/* In a box to start something (Nueva sesión, a project's page) they open downwards: there is room. */
+.composer-tools .pill-menu.model-menu, .composer-tools .pill-menu.mode-menu { top: calc(100% + 4px); bottom: auto; }
+
+/* Modes menu */
+.menu.mode-menu, .pill-menu.mode-menu { width: min(400px, calc(100vw - 32px)); padding: 6px; max-height: none; overflow: visible; }
+.mode-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 4px; }
+.mode-title { font-weight: 600; font-size: var(--s-text-ui); color: var(--s-muted); }
+.mode-head .meta { font-size: var(--s-text-meta); }
+.mode-item { align-items: flex-start; padding: 8px; gap: 12px; }
+.mode-item .mode-icon { flex: none; margin-top: 1px; color: var(--s-muted); }
+.mode-item.on { background: var(--s-accent-soft); }
+.mode-item.danger .mode-icon, .mode-item.danger .mode-name { color: var(--s-red); }
+/* A mode off in Ajustes, greyed with the way to turn it on. */
+.mode-item.off, .mode-item.off .mode-icon, .mode-item.off .mode-name { color: var(--s-muted); }
+.mode-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.mode-name { font-weight: 500; font-size: var(--s-text-ui); }
+.mode-help { font-size: var(--s-text-meta); color: var(--s-muted); line-height: 1.35; }
+.tick { color: var(--brand-accent); flex: none; }
+.mode-item .tick { margin-left: auto; margin-top: 2px; }
+.mode-note { text-align: left; border: 0; background: transparent; cursor: pointer; }
+.effort-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; font-size: var(--s-text-ui); min-height: 34px; }
+.effort-dots { display: inline-flex; align-items: center; gap: 0; background: var(--brand-canvas); border: 1px solid var(--s-border); border-radius: var(--s-radius-round); padding: 3px 4px; }
+.effort-dot { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; position: relative; padding: 0; }
+.effort-dot::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--s-border-strong); }
+.effort-dot.filled::after { background: var(--brand-accent); }
+.effort-dot.on::after { inset: 5px; background: var(--brand-accent); }
+.effort-dot:hover::after { background: var(--s-accent-border); }
+.switch { width: 36px; height: 20px; border-radius: var(--s-radius-round); border: 0; background: var(--s-border-strong); position: relative; cursor: pointer; flex: none; padding: 0; }
+.switch > span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand-surface); transition: left .15s; }
+/* The drawn switch stays the same everywhere; this only widens what a finger or a pointer can
+   hit, without moving the row or growing the control in any screen. */
+.switch::before { content: ''; position: absolute; inset: -2px -4px; }
+@media (max-width: 899.98px) {
+  .switch::before { inset: -12px -4px; }
+}
+.switch.on { background: var(--brand-accent); }
+.switch.on > span { left: 18px; }
+
+/* The buttons that open them */
+.pill.danger { color: var(--s-red); border-color: var(--s-red); background: var(--s-red-soft); }
+/* Something to look at before saying yes (a notice the session chose). */
+.pill.warn { color: var(--s-amber); border-color: var(--s-amber-border); background: var(--s-amber-soft); }
+
+/* Ajustes */
+.st-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.st-choice { display: flex; flex-direction: column; gap: 4px; }
+.st-choice .mode-item { border: 1px solid var(--s-border); background: var(--brand-surface); }
+.st-choice .mode-item.on { border-color: var(--s-accent-border); background: var(--s-accent-soft); }
+.st-favs { display: flex; flex-wrap: wrap; gap: 6px; }
+.prov-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+/* Ajustes › Asistentes y proveedores: a card per assistant on, a line per one off. */
+.asst-list { display: flex; flex-direction: column; gap: 10px; }
+.asst-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.asst-head .asst-name { margin: 0; font-size: var(--s-text-heading); font-weight: 600; }
+.asst-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--s-text-ui); color: var(--s-ink2); }
+.asst-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; align-items: start; font-size: var(--s-text-ui); }
+.asst-row > .k { color: var(--s-muted); padding-top: 4px; }
+.asst-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.asst-line { display: flex; flex-direction: column; gap: 6px; padding: 6px 14px; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); }
+.asst-line-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--s-text-ui); }
+.asst-line .asst-name { font-weight: 600; }
+.prov-serves { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+/* Serving only assistants that are off: quieter, but said in words and still editable. */
+.prov-card.dim { background: var(--s-soft); }
+.prov-card.dim .prov-name { color: var(--s-ink2); }
+.prov-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.prov-name { font-weight: 600; }
+.prov-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; align-items: center; font-size: var(--s-text-ui); }
+.prov-grid > .k { color: var(--s-muted); }
+/* The entry mode's segmented control takes its content, not the whole width of the stack. */
+.entry-mode { align-self: flex-start; }
+/* A note that is not a label: the whole width of the grid. */
+.prov-grid > .prov-full { grid-column: 1 / -1; }
+.prov-grid input { min-height: 30px; width: 100%; max-width: 420px; }
+/* The provider card's fields are Fields, each with its own label column: this wrapper only stacks them. */
+.prov-grid.prov-fields { display: flex; flex-direction: column; gap: var(--s-col-gap); align-items: stretch; }
+.prov-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.entry-command { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 8px; border: 1px solid var(--s-border); border-radius: var(--s-radius-sm); background: var(--s-soft); color: var(--s-ink2); font-size: var(--s-text-meta); }
+.prov-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.prov-result.ok { color: var(--s-green); }
+.prov-result.bad { color: var(--s-red); }
+@media (max-width: 720px) {
+  .prov-grid, .asst-row { grid-template-columns: minmax(0, 1fr); }
+}

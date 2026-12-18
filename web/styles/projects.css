@@ -1,0 +1,175 @@
+/* Projects: the list, a project's page, adding one and deleting in bulk (phase 10). Loaded after app.css: these rules win over its older ones. */
+
+/* More base rules moved here from app.css, in the same order. */
+.new-here { width: 32px; height: 32px; border-radius: var(--s-radius-sm); border: 1px solid var(--s-accent-border); background: var(--brand-surface); color: var(--brand-accent); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0; }
+.new-here:hover { background: var(--s-accent-soft); border-color: var(--brand-accent); }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pcard { border: 1px solid var(--s-border); padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+/* Base rules moved here from app.css: this screen's oldest layer. The sheet's own rules come
+   below and still win, as they did when app.css was loaded first. */
+
+
+.pcard p { margin: 0; }
+.pcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.titles { display: flex; flex-direction: column; gap: 2px; }
+
+/* Proyectos */
+.projects-search { max-width: 420px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; max-width: none; }
+.pcard { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; min-width: 0; border-radius: var(--s-radius-lg); }
+.pcard:hover { border-color: var(--s-border-strong); }
+.pcard-head { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; min-height: 22px; }
+.pcard-name { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Mi Espacio (debate 11 nov, section 17): its own card above the groups, first and without a star,
+   with a quiet house at its name that says what it is. */
+.pcard-titles { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.pcard-titles > .pcard-name { flex: 0 1 auto; }
+.bt-projects-page .space-row { grid-template-columns: minmax(min(300px, 100%), 340px); }
+.space-mark { flex: none; color: var(--s-muted); }
+.pcard .star { color: var(--s-muted); opacity: 0; }
+.pcard:hover .star, .pcard .star[aria-pressed="true"], .pcard .star:focus-visible { opacity: 1; }
+.pcard .star[aria-pressed="true"] { color: var(--s-amber); background: transparent; border-color: transparent; }
+.pcard .star[aria-pressed="true"] svg { fill: currentColor; }
+.quiet-list { display: flex; flex-direction: column; overflow: hidden; }
+.quiet-row { display: flex; align-items: center; gap: 6px; padding-right: 8px; border-bottom: 1px solid var(--s-border); }
+.quiet-row:last-child { border-bottom: 0; }
+/* «Fuera de proyecto»: the folder's path on its own line, shortened with an ellipsis; its sessions under it. */
+.loose-folder { flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 12px; }
+.loose-path { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loose-sessions { list-style: none; margin: 0; padding: 0 0 0 12px; display: flex; flex-direction: column; gap: 2px; }
+.loose-sessions li { min-width: 0; overflow-wrap: anywhere; }
+.loose-sessions .loose-open { text-align: left; }
+.quiet-name { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 0; }
+.quiet-name .name { font-weight: 500; font-size: var(--s-text-ui); }
+.quiet-name .meta { flex: none; }
+.hidden-link { align-self: flex-start; }
+/* «Cambiar el nombre» on a card or a row: in view on hover and when it has the focus, like the star. */
+.pcard .pcard-act, .quiet-row .quiet-act { color: var(--s-muted); opacity: 0; }
+.pcard:hover .pcard-act, .pcard .pcard-act:focus-visible, .quiet-row:hover .quiet-act, .quiet-row .quiet-act:focus-visible { opacity: 1; }
+/* Renombrar: la letra sigue al nombre que sustituye (14, 13,5 y 15) para que el texto no salte
+   al entrar ni al guardar. Se queda contada; con dedo, por debajo de 16, iOS puede ampliar. */
+.pcard .pcard-rename { flex: 1; min-width: 0; max-width: none; min-height: 26px; font-size: 14px; }
+.quiet-edit { display: flex; padding: 5px 12px; }
+.quiet-edit .rename-input { flex: 1; max-width: 28rem; font-size: 13.5px; font-weight: 500; }
+@media (hover: none) { .pcard .pcard-act, .quiet-row .quiet-act { opacity: 1; } }
+
+/* «Añadir un proyecto» */
+.ds-dialog-back:has(.add-dialog) { padding-top: 80px; }
+.add-dialog { width: min(var(--s-dialog-wide), 100%); gap: 14px; }
+.add-modes { align-self: flex-start; }
+.add-note { padding: 8px 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--brand-canvas); }
+.add-note .meta { flex: 1; min-width: 220px; }
+.add-progress { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--brand-canvas); font-size: var(--s-text-meta); }
+.add-progress .bar { height: 6px; border-radius: var(--s-radius-round); background: var(--s-border); overflow: hidden; display: block; }
+.add-progress .bar > span { display: block; height: 100%; background: var(--brand-accent); }
+.add-dialog .error { margin: 0; }
+.add-dialog .add-notice { margin: 0; }
+.new-where { overflow-wrap: anywhere; }
+.new-git-note { margin-top: -8px; }
+.new-git { display: flex; align-items: center; gap: 8px; font-size: var(--s-text-ui); cursor: pointer; align-self: flex-start; }
+
+/* The folder browser of «Carpeta de este equipo»: over the dialog, a sheet on the phone */
+.add-folder-row { display: flex; align-items: flex-end; gap: 8px; }
+.add-folder-control { flex: 1; min-width: 0; }
+.add-browse { flex: none; gap: 6px; }
+.ds-dialog-back:has(.folder-picker) { padding-top: 60px; z-index: 35; }
+.folder-picker { width: min(var(--s-dialog-wide), 100%); gap: 10px; }
+.picker-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: var(--s-text-ui); overflow-wrap: anywhere; }
+.picker-crumb { padding: 2px 4px; }
+.picker-sep { color: var(--s-muted); }
+.picker-crumb.here { font-weight: 600; }
+.picker-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.picker-up { gap: 6px; }
+.picker-hidden { display: flex; align-items: center; gap: 6px; font-size: var(--s-text-ui); cursor: pointer; margin-left: auto; }
+.picker-list { flex: 1; min-height: 160px; overflow: auto; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); display: flex; flex-direction: column; }
+.picker-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 12px; background: none; border: 0; border-bottom: 1px solid var(--s-border); color: var(--brand-ink); font: inherit; font-size: var(--s-text-ui); text-align: left; cursor: pointer; }
+.picker-row:hover, .picker-row:focus-visible, .picker-row.is-picked { background: var(--s-soft); }
+/* A file seen where a folder is chosen: shown, so the folder does not look empty, never offered. */
+.picker-row.is-seen { color: var(--s-muted); cursor: default; }
+.picker-row.is-seen:hover { background: none; }
+.picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.picker-mark { flex: none; }
+.picker-go { color: var(--s-muted); flex: none; }
+.picker-note { margin: 0; padding: 10px 12px; font-size: var(--s-text-ui); }
+.picker-start { margin: 0; font-size: var(--s-text-ui); }
+.picker-paste { display: flex; align-items: flex-end; gap: 8px; }
+.picker-paste .picker-paste-control { flex: 1; min-width: 0; }
+@media (max-width: 720px) {
+  .ds-dialog-back:has(.folder-picker) { padding: 0; }
+  .folder-picker { width: 100%; height: 100%; border-radius: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .picker-row { min-height: 52px; font-size: var(--s-text-ui); }
+  .picker-crumb { padding: 8px 6px; }
+  .picker-up, .picker-hidden { min-height: 44px; }
+  .add-browse { min-height: 44px; }
+}
+
+/* A project's page: the header */
+.screen.flush .archived-page { padding: 22px 28px 36px; overflow: auto; }
+.project-head { padding: 8px 18px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; }
+.rename-input { max-width: 20rem; min-height: 30px; font-size: var(--s-text-heading); font-weight: 600; }
+.bt-project-name-input { max-width: 20rem; }
+.menu-anchor { position: relative; }
+.project-menu { top: 36px; right: 0; width: 220px; }
+.project-launch { max-width: var(--s-page-narrow); }
+/* «Prueba esto» on the demo project: a list of buttons with text, two columns when there is room. */
+.demo-tries { max-width: var(--s-page-narrow); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.demo-tries-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.demo-tries .h2 { margin: 0; }
+.demo-tries-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.demo-try { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); background: var(--brand-surface); color: inherit; font: inherit; cursor: pointer; }
+.demo-try:hover { background: var(--s-hover); }
+.demo-try:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.demo-try-title { font-weight: 600; }
+/* A project's description: above the box, as text; its dialog with a preview. */
+.project-description-text > :first-child { margin-top: 0; }
+.project-description-text > :last-child { margin-bottom: 0; }
+.description-dialog { width: min(var(--s-dialog-wide), 100%); display: flex; flex-direction: column; gap: 10px; }
+.description-preview { padding: 10px 12px; max-height: 50vh; overflow: auto; }
+.project-launch .launch { margin: 0; }
+
+/* Rows of Sesiones, Archivadas and Rutinas */
+.ps-list { display: flex; flex-direction: column; overflow: hidden; }
+.ps-row { display: flex; align-items: center; gap: 6px; padding-right: 8px; border-bottom: 1px solid var(--s-border); flex-wrap: wrap; }
+.ps-row:last-child { border-bottom: 0; }
+.ps-main { flex: 1 1 260px; min-width: 0; padding: 8px 12px; border-radius: 0; }
+.ps-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ps-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-text .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-empty { padding: 10px 12px; }
+.ds-btn.danger-ghost { color: var(--s-red); }
+
+/* Worktrees */
+.wt-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--s-border); }
+.wt-item:last-child { border-bottom: 0; }
+.wt-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wt-name { font-size: var(--s-text-meta); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cleanup-log { padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--brand-canvas); }
+.log-line { font-size: var(--s-text-meta); overflow-wrap: anywhere; }
+
+/* Archivadas */
+.crumb { align-self: flex-start; border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--s-muted); font-size: var(--s-text-ui); min-height: 24px; }
+.crumb:hover { color: var(--brand-ink); }
+
+/* «⋯» of a card or a row: in view on hover and with the focus, like the pencil. */
+.pcard .more-act, .quiet-row .more-act { width: 24px; min-height: 24px; height: 24px; color: var(--s-muted); opacity: 0; }
+.pcard:hover .more-act, .pcard .more-act:focus-visible, .pcard .more-act[aria-expanded="true"],
+.quiet-row:hover .more-act, .quiet-row .more-act:focus-visible, .quiet-row .more-act[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .pcard .more-act, .quiet-row .more-act { opacity: 1; } }
+.pcard-more .project-menu, .quiet-more .project-menu { top: 26px; z-index: 6; }
+/* The list clips its rows' corners; with a menu open, the menu goes over the rows below. */
+.quiet-list:has(.project-menu) { overflow: visible; }
+.pcard:has(.project-menu) { position: relative; z-index: 2; }
+.removed-row .quiet-name { display: flex; align-items: baseline; gap: 8px; }
+.removed-row .quiet-name .meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--s-text-meta); }
+/* «Borrar el proyecto…» */
+.delete-dialog { width: min(560px, 100%); gap: 12px; }
+.delete-losses { display: flex; flex-direction: column; gap: 6px; }
+.delete-loses-title { font-weight: 600; }
+.delete-loss-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.delete-refused { color: var(--s-red); }
+.delete-plan-changed { color: var(--s-amber); font-weight: 500; }
+
+.pill-count { min-width: 16px; height: 16px; padding: 0 5px; border-radius: var(--s-radius-round); background: var(--s-soft); color: var(--s-ink2); font-size: var(--s-text-label); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.scope { font-size: var(--s-text-label); color: var(--s-muted); background: var(--s-soft); border: 1px solid var(--s-border); border-radius: var(--s-radius-round); padding: 0 5px; white-space: nowrap; }

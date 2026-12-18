@@ -1,0 +1,101 @@
+{
+  "dashboards": {
+    "title": "Dashboards",
+    "listLabel": "Your dashboards",
+    "rowMore": "More actions for «{title}»",
+    "new": {
+      "button": "New dashboard",
+      "words": "New dashboard",
+      "wordsFile": "New dashboard of {file}",
+      "name": "New dashboard · {project}",
+      "dialogTitle": "New dashboard",
+      "dialogIntro": "A session opens to help you make it. It will ask for whatever is missing.",
+      "project": "Project",
+      "source": "Where the data comes from",
+      "sourceUnknown": "I don't know yet",
+      "sourceSheet": "A file of the project",
+      "sourceConnector": "A connected service (your connectors)",
+      "sourceWeb": "A website or API",
+      "sheet": "File",
+      "connector": "Service",
+      "connectorAny": "I don't know which yet",
+      "connectorLoading": "Looking for your connectors…",
+      "connectorNone": "You have no connected services in this project. The session will explain how to add one.",
+      "service": "Which service (optional)",
+      "servicePlaceholder": "For example: Holded, your online shop",
+      "serviceHint": "The session explains step by step whatever is needed, such as getting that service's key.",
+      "sheetAny": "I don't know which yet",
+      "sheetLoading": "Looking for sheets…",
+      "sheetNone": "This project has no .xlsx or .csv sheets. The session will ask you for a file.",
+      "want": "What you want to see (optional)",
+      "wantPlaceholder": "For example: sales by month and by customer",
+      "start": "Open session",
+      "cancel": "Cancel"
+    },
+    "newPrompt": {
+      "intro": "Battuta's context, not written by the user: they want a new dashboard in Dashboards, Battuta's application to follow a business, and what they ask for is their message above.",
+      "sourceUnknown": "They do not know yet where the data will come from: ask them in plain words. A dashboard reads files of the project (.xlsx, .xlsm, .csv or .tsv sheets, or JSON), a service of their connectors, a website or API, or a small program of the project: first look at which sheets they have and offer them.",
+      "connector": "The source is their connector «{connector}»: find with find_tools a tool of it that only reads what they ask for, and try the source with create_page {try_source}. If that connector lacks what is needed, tell them.",
+      "connectorAny": "The source is one of their connectors, not chosen yet: see with find_tools which ones they have and what they read, and ask which one. If they lack the one needed, explain step by step how to add it in Settings › Connectors.",
+      "web": "The source is a website or API (the service they name above, if they name one): find out whether it has an API that answers JSON or CSV and how it gives its keys. Explain step by step, in plain words, what they have to do in that service (for example, get a key). If there is no simple API, propose a small program of the project as the source and tell them what it will do before writing it.",
+      "technical": "The technical part (keys, programs, connectors) is yours to solve, and you explain it step by step, taking nothing for granted. Never ask them for a key in the chat: they type it once on the card that approves the source.",
+      "sheet": "The source is the sheet «{file}», inside the project.",
+      "sheetAny": "The source is a sheet of the project, not chosen yet: look for the .xlsx, .xlsm, .csv or .tsv files there are and ask which one.",
+      "guide": "First ask for the guide with Battuta's create_page tool: create_page {guide: \"panel\"}. Look at the source's data (its columns) before designing.",
+      "onlyData": "Use only the source's data: do not make up figures or columns. If something needed is missing (dates, amounts, a column to group by), tell them instead of filling it in.",
+      "personal": "If the source has personal data (ID numbers, emails, phone numbers), do not put it on the dashboard unless they ask for it.",
+      "propose": "Propose in a few lines what the dashboard will show (figures, charts, tables and filters) and, if they agree or the request is already clear, make it with create_page.",
+      "where": "When done, tell them it is in Dashboards."
+    },
+    "change": {
+      "button": "Change this dashboard",
+      "words": "Change the dashboard «{title}»",
+      "name": "Change dashboard · {title}",
+      "dialogTitle": "Change this dashboard",
+      "dialogIntro": "A session opens in {project} to change «{title}». If you do not say it here, it will ask what to change.",
+      "want": "What you want to change (optional)",
+      "wantPlaceholder": "For example: the chart by month across the whole width, as lines"
+    },
+    "changePrompt": {
+      "intro": "Battuta's context, not written by the user: they want to change the dashboard «{title}» in Dashboards, and what they ask for is their message above.",
+      "open": "Ask for its recipe and the guide with Battuta's create_page tool: create_page {open: \"{id}\"}.",
+      "ask": "If they did not say what to change, ask them before touching anything.",
+      "change": "Change only what they ask for and write it with create_page {page: \"{id}\", recipe, replace: true}: it is the same dashboard, with a new version.",
+      "byHand": "If Battuta says someone changed it by hand, tell them and ask before going on.",
+      "where": "When done, tell them the change is already in Dashboards."
+    },
+    "remove": {
+      "button": "Delete dashboard",
+      "title": "Delete the dashboard «{title}»?",
+      "body": "It goes to Battuta's trash: you can bring it back from there for 7 days.",
+      "routine": "The routine {names} will no longer find it.",
+      "routines": "The routines {names} will no longer find it.",
+      "done": "«{title}» is in the trash"
+    },
+    "empty": {
+      "title": "No dashboards yet",
+      "body": "A dashboard follows your business with the figures, charts and tables of a sheet of your project, and keeps up to date when the sheet changes.",
+      "filtered": "No dashboards in this project.",
+      "pick": "Choose a dashboard to see it."
+    },
+    "filter": {
+      "label": "Project",
+      "all": "All projects"
+    },
+    "row": {
+      "from": "{project} · {file}",
+      "fileSheet": "{file}, sheet «{sheet}»",
+      "readAt": "Up to date {when}",
+      "sourceGone": "The sheet cannot be found"
+    },
+    "loading": "Reading your dashboards…",
+    "loadFailed": "The list of dashboards could not be read.",
+    "gone": "That dashboard is no longer there.",
+    "back": "‹ Dashboards",
+    "backLabel": "Back to Dashboards",
+    "seeInDeliverables": "See in Deliverables",
+    "projectSheet": "Dashboards",
+    "projectSeeAll": "See all",
+    "projectEmpty": "No dashboards yet."
+  }
+}

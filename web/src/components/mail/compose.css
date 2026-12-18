@@ -1,0 +1,245 @@
+/*
+ * The compose window: the Dialog's docked variant with the mail's own body (the fields of a message,
+ * the text and what the account's Drafts folder has of it), its folded bar and the phone's button.
+ */
+
+.bt-mail-compose {
+  /* The fields and the text take the room; the actions stay at the foot of the window. */
+  overflow: hidden;
+}
+
+/* «⤢»: bigger, still at the right and off the screen's edges. */
+.bt-mail-compose.is-big {
+  width: min(var(--s-page-narrow), calc(100vw - 32px));
+  max-height: calc(100% - 24px);
+}
+
+.bt-mail-compose .ds-dialog-body {
+  min-height: 0;
+}
+
+.bt-mail-compose-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* One line of the message: its name at the left, its control taking the rest. */
+.bt-mail-compose-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-mail-compose-key {
+  flex: none;
+  width: 48px;
+  padding-bottom: 6px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-mail-compose-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bt-mail-compose-line .ds-field,
+.bt-mail-compose-ask .ds-field {
+  margin: 0;
+}
+
+.bt-mail-compose-from {
+  max-width: 100%;
+}
+
+/* A reply's «Desde», fixed: the alias the mail came to, said and not chosen. */
+.bt-mail-compose-fixed {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 6px;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+/* The model, under the text: its one optional line and the button that writes it, in one row. */
+.bt-mail-compose-ask {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-col-gap);
+  margin-top: var(--s-col-gap);
+  padding-top: var(--s-col-pad);
+  border-top: 1px solid var(--s-border);
+}
+
+/* The quoted original: «Incluir el mensaje citado» on, and the message itself folded under «···». */
+.bt-mail-compose-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-mail-compose-quote .ds-field {
+  margin: 0;
+}
+
+.bt-mail-compose .bt-mail-compose-quote-fold .bt-mail-rich-text {
+  min-height: 0;
+  max-height: 40vh;
+  padding: 4px 2px;
+  color: var(--s-ink2);
+}
+
+.bt-mail-compose-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-amber);
+}
+
+.bt-mail-compose-status {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-mail-compose-status.is-warn {
+  color: var(--s-red);
+}
+
+/* The files of a message: «Adjuntar», the cap, and each file as a chip with its size and its ×. */
+.bt-mail-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.bt-mail-attach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bt-mail-attach-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The input is opened by «Adjuntar»: it is never in the tab order or on screen. */
+.bt-mail-attach-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* «Redactar» at the top of the folders column: inside the column's inset, so it is not flush with
+   its edges. */
+.bt-mail-compose-new {
+  justify-content: center;
+  margin: 0 0 var(--s-col-gap);
+}
+
+/* The phone's floating «Redactar», above the bottom bar. */
+.bt-mail-compose-fab {
+  display: none;
+}
+
+/* Folded: a bar per window, in the same corner, above the one that is open. */
+.bt-mail-bars {
+  position: fixed;
+  right: 16px;
+  bottom: 0;
+  z-index: var(--s-z-dialog);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: stretch;
+}
+
+.bt-mail-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(var(--s-dialog-wide), calc(100vw - 32px));
+  min-height: var(--s-control-sm);
+  padding: 8px 12px;
+  border: 1px solid var(--s-border);
+  border-bottom: 0;
+  border-radius: var(--s-radius-sm) var(--s-radius-sm) 0 0;
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: var(--s-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-mail-bar:hover {
+  background: var(--s-hover);
+}
+
+.bt-mail-bar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 899.98px) {
+  /* A phone: the window takes the screen, as a modal with its own focus. */
+  .ds-dialog-back:has(> .bt-mail-compose) {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .ds-dialog.bt-mail-compose,
+  .ds-dialog.bt-mail-compose.is-big {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* «Enviar» stays above the keyboard: the buttons sit at the foot of the window, which the phone
+     keeps above the keyboard while the text is edited. */
+  .bt-mail-compose .ds-dialog-actions {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .bt-mail-compose-fab {
+    position: fixed;
+    right: 16px;
+    bottom: 72px;
+    z-index: var(--s-z-float);
+    display: inline-flex;
+  }
+
+  .bt-mail-bars {
+    right: 0;
+    left: 0;
+    bottom: 0;
+  }
+
+  .bt-mail-bar {
+    width: 100%;
+    border-radius: 0;
+  }
+}

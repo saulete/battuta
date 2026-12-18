@@ -1,0 +1,542 @@
+/* Sesiones (issue 189): the column of sessions by project, and the control room beside it. Only tokens and ds-* pieces. */
+
+.bt-sc-rows,
+.bt-sc-kids {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One level per generation: a little indented, with a guide line on the left. */
+.bt-sc-kids {
+  margin-left: 22px;
+  border-left: 1px solid var(--s-border);
+}
+
+/* The column's rows: no line between them (the guide lines say the levels), a little tighter. */
+.bt-sessions-col .bt-sc-row {
+  border-bottom: 0;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.bt-sc-project {
+  padding-bottom: 4px;
+}
+
+.bt-sc-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--s-muted);
+}
+
+.bt-sc-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bt-sc-auto-count {
+  font-size: var(--s-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The mark's number is drawn, not written: the row's name already says it in words, and a written one
+   would cut what is seen in two for whoever compares it with that name (WCAG 2.5.3). */
+.bt-sc-auto-count::after {
+  content: attr(data-n);
+}
+
+/* The row's second line: what it says at the left and, at the right, when it last did something.
+   The first line is all the name's. */
+.bt-sc-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bt-sc-sub-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-sc-when {
+  flex: none;
+  white-space: nowrap;
+}
+
+.bt-sc-more {
+  display: inline-block;
+  margin: 4px 0 2px 18px;
+}
+
+.bt-sc-summary {
+  white-space: nowrap;
+}
+
+.bt-sc-empty {
+  padding: 14px;
+  margin: 0;
+}
+
+/* Sesiones with nothing chosen: the control room, beside the column (the «sesiones en vivo» mockup). */
+.bt-sessions-room {
+  height: 100%;
+  overflow: auto;
+}
+
+.bt-room {
+  padding: 18px 20px 28px;
+}
+
+.bt-room-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 14px;
+}
+
+.bt-room-title {
+  margin: 0;
+}
+
+.bt-room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 1px solid var(--brand-accent);
+  border-radius: var(--s-radius-round);
+  background: var(--s-accent-soft);
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: var(--s-text-meta);
+  cursor: pointer;
+}
+
+.bt-room-chip:focus-visible,
+.bt-room-tile-name:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-room-counts {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* The head's counts: white chips with a dot, as the mockup's. */
+.bt-room-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-round);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-size: var(--s-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-room-children,
+.bt-room-kids,
+.bt-room-stack,
+.bt-room-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The board: a column per project, the one where something waits first. */
+.bt-room-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  justify-content: start;
+  gap: 14px;
+  align-items: start;
+}
+
+.bt-room-col {
+  min-width: 0;
+  max-width: 520px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: color-mix(in srgb, var(--brand-surface) 45%, transparent);
+}
+
+.bt-room-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-room-col-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.bt-room-col-counts {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.bt-room-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A team: its title and its tiles, at their levels. */
+.bt-room-team {
+  min-width: 0;
+}
+
+.bt-room-children {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Those that answer: indented under their coordinator, with the guide line and its tick. */
+.bt-room-kids {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-left: 22px;
+}
+
+.bt-room-kids::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: -6px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--s-border-strong);
+}
+
+.bt-room-kids > li {
+  position: relative;
+}
+
+.bt-room-kids > li::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 19px;
+  width: 13px;
+  height: 1px;
+  background: var(--s-border-strong);
+}
+
+/* The guide line already says it: no arrow when nested. */
+.bt-room-kids .bt-room-tile-level {
+  display: none;
+}
+
+.bt-room-group-title {
+  margin: 0 0 10px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+}
+
+/* The coordinator's name in a team's title: a button that opens its session, as a tile's name does. */
+.bt-room-group-name {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.bt-room-group-name:hover {
+  text-decoration: underline;
+}
+
+.bt-room-group-name:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.bt-room-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  overflow: hidden;
+}
+
+.bt-room-tile.is-waiting {
+  border: 2px solid var(--s-amber-border);
+}
+
+.bt-room-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 2px;
+}
+
+/* A row: «↳» fixed, then the name, which shrinks and cuts itself with «…». The title must not cut it:
+   a button is one box, and a title's «…» would hide it whole (a child's name read «↳ …»). */
+.bt-room-tile-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--s-text-ui);
+}
+
+.bt-room-tile-level {
+  flex: none;
+  white-space: pre;
+  color: var(--s-muted);
+  font-weight: 400;
+}
+
+.bt-room-tile-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bt-room-tile-name:hover {
+  text-decoration: underline;
+}
+
+.bt-room-tile-time {
+  flex: none;
+}
+
+.bt-room-tile-sub {
+  margin: 0 12px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What works pulses as a ring that opens around its dot; only for whom has not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .bt-room-dot.is-ring {
+    animation: bt-room-ring 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes bt-room-ring {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-accent) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-accent) 0%, transparent); }
+}
+
+/* The last things it did: a few lines in the code font, on paper, the newest at the bottom. */
+.bt-room-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 112px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-top: 1px solid var(--s-border);
+  background: var(--brand-canvas);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  line-height: 1.6;
+}
+
+.bt-room-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--s-muted);
+}
+
+.bt-room-line:last-child {
+  color: var(--brand-ink);
+}
+
+.bt-room-line-tag {
+  font-weight: 600;
+  color: var(--brand-accent);
+}
+
+.bt-room-line.is-error,
+.bt-room-line.is-error .bt-room-line-tag {
+  color: var(--s-red);
+}
+
+/* A tile that waits: its question on an amber band, to answer there. */
+.bt-room-ask {
+  flex: 1;
+  padding: 10px 12px;
+  border-top: 1px solid var(--s-amber-border);
+  background: var(--s-amber-soft);
+}
+
+.bt-room-ask-what {
+  margin: 0 0 8px;
+  font-size: var(--s-text-ui);
+}
+
+.bt-room-ask-code {
+  margin: 0 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--s-text-meta);
+}
+
+.bt-room-ask-plan {
+  display: -webkit-box;
+  margin: 0 0 8px;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: var(--s-text-meta);
+}
+
+.bt-room-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bt-room-tile-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 6px 12px 8px;
+}
+
+/* The box at its minimum: one line and the send button (28 px: a target WCAG 2.5.8 accepts). */
+.bt-room-box {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bt-room-box-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-room-box-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.bt-room-box-none {
+  flex: 1;
+}
+
+.bt-room-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 0;
+}
+
+.bt-room-cost {
+  flex: none;
+}
+
+.bt-room-empty {
+  margin: 0;
+}
+
+/* On a phone: targets of 44 px (issue 69), and the room as a strip swiped above the column. */
+@media (max-width: 899.98px) {
+  .bt-sc-row,
+  .bt-room-tile-name,
+  .bt-room-chip,
+  .bt-room-send {
+    min-height: 44px;
+  }
+
+  .bt-room-send {
+    min-width: 44px;
+  }
+
+  .bt-room-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    gap: 10px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    border-bottom: 1px solid var(--s-border);
+  }
+
+  .bt-room-strip > li {
+    scroll-snap-align: start;
+  }
+
+  .bt-room-tile {
+    min-height: 0;
+  }
+
+  /* The strip shows the last three lines, so the column below stays near. */
+  .bt-room-lines {
+    min-height: 0;
+  }
+
+  .bt-room-line:nth-last-child(n + 4) {
+    display: none;
+  }
+}

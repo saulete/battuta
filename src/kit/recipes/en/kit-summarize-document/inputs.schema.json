@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "length": {
+      "type": "string",
+      "title": "Length",
+      "oneOf": [
+        {
+          "const": "brief",
+          "title": "Brief (a few lines)"
+        },
+        {
+          "const": "one-page",
+          "title": "One page"
+        },
+        {
+          "const": "detailed",
+          "title": "Detailed, by section"
+        }
+      ]
+    },
+    "focus": {
+      "type": "string",
+      "title": "What to look at",
+      "description": "Optional: a topic, a question or a part of the document."
+    }
+  },
+  "required": [
+    "length"
+  ],
+  "additionalProperties": false
+}

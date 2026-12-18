@@ -1,0 +1,23 @@
+node_modules
+web/dist
+.git
+.claude
+docs
+*.log
+.DS_Store
+
+# Scratch of the local app (demos, logs, review worktrees): never in the image. `.gitignore` does not
+# list it (it lives in `.git/info/exclude`), so `railway up` used to upload it: 140 MB that timed out.
+.battuta-tmp
+
+# The sessions' worktrees and OpenCode's local folder: a working copy's own, never in the image.
+.battuta-worktrees
+.opencode
+
+# Environment files with keys (a server's battuta.env, .env.local…): never in git nor in the image.
+*.env
+.env
+.env.*
+
+# The CI's test times and inventory (.ci/): only the test runs use them.
+.ci

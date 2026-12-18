@@ -1,0 +1,47 @@
+/* «Qué hace» of a routine with steps, on the reading sheet of its canvas: interface type, as Ajustes and Ejecuciones. */
+.flow-what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.flow-what-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.flow-what-h {
+  margin: var(--s-sheet-gap) 0 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.flow-what-text {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+/* What the steps reach beyond this computer, one line per step, above the drawing. */
+.flow-what-list {
+  margin: 0;
+  padding-left: var(--s-sheet-gap);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+/* The title of the steps with «Lista · Dibujo» beside it; on a phone the switch goes under it. */
+.flow-what-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}

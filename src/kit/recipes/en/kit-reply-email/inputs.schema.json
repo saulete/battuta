@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "title": "Email received",
+      "description": "Paste it in full."
+    },
+    "answer": {
+      "type": "string",
+      "title": "What you want to answer"
+    },
+    "tone": {
+      "type": "string",
+      "title": "Tone",
+      "oneOf": [
+        {
+          "const": "formal",
+          "title": "Formal"
+        },
+        {
+          "const": "friendly",
+          "title": "Friendly"
+        },
+        {
+          "const": "direct",
+          "title": "Direct"
+        }
+      ]
+    }
+  },
+  "required": [
+    "email",
+    "answer",
+    "tone"
+  ],
+  "additionalProperties": false
+}

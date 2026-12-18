@@ -1,0 +1,81 @@
+/*
+ * «Nuevo flujo»: the flow's drawing beside the chat (a sheet from the bottom on a phone). Only the
+ * scheme's tokens; the steps and the card keep their own styles (flow-views.css, flow-proposal.css).
+ */
+.fd-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  min-width: 0;
+  padding: var(--s-col-pad);
+  background: var(--brand-surface);
+  flex: 1;
+}
+
+.fd-column--card .flow-card {
+  max-width: none;
+}
+
+.fd-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-col-gap);
+  min-width: 0;
+}
+
+.fd-name {
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+.fd-meta {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.fd-writing::before {
+  content: '';
+  display: inline-block;
+  width: var(--s-col-gap);
+  height: var(--s-col-gap);
+  margin-right: var(--s-col-gap);
+  border-radius: var(--s-radius-round);
+  background: var(--brand-accent);
+  animation: ds-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-writing::before {
+    animation: none;
+  }
+}
+
+.fd-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  max-width: var(--s-measure);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--s-ink2);
+}
+
+.fd-empty p {
+  margin: 0;
+}
+
+.fd-empty-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+/* The sheet of a phone carries the column directly, with no paper of its own. */
+.bt-canvas-sheet .fd-column {
+  padding: 0;
+}

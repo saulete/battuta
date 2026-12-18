@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-12-11",
+  "casos": {
+    "F-101 · Bar Pepe": { "factura": "F-101", "estado": "vencido", "dias": -10 },
+    "F-102 · Panadería Sol": { "factura": "F-102", "estado": "pronto", "dias": 4 },
+    "F-103 · Gestoría Ruiz": { "factura": "F-103", "estado": "lejos", "dias": 50, "texto": null },
+    "F-104 · =HYPERLINK(\"http://ejemplo.invalid\";\"Pagar\")": { "factura": "F-104", "estado": "vencido", "dias": -6 }
+  }
+}

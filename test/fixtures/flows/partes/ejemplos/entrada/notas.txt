@@ -1,0 +1,1 @@
+Esta nota no es un parte: el reparto solo lee las hojas .csv.

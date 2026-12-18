@@ -1,0 +1,394 @@
+/* Layer 2 tokenized shell and surface styling for AutomateScreen (#/recipes, #/routines, #/library). */
+
+.bt-automate-screen {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--brand-canvas);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+}
+
+/* A tab with no list to choose from: the column's head across the top, then the page that scrolls. */
+.bt-automate-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-automate-page > .ds-col-head {
+  background: var(--s-panel);
+}
+
+/* The body fills the screen: a tab is a list and a detail (MasterDetail) or a page that scrolls. */
+.bt-automate-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bt-automate-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* A page of its own (no list to choose from, a form, the calendar): it scrolls, centred. */
+.bt-automate-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 40px;
+}
+
+.bt-automate-scroll > * {
+  max-width: var(--s-page-wide);
+  margin-inline: auto;
+}
+
+.bt-automate-off-wrap {
+  max-width: var(--s-dialog-wide);
+  margin: 24px auto;
+}
+
+.bt-automate-body .page {
+  max-width: var(--s-page-wide);
+  gap: 16px;
+}
+
+.bt-automate-body .panel {
+  background: var(--brand-surface);
+  border-color: var(--s-border);
+  border-radius: var(--brand-radius);
+}
+
+.bt-automate-body .rt-card-time,
+.bt-automate-body .rt-run2-when,
+.bt-automate-body .cal-chip-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Rutinas: the list column ---- */
+
+.ds-col-notices .rt-cloud-line {
+  margin: 0;
+}
+
+.rt-filter2 .rt-count {
+  margin-left: auto;
+}
+
+.rt-screen .rt-lgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* The row: the whole name at the top, in up to two lines, and one small line below. */
+.rt-item {
+  align-items: flex-start;
+}
+
+.rt-item .ds-row-head {
+  align-items: flex-start;
+}
+
+/* Two lines at most; the whole name stays in the row's `title` (ListRow sets it). */
+.rt-item .ds-row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.rt-item .ds-row-sub {
+  overflow: visible;
+  white-space: normal;
+}
+
+.rt-item-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The small line: kind, when and project at the left, the last runs at the right, never overlapping. */
+.rt-item-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rt-item-kind {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--s-radius-sm);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.rt-item-facts {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rt-item-line .rt-marks {
+  margin-left: auto;
+}
+
+.rt-item-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rt-item-note {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ds-md-list .rt-filter-empty {
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* «Incluidas en Battuta»: flat, each with its two buttons and, open, its form below. */
+.rt-screen .rt-template {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.rt-template-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rt-template-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.rt-template .rt-card-name {
+  font-weight: 600;
+  white-space: normal;
+}
+
+.rt-template-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--s-border);
+}
+
+.ds-md-list .rt-how-line,
+.rt-foot {
+  padding: 10px 12px 0;
+}
+
+.rt-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rt-foot > p {
+  margin: 0;
+}
+
+.rt-screen.bt-automate-scroll .rt-templates {
+  margin-top: 16px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  overflow: hidden;
+}
+
+.rt-screen.bt-automate-scroll .rt-template:last-child {
+  border-bottom: 0;
+}
+
+.rt-screen.bt-automate-scroll .rt-foot {
+  padding: 16px 0 0;
+}
+
+/* ---- Rutinas: the detail, on its sheet ---- */
+
+.rt-screen .rt-detail2,
+.rc-screen .rt-detail2,
+.lb-screen .rt-detail2 {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rt-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rt-section-title {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+}
+
+.rt-screen .rt-runs2 {
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+}
+
+.rt-screen .rt-runs2.on {
+  border-color: var(--s-accent-border);
+}
+
+/* ---- Recetas ---- */
+
+.rc-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.rc-note {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.rc-item .ds-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-item.is-off .ds-row-title {
+  color: var(--s-muted);
+}
+
+.rc-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.rc-screen .lb-proposal {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.rc-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.rc-foot .rc-how {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+}
+
+.rc-where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rc-where .ds-select-wrap { width: auto; }
+
+@media (max-width: 899.98px) {
+  .rc-where .ds-select-wrap { width: 100%; max-width: none; }
+  .rc-where .lb-project { max-width: none; }
+}
+
+/* ---- Skills ---- */
+
+.lb-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-note {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.lb-item .ds-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-item.is-off .ds-row-title {
+  color: var(--s-muted);
+}
+
+.lb-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.lb-screen .lb-proposal {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.lb-bridge-line {
+  display: block;
+}
+
+/* The list column holds its rows edge to edge: no gaps between its groups. */
+.rt-screen .rt-list {
+  flex: none;
+  gap: 0;
+}
+
+/* A phone: a page of its own keeps narrower margins. */
+@media (max-width: 720px) {
+  .bt-automate-scroll {
+    padding: 14px 14px 32px;
+  }
+}

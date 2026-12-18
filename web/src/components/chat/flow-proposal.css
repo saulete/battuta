@@ -1,0 +1,98 @@
+/* The card of a routine with steps, in a session's chat. It uses the design's sheet and its scale. */
+.flow-card {
+  max-width: var(--s-chat-measure);
+}
+
+.flow-card-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-col-gap) var(--s-sheet-gap);
+  margin: 0;
+  font-size: var(--s-text-ui);
+}
+
+.flow-card-facts dt {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+}
+
+.flow-card-facts dd {
+  margin: 0;
+  color: var(--brand-ink);
+  line-height: var(--s-lh-ui);
+}
+
+.flow-card-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.flow-card-h {
+  margin: 0;
+  font-size: var(--s-text-label);
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.flow-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.flow-card-notice {
+  margin: 0;
+  padding: var(--s-col-pad);
+  border: 1px solid var(--s-amber-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-amber-soft);
+  color: var(--brand-ink);
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+}
+
+.flow-card-changed {
+  margin: var(--s-col-gap) 0 0;
+  padding-left: var(--s-sheet-gap);
+  font-size: var(--s-text-meta);
+}
+
+@media (max-width: 720px) {
+  .flow-card-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .flow-card-facts dt {
+    margin-top: var(--s-col-gap);
+  }
+}
+
+/* «Pasarla a pasos»: the AI routine of now beside the flow, measured. */
+.flow-swap {
+  border-collapse: collapse;
+  font-size: var(--s-text-ui);
+}
+
+.flow-swap th,
+.flow-swap td {
+  padding: var(--s-col-gap) var(--s-sheet-gap) var(--s-col-gap) 0;
+  text-align: start;
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+.flow-swap thead th,
+.flow-swap tbody th {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+}
+
+.flow-swap .flow-swap-new {
+  font-weight: 650;
+}

@@ -1,0 +1,133 @@
+/*
+ * The Ajustes tab of a routine (2b): the three sections read and changed in place, the banner of a
+ * change with AI that is half done, and the read-only command or recipe. The sheet and desk are
+ * PaperSheet's; here only the layout of the sections and the banner, with the scale's tokens.
+ */
+.rt-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.rt-settings-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--s-border);
+}
+
+.rt-settings-sec:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rt-settings-h {
+  margin: 0;
+  color: var(--brand-ink);
+  font-size: var(--s-text-heading);
+  font-weight: 600;
+}
+
+.rt-settings-note {
+  margin: 0;
+}
+
+.rt-settings-read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rt-settings-read p {
+  margin: 0;
+}
+
+.rt-settings-recipe {
+  overflow-wrap: anywhere;
+}
+
+.rt-settings-desc {
+  color: var(--s-muted);
+}
+
+.rt-settings-command {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-code-bg);
+  color: var(--s-code-ink);
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rt-settings-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rt-settings-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rt-settings-sched {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rt-settings-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rt-settings-banner {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--s-amber-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-amber-soft);
+}
+
+.rt-settings-banner-mark {
+  flex: none;
+  margin-top: 2px;
+  color: var(--s-amber);
+}
+
+.rt-settings-banner-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.rt-settings-banner-text b {
+  display: block;
+}
+
+.rt-settings-banner-text p {
+  margin: 2px 0 0;
+}
+
+.rt-settings-banner .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

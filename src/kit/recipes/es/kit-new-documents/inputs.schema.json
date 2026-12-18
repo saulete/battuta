@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "folder": {
+      "type": "string",
+      "title": "Carpeta",
+      "description": "Opcional: su ruta dentro del proyecto, por ejemplo bandeja. Si la dejas vacía, se mira todo el proyecto."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

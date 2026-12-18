@@ -1,0 +1,1 @@
+{ "type": "object", "properties": { "carpeta": { "type": "string" } }, "required": ["carpeta"], "additionalProperties": false }

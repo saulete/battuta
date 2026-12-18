@@ -1,0 +1,334 @@
+/* The steps of a routine with steps, as one vertical drawing that is also a list (C2), and their
+ * card: to the right on a desk, under the step in a narrow place, from the bottom on a phone. */
+.fv-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  min-width: 0;
+}
+
+.fv-flow-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  min-width: 0;
+}
+
+.fv-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--s-col-gap) * 2);
+}
+
+.fv-step {
+  position: relative;
+  min-width: 0;
+}
+
+/* A branch («si no cuadra…») hangs under the step it depends on, indented from the column. */
+.fv-step--branch {
+  margin-left: var(--s-avatar-size);
+}
+
+.fv-step--branch .fv-step-btn {
+  border-left: 3px solid var(--s-accent-border);
+}
+
+.fv-branch {
+  margin: 0 0 calc(var(--s-col-gap) / 2);
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The arrow from one box to the next: a line and its head, at the number's column. */
+.fv-step + .fv-step::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--s-avatar-size) / 2);
+  top: calc(var(--s-col-gap) * -2);
+  width: 2px;
+  height: calc(var(--s-col-gap) * 2 - 5px);
+  background: var(--s-border-strong);
+}
+
+.fv-step + .fv-step::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--s-avatar-size) / 2 - 4px);
+  top: calc(var(--s-col-gap) * -1 - 5px);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--s-ink2);
+}
+
+.fv-step-btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--s-avatar-size) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-col-gap);
+  width: 100%;
+  padding: var(--s-col-pad);
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fv-step-btn--code {
+  background: color-mix(in srgb, var(--s-green-soft) 45%, var(--brand-surface));
+  border-color: color-mix(in srgb, var(--s-green) 32%, transparent);
+}
+
+.fv-step-btn--approval {
+  background: color-mix(in srgb, var(--s-amber-soft) 60%, var(--brand-surface));
+  border-color: var(--s-amber-border);
+}
+
+.fv-step-btn:hover {
+  border-color: var(--brand-accent);
+}
+
+.fv-step-btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.fv-step-btn.is-selected {
+  box-shadow: 0 0 0 2px var(--brand-accent);
+}
+
+.fv-step-btn.is-running:not(.is-selected) {
+  box-shadow: 0 0 0 2px var(--s-amber-border);
+}
+
+.fv-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s-avatar-size);
+  height: var(--s-avatar-size);
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fv-step-btn.is-selected .fv-step-num,
+.fv-step-btn.is-running .fv-step-num {
+  border-color: var(--s-accent-border);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.fv-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--s-col-gap) / 2);
+  min-width: 0;
+}
+
+.fv-step-text {
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+.fv-step-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--s-col-gap) / 2);
+  min-width: 0;
+}
+
+.fv-step-meta {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.fv-step-warn {
+  color: var(--s-amber);
+}
+
+/* The card of the pressed step: a piece of paper beside the column, or inside it (inline). */
+.fv-detail-aside {
+  min-width: 0;
+}
+
+.fv-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  min-width: 0;
+  padding: var(--s-col-pad);
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-lg);
+  background: var(--brand-surface);
+  box-shadow: var(--s-shadow-pop);
+}
+
+.fv-flow--inline .fv-detail {
+  margin-top: calc(var(--s-col-gap) / 2);
+  background: var(--s-soft);
+  box-shadow: none;
+}
+
+/* The sheet from the bottom is already a piece of paper: its card brings only the facts. */
+.fv-detail--plain {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fv-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+}
+
+.fv-detail-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  line-height: var(--s-lh-title);
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.fv-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fv-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fv-fact + .fv-fact {
+  padding-top: var(--s-col-gap);
+  border-top: 1px solid var(--s-border);
+}
+
+.fv-fact dt {
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-muted);
+}
+
+.fv-fact dd {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+/* A desk: the column on the left and the card on the right, both from the same sheet. */
+@media (min-width: 900px) {
+  .fv-flow--aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--s-page-aside);
+    gap: var(--s-page-gap);
+    align-items: start;
+  }
+
+  .fv-flow--aside .fv-detail-aside {
+    position: sticky;
+    top: var(--s-col-pad);
+  }
+}
+
+/* A phone: the card is a sheet from the bottom, a sheet that keeps the focus inside and closes with
+ * Esc (the Dialog piece) and never slides when the system asks for less motion. */
+@media (max-width: 899.98px) {
+  .ds-dialog-back:has(.ds-dialog.fv-step-dialog) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .ds-dialog.fv-step-dialog {
+    width: 100%;
+    max-height: 85vh;
+    border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+    animation: fv-sheet-in var(--s-motion) ease-out;
+  }
+}
+
+@keyframes fv-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-dialog.fv-step-dialog {
+    animation: none;
+  }
+}
+
+.fv-trial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fv-trial-untried {
+  margin: 0;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.fv-trial-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+/* The live run: the register's counts over the same column. */
+.fv-live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin-bottom: var(--s-sheet-gap);
+}
+
+.fv-live-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.fv-live-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  line-height: var(--s-lh-title);
+  font-weight: 600;
+  color: var(--brand-ink);
+}

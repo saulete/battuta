@@ -1,0 +1,26 @@
+Battuta
+Copyright 2026 Saúl Rueda
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 only, as published by the Free Software Foundation,
+with the additional permission below. See LICENSE for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+Affero General Public License for more details.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it with any version of
+the Claude Agent SDK (the npm package @anthropic-ai/claude-agent-sdk and the per-platform packages
+whose names begin with @anthropic-ai/claude-agent-sdk-) or of Claude Code (the npm package
+@anthropic-ai/claude-code and the claude executable distributed by Anthropic PBC), in each case as
+published by Anthropic PBC, containing parts covered by the terms under which Anthropic PBC
+publishes them, the licensors of this Program grant you additional permission to convey the
+resulting work. Corresponding Source for a non-source form of such a combination, including the
+Corresponding Source that section 13 requires you to offer, need not include the source code for
+the parts of the Claude Agent SDK or Claude Code used, but shall include the source code for all
+other parts of the covered work.
+
+This permission covers no other software. It grants no rights in the Claude Agent SDK or in Claude
+Code, which are separate works and remain under the terms of Anthropic PBC.

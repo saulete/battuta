@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "casos": {
+    "carpeta": "facturas",
+    "patron": "*.pdf",
+    "nombre": { "uno": "factura", "varios": "facturas" }
+  },
+  "pasos": [
+    {
+      "id": "leer",
+      "tipo": "ia",
+      "modo": "leer",
+      "instrucciones": "leer.md",
+      "esquema": "leer.schema.json",
+      "si_vacio": { "legible": false },
+      "explica": "Lee la factura y saca el número, el proveedor, el concepto y los importes, con la frase de donde sale cada dato."
+    },
+    {
+      "id": "comparar",
+      "tipo": "python",
+      "script": "comparar.py",
+      "lee": ["pedidos.csv"],
+      "explica": "Busca el pedido del proveedor, calcula lo que debía costar y marca las facturas que no cuadran."
+    },
+    {
+      "id": "nota",
+      "tipo": "ia",
+      "modo": "redactar",
+      "instrucciones": "nota.md",
+      "hechos": "comparar.hechos_nota",
+      "si": "comparar.estado != correcta",
+      "explica": "Escribe la nota para el proveedor con los hechos de la cuenta."
+    },
+    {
+      "id": "revisar",
+      "tipo": "visto_bueno",
+      "si": "comparar.estado != correcta",
+      "campos": [
+        { "nombre": "Número", "campo": "leer.numero" },
+        { "nombre": "Proveedor", "campo": "leer.proveedor" },
+        { "nombre": "Base", "campo": "comparar.base" },
+        { "nombre": "Diferencia", "campo": "comparar.diferencia" },
+        { "nombre": "Nota", "campo": "nota.texto" }
+      ],
+      "salidas": [
+        { "id": "pedir_correccion", "texto": "Pedir corrección" },
+        { "id": "aceptar_diferencia", "texto": "Aceptar la diferencia" },
+        { "id": "rechazar", "texto": "Rechazar" },
+        { "id": "pedir_datos", "texto": "Pedir datos" }
+      ],
+      "explica": "Te enseña la factura que no cuadra para que decidas qué hacer con ella."
+    },
+    {
+      "id": "exportar",
+      "tipo": "python",
+      "ambito": "vuelta",
+      "script": "exportar.py",
+      "escribe": "salida",
+      "explica": "Rehace la hoja del día y deja el informe de la vuelta."
+    }
+  ],
+  "resultado": {
+    "numero": "comparar.numero",
+    "proveedor": "comparar.proveedor",
+    "base": "comparar.base",
+    "esperado": "comparar.esperado",
+    "estado": "comparar.estado",
+    "diferencia": "comparar.diferencia"
+  }
+}

@@ -1,0 +1,11 @@
+.level-card { margin-top: 10px; }
+.level-reserves { flex-wrap: wrap; }
+.level-type-row { display: flex; align-items: center; gap: 8px; }
+.level-type-row .k { flex: none; width: 12rem; }
+.level-families { margin: 10px 0 14px; }
+.level-families-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: var(--s-text-ui); }
+.level-families-table th, .level-families-table td { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid var(--s-border); }
+.level-families-table thead th { font-weight: 600; }
+.level-suggestions { flex-wrap: wrap; gap: 6px; }
+.level-label-row { flex-wrap: wrap; align-items: center; }
+.level-label-row .k { flex: none; width: 4rem; }

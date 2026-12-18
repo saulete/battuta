@@ -1,0 +1,354 @@
+/* The pieces shared by several screens that have no sheet of their own yet: counts, rows, forms,
+   cards, menus, notices and the literal tokens. Counted; each piece leaves for its sheet as it
+   gets one. It is loaded after base.css, where app.css used to be. */
+
+/*
+ * The literal tokens with no scale equivalent: paper, the terminal, the token columns, the lightbox,
+ * the diff colours and the shadow. They are counted here; the print tokens live in print.css.
+ */
+:root,
+:root[data-skin],
+[data-skin] {
+  color-scheme: light;
+  /* A web page or an email shown in Ficheros is drawn on white and video on black, in both themes. */
+  --paper: #FFFFFF;
+  --media-black: #000000;
+  /* The ink on the amber: the sheet's own colour, which reads on it in both themes (the amber is dark
+   * in light and light in dark). It is an alias, not a colour of its own. */
+  --on-attn: var(--s-paper);
+  --add-bg: #E6F4EA;
+  --add-text: #14532D;
+  --del-bg: #FCE8E8;
+  --del-text: #7F1D1D;
+  --mark: #FFF1C2;
+  --term-muted: #A9B1C0;
+  --term-accent: #9DB5FF;
+  --term-chip: #1F2632;
+  --term-line: #222937;
+  --term-line-2: #3A4150;
+  --shadow: rgba(18,22,30,.14);
+  /* The token columns (12 nov): the counts, validated for colour-blindness on these surfaces. */
+  --tk-in: #2A78D6;
+  --tk-cw: #EDA100;
+  --tk-cr: #1BAF7A;
+  --tk-out: #EB6834;
+  --tk-none: #C9CFDA;
+  --tk-rz: #6250D6;
+  /* The same in every theme: a dark room for a picture in large. */
+  --lightbox: rgba(8,10,14,.94);
+  --lightbox-line: rgba(255,255,255,.28);
+  --lightbox-ink: #FFFFFF;
+  }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]),
+  :root[data-skin]:not([data-theme="light"]),
+  [data-skin]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --add-bg: #14301E;
+    --add-text: #93DDB2;
+    --del-bg: #371919;
+    --del-text: #F5AAAA;
+    --mark: #4A3E10;
+    --shadow: rgba(0,0,0,.5);
+    --tk-in: #3987E5;
+    --tk-cw: #C98500;
+    --tk-cr: #199E70;
+    --tk-out: #D95926;
+    --tk-none: #434B59;
+    --tk-rz: #9085E9;
+  }
+}
+
+:root[data-theme="dark"],
+:root[data-skin][data-theme="dark"],
+[data-theme="dark"],
+[data-skin][data-theme="dark"] {
+  color-scheme: dark;
+  --add-bg: #14301E;
+  --add-text: #93DDB2;
+  --del-bg: #371919;
+  --del-text: #F5AAAA;
+  --mark: #4A3E10;
+  --shadow: rgba(0,0,0,.5);
+  --tk-in: #3987E5;
+  --tk-cw: #C98500;
+  --tk-cr: #199E70;
+  --tk-out: #D95926;
+  --tk-none: #434B59;
+  --tk-rz: #9085E9;
+}
+
+/*
+ * The window itself never scrolls: each screen scrolls inside its own panel. The frame holds every
+ * absolutely placed piece and clips it (clip, not hidden: nothing can scroll it), and each panel that
+ * scrolls is the containing block of what it holds, so a visually hidden text far down a long screen
+ * neither makes the document taller nor scrolls the window when it is focused.
+ */
+.screen, .chat { position: relative; }
+
+/* Counts, chips, dots and rows */
+.badge, .count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--s-radius-round);
+  font-size: var(--s-text-label); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.badge { background: var(--s-amber); color: var(--on-attn); }
+.count { background: var(--s-soft); color: var(--s-ink2); }
+.cat { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: var(--s-radius-sm); font-size: var(--s-text-label); font-weight: 500; white-space: nowrap; background: var(--s-soft); border: 1px solid var(--s-border); color: var(--s-ink2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: var(--s-muted); }
+.dot-yours, .dot-stuck { background: var(--s-amber); }
+.dot-running, .dot-starting { background: var(--brand-accent); }
+/* Waiting on what hangs below: alive, but not burning a turn. Blue and still. */
+.dot-waiting { background: var(--brand-accent); }
+/* «Acabando fuera» (spec 6.5): a grey dot with a ring, told apart by its shape too, never by colour alone. */
+.dot-orphan { background: var(--s-muted); outline: 1.5px solid var(--s-muted); outline-offset: 1.5px; }
+.dot-starting { animation: pulse 1.4s ease-in-out infinite; }
+.dot-idle, .dot-see { background: var(--s-muted); }
+.dot-ok { background: var(--s-green); }
+.dot-closed { background: transparent; border: 1.5px solid var(--s-muted); }
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.key { font-family: var(--brand-font-mono); font-size: var(--s-text-label); min-width: 18px; height: 18px; border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-sm); display: inline-flex; align-items: center; justify-content: center; color: var(--s-ink2); background: var(--s-soft); flex: none; padding: 0 3px; }
+mark { background: var(--mark); color: inherit; border-radius: var(--s-radius-sm); padding: 0 1px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 5px 8px; border: 0; border-radius: var(--s-radius-sm); background: transparent;
+  text-align: left; cursor: pointer; min-height: 32px; font-weight: 500; color: var(--s-ink2);
+}
+
+.row-item { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px 8px; border: 0; border-radius: var(--s-radius-sm); background: transparent; text-align: left; cursor: pointer; min-height: 32px; color: var(--brand-ink); min-width: 0; }
+.row-item:hover { background: var(--s-hover); }
+.row-item[aria-current="page"] { background: var(--s-accent-soft); }
+.row-item .name { flex: 1; min-width: 0; font-size: var(--s-text-ui); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-item svg { flex: none; }
+
+.h2 { margin: 0; font-size: var(--s-text-label); font-weight: 600; color: var(--s-ink2); letter-spacing: .07em; text-transform: uppercase; }
+.spacer { flex: 1; }
+
+.connection-bar {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 6px 28px; background: var(--s-amber-soft); border-bottom: 1px solid var(--s-amber-border); font-size: var(--s-text-meta);
+}
+.connection-bar .what { flex: 1; }
+.limit-bar { margin: 12px 28px 0; padding: 10px 14px; border-radius: var(--s-radius-md); background: var(--s-red-soft); border: 1px solid var(--s-red); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; flex: none; }
+.limit-title { font-weight: 600; color: var(--del-text); }
+.limit-text { flex: 1; min-width: 260px; color: var(--s-ink2); }
+
+/* Phone (spec 6.19): everything full width, 44 px targets. */
+@media (max-width: 720px) {
+  .screen { padding: 14px 16px 16px; }
+  .screen.flush { padding: 0; }
+  .nav-item { min-height: 44px; }
+  .proposal { max-width: none; }
+  /* Inside the column shell the page scrolls in .screen: no 100vh boxes (code review, phase 9). */
+  .screen.flush { flex-direction: column; }
+  .files { height: auto; flex: 1; min-height: 60dvh; }
+  /* Ficheros on a phone (phase 14): the tree above, short, so the file, its notice and «Juntar» get the width. */
+  .files { flex-direction: column; }
+  .files .files-tree { flex: none; width: auto; max-height: 24dvh; border-right: 0; border-bottom: 1px solid var(--s-border); }
+  .terminal-box { height: 60dvh; min-height: 240px; }
+}
+
+/* Forms */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.lbl { font-weight: 600; font-size: var(--s-text-ui); color: var(--s-ink2); }
+.input { min-height: 32px; padding: 6px 10px; border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); background: var(--brand-surface); color: var(--brand-ink); width: 100%; }
+.input.small { min-height: 30px; padding: 2px 8px; width: auto; }
+textarea.input { resize: vertical; line-height: 1.45; }
+.error { color: var(--s-red); margin: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Asks, Te toca, toasts, settings */
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.questions { display: flex; flex-direction: column; gap: 10px; }
+.question { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.options { display: flex; flex-direction: column; gap: 4px; }
+/* Above the rail and an expanded file (26), so its «Deshacer» is always in reach; below dialogs (30). */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 27; display: flex; gap: 12px; align-items: center; padding: 8px 8px 8px 14px; border-radius: var(--s-radius-md); background: var(--s-code-bg); color: var(--s-code-ink); box-shadow: 0 8px 24px var(--shadow); max-width: calc(100vw - 32px); }
+.toast-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.toast-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+/* With a session's box on screen, the toast sits above it and never covers «Enviar». */
+body:has(.bt-composer-bar) .toast { bottom: 160px; }
+/* Narrow: the words on top at full width (beside the close), the buttons under them. */
+@media (max-width: 720px) {
+  .toast { flex-wrap: wrap; row-gap: 6px; width: calc(100vw - 32px); }
+  .toast-main { flex: 1 1 100%; }
+  .toast-actions { order: 1; width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  body .toast, body:has(.bt-composer-bar) .toast { bottom: 84px; }
+}
+
+/* Asks and cards */
+.ask-input { display: flex; flex-direction: column; gap: 6px; }
+.ask-fields { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.ask-fields dd { margin: 0; }
+.danger-line { margin: 0; color: var(--s-red); font-weight: 600; }
+
+/* Lifecycle */
+/* Folder trust: what a folder brings, scrolled when long, also on a phone; paths and commands wrap. */
+.ft-modal { width: min(var(--s-dialog-wide), 100%); max-height: min(88vh, 760px); overflow: auto; }
+.ft-details > summary { cursor: pointer; color: var(--s-muted); }
+.ft-details[open] > summary { margin-bottom: 8px; }
+.ft-details > .meta { margin: 8px 0 0; }
+.ft-files { display: flex; flex-direction: column; gap: 10px; }
+.ft-file { border: 1px solid var(--s-border); border-radius: var(--s-radius-md); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ft-path { font-weight: 600; overflow-wrap: anywhere; }
+.ft-label { font-size: var(--s-text-meta); color: var(--s-muted); }
+.ft-list { margin: 2px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.ft-list li { overflow-wrap: anywhere; font-size: var(--s-text-meta); }
+/* «Ver novedades»: the signed notes as they were written, scrolled when long (also on a phone). */
+.rl-notes-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: min(55vh, 440px); overflow: auto; }
+.actions.end { justify-content: flex-end; }
+.banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--s-radius-md); background: var(--s-amber-soft); color: var(--s-amber); }
+
+
+/* Cards and proposals */
+.proposal { border: 1px solid var(--brand-accent); border-radius: var(--s-radius-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--brand-surface); max-width: 52rem; }
+.pre { white-space: pre-wrap; }
+.proposal .actions { align-items: center; }
+
+/* Buscar, ⌘K, Uso, Remote Control (phase 8) */
+.ds-dialog-back:has(.palette) { align-items: flex-start; padding-top: 12vh; }
+.palette { padding: 0; gap: 0; background: var(--brand-surface); border: 1px solid var(--s-border); box-shadow: 0 8px 24px var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+.palette-input { border: 0; border-bottom: 1px solid var(--s-border); border-radius: 0; font-size: var(--s-text-heading); padding: 12px 14px; }
+.palette-list { list-style: none; margin: 0; padding: 6px; max-height: 60vh; overflow: auto; }
+.palette-group { font-size: var(--s-text-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); padding: 8px 8px 4px; }
+.palette-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; min-height: 36px; }
+.palette-row.on { background: var(--s-hover); }
+.palette-label { font-weight: 500; flex: none; max-width: 50%; }
+.palette-row .meta { flex: 1; min-width: 0; }
+/* The «/» menu of both boxes (CommandMenu): a line of help, then its groups with their titles; each line
+   one line, never taller: its name, and its phrase in grey beside it, cut with «…» (whole on hover and to
+   the ear). */
+.command-menu { display: flex; flex-direction: column; gap: 0; overflow: hidden !important; }
+.command-list { flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: var(--s-radius-sm); }
+/* Up or down from its box, where there is more room (CommandMenu measures it): never over the box. */
+.command-menu.opens-up { top: auto !important; bottom: calc(100% + 4px) !important; }
+.command-menu.opens-down { bottom: auto !important; top: calc(100% + 4px) !important; }
+.command-more { color: var(--brand-accent); font-size: var(--s-text-meta); }
+.command-list:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: -2px; }
+.command-help { margin: 2px 8px 4px; font-size: var(--s-text-label); line-height: 1.4; color: var(--s-muted); }
+.command-group { display: flex; flex-direction: column; }
+.command-group + .command-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--s-border); }
+.command-group-title { padding: 6px 8px 3px; font-size: var(--s-text-label); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); }
+.command-line { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; min-height: 32px; border-radius: var(--s-radius-sm); cursor: pointer; font-size: var(--s-text-ui); }
+.command-line.on { background: var(--s-hover); }
+.command-name { flex: none; max-width: 55%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--brand-ink); }
+.command-about { flex: 1; min-width: 0; font-size: var(--s-text-meta); color: var(--s-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* On a phone too, one line: only taller, to be easy to touch. */
+@media (max-width: 720px) { .command-line { min-height: 44px; align-items: center; } }
+.palette-empty { padding: 10px; }
+.palette-keys { margin: 0; padding: 6px 12px 8px; border-top: 1px solid var(--s-border); }
+.snippet mark { background: var(--s-accent-soft); color: var(--brand-accent); padding: 0 1px; }
+.search-row { display: flex; flex-direction: column; gap: 3px; text-align: left; width: 100%; padding: 9px 12px; border: 1px solid var(--s-border); border-radius: var(--s-radius-md); background: var(--brand-surface); cursor: pointer; color: var(--brand-ink); }
+.search-row:hover { background: var(--s-hover); }
+.search-snippet { font-size: var(--s-text-ui); color: var(--s-ink2); }
+.search-note { margin: 0; padding: 8px 12px; border: 1px solid var(--s-amber-border); border-radius: var(--s-radius-md); background: var(--s-amber-soft); color: var(--brand-ink); font-size: var(--s-text-meta); }
+.search-group { margin: 8px 0 0; font-size: var(--s-text-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); }
+
+/* Composer (spec 6.7) */
+.attach-list { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 0 6px; }
+
+/* Battuta does not answer: reading and drafts stay, actions wait (spec 6.16). */
+/* Icon buttons as the buttons with words they stand for (a phone's reader bar); a filter's × and the
+   origin tabs ask for the list again; a menu entry that asks Battuta for something says so (`server`). */
+[data-offline] .btn, [data-offline] .xbtn, [data-offline] .btnlink, [data-offline] .ds-btn, [data-offline] .ds-seg-btn,
+[data-offline] .ds-icon-btn, [data-offline] .ds-chip-remove, [data-offline] .bt-deliv-origin-tabs .ds-page-tab, [data-offline] .ds-menu-item--server { pointer-events: none; opacity: .5; }
+[data-offline] .connection-bar .ds-btn, [data-offline] .connection-bar .ds-icon-btn { pointer-events: auto; opacity: 1; }
+/* The way back from Ficheros' «Ampliar» never goes: it covers the page, and on a phone there is no Esc. */
+[data-offline] .files-expanded-bar .ds-btn, [data-offline] .files-expanded-bar .ds-icon-btn, [data-offline] .bt-doc-shrink { pointer-events: auto; opacity: 1; }
+/* Nor do the ways about the screen, which ask Battuta for nothing: the work panel's full screen, back
+   to the chat and close; a phone's way back to the list; a filter pop-up's ×. */
+[data-offline] .bt-work-toolbar .ds-canvas-bar-end .ds-btn, [data-offline] .bt-work-toolbar .ds-canvas-bar-end .ds-icon-btn,
+[data-offline] .bt-deliv-mobile-back, [data-offline] .ds-filter-pop-head .ds-icon-btn { pointer-events: auto; opacity: 1; }
+
+ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* Details in the builder and the chat */
+.group-mark { color: var(--s-muted); }
+
+/* Waiting cards: Te toca and the chat (the mockup's cards) */
+.code { font-family: var(--brand-font-mono); margin: 0; padding: 8px 10px; border-radius: var(--s-radius-md); background: var(--s-code-bg); color: var(--s-code-ink); white-space: pre-wrap; word-break: break-word; font-size: var(--s-text-meta); max-height: 260px; overflow: auto; }
+.code.small { font-size: var(--s-text-label); max-height: 180px; }
+.code-chip { font-family: var(--brand-font-mono); font-size: var(--s-text-meta); background: var(--s-soft); border-radius: var(--s-radius-sm); padding: 3px 7px; align-self: flex-start; white-space: pre-wrap; word-break: break-word; }
+.wait-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.wait-card.resolved { background: var(--brand-canvas); }
+.wait-card.selected { border-color: var(--brand-accent); box-shadow: 0 0 0 1px var(--brand-accent); }
+.wait-head { display: flex; gap: 12px; align-items: flex-start; }
+.wait-icon { width: 30px; height: 30px; border-radius: var(--s-radius-md); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tone-attn { background: var(--s-amber-soft); color: var(--s-amber); }
+.tone-gray { background: var(--s-soft); color: var(--s-ink2); }
+.tone-ok { background: var(--s-green-soft); color: var(--s-green); }
+.tone-bad { background: var(--s-red-soft); color: var(--s-red); }
+.tone-accent { background: var(--s-accent-soft); color: var(--brand-accent); }
+.wait-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wait-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 22px; }
+/* The phone's head (chip, time, project) is only for the phone: mobile.css shows it there. */
+.wait-title .phone-head, .wait-title .phone-project { display: none; }
+.wait-kind { font-weight: 600; }
+.wait-phrase { color: var(--s-ink2); overflow-wrap: anywhere; }
+.wait-body { padding-left: 42px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wait-body.outcome { flex-direction: row; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* A page's new sources on one card: each approval with the sources that read through it. */
+.ask-source-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ask-source-group + .ask-source-group { padding-top: 10px; border-top: 1px solid var(--s-border); }
+.ask-source-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.actions .rule-text { font-size: var(--s-text-label); color: var(--s-muted); font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long rule is cut, never wider than the card: the whole rule is in the button's tip. */
+.actions .rule-btn { max-width: 100%; min-width: 0; }
+/* The scope of «with other arguments» on its own line: a phone does not cut it. */
+.actions .rule-any { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 100%; }
+.actions .rule-scope { font-size: var(--s-text-label); color: var(--s-muted); font-weight: 400; overflow-wrap: anywhere; }
+.plan-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
+.plan-text { margin: 0; white-space: pre-wrap; padding: 8px 10px; background: var(--s-soft); border-radius: var(--s-radius-md); max-height: 360px; overflow: auto; font-family: inherit; }
+.questions { display: flex; flex-direction: column; gap: 10px; }
+.question { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.options { display: flex; flex-direction: column; gap: 5px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px 12px; border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); background: var(--brand-surface); cursor: pointer; width: 100%; color: var(--brand-ink); }
+.opt:hover, .opt.on { border-color: var(--brand-accent); background: var(--s-accent-soft); }
+.opt-text { display: flex; flex-direction: column; gap: 1px; }
+.opt-label { font-weight: 500; }
+.opt-other { align-items: center; cursor: text; padding-top: 4px; padding-bottom: 4px; }
+.other-input { flex: 1; border: 0; background: transparent; min-height: 26px; outline: none; color: var(--brand-ink); }
+.other-input::placeholder { color: var(--s-muted); }
+.opt-other:focus-within { border-color: var(--brand-accent); }
+.revise { display: flex; flex-direction: column; gap: 6px; }
+.in-chat { max-width: 52rem; }
+/* An answered permission, folded to one line in the chat: its icon, its sentence and how it ended. */
+.ask-fold { border: 1px solid var(--s-border); border-radius: var(--s-radius-md); background: var(--brand-surface); }
+.ask-fold-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 12px; border: 0; border-radius: var(--s-radius-md); background: transparent; color: var(--brand-ink); text-align: left; cursor: pointer; font-size: var(--s-text-ui); }
+.ask-fold-head:hover { background: var(--s-hover); }
+.ask-fold-head:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.ask-fold-phrase { flex: 1; min-width: 0; color: var(--s-ink2); overflow-wrap: anywhere; }
+.ask-fold-chevron { color: var(--s-muted); flex: none; }
+.ask-fold-body { padding: 0 12px 10px 46px; display: flex; flex-direction: column; gap: 6px; }
+.ask-fold .wait-icon { width: 24px; height: 24px; }
+.meta.tiny { font-size: var(--s-text-label); }
+
+/* Menus (the session's «…», models, schedule): the mockup's .menu */
+.menu { position: absolute; z-index: 6; background: var(--brand-surface); border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); box-shadow: 0 8px 24px var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.menu-item { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; border-radius: var(--s-radius-sm); padding: 6px 8px; cursor: pointer; text-align: left; font-size: var(--s-text-ui); min-height: 32px; width: 100%; color: var(--brand-ink); }
+.menu-item:hover { background: var(--s-hover); }
+.menu-item.danger { color: var(--s-red); }
+/* After .danger: a disabled «Borrar…» reads as off, not as a red action. */
+.menu-item[disabled], .menu-item[aria-disabled="true"] { color: var(--s-muted); cursor: not-allowed; background: transparent; }
+/* A short state on the option's own line (a list to pick a session from: «ahora»), never a second line. */
+.menu-item .menu-state { margin-left: auto; flex: none; max-width: 50%; font-size: var(--s-text-label); color: var(--s-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-sep { height: 1px; background: var(--s-border); margin: 4px 2px; }
+/* What Cerrar, Archivar and Borrar do: a tooltip with a pointer; written under the option on a touch screen. */
+.menu-note { display: none; }
+@media (pointer: coarse) {
+  .menu-item:has(.menu-note) { flex-wrap: wrap; row-gap: 0; }
+  .menu-note { display: block; flex-basis: 100%; font-size: var(--s-text-meta); color: var(--s-muted); white-space: normal; }
+}
+.menu-info { font-size: var(--s-text-meta); color: var(--s-muted); padding: 6px 8px; }
+
+/* A session's text in a card, formatted as the chat does it: it is an answer cut short,
+   so blocks are tightened and the card never grows into a wall of text. */
+.wait-phrase-rich { color: var(--s-ink2); overflow-wrap: anywhere; font-size: inherit; }
+.wait-phrase-rich .phrase-md > :first-child { margin-top: 0; }
+.wait-phrase-rich .phrase-md ul, .wait-phrase-rich .phrase-md ol { margin: 4px 0; padding-left: 18px; }
+.wait-phrase-rich .phrase-md code { font-size: 0.95em; }
+.wait-phrase-rich .phrase-md pre { margin: 6px 0; max-height: 180px; overflow: auto; }
+.wait-phrase-rich .phrase-md table { display: block; max-width: 100%; overflow-x: auto; }

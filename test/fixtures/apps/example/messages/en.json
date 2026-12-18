@@ -1,0 +1,23 @@
+{
+  "example": {
+    "hello": "Hello from the example app",
+    "name": "Example",
+    "screen": {
+      "title": "Example",
+      "body": "The example app's screen, built into the page."
+    },
+    "panel": {
+      "label": "Notes",
+      "body": "The notes of this example project."
+    },
+    "rail": {
+      "notes": "Notes",
+      "waiting": "Waiting",
+      "label": "Example, {n} waiting"
+    },
+    "pages": {
+      "empty": "No notes in this tab.",
+      "wrong": "This note cannot be drawn"
+    }
+  }
+}

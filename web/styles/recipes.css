@@ -1,0 +1,61 @@
+/* Recetas: the Library's list and detail, with a launch form. Loaded after library.css. */
+.rc-project { display: flex; align-items: center; gap: 8px; }
+.rc-how { padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--brand-canvas); }
+.rc-how-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--s-text-ui); }
+.rc-form .btn { display: inline-flex; align-items: center; gap: 6px; }
+.rc-detail { gap: 10px; }
+.rc-form > .h3 { margin: 0; font-size: var(--s-text-ui); font-weight: 600; }
+.rc-form { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--s-border); border-radius: var(--brand-radius); background: var(--brand-canvas); }
+.rc-routine-form, .rc-fill { padding: 10px; }
+.rc-fill { background: var(--brand-surface); }
+.rc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px 12px; }
+.rc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rc-label { font-size: var(--s-text-meta); font-weight: 600; color: var(--s-ink2); }
+.rc-req { color: var(--s-amber); }
+.rc-field.bad .input { border-color: var(--s-amber); }
+.rc-attach.bad { outline: 1px solid var(--s-amber); outline-offset: 3px; border-radius: var(--s-radius-md); }
+.rc-field.bad .rc-label, .rc-attach.bad .rc-label { color: var(--s-amber); }
+.rc-attach { display: flex; flex-direction: column; gap: 6px; }
+.rc-attach .attach-list { padding: 0; }
+.rc-attach-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.rc-indications { resize: vertical; }
+.rc-options { display: flex; flex-direction: column; gap: 6px; }
+.rc-picker { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.rc-picker-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--s-text-meta); }
+.rc-picker-head .grow { flex: 1; min-width: 8rem; }
+.rc-picker-list { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow: auto; }
+.rc-picker-list li { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-bottom: 1px solid var(--s-border); }
+.rc-entry { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: var(--s-text-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-add { flex: none; min-height: 28px; padding: 2px 8px; }
+.rc-switch { display: flex; align-items: center; gap: 12px; padding-top: 4px; border-top: 1px solid var(--s-border); font-size: var(--s-text-ui); }
+.rc-switch .grow { flex: 1; }
+.rc-prop-fields { margin: 0; padding-left: 1.1em; }
+.rc-prop-fields li { margin: 1px 0; }
+@media (max-width: 720px) {
+  .rc-project { width: 100%; }
+  .rc-project .lb-project { flex: 1; max-width: none; }
+  .rc-fields { grid-template-columns: 1fr; }
+}
+/* The demo project, in Recetas and in Ajustes. */
+.demo-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.demo-card .h2 { margin: 0; }
+.demo-card .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.demo-card .mono { overflow-wrap: anywhere; }
+
+/* «Nueva receta» and «Editar» (spec 6): uses the step layout of «Nueva rutina» (routines.css). */
+.re-page { display: flex; flex-direction: column; gap: 16px; }
+.re-kind { align-self: flex-start; }
+.re-row { border: 1px solid var(--s-border-strong); border-radius: var(--s-radius-md); padding: 10px 12px; margin: 0; min-width: 0; }
+.re-row .ds-field-group-body { gap: 8px; }
+.re-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.re-options { display: flex; flex-direction: column; gap: 6px; }
+.re-option { display: flex; gap: 6px; align-items: center; }
+.re-option .input { flex: 1 1 auto; min-width: 0; }
+.re-check { display: inline-flex; align-items: center; gap: 8px; }
+.re-md { min-height: 14rem; resize: vertical; font-size: var(--s-text-ui); }
+.re-pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; font-size: var(--s-text-meta); }
+@media (max-width: 720px) {
+  .re-field-actions .btn, .re-check { min-height: 44px; }
+  /* The box itself is the target, not only its label: at least 24px on a phone (WCAG 2.5.8). */
+  .re-check input[type="checkbox"] { inline-size: 24px; block-size: 24px; margin: 0; flex: none; }
+}

@@ -1,0 +1,931 @@
+/* Shared single-row authoring card and popover styles using Layer 2 design tokens. */
+
+.bt-composer-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-composer-card,
+.bt-launch-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-lg);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  box-shadow: var(--s-shadow-sheet);
+  overflow: visible;
+}
+
+.bt-composer-card:focus-within,
+.bt-launch-card:focus-within {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 1px var(--brand-accent), var(--s-shadow-sheet);
+}
+
+.bt-composer-card.is-disabled {
+  background: var(--s-soft);
+  border-color: var(--s-border);
+  box-shadow: none;
+}
+
+/* The compact box: one line, the text and what launches; it unfolds when used. */
+.bt-composer-wrap.is-compact .bt-composer-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+}
+
+.bt-composer-wrap.is-compact .bt-composer-bar {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+
+.bt-composer-wrap.is-compact .bt-composer-textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bt-launch-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--s-border);
+  border-top-left-radius: calc(var(--s-radius-lg) - 1px);
+  border-top-right-radius: calc(var(--s-radius-lg) - 1px);
+  background: var(--s-soft);
+}
+
+.bt-launch-why {
+  padding: 6px 12px 0;
+}
+
+.bt-composer-textarea {
+  width: 100%;
+  min-height: 60px;
+  max-height: 40vh;
+  padding: 10px 12px 6px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  box-sizing: border-box;
+}
+
+.bt-launch-card .bt-composer-textarea {
+  min-height: 78px;
+  font-size: var(--s-text-ui);
+}
+
+.bt-composer-textarea::placeholder {
+  color: var(--s-muted);
+}
+
+.bt-composer-textarea:disabled {
+  color: var(--s-muted);
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .bt-composer-textarea,
+  .bt-launch-card .bt-composer-textarea {
+    font-size: var(--s-text-touch-field);
+  }
+}
+
+.bt-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-height: 38px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--s-border);
+  border-bottom-left-radius: calc(var(--s-radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--s-radius-lg) - 1px);
+  background: var(--brand-surface);
+}
+
+.bt-composer-left,
+.bt-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/*
+ * The launch card holds many selectors and «Crear». When they do not fit in one line, the bar and
+ * the selectors wrap: a selector never shrinks under the button and hides part of its target
+ * (WCAG 2.5.8, the axe target-size case of the new piece pages).
+ */
+.bt-launch-card .bt-composer-bar {
+  flex-wrap: wrap;
+}
+
+.bt-launch-card .bt-composer-left {
+  flex-wrap: wrap;
+}
+
+.bt-launch-card .bt-composer-right {
+  margin-left: auto;
+}
+
+.bt-launch-card .bt-engine-selectors {
+  flex: 0 0 auto;
+}
+
+.bt-composer-left {
+  flex: 1 1 auto;
+}
+
+/*
+ * The chat at 38% (the canvas open): a little tighter, the engine as an icon, and the bar in two rows,
+ * the right group under the left. A flexible row breaks by its names' whole width, so it would break
+ * here at any window width; in two rows it never jumps when a turn starts (its «Ahora / Al acabar» and
+ * stop widen the right group), and nothing paints over the permission button.
+ */
+.bt-composer-wrap.is-narrow .bt-composer-bar {
+  padding: 5px 6px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.bt-composer-wrap.is-narrow .bt-composer-right {
+  margin-left: auto;
+}
+
+.bt-composer-wrap.is-narrow .bt-composer-left {
+  gap: 2px;
+}
+
+.bt-composer-wrap.is-narrow .bt-bar-sep {
+  margin: 0 1px;
+}
+
+.bt-composer-right {
+  flex: none;
+}
+
+.bt-bar-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--s-border-strong);
+  margin: 0 2px;
+  flex: none;
+}
+
+.bt-engine-selectors {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.bt-engine-selectors .ds-popover-wrap {
+  min-width: 0;
+}
+
+/* The model's wrapper never narrower than its button's own least (its icon): the button never spills out. */
+.bt-engine-selectors > .ds-popover-wrap:has(> .bt-model-btn) {
+  min-width: 32px;
+}
+
+/* The permission menu goes last: its wrapper never shrinks below the button's tap target. */
+.bt-engine-selectors > .ds-popover-wrap:last-child {
+  flex: none;
+}
+
+.bt-engine-btn,
+.bt-model-btn,
+.bt-perm-btn {
+  min-width: 0;
+}
+
+/*
+ * Engine and model shrink down to their icon, never below it: their names are cut with «…» inside
+ * their own button, never painted over the next one (a button that shrinks past its text spills it).
+ */
+.bt-engine-btn,
+.bt-model-btn {
+  min-width: 32px;
+}
+
+/* The permission button is the first to shrink in a narrow composer: never below a tap target. */
+.bt-perm-btn {
+  flex: none;
+  min-width: 28px;
+}
+
+.bt-model-btn {
+  max-width: 240px;
+}
+
+/*
+ * In a session's chat the model's name takes the room there is: the row leaves the model and the
+ * permissions, and the right group goes on its own line when narrow. The cap stays in the launch
+ * card, which shares its row with more pieces; here it cut the name with room to spare.
+ */
+.bt-session-composer-area .bt-model-btn {
+  max-width: none;
+}
+
+.bt-model-btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-uc-badge {
+  padding: 1px 5px;
+  font-size: var(--s-text-label);
+  line-height: 1.25;
+  flex: none;
+}
+
+.bt-perm-btn.is-icon-only {
+  padding: 0 7px;
+}
+
+/* A finger's target for the icon that says the mode: the same square as the other pieces' controls. */
+@media (pointer: coarse) {
+  .bt-perm-btn.is-icon-only {
+    min-width: var(--s-control-touch);
+  }
+}
+
+.bt-perm-btn.is-danger {
+  color: var(--s-red);
+}
+
+.bt-perm-btn.is-danger:hover:not(:disabled) {
+  background: var(--s-red-soft);
+}
+
+.bt-stop-btn {
+  padding: 0 7px;
+  color: var(--s-red);
+  border-color: color-mix(in srgb, var(--s-red) 45%, transparent);
+  background: var(--s-red-soft);
+}
+
+.bt-stop-btn svg rect {
+  fill: currentColor;
+}
+
+.bt-ctx-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.bt-ctx-bar {
+  width: 24px;
+  height: 4px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-border-strong);
+  overflow: hidden;
+  flex: none;
+}
+
+.bt-ctx-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--s-radius-round);
+  background: var(--brand-accent);
+}
+
+.bt-ctx-bar.is-high > span {
+  background: var(--s-amber);
+}
+
+/* Popover sizing (where they open is floating.ts's: the side asked, or the other when it has no room). */
+.ds-popover.bt-model-popover {
+  width: min(360px, 90vw);
+  max-width: min(360px, 90vw);
+  padding: 0;
+  overflow: auto;
+}
+
+.ds-popover.bt-mode-popover {
+  width: min(380px, 90vw);
+  max-width: min(380px, 90vw);
+}
+
+/* On a phone the model menu spans the width, above the composer, instead of hanging off its edge. */
+@media (max-width: 899.98px) {
+  .ds-popover.bt-model-popover[data-sheet] {
+    inset: auto 12px 72px 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 144px);
+  }
+}
+
+/* The «+» of a narrow touch screen: the box's other actions, each with its name. */
+.ds-popover.bt-more-menu {
+  width: min(360px, calc(100vw - 16px));
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 0;
+  overflow: auto;
+}
+
+.bt-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+.bt-more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px 8px;
+}
+
+.bt-more-title {
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.bt-more-row {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* A finger's target for the «+» itself: the same square as the other icon controls. */
+@media (pointer: coarse) {
+  .bt-more-trigger {
+    min-width: var(--s-control-touch);
+  }
+}
+
+.bt-more-selectors .bt-engine-field-name {
+  padding: 4px 8px 0;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--s-muted);
+}
+
+.bt-more-selectors .bt-engine-selectors {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+}
+
+.bt-more-selectors .ds-popover-wrap {
+  width: 100%;
+}
+
+.bt-more-selectors .bt-model-btn,
+.bt-more-selectors .bt-perm-btn {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+}
+
+.bt-more-context {
+  width: 100%;
+  padding: 6px 8px;
+  gap: 8px;
+}
+
+.bt-more-menu .bt-when-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+@media (max-width: 899.98px) {
+  .ds-popover.bt-more-menu[data-sheet] {
+    inset: auto 12px 72px 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 144px);
+  }
+}
+
+.ds-popover.bt-pick-popover {
+  width: min(320px, 90vw);
+  max-height: 320px;
+  overflow: auto;
+}
+
+.ds-popover.bt-later-menu {
+  width: min(250px, 90vw);
+}
+
+/* A finger's target in the menu, as everywhere: 44 px, never less. */
+@media (pointer: coarse) {
+  .bt-popover.bt-later-menu .menu-item {
+    min-height: var(--s-control-touch);
+  }
+}
+
+.bt-later-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+/* Combined Model + Effort panel */
+.bt-effort-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--s-border);
+  background: var(--s-soft);
+}
+
+.bt-effort-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+  color: var(--s-muted);
+}
+
+.bt-effort-seg {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.bt-effort-btn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+.bt-ultra-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+  font-size: var(--s-text-ui);
+  color: var(--brand-ink);
+}
+
+.bt-ultra-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--s-radius-round);
+  background: var(--s-border-strong);
+  cursor: pointer;
+  flex: none;
+  transition: background 120ms ease;
+}
+
+.bt-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--s-radius-round);
+  background: var(--brand-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand-ink) 18%, transparent);
+  transition: left 120ms ease;
+}
+
+.bt-switch.is-on {
+  background: var(--brand-accent);
+}
+
+.bt-switch.is-on > span {
+  left: 16px;
+}
+
+.bt-switch:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* Command & mention popups */
+.bt-composer-popup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 45;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--s-border-strong);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  box-shadow: var(--s-shadow-pop);
+  max-height: 280px;
+  overflow: auto;
+}
+
+.bt-composer-popup.opens-down {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+.bt-composer-popup.opens-up {
+  bottom: calc(100% + 6px);
+  top: auto;
+}
+
+.bt-mention-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-mention-row:hover,
+.bt-mention-row.is-active {
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-composer-error {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-red);
+}
+
+/* Why «Crear» is off before it is pressed; not an error yet. */
+.bt-composer-why {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-composer-note {
+  padding: 0 2px;
+}
+
+.bt-composer-foot {
+  padding: 0 2px;
+  font-size: var(--s-text-meta);
+}
+
+/* A session's keys under its box: one line of one height whatever the state, so sending never moves the box. */
+.bt-composer-foot.bt-composer-keys {
+  display: block;
+  height: var(--s-composer-foot-h);
+  line-height: var(--s-composer-foot-h);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bt-reply-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bt-project-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: var(--s-radius-round);
+  border: 1px solid var(--s-accent-border);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+  font-size: var(--s-text-meta);
+  font-weight: 500;
+}
+
+.bt-launch-none {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--brand-surface);
+}
+
+.bt-launch-none-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tokenized ModelMenu / ModeMenu / AttachList / CommandMenu compatibility inside redesigned popovers */
+.bt-popover .model-menu-body {
+  display: flex;
+  flex-direction: column;
+  max-height: min(320px, 52vh);
+}
+
+.bt-popover .model-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--s-border);
+  color: var(--s-muted);
+}
+
+.bt-popover .model-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+}
+
+.bt-popover .model-list {
+  overflow: auto;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.bt-popover .model-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bt-popover .menu-group {
+  padding: 6px 8px 2px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  color: var(--s-muted);
+}
+
+.bt-popover .model-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bt-popover .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--brand-ink);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-popover .menu-item:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--s-hover);
+}
+
+.bt-popover .menu-item.on {
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-popover .menu-item.add {
+  border-top: 1px solid var(--s-border);
+  border-radius: 0;
+  padding: 8px 10px;
+  color: var(--brand-accent);
+}
+
+.bt-popover .star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--s-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.bt-popover .star-btn:hover {
+  background: var(--s-hover);
+  color: var(--brand-ink);
+}
+
+.bt-popover .star-btn.on {
+  color: var(--s-amber);
+}
+
+.bt-popover .star-btn.on svg {
+  fill: currentColor;
+}
+
+.bt-popover .menu-info {
+  padding: 6px 8px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-popover .menu-foot {
+  border-top: 1px solid var(--s-border);
+  margin-top: 4px;
+}
+
+.bt-popover .mode-menu-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bt-popover .mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.bt-popover .mode-title {
+  font-size: var(--s-text-meta);
+  font-weight: 600;
+  color: var(--s-muted);
+}
+
+.bt-popover .mode-item {
+  align-items: flex-start;
+  padding: 7px 8px;
+  gap: 10px;
+}
+
+.bt-popover .mode-item.danger .mode-icon,
+.bt-popover .mode-item.danger .mode-name {
+  color: var(--s-red);
+}
+
+.bt-popover .mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-popover .mode-name {
+  font-size: var(--s-text-ui);
+  font-weight: 500;
+}
+
+.bt-popover .mode-help {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  line-height: 1.35;
+}
+
+.bt-popover .tick {
+  color: var(--brand-accent);
+  flex: none;
+}
+
+.bt-composer-wrap .attach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+
+.bt-composer-wrap .attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 8px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+  border: 1px solid var(--s-border);
+  color: var(--s-ink2);
+  font-size: var(--s-text-meta);
+}
+
+.bt-composer-wrap .command-help {
+  margin: 0;
+  padding: 4px 8px 6px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-composer-wrap .command-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.bt-composer-wrap .command-group-title {
+  padding: 4px 8px 2px;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--s-muted);
+}
+
+.bt-composer-wrap .command-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--s-radius-sm);
+  cursor: pointer;
+  font-size: var(--s-text-ui);
+}
+
+.bt-composer-wrap .command-line.on,
+.bt-composer-wrap .command-line:hover {
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-composer-wrap .command-name {
+  font-family: var(--brand-font-mono);
+  font-size: var(--s-text-meta);
+  flex: none;
+}
+
+.bt-composer-wrap .command-about {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-composer-wrap .model-provider {
+  color: var(--s-muted);
+}
+
+@media (max-width: 520px) {
+  .bt-composer-bar {
+    flex-wrap: wrap;
+  }
+
+  .bt-model-btn {
+    max-width: 170px;
+  }
+}

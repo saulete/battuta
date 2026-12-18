@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "entrada": {
+    "tipo": "fichero",
+    "explica": "La hoja de cobros pendientes que exportas del programa de facturación."
+  },
+  "salida": {
+    "explica": "Deja la hoja de recordatorios del día, con el texto de cada uno."
+  },
+  "casos": {
+    "nombre": {
+      "uno": "cobro",
+      "varios": "cobros"
+    }
+  },
+  "pasos": [
+    {
+      "id": "filas",
+      "tipo": "python",
+      "ambito": "reparto",
+      "script": "filas.py",
+      "explica": "Hace un caso por cada fila de la hoja de cobros, una vez por semana mientras siga en la hoja."
+    },
+    {
+      "id": "plazo",
+      "tipo": "python",
+      "script": "plazo.py",
+      "explica": "Cuenta los días que faltan para que venza y dice si está vencido, si vence pronto o si queda lejos."
+    },
+    {
+      "id": "texto",
+      "tipo": "ia",
+      "instrucciones": "texto.md",
+      "datos": [
+        "caso",
+        "plazo.estado",
+        "plazo.dias"
+      ],
+      "si": "plazo.estado != lejos",
+      "explica": "Escribe el recordatorio para el cliente con su importe y su fecha."
+    },
+    {
+      "id": "revisar",
+      "tipo": "visto_bueno",
+      "si": "plazo.estado == vencido",
+      "campos": [
+        {
+          "nombre": "Motivo",
+          "campo": "plazo.motivo"
+        },
+        {
+          "nombre": "Cliente",
+          "campo": "plazo.cliente"
+        },
+        {
+          "nombre": "Importe",
+          "campo": "plazo.importe"
+        },
+        {
+          "nombre": "Días",
+          "campo": "plazo.dias"
+        },
+        {
+          "nombre": "Recordatorio",
+          "campo": "texto.texto"
+        }
+      ],
+      "salidas": [
+        {
+          "id": "enviar",
+          "texto": "Enviarlo"
+        },
+        {
+          "id": "cambiar",
+          "texto": "Cambiar el texto",
+          "edita": "texto.texto"
+        },
+        {
+          "id": "llamar",
+          "texto": "Mejor llamar"
+        }
+      ],
+      "explica": "Te enseña los cobros vencidos para que decidas: enviarlo, cambiar el texto o llamar."
+    },
+    {
+      "id": "dejar",
+      "tipo": "python",
+      "script": "dejar.py",
+      "si": "revisar.salida != llamar",
+      "explica": "Deja el recordatorio, el que escribió la IA o el que cambiaste, en la carpeta de los recordatorios."
+    },
+    {
+      "id": "hoja",
+      "tipo": "python",
+      "ambito": "vuelta",
+      "script": "hoja.py",
+      "explica": "Deja la hoja del día con cada cobro, su estado y su recordatorio."
+    }
+  ],
+  "resultado": {
+    "factura": "plazo.factura",
+    "cliente": "plazo.cliente",
+    "estado": "plazo.estado",
+    "dias": "plazo.dias",
+    "texto": "texto.texto"
+  }
+}

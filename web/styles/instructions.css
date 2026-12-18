@@ -1,0 +1,29 @@
+/* Instrucciones: the project's AGENTS.md and CLAUDE.md, side by side on a wide screen. */
+.instr-tab { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto; }
+.instr-body { padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 10px; max-width: var(--s-page-wide); }
+.instr-head { display: flex; align-items: center; gap: 10px; }
+.instr-head .h2 { margin: 0; }
+.instr-intro, .instr-ro, .instr-other { margin: 0; }
+.instr-alert { margin: 0; }
+.instr-lead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--s-radius-sm); border: 1px solid var(--s-border); font-size: var(--s-text-ui); }
+.instr-lead.warn { background: var(--s-amber-soft); border-color: var(--s-amber-border); }
+.instr-lead > .grow { flex: 1 1 240px; }
+.instr-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.instr-files.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.instr-file { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.instr-file .files-conflict { margin: 0; }
+.instr-name { margin: 0; font-size: var(--s-text-ui); font-weight: 600; font-family: var(--brand-font-mono); }
+.instr-readers { margin: 0; }
+.instr-editor { width: 100%; min-height: 320px; resize: vertical; box-sizing: border-box; font: 13px/1.5 var(--brand-font-mono); padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 7px; background: var(--brand-surface); color: var(--brand-ink); }
+.instr-shown { margin: 0; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--brand-font-mono); font-size: var(--s-text-meta); line-height: 1.5; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: var(--s-radius-sm); }
+.instr-move { width: min(var(--s-measure-doc), 100%); max-height: calc(100vh - 160px); overflow: auto; }
+.instr-choose { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.instr-choose legend { font-weight: 500; margin-bottom: 6px; }
+.instr-choice { display: flex; flex-direction: column; gap: 4px; }
+.instr-choice .instr-shown { max-height: 160px; }
+/* The phone: one column, the editors one under the other. */
+@media (max-width: 720px) {
+  .instr-files.two { grid-template-columns: minmax(0, 1fr); }
+  .instr-body { padding: 14px; }
+  .instr-editor { min-height: 220px; }
+}

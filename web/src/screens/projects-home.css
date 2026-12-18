@@ -1,0 +1,583 @@
+/* Layer 2 tokenized styles for NewSessionScreen, ProjectHome and Projects directory. */
+
+/* NewSessionScreen (#/new) */
+.bt-new-recents {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.bt-new-recents .btnlink.is-active {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.bt-new-automate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bt-new-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-new-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--s-muted);
+}
+
+.bt-new-dot--yours,
+.bt-new-dot--stuck {
+  background: var(--s-amber);
+}
+
+.bt-new-dot--running,
+.bt-new-dot--starting {
+  background: var(--s-green);
+}
+
+.bt-new-dot--idle {
+  background: var(--brand-accent);
+}
+
+.bt-new-dot--orphan {
+  background: var(--s-red);
+}
+
+/* ProjectHome (#/project/:id) */
+/* The description and the facts, in the page's subtitle: two grey lines under the title. */
+.bt-project-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The description: grey, two lines at most, «Editar» on hover or focus (always on a touch screen). */
+.bt-project-head-desc {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 1.2em;
+  max-width: var(--s-page-narrow);
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.bt-project-desc-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.bt-project-desc-text .md,
+.bt-project-desc-text .md * {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.bt-project-desc-text .md > * + * {
+  margin-left: 0.3em;
+}
+
+.bt-project-desc-text .md > * {
+  display: inline;
+}
+
+.bt-project-desc-edit,
+.bt-project-desc-add {
+  flex: none;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--brand-accent);
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--s-radius-sm);
+}
+
+.bt-project-desc-add {
+  color: var(--s-muted);
+  padding: 0;
+}
+
+.bt-project-desc-add:hover {
+  color: var(--brand-accent);
+}
+
+.bt-project-desc-edit {
+  opacity: 0;
+}
+
+.bt-project-head-desc:hover .bt-project-desc-edit,
+.bt-project-desc-edit:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .bt-project-desc-edit {
+    opacity: 1;
+  }
+}
+
+/* The line of facts: branch · changes · worktrees · this week · size. */
+.bt-project-facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  font-size: var(--s-text-meta);
+}
+
+.bt-fact-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bt-fact-sep {
+  padding: 0 6px;
+  color: var(--s-muted);
+}
+
+.bt-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--s-muted);
+}
+
+button.bt-fact {
+  padding: 0 4px;
+  margin: 0 -4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--s-radius-sm);
+}
+
+button.bt-fact:hover {
+  color: var(--brand-ink);
+  background: var(--s-hover);
+}
+
+.bt-figure:focus-visible,
+button.bt-fact:focus-visible,
+.bt-project-desc-edit:focus-visible,
+.bt-project-desc-add:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* The figures at the top of the summary: each one a button to its view. */
+.bt-project-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.bt-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-figure:hover {
+  border-color: var(--s-border-strong);
+  background: var(--s-hover);
+}
+
+.bt-figure.is-waiting {
+  border-color: var(--s-amber);
+}
+
+.bt-figure-main {
+  font-size: var(--s-text-col-title);
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-figure-sub {
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-project-head-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: var(--s-text-ui);
+  border-radius: var(--s-radius-sm);
+}
+
+.bt-project-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+}
+
+.bt-project-name-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: var(--s-radius-sm);
+  color: inherit;
+  font: inherit;
+  cursor: text;
+}
+
+.bt-project-name-btn:hover {
+  background: var(--s-hover);
+}
+
+.bt-project-star.is-starred {
+  color: var(--s-amber);
+}
+
+.bt-project-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.bt-project-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bt-project-panel--fill {
+  flex: 1;
+  min-height: 0;
+}
+
+.bt-project-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.bt-deliv-thumb {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: var(--s-radius-sm);
+  border: 1px solid var(--s-border);
+  flex: none;
+}
+
+.bt-project-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.bt-project-col-main,
+.bt-project-col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bt-project-sessions-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.bt-project-tree-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-project-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 14px;
+  padding-left: 10px;
+  border-left: 2px solid var(--s-border-strong);
+}
+
+.bt-project-session-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--brand-font-sans);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.bt-project-session-btn.is-root {
+  background: var(--s-soft);
+}
+
+.bt-project-session-btn:hover {
+  background: var(--s-hover);
+  border-color: var(--s-border-strong);
+}
+
+.bt-project-session-btn.is-waiting {
+  border-color: var(--s-amber-border);
+  background: color-mix(in srgb, var(--s-amber-soft) 50%, var(--brand-surface));
+  box-shadow: inset 3px 0 0 var(--s-amber);
+}
+
+.bt-project-session-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bt-project-session-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-project-session-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 16px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-project-empty-pad {
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.bt-row-title-btn {
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-row-title-btn:hover {
+  text-decoration: underline;
+}
+
+.bt-row-title-btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: var(--s-radius-sm);
+}
+
+.bt-project-wt-foot {
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-project-deliv-split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.bt-project-deliv-list {
+  width: var(--s-inbox-w);
+  flex: none;
+  border-right: 1px solid var(--s-border);
+  background: var(--s-panel);
+  overflow: auto;
+}
+
+.bt-project-deliv-reader {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--brand-canvas);
+}
+
+.bt-project-panel-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-project-panel-wrap > .files,
+.bt-project-panel-wrap > .git,
+.bt-project-panel-wrap > .terminal-keep {
+  flex: 1;
+  min-height: 0;
+}
+
+.bt-project-subpage {
+  padding: 20px 24px 36px;
+  max-width: var(--s-page-narrow);
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+/* Projects directory Layer 2 refinements (preserving legacy hooks) */
+.bt-projects-page .pcard {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+  box-shadow: var(--s-shadow-sheet);
+  padding: 13px 15px;
+  gap: 6px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+/* Its folder is gone: a dashed border says so; its words keep their colour (fading the card left them under 4.5:1). */
+.bt-projects-page .pcard.missing {
+  border-style: dashed;
+  border-color: var(--s-border-strong);
+}
+
+.bt-projects-page .pcard:hover {
+  border-color: var(--s-border-strong);
+  background: color-mix(in srgb, var(--brand-surface) 92%, var(--brand-ink));
+}
+
+.bt-projects-page .quiet-list {
+  background: var(--brand-surface);
+  border: 1px solid var(--s-border);
+  border-radius: var(--brand-radius);
+}
+
+.bt-projects-page .quiet-row {
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-projects-page .quiet-row:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 899.98px) {
+  .bt-project-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* The figures stay one row: three short tiles before the box, not half a screen. */
+  .bt-project-figures {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 8px;
+  }
+
+  .bt-figure {
+    padding: 8px 10px;
+  }
+
+  .bt-figure-main {
+    font-size: var(--s-text-ui);
+  }
+
+  /* Narrow tiles: their label wraps rather than being cut. */
+  .bt-figure-sub {
+    white-space: normal;
+  }
+
+  /* The line of facts wraps on a phone: room between them instead of a «·» starting a line. */
+  .bt-project-facts {
+    column-gap: 12px;
+  }
+
+  .bt-fact-sep {
+    display: none;
+  }
+
+  .bt-project-deliv-split {
+    flex-direction: column;
+  }
+
+  .bt-project-deliv-list {
+    width: 100%;
+    max-height: 240px;
+    border-right: 0;
+    border-bottom: 1px solid var(--s-border);
+  }
+}
+
+/* «Todas las sesiones» is a sub-view inside a project's page: its content starts with the tabs,
+   not centred like a page of its own. */
+.bt-project-all-sessions {
+  min-height: 0;
+  background: transparent;
+}
+
+/* The project's inactive filter: the wait and the action that archives what it shows. */
+.bt-project-inactive {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.bt-project-inactive-days {
+  min-width: 160px;
+}
+
+.bt-project-all-sessions .ds-page-inner {
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}

@@ -1,0 +1,170 @@
+/* The fichas «por completar» of a flow: on a session's card and in «Cambiar» of «Qué hace». The design's scale only. */
+.fc-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fc-fichas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  padding: var(--s-col-pad);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-paper);
+}
+
+/* What is still to complete stands out, by its border and its badge: never by colour alone. */
+.fc-ficha.is-todo {
+  border-color: var(--s-amber-border);
+}
+
+.fc-ficha-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+}
+
+.fc-ficha-q {
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.fc-ficha-text,
+.fc-ficha-hint,
+.fc-ficha-error {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+}
+
+.fc-ficha-text {
+  color: var(--brand-ink);
+}
+
+.fc-ficha-hint {
+  color: var(--s-muted);
+}
+
+.fc-ficha-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+  min-height: var(--s-control-touch);
+}
+
+.fc-ficha-path {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fc-ficha-name {
+  font-weight: 600;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+.fc-ficha-parent {
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  overflow-wrap: anywhere;
+}
+
+.fc-ficha-none,
+.fc-chosen-none {
+  color: var(--s-muted);
+}
+
+.fc-move {
+  padding-top: var(--s-col-gap);
+  border-top: 1px solid var(--s-row-border);
+}
+
+/* How each step writes what it leaves: the mode, and «guardar solo los últimos» for a new one each run. */
+.fc-writing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  padding-top: var(--s-col-gap);
+  border-top: 1px solid var(--s-row-border);
+}
+
+.fc-writing-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fc-writing-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-col-gap);
+}
+
+.fc-tops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fc-tops-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s-col-gap);
+}
+
+.fc-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+/* The brakes the person may turn off, below the fichas: each a box with what it lets through. */
+.fc-brakes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fc-brake-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* «Qué hace»: the places chosen, under the routine's facts. */
+.fc-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.fc-chosen-text {
+  display: block;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.fc-brake-off {
+  margin: 0;
+  padding-inline-start: var(--s-col-pad);
+}

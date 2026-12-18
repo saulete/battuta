@@ -1,0 +1,33 @@
+#!/bin/sh
+# No commit with something that looks like a credential (spec 9.2.9): checks what is being
+# committed, as it is in the index.
+# Turned on by `npm install` (scripts/setup-hooks.ts sets core.hooksPath to .githooks, for every
+# worktree of the repo), or by hand: git config core.hooksPath .githooks
+# Off: git config --unset core.hooksPath
+# Git runs hooks with sh on macOS, Linux and Windows (Git for Windows brings its own). It calls
+# node directly, not npm. Without node it stops the commit rather than let a key through.
+skip='Only if you must commit now: git commit --no-verify (the check before a push still looks for secrets).'
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node is not on the PATH that git gives this hook, so the secrets check cannot run; the commit is stopped." >&2
+  echo "  Fix: commit from a terminal where node works, or make node visible to your git app" >&2
+  echo "  (start the app from that terminal, or add node's folder to the PATH it gets; on macOS," >&2
+  echo "  for apps opened from the Dock: launchctl setenv PATH \"\$PATH\", then reopen the app)." >&2
+  echo "  $skip" >&2
+  exit 1
+fi
+if ! major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null); then
+  echo "pre-commit: the node git finds ($(command -v node)) failed to run, so the secrets check cannot run; the commit is stopped." >&2
+  echo "  Fix: check that node works in a terminal (node --version), and that your git app gets that one." >&2
+  echo "  $skip" >&2
+  exit 1
+fi
+case "$major" in
+  ''|*[!0-9]*) major=0 ;;
+esac
+if [ "$major" -lt 24 ]; then
+  echo "pre-commit: the node git finds ($(command -v node), $(node --version 2>/dev/null)) is too old to run the secrets check; Battuta needs Node 24 or later. The commit is stopped." >&2
+  echo "  Fix: put Node 24 first on the PATH your git app gets." >&2
+  echo "  $skip" >&2
+  exit 1
+fi
+exec node scripts/check-secrets.ts --staged

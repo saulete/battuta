@@ -1,0 +1,6 @@
+pedido,proveedor,concepto,cantidad,precio_unitario,base_esperada
+P-001,Imprenta Sol,2.000 folletos de la campaña de otoño,2000,0.12,240.00
+P-002,Imprenta Sol,500 tarjetas de visita,500,0.16,80.00
+P-002,Imprenta Sol,300 carteles,300,0.30,90.00
+P-003,Cartonajes del Norte,100 cajas de cartón para envíos,100,0.95,95.00
+P-004,Papelera Surcalma,500 sobres de papel reciclado,500,0.08,40.00

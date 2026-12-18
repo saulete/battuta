@@ -1,0 +1,1168 @@
+/* Correo: the folders of the navigation column, the list in the work sheet, a thread in its place. */
+
+/* The screen's sheet: the list or the thread, in a column with its own scroll. */
+.bt-mail-list,
+.bt-mail-reader {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The folders of the column: compact rows, the chosen one in the accent, no line under each. */
+.bt-mail-nav {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  /* The column's own inset, the same as its headings: rows and «Redactar» are not flush with its
+     edges. */
+  padding: 6px var(--s-col-pad);
+}
+
+.bt-mail-nav .ds-row {
+  margin: 0;
+  padding: 7px 10px;
+  border-bottom: 0;
+}
+
+
+.bt-mail-nav .ds-row.is-selected .ds-row-title {
+  font-weight: 600;
+  color: var(--brand-accent);
+}
+
+/* The phone's heading: the folder that is on, and the way to the folders. */
+.bt-mail-mobile-head {
+  display: none;
+}
+
+.bt-mail-mobile-title {
+  margin: 0;
+  font-size: var(--s-text-col-title);
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  color: var(--brand-ink);
+}
+
+/* The name of a folder that is not one of the inbox tabs, above its list (ColumnHead; on the phone
+   its head already says it and carries the way to the folders). */
+.bt-mail-pagehead {
+  border-bottom: 0;
+}
+
+/* The level of a folder the server will not open. */
+.bt-mail-nav-parent {
+  display: block;
+  margin: 0;
+  padding: 7px 10px;
+  font-size: var(--s-text-ui);
+  color: var(--s-muted);
+}
+
+.bt-mail-nav-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--s-muted);
+}
+
+/* The tabs and the tools stay above the rows. */
+.bt-mail-tabs {
+  flex: none;
+}
+
+.bt-mail-tools {
+  flex: none;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+/* The search above the list and its results: the field takes the row, the buttons keep their size. */
+.bt-mail-searchbar .ds-col-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-mail-searchhead {
+  flex: none;
+}
+
+.bt-mail-searchnote {
+  margin: 0;
+  padding: 0 var(--s-col-pad);
+}
+
+.bt-mail-searchmore {
+  display: flex;
+  justify-content: center;
+  padding: var(--s-col-pad);
+}
+
+.bt-mail-more-error {
+  margin: 0;
+  padding: 0 var(--s-col-pad);
+}
+
+.bt-mail-toolrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* «Comprobar» is a button, not the checkbox's twin: its own space away from «Seleccionar
+   todos», and the frame of a secondary button. */
+.bt-mail-check {
+  margin-left: var(--s-col-gap);
+}
+
+.bt-mail-updated {
+  margin-left: auto;
+  color: var(--s-muted);
+}
+
+.bt-mail-select {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+  min-width: 0;
+}
+
+.bt-mail-select .ds-select-wrap {
+  width: auto;
+  min-width: 0;
+}
+
+.bt-mail-listbody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.bt-mail-listbody > .ds-banner {
+  margin: 8px 14px 0;
+}
+
+.bt-mail-loading {
+  padding: 18px 14px;
+}
+
+.bt-mail-empty {
+  padding: 18px 14px;
+}
+
+.bt-mail-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 22px 16px;
+  max-width: 420px;
+}
+
+.bt-mail-state-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--s-radius-md);
+  background: var(--s-soft);
+  color: var(--s-muted);
+}
+
+.bt-mail-state-title {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  letter-spacing: -0.01em;
+}
+
+.bt-mail-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-mail-row {
+  position: relative;
+}
+
+.bt-mail-row.is-cursor .ds-row {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+/* The row's check and its star, side by side outside the row's button, each with its 24 px target clear. */
+.bt-mail-row .ds-row-check {
+  gap: 6px;
+}
+
+/* The star on: filled, in amber, as a mail program draws it; off, the plain icon of the piece. */
+.bt-mail-star[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--s-amber);
+}
+
+.bt-mail-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* The folder rows of the phone's drawer: the folder list scrolls inside, not the drawer around it. */
+.ds-drawer-body:has(> .bt-mail-drawer) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bt-mail-drawer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bt-mail-drawer > nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The account chip of a row and of a message: the colour of its account, never the only mark. */
+.bt-mail-fromline {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bt-mail-from {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-mail-chip {
+  font-size: var(--s-text-label);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: var(--s-radius-sm);
+  padding: 1px 5px;
+  white-space: nowrap;
+  background: var(--s-soft);
+  color: var(--s-muted);
+}
+
+.bt-mail-chip--blue {
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-mail-chip--green {
+  background: var(--s-green-soft);
+  color: var(--s-green);
+}
+
+.bt-mail-chip--amber {
+  background: var(--s-amber-soft);
+  color: var(--s-amber);
+}
+
+.bt-mail-chip--violet {
+  background: var(--s-accent-soft);
+  color: color-mix(in srgb, var(--tk-rz) 65%, var(--brand-ink));
+}
+
+/* The row's reason: a short word, inline after its badge. */
+.bt-mail-why {
+  font-size: var(--s-text-label);
+  color: var(--s-muted);
+}
+
+.bt-mail-why::before {
+  content: "· ";
+  color: var(--s-border-strong);
+}
+
+.bt-mail-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 700;
+}
+
+.bt-mail-mark {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--s-text-label);
+  line-height: 16px;
+  color: var(--s-muted);
+  white-space: nowrap;
+}
+
+.bt-mail-mark--replied {
+  color: var(--s-green);
+}
+
+.bt-mail-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--s-muted);
+}
+
+.bt-mail-marks svg {
+  display: block;
+}
+
+/* The quick move of the chosen row: four small labels under it, never over its reason. */
+.bt-mail-row-actions {
+  display: none;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 6px 6px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--s-border);
+  border-radius: 0 0 var(--s-radius-sm) var(--s-radius-sm);
+  background: var(--brand-surface);
+}
+
+/*
+ * The quick move of the row under the mouse or chosen: the same labels as a layer on the right of
+ * the row, over its date, so the list never grows a line when the pointer passes over it. Never for
+ * the row's line of «Por revisar» on a phone, which is a line of its own under the text.
+ */
+.bt-mail-row-actions:not(.bt-mail-review-phone) {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  z-index: 1;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.bt-mail-row:hover .bt-mail-row-actions:not(.bt-mail-review-phone),
+.bt-mail-row:focus-within .bt-mail-row-actions:not(.bt-mail-review-phone),
+.bt-mail-row.is-cursor .bt-mail-row-actions:not(.bt-mail-review-phone) {
+  display: flex;
+}
+
+.bt-mail-move-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  font: inherit;
+  font-size: var(--s-text-label);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bt-mail-move-btn:hover:not(:disabled) {
+  border-color: var(--s-accent-border);
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-mail-move-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bt-mail-move-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 13px;
+  height: 13px;
+  border-radius: var(--s-radius-sm);
+  background: var(--brand-surface);
+  color: var(--s-muted);
+  font-size: var(--s-text-label);
+  font-weight: 700;
+}
+
+/* With a finger there is no keyboard: the little number beside the label says nothing. */
+@media (pointer: coarse) {
+  .bt-mail-move-key {
+    display: none;
+  }
+}
+
+/* «Por revisar»: an amber strip with its count, its link and the fold. */
+.bt-mail-review {
+  margin: 10px 14px 4px;
+}
+
+.bt-mail-review .ds-banner {
+  padding: 6px 12px;
+}
+
+.bt-mail-review-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--s-radius-round);
+  background: var(--s-soft);
+  color: var(--s-ink2);
+  font-size: var(--s-text-label);
+  font-weight: 700;
+}
+
+.bt-mail-review-budget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 7px;
+  align-items: start;
+  margin: 6px 0 0;
+  padding: 7px 8px;
+  border: 1px solid var(--s-amber-border);
+  background: var(--s-amber-soft);
+  border-radius: var(--s-radius-sm);
+  font-size: var(--s-text-label);
+  color: var(--s-ink2);
+}
+
+.bt-mail-review-budget > svg {
+  grid-column: 1;
+  grid-row: 1;
+  margin-top: 1px;
+  color: var(--s-amber);
+}
+
+.bt-mail-review-budget > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.bt-mail-review-budget strong {
+  font-size: var(--s-text-label);
+  color: var(--s-ink2);
+}
+
+.bt-mail-review-budget .ds-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 2px 0 0;
+}
+
+.bt-mail-review-btns {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.bt-mail-review-btns .ds-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-mail-review-body {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--s-border);
+}
+
+.bt-mail-row.bt-mail-review-row .bt-mail-review-desk {
+  display: none;
+}
+
+.bt-mail-row.bt-mail-review-row.is-cursor .bt-mail-review-desk {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.bt-mail-review-desk .bt-mail-move-btn {
+  justify-content: center;
+  min-width: 0;
+  padding: 0 2px;
+  font-size: var(--s-text-label);
+}
+
+.bt-mail-review-desk .bt-mail-move-btn > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bt-mail-review-phone {
+  display: none;
+  position: relative;
+}
+
+.bt-mail-review-line {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.bt-mail-review-line .ds-btn {
+  flex: none;
+}
+
+.bt-mail-review-link {
+  align-self: flex-start;
+  min-height: 24px;
+  margin: 2px 10px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--s-text-label);
+  font-weight: 600;
+  color: var(--brand-accent);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-mail-review-link:hover {
+  text-decoration: underline;
+}
+
+.bt-mail-review-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+
+/* The old mail of the first window, and the marks earlier versions kept only here: one line with its two answers. */
+.bt-mail-previous .bt-mail-previous-actions,
+.bt-mail-legacy .bt-mail-previous-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The fixed bar of a selection: what is chosen, and what can be done with it. */
+.bt-mail-selbar {
+  z-index: 5;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--s-border);
+  background: var(--brand-surface);
+  box-shadow: 0 -4px 14px var(--shadow);
+}
+
+.bt-mail-selbar-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bt-mail-selbar-line strong {
+  font-size: var(--s-text-meta);
+  color: var(--brand-ink);
+}
+
+.bt-mail-selbar-close {
+  margin-left: auto;
+}
+
+.bt-mail-selbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.bt-mail-more {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* The thread: its own bar, the subject and the messages scrolling below. */
+.bt-mail-rbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-mail-rbar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--s-border);
+}
+
+.bt-mail-rbar-sp {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bt-mail-position {
+  margin-right: 4px;
+}
+
+.bt-mail-rscroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 28px 24px;
+}
+
+.bt-mail-klass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bt-mail-reader-replied {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+}
+
+.bt-mail-reader-why {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  line-height: 1.45;
+  color: var(--s-ink2);
+}
+
+/* «Resumir el hilo»: the flat sheet above the messages, and the text saved with the thread. */
+.bt-mail-summary {
+  /* A flex column squashes a card that may clip; this one keeps its own height. */
+  flex: none;
+}
+
+.bt-mail-summary-text {
+  margin: 0;
+  color: var(--s-ink2);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  white-space: pre-wrap;
+}
+
+.bt-mail-reader-foot {
+  display: none;
+}
+
+.bt-mail-message {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+}
+
+.bt-mail-message.is-reply,
+.bt-mail-message:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 4px;
+  border-radius: var(--s-radius-lg);
+}
+
+.bt-mail-message-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bt-mail-message-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bt-mail-message-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--brand-ink);
+}
+
+.bt-mail-message-time {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The body fills the thread's own scroll: the frame grows to its content (measured off-screen)
+   instead of carrying a second, fixed scroll of its own. The bounded height is only the fallback
+   while that measure is not there yet or could not be read. */
+.bt-mail-frame-wrap {
+  position: relative;
+  width: 100%;
+  max-width: var(--s-measure-doc);
+}
+
+.bt-mail-frame {
+  display: block;
+  width: 100%;
+  max-width: var(--s-measure-doc);
+  border: 0;
+  background: transparent;
+}
+
+.bt-mail-frame.is-unmeasured {
+  height: min(45vh, 420px);
+}
+
+.bt-mail-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bt-mail-text {
+  margin: 0;
+  max-width: var(--s-measure-doc);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bt-mail-body-failed,
+.bt-mail-body-loading {
+  margin: 0;
+}
+
+.bt-mail-attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bt-mail-attachments li {
+  width: 240px;
+  max-width: 100%;
+}
+
+.bt-mail-attachments .ds-deliv {
+  height: 100%;
+}
+
+/* A picture or a PDF shown in the reader takes the whole row, so the browser's viewer has room. */
+.bt-mail-attachments li.is-open {
+  width: 100%;
+}
+
+.bt-mail-attachment-view .file-view {
+  margin: 0;
+  width: 100%;
+  min-height: 60vh;
+}
+
+.bt-mail-message-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bt-mail-old {
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  padding: 0 14px;
+}
+
+.bt-mail-old summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 10px 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+}
+
+.bt-mail-old summary .ds-meta {
+  margin-left: auto;
+}
+
+.bt-mail-old-snippet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--s-muted);
+  font-size: var(--s-text-meta);
+}
+
+.bt-mail-old .bt-mail-message {
+  border: 0;
+  padding: 2px 0 14px;
+}
+
+/* The supervised reply: the card the person approves, corrects or ignores. */
+.bt-mail-draft {
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  padding: 16px 18px 14px;
+  background: var(--brand-surface);
+}
+
+.bt-mail-draft-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.bt-mail-draft-head h3 {
+  margin: 0;
+  font-size: var(--s-text-heading);
+  letter-spacing: -0.01em;
+  color: var(--brand-ink);
+}
+
+.bt-mail-draft-badge {
+  font-size: var(--s-text-label);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: var(--s-radius-round);
+  padding: 2px 8px;
+  background: var(--s-accent-soft);
+  color: var(--brand-accent);
+}
+
+.bt-mail-draft-badge.is-stale {
+  background: var(--s-amber-soft);
+  color: var(--s-amber);
+}
+
+.bt-mail-draft-badge.is-unknown {
+  background: var(--s-soft);
+  color: var(--s-muted);
+}
+
+.bt-mail-draft-from,
+.bt-mail-draft-to {
+  margin: 0 0 8px;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+}
+
+.bt-mail-draft-from strong,
+.bt-mail-draft-to strong {
+  color: var(--s-ink2);
+}
+
+.bt-mail-draft-warn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--s-amber-border);
+  background: var(--s-amber-soft);
+  border-radius: var(--s-radius-md);
+  color: var(--s-ink2);
+  font-size: var(--s-text-meta);
+}
+
+.bt-mail-draft-warn > svg {
+  flex: none;
+  color: var(--s-amber);
+  margin-top: 1px;
+}
+
+.bt-mail-draft-warn > span {
+  min-width: 0;
+}
+
+.bt-mail-draft-text {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: var(--s-text-doc);
+  line-height: var(--s-lh-doc);
+  color: var(--s-ink2);
+}
+
+.bt-mail-draft-body {
+  margin: 0 0 12px;
+  font-size: var(--s-text-meta);
+  line-height: var(--s-lh-ui);
+  color: var(--s-ink2);
+}
+
+.bt-mail-draft-status {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-muted);
+}
+
+.bt-mail-draft-status:not(:empty) {
+  margin: 0 0 10px;
+}
+
+.bt-mail-draft-status.is-warn {
+  color: var(--s-amber);
+}
+
+.bt-mail-draft-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bt-mail-draft-hint {
+  margin: 10px 0 0;
+  font-size: var(--s-text-label);
+  color: var(--s-muted);
+}
+
+@media (max-width: 899.98px) {
+  /* One thing at a time: the phone's heading leads the list, the thread fills the screen. */
+  .bt-mail-mobile-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--s-border);
+  }
+
+  .bt-mail-pagehead {
+    display: none;
+  }
+
+  .bt-mail-mobile-head .ds-icon-btn {
+    width: var(--s-control-touch);
+    height: var(--s-control-touch);
+  }
+
+  .bt-mail-tools {
+    padding: 6px 12px;
+  }
+
+  .bt-mail-updated {
+    margin-left: 0;
+  }
+
+  .bt-mail-rscroll {
+    padding: 14px 16px 18px;
+  }
+
+  .bt-mail-rbar-sp .bt-mail-position {
+    display: none;
+  }
+
+  .bt-mail-reader-foot {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--s-border);
+    background: var(--brand-surface);
+  }
+
+  .bt-mail-reader-foot .ds-btn {
+    flex: 1;
+    min-height: var(--s-control-touch);
+  }
+
+  .bt-mail-message {
+    padding: 12px 14px;
+  }
+
+  .bt-mail-attachments li {
+    width: 100%;
+  }
+
+  .bt-mail-frame.is-unmeasured {
+    height: 42vh;
+  }
+
+  .bt-mail-review {
+    margin: 8px 8px 4px;
+  }
+
+  .bt-mail-review-budget {
+    flex-wrap: wrap;
+  }
+
+  .bt-mail-review-budget .ds-btn {
+    width: 100%;
+    min-height: var(--s-control-touch);
+    margin: 4px 0 0;
+  }
+
+  .bt-mail-review-btns .ds-btn {
+    flex: 1 1 100%;
+    min-height: var(--s-control-touch);
+  }
+
+  .bt-mail-review-link {
+    min-height: var(--s-control-touch);
+  }
+
+  .bt-mail-row.bt-mail-review-row .bt-mail-review-desk,
+  .bt-mail-row.bt-mail-review-row.is-cursor .bt-mail-review-desk {
+    display: none;
+  }
+
+  .bt-mail-row.bt-mail-review-row .bt-mail-review-phone {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .bt-mail-review-line .ds-btn {
+    min-height: var(--s-control-touch);
+  }
+
+  .bt-mail-review-line.is-measuring {
+    position: absolute;
+    left: 0;
+    right: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .bt-mail-review-menu .ds-action-trigger {
+    min-height: var(--s-control-touch);
+  }
+
+  /* The text keeps the whole width beside its icon, and the two buttons go to a line of their own
+     under it: without the wrap, their 100 % squeezed the text into a narrow column. */
+  .bt-mail-previous .ds-banner,
+  .bt-mail-legacy .ds-banner {
+    flex-wrap: wrap;
+  }
+
+  .bt-mail-previous .bt-mail-previous-actions,
+  .bt-mail-legacy .bt-mail-previous-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .bt-mail-previous .bt-mail-previous-actions .ds-btn,
+  .bt-mail-legacy .bt-mail-previous-actions .ds-btn {
+    flex: 1;
+    min-height: var(--s-control-touch);
+  }
+
+  .bt-mail-selbar {
+    padding: 8px 12px 10px;
+  }
+
+  .bt-mail-selbar-close {
+    width: var(--s-control-touch);
+    height: var(--s-control-touch);
+  }
+
+  /* Two per line: archive and discard, then read and unread. */
+  .bt-mail-selbar-actions .ds-btn {
+    min-height: var(--s-control-touch);
+    flex: 1 1 40%;
+  }
+
+  .bt-mail-selbar-actions .bt-mail-select {
+    flex: 1 1 100%;
+  }
+
+  .bt-mail-selbar-actions .bt-mail-select .ds-select-wrap {
+    width: 100%;
+  }
+
+  .bt-mail-row-actions {
+    display: none;
+  }
+
+  .bt-mail-old {
+    padding: 0 12px;
+  }
+
+  .bt-mail-draft {
+    padding: 14px 13px 12px;
+  }
+
+  .bt-mail-draft-actions .ds-btn,
+  .bt-mail-message-actions .ds-btn {
+    flex: 1;
+  }
+
+  .bt-mail-message-actions .bt-mail-reply-here {
+    display: none;
+  }
+}
+
+/* «Etiquetar»: the tags of the account, a row each, and one made at the moment. */
+.bt-mail-tagmenu-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  padding: var(--s-col-pad);
+}
+
+.bt-mail-tagmenu-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.bt-mail-tagmenu-note {
+  margin: 0;
+}
+
+.bt-mail-tagmenu-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-col-gap);
+}
+
+.bt-mail-tagmenu-new .ds-input {
+  flex: 1 1 var(--s-page-aside);
+}

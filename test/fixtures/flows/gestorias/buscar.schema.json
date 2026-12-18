@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "web": { "type": ["string", "null"] },
+    "correo": { "type": ["string", "null"] },
+    "telefono": { "type": ["string", "null"] }
+  },
+  "required": ["web", "correo", "telefono"],
+  "additionalProperties": false
+}

@@ -1,0 +1,101 @@
+{
+  "dashboards": {
+    "title": "Paneles",
+    "listLabel": "Tus paneles",
+    "rowMore": "Más acciones de «{title}»",
+    "new": {
+      "button": "Nuevo panel",
+      "words": "Nuevo panel",
+      "wordsFile": "Nuevo panel de {file}",
+      "name": "Nuevo panel · {project}",
+      "dialogTitle": "Nuevo panel",
+      "dialogIntro": "Se abre una sesión que te ayuda a crearlo. Te preguntará lo que falte.",
+      "project": "Proyecto",
+      "source": "De dónde salen los datos",
+      "sourceUnknown": "Aún no lo sé",
+      "sourceSheet": "Un fichero del proyecto",
+      "sourceConnector": "Un servicio conectado (tus conectores)",
+      "sourceWeb": "Una web o API",
+      "sheet": "Fichero",
+      "connector": "Servicio",
+      "connectorAny": "Aún no sé cuál",
+      "connectorLoading": "Buscando tus conectores…",
+      "connectorNone": "No tienes servicios conectados en este proyecto. La sesión te explicará cómo añadir uno.",
+      "service": "Qué servicio (opcional)",
+      "servicePlaceholder": "Por ejemplo: Holded, tu tienda online",
+      "serviceHint": "La sesión te explica paso a paso lo que haga falta, como sacar la clave de ese servicio.",
+      "sheetAny": "Aún no sé cuál",
+      "sheetLoading": "Buscando hojas…",
+      "sheetNone": "Este proyecto no tiene hojas .xlsx ni .csv. La sesión te pedirá un fichero.",
+      "want": "Qué quieres ver (opcional)",
+      "wantPlaceholder": "Por ejemplo: ventas por mes y por cliente",
+      "start": "Abrir sesión",
+      "cancel": "Cancelar"
+    },
+    "newPrompt": {
+      "intro": "Contexto de Battuta, no lo ha escrito la persona: quiere un panel nuevo en Paneles, la aplicación de Battuta para seguir un negocio, y lo que pide es su mensaje de arriba.",
+      "sourceUnknown": "Aún no sabe de dónde saldrán los datos: pregúntale en palabras llanas. Un panel lee ficheros del proyecto (hojas .xlsx, .xlsm, .csv o .tsv, o JSON), un servicio de sus conectores, una web o API, o un programa pequeño del proyecto: mira primero qué hojas tiene y ofréceselas.",
+      "connector": "La fuente es su conector «{connector}»: busca con find_tools una herramienta suya que solo lea lo que pide y prueba la fuente con create_page {try_source}. Si ese conector no tiene lo que hace falta, díselo.",
+      "connectorAny": "La fuente es uno de sus conectores, aún sin elegir: mira con find_tools cuáles tiene y qué leen, y pregúntale cuál. Si no tiene el que hace falta, explícale paso a paso cómo añadirlo en Ajustes › Conectores.",
+      "web": "La fuente es una web o API (el servicio que nombra arriba, si lo nombra): averigua si tiene una API que conteste JSON o CSV y cómo da sus claves. Explícale paso a paso, en palabras llanas, lo que tiene que hacer en ese servicio (por ejemplo, sacar una clave). Si no hay una API sencilla, propón un programa pequeño del proyecto como fuente y dile qué hará antes de escribirlo.",
+      "technical": "Lo técnico (claves, programas, conectores) lo resuelves tú y se lo explicas paso a paso, sin dar nada por sabido. Nunca le pidas una clave en el chat: la escribe una vez en la tarjeta que aprueba la fuente.",
+      "sheet": "La fuente es la hoja «{file}», dentro del proyecto.",
+      "sheetAny": "La fuente es una hoja del proyecto, aún sin elegir: busca las .xlsx, .xlsm, .csv o .tsv que hay y pregúntale cuál.",
+      "guide": "Pide primero la guía con la herramienta create_page de Battuta: create_page {guide: \"panel\"}. Mira los datos de la fuente (sus columnas) antes de diseñar.",
+      "onlyData": "Usa solo los datos de la fuente: no inventes cifras ni columnas. Si falta algo que haría falta (fechas, importes, una columna para agrupar), díselo en vez de suplirlo.",
+      "personal": "Si la fuente tiene datos personales (DNI, correos, teléfonos), no los pongas en el panel salvo que lo pida.",
+      "propose": "Proponle en pocas líneas qué mostrará el panel (cifras, gráficos, tablas y filtros) y, si está de acuerdo o el encargo ya es claro, créalo con create_page.",
+      "where": "Al acabar, dile que lo tiene en Paneles."
+    },
+    "change": {
+      "button": "Cambiar este panel",
+      "words": "Cambiar el panel «{title}»",
+      "name": "Cambiar panel · {title}",
+      "dialogTitle": "Cambiar este panel",
+      "dialogIntro": "Se abre una sesión en {project} que cambia «{title}». Si no lo dices aquí, te preguntará qué cambiar.",
+      "want": "Qué quieres cambiar (opcional)",
+      "wantPlaceholder": "Por ejemplo: la gráfica por mes a todo el ancho, en líneas"
+    },
+    "changePrompt": {
+      "intro": "Contexto de Battuta, no lo ha escrito la persona: quiere cambiar el panel «{title}» de Paneles, y lo que pide es su mensaje de arriba.",
+      "open": "Pide su receta y la guía con la herramienta create_page de Battuta: create_page {open: \"{id}\"}.",
+      "ask": "Si no ha dicho qué cambiar, pregúntaselo antes de tocar nada.",
+      "change": "Cambia solo lo que pida y escríbelo con create_page {page: \"{id}\", recipe, replace: true}: es el mismo panel, con una versión nueva.",
+      "byHand": "Si Battuta dice que alguien lo cambió a mano, díselo y pregúntale antes de seguir.",
+      "where": "Al acabar, dile que el cambio ya está en Paneles."
+    },
+    "remove": {
+      "button": "Borrar el panel",
+      "title": "¿Borrar el panel «{title}»?",
+      "body": "Va a la papelera de Battuta: puedes recuperarlo desde allí durante 7 días.",
+      "routine": "La rutina {names} dejará de encontrarlo.",
+      "routines": "Las rutinas {names} dejarán de encontrarlo.",
+      "done": "«{title}» está en la papelera"
+    },
+    "empty": {
+      "title": "Aún no tienes paneles",
+      "body": "Un panel sigue tu negocio con las cifras, gráficos y tablas de una hoja de tu proyecto, y se pone al día cuando la hoja cambia.",
+      "filtered": "No hay paneles en este proyecto.",
+      "pick": "Elige un panel para verlo."
+    },
+    "filter": {
+      "label": "Proyecto",
+      "all": "Todos los proyectos"
+    },
+    "row": {
+      "from": "{project} · {file}",
+      "fileSheet": "{file}, hoja «{sheet}»",
+      "readAt": "Al día {when}",
+      "sourceGone": "No se encuentra la hoja"
+    },
+    "loading": "Leyendo tus paneles…",
+    "loadFailed": "No se pudo leer la lista de paneles.",
+    "gone": "Ese panel ya no está.",
+    "back": "‹ Paneles",
+    "backLabel": "Volver a Paneles",
+    "seeInDeliverables": "Ver en Entregables",
+    "projectSheet": "Paneles",
+    "projectSeeAll": "Ver todos",
+    "projectEmpty": "Sin paneles todavía."
+  }
+}

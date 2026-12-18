@@ -1,0 +1,48 @@
+/* «Incluidos en Battuta»: the form of «Usar» and the demo, inside their dialog. */
+.fi-form,
+.fi-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sheet-gap);
+  font-family: var(--brand-font-sans);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+}
+
+.fi-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s-col-gap);
+}
+
+.fi-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-col-gap);
+  min-height: var(--s-control-touch);
+  padding: 0 var(--s-col-gap);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-sm);
+}
+
+.fi-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+  padding: var(--s-sheet-gap);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+}
+
+.fi-card-summary {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.fi-note {
+  margin: 0;
+}
