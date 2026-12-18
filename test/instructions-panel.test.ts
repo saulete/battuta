@@ -158,7 +158,8 @@ test('only CLAUDE.md: it says so, and «Pasar a AGENTS.md» writes nothing until
   const d = dialog()!;
   assert.ok(d, 'the confirmation opens');
   assert.equal(d.getAttribute('aria-modal'), 'true');
-  assert.ok(d.contains(document.activeElement), 'focus goes into the dialog');
+  // The dialog takes the focus in an effect, after it is drawn: waited for, not assumed.
+  await until(() => d.contains(document.activeElement), 'focus goes into the dialog');
   assert.ok(text(d).includes(tr()('instructions.moveBody')) && text(d).includes(tr()('instructions.moveGit')), 'which files change, and that Git shows it');
   // Cancelled: nothing written, focus back where it was.
   await click(d, tr()('instructions.cancel'));

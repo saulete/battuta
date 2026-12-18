@@ -693,7 +693,12 @@ export async function openA11y(opts: { firstSteps?: boolean; opencodeOn?: boolea
     // run in reverse): a profile left behind weighs 150 to 200 MB.
     const { dir: profile, cleanup: dropProfile } = await tempDir('battuta-axe-chrome-');
     closers.push(() => dropProfile().catch(() => {}));
-    const proc = spawn(chrome!, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: withoutSecrets() });
+    // The browser in Spanish too, whatever the machine's: a Battuta with a public address follows the
+    // browser's language until the person chooses one (Chrome on Linux takes the system's, English on the CI).
+    // And with a mouse, as on a computer: headless Chrome on Linux sees no pointer and says
+    // `(hover: none)`, which the page reads as a touch screen (DocumentBar's actions go to «···»).
+    const mouse = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+    const proc = spawn(chrome!, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--hide-scrollbars', '--lang=es-ES', '--accept-lang=es-ES,es', mouse, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: withoutSecrets() });
     const exited = new Promise<void>((r) => proc.once('exit', () => r()));
     closers.push(async () => {
       // Chrome gets a moment to close and, if it is busy (many checks at once), a hard stop: a

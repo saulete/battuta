@@ -34,10 +34,13 @@ test('axe: the POP account’s card, the «Pasar a IMAP» dialog and the Bandeja
     await page.waitFor(`[...document.querySelectorAll('[data-mail-account] button')].some((b) => b.textContent === 'Pasar a IMAP')`, 'the card with «Pasar a IMAP»');
     const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
     await page.eval(axe);
-    const runAxe = (context = 'document') => page.eval<{ id: string; nodes: { target: string[] }[] }[]>(`axe.run(${context}, {
+    // A colour still fading (a transition, or a notice coming in) is read halfway: axe measures once
+    // nothing finite is running, as the axe harness does (a11y-axe-support's quiet).
+    const settledColours = `document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity)`;
+    const runAxe = async (context = 'document') => (await page.waitFor(settledColours, 'the colours to finish changing'), page.eval<{ id: string; nodes: { target: string[]; why: string }[] }[]>(`axe.run(${context}, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
       resultTypes: ['violations'],
-    }).then((r) => r.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target })) })))`);
+    }).then((r) => r.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, why: (n.any[0]?.message || n.all[0]?.message || n.none[0]?.message || '').slice(0, 200) })) })))`));
     const card = await runAxe(`document.querySelector('[data-mail-account]')`);
     assert.deepEqual(card, [], JSON.stringify(card, null, 2));
 

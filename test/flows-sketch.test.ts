@@ -50,7 +50,8 @@ test('with the listing kept before its first turn: only a flow it created or cha
   const before = await flowsNow(root);
   assert.deepEqual(Object.keys(before).sort(), ['antiguo', 'otro']);
   assert.equal(await writingFlow(root, before), null, 'none of the flows it found is its own');
-  assert.equal(await writingFlow(root, 0), 'otro', 'by date alone, one of them would be taken');
+  // Written in the same instant (a fast disk keeps the same time for both), either may be the last.
+  assert.ok(['antiguo', 'otro'].includes((await writingFlow(root, 0)) ?? ''), 'by date alone, one of them would be taken');
 
   // One it changes is its own; then one it creates, written last.
   const later = new Date(Date.now() + 5000);

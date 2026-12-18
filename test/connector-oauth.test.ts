@@ -304,7 +304,7 @@ test('the callback route: a top-level navigation finishes it; a fetch, a replay 
     const secrets = memorySecrets();
     let redirect = '';
     app = await createApp({
-      env: { BATTUTA_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH, LANG: 'C' },
+      env: { BATTUTA_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8' },
       port: 0, webRoot: dir, engine: new FakeEngine(),
       connectors: { catalog: entry(srv.url), secrets, redirectUrl: () => redirect },
     });

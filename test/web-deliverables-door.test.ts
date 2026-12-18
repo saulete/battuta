@@ -175,6 +175,8 @@ test('a row without a kept copy opens the section and the reader shows its origi
   openDeliverable(rows[0]!, { origin: { kind: 'inbox' } });
   await show(location.hash);
   await until(async () => { await flush(); return !!server.to('GET /api/panel/project/p1/fs/file').length; }, 'the original read in its Files panel');
+  // The read is asked for first and drawn when it comes back: waited for, not assumed.
+  await until(async () => { await flush(); return /Original/.test(text(box.querySelector('.bt-deliv-reader .doc'))); }, 'the original in the reader');
   assert.match(text(box.querySelector('.bt-deliv-reader .doc')), /Original/);
 });
 

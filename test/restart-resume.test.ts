@@ -242,14 +242,18 @@ test('at most eight per person; those past it keep their card; those that answer
     await one.mgr.prepareForRestart('r1');
     await one.mgr.restartGoes('r1');
     await one.mgr.shutdown(500);
-    const two = await s.make(new FakeEngine());
+    const engine = new FakeEngine();
+    const two = await s.make(engine);
     const done = await resume(two.mgr);
     assert.equal(done.resumed.length, 8);
     const left = ids.filter((id) => !done.resumed.includes(id));
     assert.equal(left.length, 2);
     for (const id of left) assert.notEqual(two.mgr.view(id)!.summary.interrupted, null, 'its card stays');
-    const at = (id: string) => done.resumed.indexOf(id);
-    assert.ok(at(boss) > at(ids[1]!) && at(boss) > at(ids[2]!), 'the two that answer to her go first');
+    // The order they start in (two at a time): `resumed` is the order their messages ended, which two
+    // started together can swap on a busy machine.
+    const started = (id: string) => engine.sessions.findIndex((f) => f.opts.sessionId === id);
+    assert.ok(started(boss) > started(ids[1]!) && started(boss) > started(ids[2]!), 'the two that answer to her go first');
+    assert.ok(started(ids[1]!) >= 0 && started(ids[2]!) >= 0);
   } finally { await s.cleanup(); }
 });
 

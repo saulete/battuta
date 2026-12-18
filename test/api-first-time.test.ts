@@ -46,7 +46,7 @@ async function open(base: string, userHome = fakeHome, extraEnv: Record<string, 
     home = data;
   }
   const app = await createApp({
-    env: { HOME: userHome, BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(base, 'claude'), BATTUTA_CLONE_DIR: join(base, 'work'), PATH: process.env.PATH, ...extraEnv },
+    env: { HOME: userHome, BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(base, 'claude'), BATTUTA_CLONE_DIR: join(base, 'work'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8', ...extraEnv },
     port: 0, webRoot: base, engine: new FakeEngine(),
   });
   const url = `http://127.0.0.1:${app.port}`;
