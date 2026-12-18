@@ -27,8 +27,6 @@ const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** systemd: arguments quoted, with \, " and the specifier % escaped. */
 const sd = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%')}"`;
 const sdEnv = (k: string, v: string) => `"${k}=${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%')}"`;
-/** Windows command line: each argument in quotes (paths with spaces). */
-const win = (s: string) => `"${s.replace(/"/g, '\\"')}"`;
 
 export function autostartPlan(o: { platform: NodeJS.Platform; home: string; /** What runs Battuta: node and main.ts, or the app's entry. */ command?: string[]; node?: string; main?: string; path: string; battutaHome?: string; extension?: string; apps?: string; uid?: number }): AutostartPlan {
   // The paths of the system the plan is for, whatever system prints it.
@@ -71,7 +69,9 @@ ${env.map(([k, v]) => `    <key>${k}</key><string>${xml(v)}</string>`).join('\n'
     const content = ['@echo off', ...env.map(([k, v]) => `set "${k}=${cmdSafe(v)}"`), args.map((a) => `"${cmdSafe(a)}"`).join(' '), ''].join('\r\n');
     return {
       platform: 'win32', file, content,
-      install: [['schtasks', '/Create', '/TN', 'Battuta', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F', '/TR', win(file)]],
+      // The task's command line: the launcher in quotes (a space in the path). A Windows path holds no
+      // `"`, and this one ends in `autostart.cmd`, never in a backslash that would escape the quote.
+      install: [['schtasks', '/Create', '/TN', 'Battuta', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F', '/TR', `"${file}"`]],
       remove: [['schtasks', '/Delete', '/TN', 'Battuta', '/F']],
     };
   }
@@ -96,7 +96,7 @@ WantedBy=default.target
  */
 export function installCommand(o: { platform: NodeJS.Platform; command?: string[]; node?: string; main?: string }): string {
   const cmd = o.command ?? [o.node ?? 'node', o.main ?? 'main.ts'];
-  if (o.platform === 'win32') return `& ${cmd.map(win).join(' ')} autostart install`;
+  if (o.platform === 'win32') return `& ${cmd.map(ps).join(' ')} autostart install`;
   return `${cmd.map(sh).join(' ')} autostart install`;
 }
 

@@ -13,11 +13,19 @@ export const PAGE_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
 
 const HEAD = `<meta http-equiv="Content-Security-Policy" content="${PAGE_POLICY}"><meta name="referrer" content="no-referrer"><base target="_blank">`;
 
+/**
+ * What may come before the document proper: blank space (`\s` takes a BOM too) and comments. A
+ * comment ends at its first `-->`, so there is one way to read any run of them, in linear time.
+ */
+const LEAD = /^(?:\s|<!--(?:(?!-->)[\s\S])*-->)*/;
+const leadOf = (text: string) => LEAD.exec(text)?.[0] ?? '';
+
 /** The document for `srcdoc`: our head right after a leading BOM, doctype or comments, else first. */
 export function pageDoc(html: string): string {
-  const lead = /^(?:﻿|\s|<!--[\s\S]*?-->)*(?:<!doctype[^>]*>)?/i.exec(html)?.[0] ?? '';
+  const before = leadOf(html);
+  const lead = before + (/^<!doctype[^>]*>/i.exec(html.slice(before.length))?.[0] ?? '');
   return lead + HEAD + html.slice(lead.length);
 }
 
 /** Looks like a web page (a «PDF» that a site gave instead of the file, for instance). */
-export const looksLikeHtml = (text: string) => /^(?:﻿|\s|<!--[\s\S]*?-->)*(?:<!doctype html|<html[\s>])/i.test(text);
+export const looksLikeHtml = (text: string) => /^(?:<!doctype html|<html[\s>])/i.test(text.slice(leadOf(text).length));
