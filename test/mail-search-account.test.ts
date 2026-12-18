@@ -13,9 +13,17 @@ const raw = (id: string, subject: string, body: string): string =>
 test('a text with accents and an emoji goes as a literal, and the hit opens with its body from the account', async () => {
   const h = await setupMail({
     imap: { searchLiteralsOnly: true, capability: ['IMAP4rev1', 'IDLE', 'LITERAL+'] },
-    before: async ({ imap }) => { imap.add('INBOX', raw('pena', 'Peña ✓', 'El cuerpo único que solo está en la cuenta.')); },
+    before: async ({ imap }) => {
+      imap.add('INBOX', raw('pena', 'Peña ✓', 'El cuerpo único que solo está en la cuenta.'));
+      for (const n of [1, 2]) imap.add('INBOX', raw(`after-${n}`, `Después ${n}`, 'Otro.'));
+    },
   });
   try {
+    // A cap of two in the folder: the pass keeps the two newest, and Peña's is in the account alone,
+    // as «Cargar más» leaves it (mail-more). Were it in the pass, the pass would keep it as its own.
+    await h.service.saveMailSettings({ limits: { perFolder: 2 } });
+    await h.service.checkNowAccount(h.accountId);
+    await until(async () => (await h.store.list(h.accountId, { limit: 10 })).length === 2 && ((await h.store.minUid(h.accountId, 'INBOX')) ?? 0) > 1, 'the cap keeps two and the oldest is in the account');
     const from = h.imap.lines.length;
     const page = await h.service.mailSearchAccount('Peña ✓', 'all', h.accountId);
     assert.equal(page.threads.length, 1);
