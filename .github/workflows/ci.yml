@@ -221,8 +221,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Windows is known red for now: its result is shown but does not make the run fail.
     continue-on-error: ${{ matrix.os == 'windows-latest' }}
-    # The whole suite on one machine: some 33 minutes on GitHub's Linux runners, up to 42 seen.
-    timeout-minutes: 60
+    # The whole suite on one machine: 25 to 42 minutes seen on GitHub's Linux runners, 34 to 53 on
+    # its macOS ones.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
