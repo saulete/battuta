@@ -217,8 +217,16 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
         const shot = await send('Page.captureScreenshot', { format: 'png' });
         await writeFile(path, Buffer.from(String(shot.data), 'base64'));
       },
-      setViewport: async (w, h) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); },
-      touch: async () => { await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }); },
+      // Each one answers once the page sees it: the command returns before the page has its new size
+      // or pointer, and a slow machine read the old ones (a phone's column at 382, a desktop font).
+      setViewport: async (w, h) => {
+        await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: w < 600 });
+        await page.waitFor(`screen.width === ${w} && screen.height === ${h}`, `the window at ${w}×${h}`);
+      },
+      touch: async () => {
+        await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+        await page.waitFor(`matchMedia('(pointer: coarse)').matches`, 'a touch screen');
+      },
       block: async (patterns) => { await send('Network.setBlockedURLs', { urls: patterns }); },
     };
     await page.setViewport(width, height);
