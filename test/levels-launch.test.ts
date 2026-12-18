@@ -132,7 +132,7 @@ test('a turn that already wrote something is not repeated: the next entry waits 
     { event: { type: 'tool-result', toolUseId: 'w1', text: 'ok', isError: false } },
     { fail: true },
   ] } };
-  const app = await createApp({ env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH }, port: 0, webRoot: dir, engine: new FakeEngine(script) });
+  const app = await createApp({ env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8' }, port: 0, webRoot: dir, engine: new FakeEngine(script) });
   try {
     const base = `http://127.0.0.1:${app.port}`;
     const { code } = (await (await fetch(`${base}/api/open-code`, { method: 'POST', headers: { 'x-battuta-token': app.token, 'content-type': 'application/json' }, body: '{}' })).json()) as { code: string };
