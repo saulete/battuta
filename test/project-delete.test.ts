@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, cp, lstat, mkdir, readFile, readdir, realpath, rename, rmdir, symlink, unlink, writeFile } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { basename, join, parse } from 'node:path';
+import { basename, join } from 'node:path';
 import { DeleteError, ProjectDelete, type ProjectDeleteDeps } from '../src/core/project-delete.ts';
 import { Trash } from '../src/core/trash.ts';
 import { systemTrash, MAC_TRASH, OSASCRIPT, FINDER_SCRIPT } from '../src/system/os-trash.ts';
@@ -11,7 +10,7 @@ import { forbiddenPaths } from '../src/system/files.ts';
 import { localConversationReader } from '../src/system/local-reader.ts';
 import { projectId } from '../src/core/projects.ts';
 import type { ProjectView, SessionSummary } from '../src/shared/api.ts';
-import { tempDir } from './helpers.ts';
+import { tempDir, underDiskRoot } from './helpers.ts';
 
 /**
  * «Borrar el proyecto…» with stand-ins around it: a made-up home, made-up projects, and a
@@ -21,12 +20,6 @@ type S = Pick<SessionSummary, 'id' | 'name' | 'projectPath' | 'cwd' | 'status' |
 const view = (path: string, over: Partial<ProjectView> = {}): ProjectView => ({ id: projectId(path), path, name: basename(path), exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 0, ...over });
 const exists = (p: string) => lstat(p).then(() => true, () => false);
 
-/** A folder right under this system's disk root: a child of the root of the current drive. */
-const underDiskRoot = (): string => {
-  const root = parse(process.cwd()).root;
-  const child = readdirSync(root, { withFileTypes: true }).find((e) => e.isDirectory());
-  return child ? join(root, child.name) : root;
-};
 
 async function world() {
   const t = await tempDir('battuta-pdel-');
