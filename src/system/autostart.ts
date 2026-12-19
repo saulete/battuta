@@ -1,6 +1,6 @@
 import { posix, win32, dirname, isAbsolute, delimiter } from 'node:path';
 import { mkdir, writeFile, rm, stat, readFile } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { userInfo, homedir } from 'node:os';
 import { which } from './exec.ts';
 import type { AppRun } from './packaged.ts';
@@ -19,7 +19,26 @@ export interface AutostartPlan {
   content: string;
   install: string[][];
   remove: string[][];
+  /**
+   * launchd: how `install` replaces a job that may be running this very Battuta (and be run from
+   * its terminal): unload, wait until launchd lets the job go, load the new file. Run in a process
+   * of its own (runApart), so Battuta stopping, and its terminal with it, does not cut it half way.
+   */
+  replace?: string[];
 }
+
+/**
+ * Unloads the job ($1), waits until launchd no longer has it (loading it before fails with «Input/
+ * output error», and the job stays unloaded) and loads the file ($3) in the domain ($2), with
+ * `launchctl` ($4).
+ */
+const LAUNCHD_REPLACE = [
+  't=$1 d=$2 f=$3 l=$4',
+  '"$l" bootout "$t" 2>/dev/null',
+  'i=0',
+  'while "$l" print "$t" >/dev/null 2>&1; do i=$((i+1)); [ "$i" -gt 60 ] && break; sleep 1; done',
+  'exec "$l" bootstrap "$d" "$f"',
+].join('\n');
 
 export const LABEL = 'dev.battuta';
 
@@ -58,7 +77,11 @@ ${env.map(([k, v]) => `    <key>${k}</key><string>${xml(v)}</string>`).join('\n'
 </plist>
 `;
     const domain = `gui/${o.uid ?? 501}`;
-    return { platform: 'darwin', file, content, install: [['launchctl', 'bootstrap', domain, file]], remove: [['launchctl', 'bootout', `${domain}/${LABEL}`]] };
+    const target = `${domain}/${LABEL}`;
+    return {
+      platform: 'darwin', file, content, install: [['launchctl', 'bootstrap', domain, file]], remove: [['launchctl', 'bootout', target]],
+      replace: ['/bin/sh', '-c', LAUNCHD_REPLACE, 'sh', target, domain, file, 'launchctl'],
+    };
   }
   if (o.platform === 'win32') {
     // The task runs a small launcher in Battuta's folder, which sets PATH and BATTUTA_HOME like the
@@ -163,15 +186,29 @@ export async function autostartInstalled(p: AutostartPlan): Promise<boolean> {
   try { await stat(p.file); return true; } catch { return false; }
 }
 
+/**
+ * Runs a command in a session of its own and waits for it: if this process is stopped meanwhile
+ * (a terminal of the Battuta the command restarts), the command goes on.
+ */
+export const runApart = (cmd: string[]) => new Promise<void>((resolve, reject) => {
+  const child = spawn(cmd[0]!, cmd.slice(1), { detached: true, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, env: withoutSecrets() });
+  let stderr = '';
+  child.stderr!.on('data', (d: Buffer) => { stderr += String(d); });
+  child.on('error', reject);
+  child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(stderr.trim() || `${cmd[0]} exited with ${code}`))));
+});
+
 /** Only when the user runs `battuta autostart install`. */
-export async function installAutostart(p: AutostartPlan): Promise<void> {
-  // Installing twice replaces it (launchctl refuses to load a job that is already loaded).
-  for (const c of p.remove) await runCmd(c).catch(() => {});
+export async function installAutostart(p: AutostartPlan, o: { run?: (cmd: string[]) => Promise<void>; apart?: (cmd: string[]) => Promise<void> } = {}): Promise<void> {
+  const run = o.run ?? runCmd;
   if (p.file) {
     await mkdir(dirname(p.file), { recursive: true });
     await writeFile(p.file, p.content, { mode: 0o644 });
   }
-  for (const c of p.install) await runCmd(c);
+  if (p.replace) return (o.apart ?? runApart)(p.replace);
+  // Installing twice replaces it.
+  for (const c of p.remove) await run(c).catch(() => {});
+  for (const c of p.install) await run(c);
 }
 
 export async function removeAutostart(p: AutostartPlan): Promise<void> {

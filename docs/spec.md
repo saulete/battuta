@@ -141,7 +141,7 @@ test/                pruebas y datos de ejemplo
 | `battuta doctor` | Lo mismo que Estado, en la terminal |
 | `battuta rotate-token` | Cambia el token; las pestañas abiertas piden volver a entrar |
 | `battuta set-password` | Define la contraseña de esta instalación (sin usuario); cierra las sesiones abiertas |
-| `battuta autostart install` / `remove` | Prepara el arranque al iniciar sesión. Lo ejecuta la persona; Battuta no lo instala solo |
+| `battuta autostart install` / `remove` | Prepara el arranque al iniciar sesión. Lo ejecuta la persona; Battuta no lo instala solo. En macOS, volver a instalarlo con Battuta en marcha la para y la arranca con el fichero nuevo: lo hace un proceso aparte que espera a que launchd suelte el anterior, así que sigue aunque se lance desde una terminal de la misma Battuta |
 | `battuta mcp` | Puente por stdio de una sesión: la dirección y la credencial van en su entorno; por la salida, solo MCP |
 
 **El idioma del entorno.** launchd (el arranque automático al iniciar sesión y el `launchctl

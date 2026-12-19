@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autostartPlan, isSupervised, installCommand, currentPlan, launchdTakeover } from '../src/system/autostart.ts';
+import { join } from 'node:path';
+import { readFile, writeFile, chmod } from 'node:fs/promises';
+import { autostartPlan, isSupervised, installCommand, currentPlan, launchdTakeover, installAutostart, runApart } from '../src/system/autostart.ts';
+import { tempDir } from './helpers.ts';
 
 test('supervised: only launchd running our job, or a systemd unit, start Battuta again after a non-zero exit', async () => {
   assert.equal(await isSupervised({ XPC_SERVICE_NAME: 'dev.battuta' }, { platform: 'darwin', ppid: 1 }), true);
@@ -109,4 +112,35 @@ test('a Battuta started with a BATTUTA_* the job does not carry is not handed to
   assert.notEqual(launchdTakeover({ ...here, job: withPort, env: { BATTUTA_PORT: '8800' } }), null);
   assert.equal(launchdTakeover({ ...here, job: withPort, env: {} }), null);
   assert.equal(launchdTakeover({ ...here, job: withPort, env: { BATTUTA_PORT: '8801' } }), null);
+});
+
+test('installing on macOS replaces the job apart: written first, then unloaded and loaded in a process of its own', async () => {
+  const t = await tempDir();
+  try {
+    const plan = { ...autostartPlan({ ...base, home: t.dir, platform: 'darwin' }) };
+    assert.deepEqual(plan.replace!.slice(4), ['gui/501/dev.battuta', 'gui/501', plan.file, 'launchctl']);
+    const ran: string[][] = [];
+    const apart: string[][] = [];
+    await installAutostart(plan, { run: async (c) => { ran.push(c); }, apart: async (c) => { assert.equal(await readFile(plan.file!, 'utf8'), plan.content, 'the file is in place before'); apart.push(c); } });
+    assert.deepEqual(ran, [], 'never bootout then bootstrap from here: stopping Battuta would cut it');
+    assert.deepEqual(apart, [plan.replace]);
+    // Systems without a launchd job keep their commands.
+    const linux = autostartPlan({ ...base, home: t.dir, platform: 'linux' });
+    assert.equal(linux.replace, undefined);
+  } finally { await t.cleanup(); }
+});
+
+test('the launchd replacement waits until launchd lets the old job go before loading the new one', { skip: process.platform === 'win32' && 'sh' }, async () => {
+  const t = await tempDir();
+  try {
+    // A launchctl that still has the job for two looks after the bootout, as a Battuta that takes a while to stop.
+    const calls = join(t.dir, 'calls');
+    const fake = join(t.dir, 'launchctl');
+    await writeFile(fake, `#!/bin/sh\necho "$*" >> '${calls}'\nif [ "$1" = print ]; then n=$(grep -c '^print' '${calls}'); [ "$n" -le 2 ]; exit $?; fi\nexit 0\n`);
+    await chmod(fake, 0o755);
+    const plan = autostartPlan({ ...base, home: t.dir, platform: 'darwin' });
+    await runApart([...plan.replace!.slice(0, -1), fake]);
+    const lines = (await readFile(calls, 'utf8')).trim().split('\n');
+    assert.deepEqual(lines, ['bootout gui/501/dev.battuta', 'print gui/501/dev.battuta', 'print gui/501/dev.battuta', 'print gui/501/dev.battuta', `bootstrap gui/501 ${plan.file}`]);
+  } finally { await t.cleanup(); }
 });
