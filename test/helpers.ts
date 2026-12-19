@@ -1,8 +1,9 @@
 import { execFileSync, type ChildProcess } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 
 /**
  * The node_modules folder Node takes this checkout's packages from, as it resolves `zod`: the
@@ -89,6 +90,28 @@ export const shPath = (p: string): string => p.split('\\').join('/');
 
 /** A folder of the system on this platform, never a project: Windows' own folder, or POSIX's /etc. */
 export const SYSTEM_DIR = process.platform === 'win32' ? (process.env.SystemRoot ?? 'C:\\Windows') : '/etc';
+
+/**
+ * A folder right under the root of the current drive (on Windows the checkout's drive) that holds
+ * none of the folders a test lives in: the temporary one, the home and the checkout. Such a holder
+ * is refused for its own reason (it holds the home, or a guarded folder), not as a top-level
+ * folder; on GitHub's Windows runners the temporary folder sits on the checkout's drive. It can
+ * also be listed: one this user may not open is read as missing.
+ */
+export function underDiskRoot(): string {
+  const root = parse(process.cwd()).root;
+  const win = process.platform === 'win32';
+  const key = (p: string) => (win ? resolve(p).toLowerCase() : resolve(p));
+  const held = [tmpdir(), homedir(), process.cwd(), process.env.RUNNER_TEMP].filter((p): p is string => !!p).map(key);
+  const holds = (dir: string) => held.some((p) => p === dir || p.startsWith(dir + sep));
+  // A folder this user cannot list (Windows' «$RECYCLE.BIN» or «System Volume Information») reads as missing.
+  const opens = (dir: string) => { try { readdirSync(dir); return true; } catch { return false; } };
+  const child = readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => join(root, e.name))
+    .find((dir) => !holds(key(dir)) && key(dir) !== key(SYSTEM_DIR) && opens(dir));
+  return child ?? root;
+}
 
 /** Creates a fresh temporary folder, outside the home (see `tempBase`), and returns it with a cleanup function. */
 export async function tempDir(prefix = 'battuta-test-'): Promise<{ dir: string; cleanup: () => Promise<void> }> {

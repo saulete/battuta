@@ -2,11 +2,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmod, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile, open, stat, symlink } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
-import { dirname, join, parse } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planInit, initRepo, landRepo, looksSecret, syncedService, DEFAULT_GITIGNORE, INIT_MESSAGE, BIG_FILE } from '../src/system/git-init.ts';
-import { tempDir } from './helpers.ts';
+import { tempDir, underDiskRoot } from './helpers.ts';
 
 // Never the machine's git config nor its identity: an empty global config, no system config.
 let fakeHome = '';
@@ -204,11 +203,7 @@ test('refusals: already a repo, inside another repo, the home folder, a forbidde
 });
 
 test('a folder right under the disk root has its own reason', async () => {
-  // A child of the root of the current drive (on Windows the drive of the checkout, not «D:»'s).
-  const root = parse(process.cwd()).root;
-  const child = readdirSync(root, { withFileTypes: true }).find((e) => e.isDirectory());
-  const under = child ? join(root, child.name) : root;
-  assert.equal((await planInit(under, opts())).refused, 'top-level');
+  assert.equal((await planInit(underDiskRoot(), opts())).refused, 'top-level');
 });
 
 test('files that look like keys are named, and the commit waits for the user to go on', async () => {
