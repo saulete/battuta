@@ -2,7 +2,8 @@ name: ci
 
 # Every push and pull request runs the quick check: Linux, one Node, split over several machines,
 # reported as «quick» (the check main requires); a pull request of documentation only passes it
-# without a code check. The whole matrix (macOS, Linux and Windows, Node 24 and 26) runs weekly, by hand, and on a pull request
+# without a code check. The whole matrix (macOS, Linux and Windows with Node 24, Linux with Node 26,
+# each in six parts) runs weekly, by hand, and on a pull request
 # that changes code depending on the system (scripts/ci-scope.ts says which) or carries the
 # «full-ci» label (spec 10.2, portability).
 on:
@@ -84,8 +85,11 @@ jobs:
       - run: npm ci
       - run: npm run build:web
       - run: npm run typecheck
+        if: matrix.part == 1
       - run: npm run check:secrets
+        if: matrix.part == 1
       - run: npm run check:licenses
+        if: matrix.part == 1
 
   # …and the whole suite in six parts (BATTUTA_TEST_SHARD: every test file in exactly one part,
   # balanced by the times in .ci/test-durations.json, scripts/test-shards.ts), on Linux and
@@ -206,8 +210,8 @@ jobs:
 
   # The full check: macOS, Linux and Windows, once a week, by hand from the Actions tab, or for a
   # pull request that the scope job says needs it. On a pull request it starts only once the quick
-  # check passed: its six long jobs would otherwise take the account's runners while the quick
-  # parts of every open pull request wait their turn.
+  # check passed: its jobs would otherwise take the account's runners while the quick parts of
+  # every open pull request wait their turn. A failure on any of the three systems makes it red.
   full:
     needs: [scope, quick]
     if: >-
@@ -225,12 +229,20 @@ jobs:
               || github.event.inputs.os == 'windows-latest' && fromJSON('["windows-latest"]')
               || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
         node: [24, 26]
+        # The suite in six parts, as the quick check splits it (scripts/test-shards.ts); a run by
+        # hand with `files` is one part, since it runs only those files.
+        part: ${{ fromJSON(github.event.inputs.files && '[1]' || '[1,2,3,4,5,6]') }}
+        # Node 26 on Linux only: what changes between Node versions seldom depends on the system,
+        # and the matrix stays within the account's runners (24 jobs, 6 on macOS).
+        exclude:
+          - os: macos-latest
+            node: 26
+          - os: windows-latest
+            node: 26
     runs-on: ${{ matrix.os }}
-    # Windows is known red for now: its result is shown but does not make the run fail.
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
-    # The whole suite on one machine: 25 to 42 minutes seen on GitHub's Linux runners, 34 to 53 on
-    # its macOS ones.
-    timeout-minutes: 75
+    # One part of the suite: 6 to 7 minutes on Linux with npm ci and the build, longer on macOS and
+    # on Windows (two files at a time there). 30 minutes leaves room for a slow runner.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -263,6 +275,8 @@ jobs:
           # By hand, `files` runs only those test files (scripts/test.ts, BATTUTA_TEST_ONLY), to try a
           # fix on one system without the whole suite; empty, the whole suite.
           BATTUTA_TEST_ONLY: ${{ github.event.inputs.files }}
+          # Without `files`, this job's part of the six.
+          BATTUTA_TEST_SHARD: ${{ !github.event.inputs.files && format('{0}/6', matrix.part) || '' }}
           # Linux and macOS enclose for real; Windows has no enclosure yet (P11) and asks for the confirmation.
           BATTUTA_TEST_ENCLOSURE_REQUIRED: ${{ runner.os != 'Windows' && '1' || '' }}
           # A Windows runner has a per-session limit on processes; with several test files at once

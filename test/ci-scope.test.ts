@@ -63,6 +63,11 @@ test('the workflow: «quick» in parts on every pull request, passed by document
   const full = yml.slice(yml.indexOf('\n  full:'));
   assert.match(full, /needs: \[scope, quick\]/);
   assert.match(full, /needs\.quick\.result == 'success'/);
+  // The matrix in six parts too, Node 26 on Linux only, and red when any system fails: no job of it is let off.
+  assert.match(full, /part: \$\{\{ fromJSON\(github\.event\.inputs\.files && '\[1\]' \|\| '\[1,2,3,4,5,6\]'\) \}\}/);
+  assert.match(full, /BATTUTA_TEST_SHARD: \$\{\{ !github\.event\.inputs\.files && format\('\{0\}\/6', matrix\.part\) \|\| '' \}\}/);
+  assert.match(full, /exclude:\n {10}- os: macos-latest\n {12}node: 26\n {10}- os: windows-latest\n {12}node: 26\n/);
+  assert.doesNotMatch(yml, /continue-on-error/);
 });
 
 test('the workflow runs what it names by its commit or digest: each action at a SHA with its tag beside it, the service image by digest', async () => {

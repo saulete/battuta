@@ -8195,9 +8195,8 @@ lo que la necesita.
 - **Windows de primera** como objetivo, en el modo de una persona (hoy en pruebas): procesos sin señales de Unix, rutas con unidad,
   finales de línea y permisos distintos. La integración continua corre en los tres sistemas cada
   lunes, a mano y en cada pull request que cambia código que depende del sistema o lleva la etiqueta
-  `full-ci` (`scripts/ci-scope.ts`); los demás, solo en Linux. Mientras
-  la suite de Windows no esté en verde, sus trabajos no bloquean (`continue-on-error`) y las funciones
-  de git no funcionan ahí.
+  `full-ci` (`scripts/ci-scope.ts`); los demás, solo en Linux. La suite pasa en los tres, y un fallo
+  en cualquiera de ellos pone la matriz en rojo. Las funciones de git no funcionan ahí.
 - **Pruebas automáticas:** un engine falso que reproduce los mensajes del SDK; `system/` con datos de
   ejemplo y carpetas temporales; pruebas de seguridad (sin sesión, otro `Host`, otro `Origin`, un GET
   que intenta cambiar algo); pruebas de fronteras; las mismas claves de idioma; y `npm run check`
