@@ -1,7 +1,7 @@
 {
  "test/a11y-axe-apps.test.ts": {
   "tests": [
-   "axe: no accessibility violations on Estado, Módulos, the rail with apps and an installed app's screen (light, desktop)"
+   "axe: no accessibility violations on Estado, Módulos (a copy waiting for the restart, «Instalar aplicación» open), the rail with apps and an installed app's screen (light, desktop)"
   ]
  },
  "test/a11y-axe-canvas.test.ts": {
