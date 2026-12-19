@@ -1,8 +1,10 @@
-import type { ReleaseView, RestartPrepView, SelfUpdateView, SelfUpdateWait } from '../../../src/shared/api.ts';
+import type { AppsView, ReleaseView, RestartPrepView, SelfUpdateView, SelfUpdateWait } from '../../../src/shared/api.ts';
 import type { ChatItem } from '../../../src/shared/chat.ts';
 import { startRegistration } from '@simplewebauthn/browser';
 import { post, request } from './http.ts';
 
+/** What installing, updating or removing an app answers: its id, and how the page restarts Battuta (null: the person does). */
+export interface AppInstallAnswer { id: string; names?: { es: string; en: string }; restart: 'relaunch' | 'server-restart' | null; apps: AppsView }
 export interface PasskeyView { id: string; name: string; createdAt: number; lastUsedAt: number | null }
 export interface ServerPackagesStatus { at: number; requested: string[]; installed: string[]; failed: string[]; invalid: string[] }
 export interface ServerView { container: boolean; publicOrigin: string | null; packages: string[]; status: ServerPackagesStatus | null; busy: boolean; waitingFor: SelfUpdateWait[]; gitAuthor: { name: string; email: string } | null }
@@ -27,6 +29,10 @@ export const serverApi = {
   restartPrepNow: () => post('/api/restart/now'),
   restartPrepWaitMore: () => post('/api/restart/wait-more'),
   restartPrepCancel: () => post('/api/restart/cancel'),
+  /** An app from Ajustes › Módulos (docs/spec.md, «Aplicaciones»): copied, copied again or removed; it applies when Battuta restarts. */
+  installApp: (folder: string) => post<AppInstallAnswer>('/api/apps/install', { folder }),
+  updateApp: (id: string) => post<AppInstallAnswer>(`/api/apps/${encodeURIComponent(id)}/update`),
+  uninstallApp: (id: string) => post<AppInstallAnswer>(`/api/apps/${encodeURIComponent(id)}/uninstall`),
   async selfUpdate(): Promise<SelfUpdateView> { return (await request('/api/self-update')).json(); },
   checkSelfUpdate: () => post<SelfUpdateView>('/api/self-update/check'),
   /** «Volver a main»: only the branch change and a look; never an update nor a restart. */

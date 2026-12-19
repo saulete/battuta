@@ -17,7 +17,29 @@ export interface AppsView {
   refused: { folder: string; problem: string }[];
   missing: string[];
   record: string | null;
+  /** The apps installed from the page (absent from an older server). */
+  installs?: InstallsView;
 }
+
+/**
+ * The apps installed from the page, as copies (docs/spec.md, «Aplicaciones»): whether this
+ * installation installs from the page (never with an extension), each copy with the folder it came
+ * from and when, what changed since this start (it applies when Battuta restarts), and how the page
+ * restarts it (the prepared restart; null: the person restarts it).
+ */
+export interface InstallsView {
+  installable: boolean;
+  copies: { id: string; source: string; copiedAt: string; names?: { es: string; en: string } }[];
+  pending: string[];
+  restart?: 'relaunch' | 'server-restart' | null;
+}
+
+/** Why an app was not installed, updated or removed from the page: said in plain words by the page. */
+export const INSTALL_PROBLEMS = [
+  'not-there', 'no-manifest', 'newer-contract', 'invalid', 'already', 'link', 'too-big', 'needs-page-build',
+  'inside-battuta', 'source-gone', 'other-app', 'record', 'busy', 'not-installed', 'extension',
+] as const;
+export type InstallProblem = typeof INSTALL_PROBLEMS[number];
 
 export interface AppState {
   /** The apps of this installation; absent from an older server. */

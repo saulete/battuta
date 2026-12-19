@@ -11,10 +11,12 @@ import { buildWeb } from '../scripts/web-build.ts';
  * The apps of this installation as the page shows them (docs/spec.md, «Aplicaciones»), in the light
  * theme at desktop width: Estado's line, Ajustes › Módulos with its «Aplicaciones», the rail with an
  * app's places unfolded, and the screen of an installed app built into the page. The server has the
- * example app installed (test/fixtures/apps/example), and serves a page built with it.
+ * example app installed (test/fixtures/apps/example), and serves a page built with it; a second app is
+ * installed from the page (a copy waiting for the restart) and «Instalar aplicación» is opened.
  */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXAMPLE = fileURLToPath(new URL('./fixtures/apps/example', import.meta.url));
+const PROBE = fileURLToPath(new URL('./fixtures/apps/probe', import.meta.url));
 let axe: A11yPage;
 let cleanup: (() => Promise<void>) | undefined;
 before(async () => {
@@ -28,12 +30,14 @@ before(async () => {
 });
 after(async () => { await axe?.close(); await cleanup?.(); });
 
-test('axe: no accessibility violations on Estado, Módulos, the rail with apps and an installed app\'s screen (light, desktop)', { skip }, async () => {
+test('axe: no accessibility violations on Estado, Módulos (a copy waiting for the restart, «Instalar aplicación» open), the rail with apps and an installed app\'s screen (light, desktop)', { skip }, async () => {
   await axe.view(1280, 860, false, 'light');
-  const shots = await axe.check(['status', 'settings/modules']);
+  assert.equal((await axe.post('/api/apps/install', { folder: PROBE })).status, 200, 'installed from the page');
+  const shots = await axe.check(['status', 'settings/modules', 'settings/modules > Instalar aplicación']);
   assert.equal(axe.report(shots), '', 'axe-core found violations');
   await axe.evaluate('location.hash = "#/settings/modules"');
   await until(async () => (await axe.evaluate('[...document.querySelectorAll(".md-name")].some((x) => x.textContent === "Ejemplo")')) === true, 'Módulos lists the example app');
+  await until(async () => (await axe.evaluate('[...document.querySelectorAll(".md-name")].some((x) => x.textContent === "Sonda")')) === true, 'Módulos lists the copy waiting for the restart');
   // Its module on, from its switch: its screen, built into the page, is pressed too.
   await axe.evaluate('document.querySelector(\'[aria-labelledby="md-example"]\').click()');
   await until(async () => (await axe.evaluate('document.querySelector(\'[aria-labelledby="md-example"]\')?.getAttribute("aria-checked")')) === 'true', 'the example app on');

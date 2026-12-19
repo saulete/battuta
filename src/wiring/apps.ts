@@ -14,8 +14,10 @@ import { addAppModule, moduleDef } from '../shared/modules.ts';
 import { addAppTexts, type Lang } from '../shared/i18n/t.ts';
 import { BATTUTA_TOOLS } from '../shared/mcp-tools.ts';
 import type { HeldLimits } from '../shared/session-limits.ts';
-import type { AppsView } from '../shared/api/state.ts';
+import type { AppsView, InstallsView } from '../shared/api/state.ts';
 import { formerAppProjects, namedAppFolders, readAppFolder, readAppMessages, readAppTemplates, startAppServer, type FoundApp } from '../system/app-folders.ts';
+import { COPIES_FILE, appCopiesRoot, readCopies, sweepPassing, type CopyEntry } from '../system/app-copies.ts';
+import { AppInstaller } from '../core/app-install/index.ts';
 import { addTemplates, templatesProblem } from '../shared/pages/templates/index.ts';
 import { addTemplateTexts, templateTextsProblem } from '../shared/pages/templates/texts.ts';
 import type { TemplateTexts } from '../shared/pages/template.ts';
@@ -37,8 +39,10 @@ export interface PreparedApps {
   /** `pageProblem`: the page served lacks its screens, or has old ones; it does not start. */
   found: (FoundApp & { texts: Record<Lang, Record<string, unknown>>; pageProblem?: string })[];
   refused: { folder: string; problem: string }[];
-  /** Their folders by real path: forbidden places for every session and panel. */
+  /** Their folders by real path, and the copies' folder: forbidden places for every session and panel. */
   folders: string[];
+  /** The copies installed from the page, as the start read them. */
+  installs?: InstallsPlace & { copies: Record<string, CopyEntry>; problem: string | null; mayBuildPage: boolean };
 }
 
 const CORE_TOOLS: ReadonlySet<string> = new Set(BATTUTA_TOOLS);
@@ -86,25 +90,61 @@ async function checkPages(found: PreparedApps['found'], page: ServedPage): Promi
   }
 }
 
+/** What prepareApps needs to load the copies installed from the page, and to install more. */
+export interface InstallsPlace {
+  /** Where the copies live (`<data>-apps`, system/app-copies.ts). */
+  root: string;
+  /** Only an installation without an extension installs from the page. */
+  allowed: boolean;
+}
+
+/** Where this installation keeps the copies, and whether it installs from the page (never with an extension). */
+export const installsPlace = (dataRoot: string, extension: boolean): InstallsPlace => ({ root: appCopiesRoot(dataRoot), allowed: !extension });
+
 /**
- * Reads the folders the installation names. `outside`: where an app may not be (the data folder, the
- * projects folder). Throws when the extension brings a route under an app's own path (fail closed, as
- * any extension that does not load). `page`: the page served, checked for their screens.
+ * Reads one app's folder as the start takes it: its manifest (checked against the core's names), its
+ * entries, an id and a projects folder no other app of `others` has, an id that is not one of the
+ * core's modules, and its texts. Throws with the reason. Used at start and before installing.
  */
-export async function prepareApps(o: { env: Record<string, string | undefined>; extensionApps: readonly string[]; outside: readonly string[]; extensionRoutes: readonly Route[]; page?: ServedPage }): Promise<PreparedApps> {
+export async function readApp(folder: string, o: { outside: readonly string[]; others: readonly { id: string; projectsFolder?: string | undefined }[]; reserved?: ReadonlySet<string> }): Promise<PreparedApps['found'][number]> {
+  const app = await readAppFolder(folder, { manifestFile: APP_MANIFEST, check: (raw) => checkManifest(raw, o.reserved ?? reservedIds()), outside: o.outside });
+  const id = app.manifest.id;
+  if (o.others.some((f) => f.id === id)) throw new Error(`another folder already brings the app «${id}»`);
+  const pf = app.manifest.projectsFolder;
+  if (pf && o.others.some((f) => f.projectsFolder?.toLowerCase() === pf.toLowerCase())) throw new Error(`another app already keeps its projects in «${pf}»`);
+  if (moduleDef(id) && !moduleDef(id)!.app) throw new Error(`its id «${id}» is one of Battuta's modules`);
+  const texts = await readAppMessages(app);
+  return { ...app, texts };
+}
+
+/** The folders of the copies installed from the page, after the installation's own; or why installed.json cannot be read. */
+async function copyFolders(place: InstallsPlace | undefined): Promise<{ copies: Record<string, CopyEntry>; problem: string | null }> {
+  if (!place) return { copies: {}, problem: null };
+  // An update cut short may have left the only good copy on its way out: back in its place first.
+  await sweepPassing(place.root).catch((e: unknown) => console.error('apps: the copies folder could not be tidied:', e));
+  try { return { copies: await readCopies(place.root), problem: null }; } catch (e) { return { copies: {}, problem: e instanceof Error ? e.message : String(e) }; }
+}
+
+/**
+ * Reads the folders the installation names, then the copies installed from the page (`installs`).
+ * `outside`: where an app may not be (the data folder, the projects folder). Throws when the extension
+ * brings a route under an app's own path (fail closed, as any extension that does not load). `page`:
+ * the page served, checked for their screens.
+ */
+export async function prepareApps(o: { env: Record<string, string | undefined>; extensionApps: readonly string[]; outside: readonly string[]; extensionRoutes: readonly Route[]; page?: ServedPage; installs?: InstallsPlace }): Promise<PreparedApps> {
   const { folders, refused } = namedAppFolders(o.env, o.extensionApps);
+  const { copies, problem } = await copyFolders(o.installs);
+  if (problem && o.installs) refused.push({ folder: join(o.installs.root, COPIES_FILE), problem });
+  const copied = new Map(Object.keys(copies).map((id) => [resolve(o.installs!.root, id), id]));
+  for (const f of copied.keys()) if (!folders.includes(f)) folders.push(f);
   const reserved = reservedIds();
   const found: PreparedApps['found'] = [];
   for (const folder of folders) {
     try {
-      const app = await readAppFolder(folder, { manifestFile: APP_MANIFEST, check: (raw) => checkManifest(raw, reserved), outside: o.outside });
-      const id = app.manifest.id;
-      if (found.some((f) => f.manifest.id === id)) throw new Error(`another folder already brings the app «${id}»`);
-      const pf = app.manifest.projectsFolder;
-      if (pf && found.some((f) => f.manifest.projectsFolder?.toLowerCase() === pf.toLowerCase())) throw new Error(`another app already keeps its projects in «${pf}»`);
-      if (moduleDef(id) && !moduleDef(id)!.app) throw new Error(`its id «${id}» is one of Battuta's modules`);
-      const texts = await readAppMessages(app);
-      found.push({ ...app, texts });
+      const app = await readApp(folder, { outside: o.outside, others: found.map((f) => ({ id: f.manifest.id, projectsFolder: f.manifest.projectsFolder })), reserved });
+      const was = copied.get(folder);
+      if (was && was !== app.manifest.id) throw new Error(`its copy brings the app «${app.manifest.id}», not «${was}»`);
+      found.push(app);
     } catch (e) {
       refused.push({ folder, problem: e instanceof Error ? e.message : String(e) });
     }
@@ -121,7 +161,12 @@ export async function prepareApps(o: { env: Record<string, string | undefined>; 
     for (const lang of ['es', 'en'] as const) addAppTexts(id, lang, app.texts[lang], { name: app.manifest.names[lang], description: app.manifest.descriptions[lang] });
   }
   if (o.page) await checkPages(found, o.page);
-  return { found, refused, folders: found.map((f) => f.folder) };
+  return {
+    found, refused,
+    // The copies' folder too: no session or panel edits code that runs inside Battuta.
+    folders: [...found.map((f) => f.folder), ...(o.installs ? [o.installs.root] : [])],
+    ...(o.installs ? { installs: { ...o.installs, copies, problem, mayBuildPage: !!o.page?.mayBuild } } : {}),
+  };
 }
 
 export interface AppsDeps {
@@ -140,6 +185,8 @@ export interface AppsDeps {
   /** What the rest of Battuta does for any app (app-services.ts), and the call that lets it erase. */
   services: KitServices;
   canErase: (w: Omit<ProjectEraseWiring, 'projectsIn'>) => void;
+  /** How the page restarts Battuta after installing (the prepared restart); null: the person restarts it. */
+  restartKind?: () => 'relaunch' | 'server-restart' | null;
 }
 
 const inside = (p: string, folder: string) => { const a = resolve(p); const b = resolve(folder); return a === b || a.startsWith(b + sep); };
@@ -187,9 +234,17 @@ export async function mountApps(p: PreparedApps, d: AppsDeps) {
     } catch (e) { fail(e instanceof Error ? e.message : String(e)); }
   }
   d.setAppOf((path) => { try { return registry.ownerOf(path) ?? null; } catch { return null; } });
+  const installs = p.installs ? new AppInstaller({
+    root: p.installs.root, allowed: p.installs.allowed, dataRoot: d.dataRoot, projectsFolder: d.projectsFolder, mayBuildPage: p.installs.mayBuildPage,
+    copies: p.installs.copies, recordProblem: p.installs.problem, now: () => new Date(),
+    loaded: () => registry.list().map((a) => ({ id: a.manifest.id, folder: a.folder, ...(a.manifest.projectsFolder ? { projectsFolder: a.manifest.projectsFolder } : {}) })),
+    read: (folder, o) => readApp(folder, o),
+  }) : null;
   return {
     registry,
     record,
+    /** Installing, updating and removing copies from the page (core/app-install); null without a place for them. */
+    installs,
     /** Each app's own start, as soon as Battuta can serve it; a project of it asked about meanwhile waits for it. */
     start: async () => {
       await Promise.all(registry.list().filter((a) => a.state === 'loading').map(async (a) => {
@@ -225,8 +280,17 @@ export async function mountApps(p: PreparedApps, d: AppsDeps) {
       // An app this data folder had, not installed now: its projects stay closed, its data where it is.
       missing: record.ids().filter((id) => !registry.get(id)),
       record: record.problem(),
+      ...(installs ? { installs: installsView(installs.view(), d.restartKind?.() ?? null) } : {}),
     }),
   };
+}
+
+/**
+ * What the page is told of the copies: with an extension (nothing installed from the page) neither
+ * the copies nor where they came from, which would reach every person of a shared Battuta.
+ */
+function installsView(v: InstallsView, restart: InstallsView['restart']): InstallsView {
+  return v.installable ? { ...v, restart } : { installable: false, copies: [], pending: [], restart: null };
 }
 
 /**
@@ -301,6 +365,7 @@ export function appsDeps(o: {
     publish: (type, data) => o.hub.publish(type, data),
     on: (id) => o.modules.on(id),
     limitsChanged: (projectPath) => o.sessions()?.projectLimitsChanged(projectPath),
+    restartKind: () => o.later().restartKind(),
   };
 }
 

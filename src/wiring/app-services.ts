@@ -48,6 +48,8 @@ export interface LaterPieces {
   exporter: Exporter;
   mail: MailService;
   langOf: (req: IncomingMessage) => Lang;
+  /** How the page restarts Battuta after installing an app (wiring/restart.ts, restartKindOf). */
+  restartKind: () => 'relaunch' | 'server-restart' | null;
 }
 
 /**

@@ -605,16 +605,53 @@ persona, la misma que la extensión ya resuelve con `tenancy.data.forPrincipal`.
 aplicación vive fuera del núcleo, en una carpeta, y dice en un sitio todo lo que trae. El núcleo no
 conoce ninguna por su nombre: todas pasan por el mismo registro.
 
-- **Quién la instala:** solo quien administra la instalación, nombrando su carpeta en
+- **Quién la instala:** quien administra la instalación, nombrando su carpeta en
   `BATTUTA_APP_PATHS` (rutas absolutas, separadas como en `PATH`; el arranque automático la conserva
-  y rechaza una relativa, como `BATTUTA_EXTENSION`) o en `apps` de la extensión. Nunca desde la
-  página: ninguna ruta ni ajuste añade una. El código de una aplicación corre dentro de Battuta y sus
-  pantallas con las credenciales de la persona, y pueden hacer todo lo que ella puede: instalarla es
-  confiar en ella, como instalar una extensión. El conjunto de aplicaciones es de la instalación;
-  lo de cada persona es el interruptor de su módulo. Ninguna viene con Battuta: el núcleo no trae
-  aplicaciones, solo Paneles, que es parte de la página.
+  y rechaza una relativa, como `BATTUTA_EXTENSION`) o en `apps` de la extensión; esto sirve en todas
+  partes. Y, **solo en una instalación sin extensión**, desde la página (Ajustes › Módulos, abajo,
+  «Instalar desde la página»): ahí quien tiene la página ya es dueño del equipo y puede ejecutar
+  código en él (sesiones, terminal), así que instalar desde la página no amplía nada. Con una
+  extensión no se ofrece y el servidor lo rechaza (`403 extension`): la capa trae sus aplicaciones
+  por el `apps` del contrato. El código de una aplicación corre dentro de Battuta y sus pantallas con
+  las credenciales de la persona, y pueden hacer todo lo que ella puede: instalarla es confiar en
+  ella, como instalar una extensión, y la página lo avisa antes. El conjunto de aplicaciones es de
+  la instalación; lo de cada persona es el interruptor de su módulo. Ninguna viene con Battuta: el
+  núcleo no trae aplicaciones, solo Paneles, que es parte de la página.
+- **Instalar desde la página** (`src/core/app-install/`, `src/system/app-copies.ts`,
+  `POST /api/apps/install`, `/api/apps/<id>/update` y `/api/apps/<id>/uninstall`, de quien
+  administra): instalar es **copiar, nunca enlazar**. La persona nombra una carpeta del equipo
+  donde corre Battuta (con el explorador de carpetas de siempre, que también toma una ruta pegada).
+  Antes de copiar nada, Battuta la lee como al arrancar (su `battuta-app.json`, un contrato no mayor
+  que el del núcleo, sus entradas dentro de ella por su ruta real, un id que no es del núcleo ni ya
+  instalado, por `BATTUTA_APP_PATHS` o por la página, una carpeta de proyectos que no tiene otra) y
+  no la toma dentro de la carpeta de datos ni de la de las copias, ni si contiene una de ellas o la
+  de proyectos (dentro de un proyecto sí: es el repositorio de quien la hace). Una aplicación con
+  pantallas o plantillas solo se toma donde Battuta construye su propia página al arrancar (un
+  checkout de una persona): la app de escritorio y el contenedor no la reconstruyen. Lo que falla lo
+  dice la página en ese momento, en palabras (cada razón tiene su código), no solo en Estado. Si vale,
+  la copia en la carpeta de las copias, una sola y fija junto a la de datos (`<datos>-apps/<id>`, en
+  el contenedor dentro del volumen), fuera de la carpeta de datos y de la de proyectos: una sesión de
+  un proyecto nunca puede cambiar código que corre dentro de Battuta, y por eso se copia. La copia no
+  lleva `.git` ni ningún enlace: un enlace a un fichero de dentro se copia como ese fichero, y
+  cualquier otro (que sale, que no lleva a nada o que lleva a una carpeta) rechaza la copia; más de
+  20 000 ficheros o 500 MB, también. La copia se hace al lado y se lee otra vez con la regla del
+  arranque antes de ponerla en su sitio; solo cuenta el id que esa lectura comprueba, y si cambió
+  desde el primer vistazo o la copia trae otro, no se toma. La copia anterior sale de su sitio
+  (`.old-…`) mientras entra la nueva: si algo corta entre los dos pasos, al arrancar y antes de la
+  siguiente copia vuelve a su sitio, nunca se borra. `<datos>-apps/installed.json` guarda, por id, la carpeta de
+  donde vino, cuándo y sus nombres; uno que no se puede leer no se sustituye: no se instala ni se
+  quita nada hasta que se repara, y Estado lo dice. Al arrancar, las copias se cargan detrás de
+  `BATTUTA_APP_PATHS`, con la misma lectura, los mismos rechazos y la misma página reconstruida (y
+  `npm run build:web` también las toma); una copia cuyo `battuta-app.json` trae otro id no carga.
+  La carpeta de origen se queda donde estaba. «Actualizar desde su carpeta» la copia otra vez, leída
+  antes (si ya no está, lo dice; si trae otra aplicación, no la toma); «Desinstalar» borra el
+  registro y la copia, y sus proyectos se quedan, cerrados, como los de cualquier aplicación que no
+  está instalada. Todo espera a un reinicio: la página lo ofrece con el reinicio preparado de
+  siempre (el del contenedor o el del checkout; donde no hay, lo pide a la persona), y la respuesta
+  y el evento `apps` traen la lista nueva, con lo que cambia al reiniciar. Una cosa a la vez. Con
+  una extensión, el estado no lleva las copias ni de dónde vinieron.
 - **Su carpeta:** real, fuera de la carpeta de datos, de la de proyectos y de cualquier proyecto; es
-  un lugar prohibido para toda sesión y todo panel. `battuta-app.json`, que se lee sin ejecutar nada
+  un lugar prohibido para toda sesión y todo panel, como la carpeta de las copias. `battuta-app.json`, que se lee sin ejecutar nada
   suyo, da su `id`, el `contract` para el que se hizo (desde el 8; uno mayor que el del núcleo no
   carga), sus nombres y descripciones en los dos idiomas, su icono (del juego del núcleo), su módulo
   (qué necesita encendido y si cada punto de partida lo enciende), sus entradas (`server`, `page`,
@@ -704,8 +741,8 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   fuera de su carpeta.
   Mientras no esté instalada, sus casos fallan en contra («Fallan en contra», abajo) y sus datos se
   quedan donde están; quien administra la instalación la instala nombrando su carpeta en
-  `BATTUTA_APP_PATHS` (con el arranque automático, que la conserva) y, al arrancar, sus casos son
-  suyos otra vez con sus límites.
+  `BATTUTA_APP_PATHS` (con el arranque automático, que la conserva) o, sin extensión, desde
+  Ajustes › Módulos y, al arrancar, sus casos son suyos otra vez con sus límites.
   Un caso cuyo proyecto está fuera de `Inteligencia/` sigue con sus límites, sus herramientas y su
   nota, pero abrir una sesión desde el caso o guardar su página se rechaza (`not-its-project`): el kit
   solo deja a una aplicación los proyectos de su carpeta.
@@ -721,7 +758,9 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   quedan como estaban, y al instalarla otra vez lo recoge todo. Una aplicación que no carga no para
   Battuta: Estado (`apps` en `/api/state`) dice cuáles están, cuáles no se tomaron y por qué, y cuáles
   tuvo esta carpeta de datos y no están instaladas; Ajustes › Módulos, en «Aplicaciones», pone el
-  interruptor de cada una, la que no cargó y la que tiene datos aquí y no está instalada.
+  interruptor de cada una, la que no cargó y la que tiene datos aquí y no está instalada, y, sin
+  extensión, «Instalar aplicación», cada copia con de dónde vino y sus dos botones, y las de
+  `BATTUTA_APP_PATHS` como tales, sin ellos.
 - **En la página** (`web/src/app-kit/`): su entrada de la página se apunta en el registro
   (`registerApp`) con su id, su icono, su nombre y su pantalla (`#/<id>`), y cada enganche que usa:
   su sitio en la barra bajo «Aplicaciones» (con un número que espera a la persona y, en sus

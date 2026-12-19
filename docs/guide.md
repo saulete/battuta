@@ -301,7 +301,7 @@ fila dice a qué alcanza.
 | `BATTUTA_OPENCODE_MAX_PER_PERSON` y `BATTUTA_OPENCODE_MAX_TOTAL` | `10` y `12` | Topes de sesiones de OpenCode, de 1 a 50; un valor fuera de rango no deja arrancar. El total nunca queda por debajo del tope de cada persona: si solo se da uno, el otro se ajusta a él; si se dan los dos y el total es menor, no deja arrancar. |
 | `BATTUTA_OPENCODE_FREE_MODELS` | — | Con `allow`, cada persona puede encender para sí los modelos gratuitos de OpenCode. |
 | `BATTUTA_DELIVERABLES_AUTO_MAX` | `5000` | Versiones automáticas de entregables que se guardan por persona. |
-| `BATTUTA_APP_PATHS` | — | Las carpetas de las aplicaciones de fuera que se instalan (rutas absolutas, separadas como en `PATH`). Cada una trae su `battuta-app.json`; Battuta no trae ninguna. Instalar una es confiar en ella: su código corre dentro de Battuta. Cada persona la enciende o apaga en Ajustes › Módulos. |
+| `BATTUTA_APP_PATHS` | — | Las carpetas de las aplicaciones de fuera que se instalan (rutas absolutas, separadas como en `PATH`), además de las que se instalan desde Ajustes › Módulos. Sirve en todas partes (servidor, contenedor, con extensión). Cada una trae su `battuta-app.json`; Battuta no trae ninguna. Instalar una es confiar en ella: su código corre dentro de Battuta. Cada persona la enciende o apaga en Ajustes › Módulos. |
 | `TZ` | la del sistema | La zona horaria de los nombres y las horas de los entregables. |
 | `LANG` | — | El idioma del registro del servidor (`es_ES.UTF-8` para español; sin ella, inglés) y de la página solo si el navegador no dice el suyo. Llega también a las sesiones, la terminal y los scripts: la imagen no trae el idioma español del sistema, así que algún programa de la terminal (perl, por ejemplo) puede avisar de `Setting locale failed`; no impide nada. |
 
@@ -2718,7 +2718,23 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   `~/.config` (por ejemplo, la sesión de `gh`). Como con Claude Code y su clave, la clave del
   proveedor va en el entorno del proceso de OpenCode: una orden que la persona aprueba puede leerla.
 - **Módulos:** el catálogo por categorías, el punto de partida (con o sin herramientas de desarrollo)
-  y un interruptor por pieza. Núcleo va siempre encendido.
+  y un interruptor por pieza. Núcleo va siempre encendido. Debajo, **Aplicaciones**: las de fuera
+  que tiene esta instalación, cada una con su interruptor.
+  **Instalar una aplicación** (solo donde Battuta no tiene una extensión de varias personas): «Instalar
+  aplicación» avisa primero de que instalarla es confiar en su código, que corre dentro de Battuta
+  con tus permisos; luego eliges, en las carpetas del equipo donde corre Battuta (o pegando su ruta),
+  la carpeta de la aplicación, la que tiene `battuta-app.json`. Battuta la lee como al arrancar y,
+  si algo no vale (no hay `battuta-app.json`, es para un Battuta más nuevo, ya está instalada, tiene un
+  enlace que sale de su carpeta…), lo dice ahí mismo. Si vale, guarda una copia en su propia carpeta
+  de aplicaciones, junto a la de datos (`~/.battuta-apps`), fuera de tus proyectos y prohibida para
+  las sesiones como toda carpeta de aplicación; tu carpeta se queda donde está. Cada copia dice de
+  dónde vino y cuándo, con **Actualizar desde su carpeta** (la copia otra vez, leída antes; si su
+  carpeta ya no está, lo dice) y **Desinstalar** (borra la copia; sus proyectos y sus datos se
+  quedan, cerrados, hasta que la instales otra vez). Lo que cambia se aplica al reiniciar Battuta:
+  la línea de arriba lo ofrece con el reinicio de siempre (espera a que Battuta esté libre, o
+  «Reiniciar ya»). Una aplicación que trae pantallas solo se instala en un Battuta que corre desde
+  su código, que reconstruye su página al arrancar; la app de escritorio y el contenedor lo dicen al
+  intentarlo. Las de `BATTUTA_APP_PATHS` salen como tales, sin esos botones: se cambian allí.
 - **Red:** dos interruptores, apagados de serie. **Los conectores pueden llegar a la red privada**
   (un servidor MCP propio en tu red interna) y **Los flujos pueden llegar a la red privada** (un paso
   de código con internet llega a los servidores de tu red interna, y el índice de librerías de un

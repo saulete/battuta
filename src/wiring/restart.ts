@@ -31,6 +31,14 @@ export type RestartDeps = Pick<Boot, 'container' | 'principal' | 'ownsRequest' |
   };
 
 /**
+ * How the page restarts Battuta to apply what waits for a start (a restore, an app installed): the
+ * container's server restart, a checkout's relaunch, or null where the person restarts it.
+ */
+export function restartKindOf(container: boolean, selfUpdate: { view(): { enabled: boolean } }): 'relaunch' | 'server-restart' | null {
+  return container ? 'server-restart' : selfUpdate.view().enabled ? 'relaunch' : null;
+}
+
+/**
  * The prepared restart and the resume after it (spec 5): the gate that holds new work, «Cerrar
  * Battuta» and its «Retomar», the proposals a restart would lose, what a start resumes by itself,
  * and the routes of all of it. `closeOffer` and `restartResumed` are written only here; the

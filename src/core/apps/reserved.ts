@@ -16,7 +16,7 @@ export const PAGE_SCREENS: readonly string[] = [
 
 /** The first segment of every core route under /api/. */
 export const API_SEGMENTS: readonly string[] = [
-  'assistants', 'attachments', 'backup', 'catalog', 'checks', 'claude-auth', 'cleanup', 'client-errors', 'clone', 'cloud-routines',
+  'apps', 'assistants', 'attachments', 'backup', 'catalog', 'checks', 'claude-auth', 'cleanup', 'client-errors', 'clone', 'cloud-routines',
   'connector-undo', 'connectors', 'coordination', 'dashboards', 'defaults', 'deliverables', 'demo-project', 'drafts', 'events',
   'external', 'external-live', 'external-tails', 'files', 'first-time', 'flows', 'folder-trust', 'folders', 'git-author', 'history',
   'levels', 'library', 'local-sign-in', 'login', 'mail', 'modules', 'open-code', 'other-instances', 'pages', 'panel',
@@ -26,7 +26,7 @@ export const API_SEGMENTS: readonly string[] = [
 ];
 
 /** Paths the core serves outside /api/, and names kept for what may come. */
-const OTHER_NAMES = ['page-frame', 'mcp', 'api', 'app', 'apps', 'core', 'battuta', 'static', 'assets', 'extension', 'waiting', 'automation'];
+const OTHER_NAMES = ['page-frame', 'mcp', 'api', 'app', 'core', 'battuta', 'static', 'assets', 'extension', 'waiting', 'automation'];
 
 /** Every reserved name. */
 export function reservedIds(): Set<string> {
