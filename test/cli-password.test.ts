@@ -30,7 +30,7 @@ test('set-password writes a 0600 hash and closes the sessions (a new token)', as
     const r = await run(env);
     assert.equal(r.code, 0, r.out);
     const file = join(home, PASSWORD_FILE);
-    assert.equal((await stat(file)).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600);
     const data = JSON.parse(await readFile(file, 'utf8')) as { version: number; hash: string };
     assert.equal(data.version, 1);
     assert.equal(await verifyPassword(data.hash, GOOD), true);

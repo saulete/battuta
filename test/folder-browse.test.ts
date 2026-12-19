@@ -9,7 +9,7 @@ import { realSpelling, realSpellingNow } from '../src/system/fsinfo.ts';
 import { forbiddenPaths } from '../src/system/files.ts';
 import { createApp } from '../src/wiring.ts';
 import { FakeEngine } from '../src/engine/fake.ts';
-import { tempDir } from './helpers.ts';
+import { SYSTEM_DIR, tempDir } from './helpers.ts';
 
 /**
  * The folder browser of «Carpeta de este equipo» (spec 6): a made-up home folder in a
@@ -236,7 +236,7 @@ test('GET /api/projects/browse on a server: a system folder is forbidden, the pr
     assert.equal(((await system.json()) as { error: string }).error, 'forbidden');
     // Added by hand, with no origin, the same: what the browser never offers is not taken either.
     const add = (path: string) => fetch(`${url}/api/projects`, { method: 'POST', headers: { 'x-battuta-session': session, 'content-type': 'application/json' }, body: JSON.stringify({ path }) });
-    for (const path of ['/', home, '/etc']) {
+    for (const path of ['/', home, SYSTEM_DIR]) {
       const r = await add(path);
       assert.equal(r.status, 400, path);
       assert.equal(((await r.json()) as { error: string }).error, 'forbidden', path);

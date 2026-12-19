@@ -17,7 +17,7 @@ async function start(dir: string, seed: { sessions?: unknown[]; routines?: unkno
   const shop = await realpath(join(dir, 'shop'));
   const home = join(dir, 'home');
   await mkdir(home, { recursive: true });
-  const fill = (x: unknown[] | undefined) => (x ?? []).map((r) => JSON.parse(JSON.stringify(r).replaceAll('@SHOP@', shop)) as unknown);
+  const fill = (x: unknown[] | undefined) => (x ?? []).map((r) => JSON.parse(JSON.stringify(r).replaceAll('@SHOP@', JSON.stringify(shop).slice(1, -1))) as unknown);
   if (seed.sessions) await writeFile(join(home, 'sessions.json'), JSON.stringify({ version: 1, sessions: fill(seed.sessions) }));
   if (seed.routines) await writeFile(join(home, 'routines.json'), JSON.stringify({ version: 1, routines: fill(seed.routines), runs: [], scheduled: [], proposals: [], broken: [] }));
   const engine = new FakeEngine();

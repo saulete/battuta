@@ -132,8 +132,8 @@ test('the folder: a file is written in pieces (0600 in a 0700 folder), a cut one
     assert.equal(done.size, 6);
     assert.equal(done.sha256, createHash('sha256').update('primer').digest('hex'));
     const file = join(dir, 'mail-attachments', 'a1', done.id);
-    assert.equal((await stat(file)).mode & 0o777, 0o600);
-    assert.equal((await stat(join(dir, 'mail-attachments', 'a1'))).mode & 0o777, 0o700);
+    if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal((await stat(join(dir, 'mail-attachments', 'a1'))).mode & 0o777, 0o700);
     assert.deepEqual(await readMailAttachment(dir, 'a1', done.id), Buffer.from('primer'));
 
     // Over the cap: refused, and the half file is gone.
