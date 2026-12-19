@@ -51,10 +51,18 @@ export function watched(inner: DataStore, hook: { before?: (ops: StoreOp[]) => P
   };
 }
 
+/**
+ * The SQLite stores open on each file of freshAddress, closed before its folder goes: a test's own
+ * `t.after(close)` comes after the folder's removal (Node runs them in the order given), and Windows
+ * does not delete a file that is open.
+ */
+const openOn = new Map<string, Set<SqliteDataStore>>();
+
 /** Opens the store at an address; `wrap` sees the engine before the core's guard does. */
 export function openStore(a: StoreAddress, wrap: (d: DataStore) => DataStore = (d) => d): { store: DataStore; close: () => Promise<void> } {
   if (a.kind === 'sqlite') {
     const raw = new SqliteDataStore({ file: a.file, idleMs: 2_000 });
+    openOn.get(a.file)?.add(raw);
     return { store: new GuardedDataStore(wrap(raw)), close: () => raw.close() };
   }
   const pool = new pg.Pool({ connectionString: a.url, max: 4 });
@@ -67,8 +75,15 @@ let schemas = 0;
 export async function freshAddress(kind: StoreKind, t: { after: (fn: () => Promise<void>) => void }): Promise<StoreAddress> {
   if (kind === 'sqlite') {
     const dir = await mkdtemp(join(tmpdir(), 'battuta-flow-store-'));
-    t.after(() => rm(dir, { recursive: true, force: true }));
-    return { kind, file: join(dir, 'store.sqlite') };
+    const file = join(dir, 'store.sqlite');
+    openOn.set(file, new Set());
+    t.after(async () => {
+      // close() is idempotent: the test's own close later finds nothing to do.
+      await Promise.all([...openOn.get(file) ?? []].map((s) => s.close()));
+      openOn.delete(file);
+      await rm(dir, { recursive: true, force: true });
+    });
+    return { kind, file };
   }
   if (!PG_URL) throw new Error('BATTUTA_TEST_POSTGRES is required here (BATTUTA_TEST_STORE_REQUIRED=1)');
   const schema = `flows_${process.pid}_${Date.now()}_${++schemas}`.toLowerCase().slice(0, 60);
