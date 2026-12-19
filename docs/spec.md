@@ -7877,8 +7877,9 @@ neutro: «el asistente», «la sesión».
   pregunta del proyecto demo, que es de cada una.
 - **Primeros pasos:** al crear Mi Espacio en una instalación nueva (la bienvenida sigue pendiente),
   Battuta deja en él las tareas de «Primeros pasos» una sola vez. Antes de crear ninguna escribe la
-  marca `<home>/first-steps/pending.json`; cuando el perfil está contestado, la renombra a
-  `claimed.json` (una operación atómica: dos pestañas o dos procesos no la toman dos veces) y crea
+  marca `<home>/first-steps/pending.json`; cuando el perfil está contestado, crea en exclusiva
+  `claimed.json` (atómico en los tres sistemas, a diferencia de renombrar en Windows: dos pestañas o
+  dos procesos no la toman dos veces), borra `pending.json` y crea
   las tareas con las dos puertas de Tareas (`add` y `addSlice`). Cada tarea lleva un id fijo
   (`first-step-config`, `first-step-assistant`, `first-step-mail`, `first-step-notifications`,
   `first-step-project`, `first-step-routine`, `first-step-recipe`): Te toca reconoce así sus

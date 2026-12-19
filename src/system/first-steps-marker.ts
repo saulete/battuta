@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, rename } from 'node:fs/promises';
+import { mkdir, open, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 
@@ -61,18 +61,29 @@ export async function readPending(home: string): Promise<Pending | 'broken' | nu
 }
 
 /**
- * Takes the pending mark as the one that creates the tasks: a rename is atomic, so only one tab or
- * process gets it and a restart afterwards finds nothing pending. Null when another one took it.
+ * Takes the pending mark as the one that creates the tasks. The claim is the exclusive creation of
+ * the claimed mark (`wx`), atomic on every system: a rename is not on Windows, where two at once could
+ * both succeed and make the tasks twice. Only one tab or process creates it; the pending mark goes
+ * afterwards, and one left behind by a stop between the two steps is ignored, since the claimed mark
+ * already exists. Null when another one took it.
  */
 export async function claimPending(home: string): Promise<Pending | null> {
   const pending = await readPending(home);
   if (!pending || pending === 'broken') return null;
+  let fh;
   try {
-    await rename(pendingFile(home), claimedFile(home));
+    fh = await open(claimedFile(home), 'wx', 0o600);
   } catch (e) {
-    // Another tab or process renamed it first, or a stop took the folder: nothing to create.
-    if (['ENOENT', 'EACCES', 'EPERM'].includes((e as NodeJS.ErrnoException).code ?? '')) return null;
+    // Another tab or process claimed it first, or a stop took the folder: nothing to create.
+    if (['EEXIST', 'ENOENT', 'EACCES', 'EPERM'].includes((e as NodeJS.ErrnoException).code ?? '')) return null;
     throw e;
   }
+  try {
+    await fh.writeFile(`${JSON.stringify(pending, null, 2)}\n`);
+    await fh.sync();
+  } finally {
+    await fh.close();
+  }
+  await rm(pendingFile(home), { force: true });
   return pending;
 }
