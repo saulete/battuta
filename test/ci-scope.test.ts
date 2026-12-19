@@ -59,6 +59,10 @@ test('the workflow: «quick» in parts on every pull request, passed by document
   assert.match(yml, /needs\.scope\.outputs\.full == 'true'/);
   assert.match(yml, /github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'/);
   assert.match(yml, /!cancelled\(\)/, 'a cancelled run does not start the matrix');
+  // On a pull request the matrix waits for «quick»: its long jobs do not take the runners the quick parts need.
+  const full = yml.slice(yml.indexOf('\n  full:'));
+  assert.match(full, /needs: \[scope, quick\]/);
+  assert.match(full, /needs\.quick\.result == 'success'/);
 });
 
 test('the workflow runs what it names by its commit or digest: each action at a SHA with its tag beside it, the service image by digest', async () => {

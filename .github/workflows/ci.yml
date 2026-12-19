@@ -201,12 +201,15 @@ jobs:
           [ "$STATIC" = success ] && [ "$TESTS" = success ] && [ "$INVENTORY" = success ] || { echo "A part of the quick check is not green."; exit 1; }
 
   # The full check: macOS, Linux and Windows, once a week, by hand from the Actions tab, or for a
-  # pull request that the scope job says needs it.
+  # pull request that the scope job says needs it. On a pull request it starts only once the quick
+  # check passed: its six long jobs would otherwise take the account's runners while the quick
+  # parts of every open pull request wait their turn.
   full:
-    needs: [scope]
+    needs: [scope, quick]
     if: >-
       !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && needs.scope.outputs.full == 'true'))
+      || (github.event_name == 'pull_request' && needs.scope.outputs.full == 'true'
+          && needs.quick.result == 'success'))
     strategy:
       fail-fast: false
       matrix:
