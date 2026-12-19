@@ -4,6 +4,7 @@ import { join, resolve as resolvePath, sep } from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
 import { hashFiles, writeBuildStamp, type BuiltApp, type LeftApp } from '../src/system/build-stamp.ts';
 import { namedAppFolders, readAppFolder, type FoundApp } from '../src/system/app-folders.ts';
+import { appCopiesRoot, readCopies } from '../src/system/app-copies.ts';
 import { resolvePaths } from '../src/system/paths.ts';
 import { APP_MANIFEST, checkManifest, reservedIds } from '../src/core/apps/index.ts';
 import { CONTRACT_VERSION, loadExtension } from '../src/core/extension.ts';
@@ -11,8 +12,8 @@ import { CONTRACT_VERSION, loadExtension } from '../src/core/extension.ts';
 /**
  * The page's build (docs/spec.md, «Aplicaciones»): the page into `web/dist` (app.js + app.css) with
  * the screens of the apps the installation names, the page engine beside it, and the stamp that says
- * what went in. The apps come from where the start takes them (`BATTUTA_APP_PATHS` and the extension's
- * `apps`); each one's texts, templates and page entry are imported after the built-in apps, through
+ * what went in. The apps come from where the start takes them (`BATTUTA_APP_PATHS`, the extension's
+ * `apps` and the copies installed from the page); each one's texts, templates and page entry are imported after the built-in apps, through
  * `web/src/apps/installed.ts`, and its templates with their views and words into the page engine,
  * through `web/src/page-engine/installed.ts`. Its screens import the page only through
  * `@battuta/app-kit/web` and `@battuta/app-kit/page`, its templates nothing of Battuta, its views only
@@ -111,6 +112,9 @@ export async function appsToBuild(root: string, env: Env): Promise<{ apps: ToBui
     : null;
   const { folders, refused } = namedAppFolders(env, extension?.apps ?? []);
   const left: LeftApp[] = refused.map((r) => ({ folder: r.folder, problem: r.problem }));
+  // The copies installed from the page, after the installation's own (an unreadable record: Estado says it at start).
+  const copies = appCopiesRoot(paths.battutaHome);
+  for (const id of Object.keys(await readCopies(copies).catch(() => ({})))) if (!folders.includes(join(copies, id))) folders.push(join(copies, id));
   if (!folders.length) return { apps: [], left };
   const icons = await iconNames(root);
   const reserved = reservedIds();

@@ -9,6 +9,7 @@ import { PERMISSION_MODES } from '../src/core/sessions-file.ts';
 import { ACTIONS } from '../src/core/access.ts';
 import { EFFORTS } from '../src/shared/models.ts';
 import { MODULES } from '../src/shared/modules.ts';
+import { INSTALL_PROBLEMS } from '../src/shared/api.ts';
 import { TASK_EVENT_ACTIONS, TASK_GROUPS, TASK_STAGES } from '../src/shared/tasks.ts';
 import { DEMO_TRIES } from '../src/shared/demo-tries.ts';
 import { TEMPLATE_IDS } from '../src/kit/routines.ts';
@@ -219,6 +220,8 @@ const DYNAMIC: Record<string, () => Promise<readonly string[]>> = {
   'modules.name.*': async () => MODULES.map((m) => m.id),
   'tools.battuta.*': async () => [...BATTUTA_TOOLS],
   'modules.desc.*': async () => MODULES.map((m) => m.id),
+  // Why an app was not installed from Ajustes › Módulos (web/src/screens/ModulesAppInstall.tsx).
+  'modules.installProblem.*': async () => [...INSTALL_PROBLEMS, 'alreadyNamed', 'failed'],
   // Tareas' groups, named on their headings and their buttons.
   'tasks.group.*': async () => [...TASK_GROUPS],
   'tasks.stage.*': async () => [...TASK_STAGES],

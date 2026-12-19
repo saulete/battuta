@@ -4,6 +4,7 @@ import { worktreeRoutes } from '../../server/routes/worktrees.ts';
 import { projectPlaceRoutes } from '../../server/routes/project-place.ts';
 import { panelRoutes } from '../../server/routes/panels.ts';
 import { backupRoutes } from '../../server/routes/backups.ts';
+import { appInstallRoutes } from '../../server/routes/app-install.ts';
 import { historyRoutes } from '../../server/routes/history.ts';
 import { clampDays } from '../../core/history.ts';
 import { makeT } from '../../shared/i18n/t.ts';
@@ -16,6 +17,7 @@ import { dropRestoreResult } from '../../system/restore-apply.ts';
 import { DEFAULT_DAYS } from '../../system/history.ts';
 import { findGit, gitBinary } from '../../system/git-bin.ts';
 import { withGitEnv } from '../person-git.ts';
+import { restartKindOf } from '../restart.ts';
 import type { AppServices } from './services.ts';
 
 /** The routes of the places work happens in, in the order they are served: worktrees, a project's place, the panels, copies and Historial. */
@@ -157,8 +159,13 @@ export function placeRoutes(s: AppServices): Route[] {
       restore,
       folderCopies: async (folder) => { const dir = await otherCopiesFolder(folder); return dir ? listCopies(dir) : null; },
       // The page restarts with the usual prepared restart; where none applies, the person restarts it.
-      restartKind: () => (container ? 'server-restart' : selfUpdate.view().enabled ? 'relaunch' : null),
+      restartKind: () => restartKindOf(container, selfUpdate),
       seenRestore: () => restore.seen(() => dropRestoreResult(paths.battutaHome)),
+    }),
+    // Installing an app from Ajustes › Módulos: it applies with the same restart as a restore.
+    ...appInstallRoutes({
+      installs: s.projects.apps.installs, restartKind: () => restartKindOf(container, selfUpdate), ownsRequest: s.door.ownsRequest, administers,
+      changed: () => { const v = s.projects.apps.view(); hub.publish('apps', v); return v; },
     }),
     ...historyRoutes({
       store: historyStore, resolve: resolveScope, trashDir: `${paths.battutaHome}/trash`, forbidden,

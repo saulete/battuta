@@ -53,7 +53,7 @@ import { createAccess, sealSecrets } from './wiring/access.ts';
 import { createMail } from './wiring/mail.ts';
 import { createFlows, mountFlows } from './wiring/flows.ts';
 import { trustRecorder } from './wiring/trust-recorder.ts';
-import { appSessionOf, appsDeps, buildsOwnPage, heldLimitsOf, mountApps, prepareApps } from './wiring/apps.ts';
+import { appSessionOf, appsDeps, buildsOwnPage, heldLimitsOf, installsPlace, mountApps, prepareApps } from './wiring/apps.ts';
 import { mountFlowRoutines } from './wiring/flow-routines.ts';
 import { createFlowSessions } from './wiring/flow-sessions.ts';
 import { flowDemoFolder, mountIncludedFlows } from './wiring/included-flows.ts';
@@ -80,7 +80,7 @@ export function runWorktreeName(routineName: string, runId: string): string {
 import { stopRunningScripts } from './system/run-script.ts';
 import type { SessionSummary } from './shared/api.ts';
 import { isDirectory, realPathNow } from './system/fsinfo.ts';
-import { createRestart } from './wiring/restart.ts';
+import { createRestart, restartKindOf } from './wiring/restart.ts';
 import { drainWaitsFor } from './core/gate.ts';
 import { describeWork } from './system/wait-free.ts';
 import type { SelfUpdateWait } from './shared/api.ts';
@@ -150,7 +150,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   const auditLog = createAudit({ tenancy, principal, extension, peopleOf });
   const { writeAudit, personOf } = auditLog;
   // The installation's apps, read before the catalogue and the forbidden places are (wiring/apps.ts).
-  const preparedApps = await prepareApps({ env, extensionApps: extension?.apps ?? [], outside: [paths.battutaHome, paths.cloneDir], extensionRoutes: extension?.routes ?? [], page: { webRoot: opts.webRoot ?? DEFAULT_WEB_ROOT, selfRoot, mayBuild: buildsOwnPage({ install, extension: !!extension, tenancy: !!opts.tenancy, webRoot: !!opts.webRoot }) } });
+  const preparedApps = await prepareApps({ env, extensionApps: extension?.apps ?? [], outside: [paths.battutaHome, paths.cloneDir], extensionRoutes: extension?.routes ?? [], page: { webRoot: opts.webRoot ?? DEFAULT_WEB_ROOT, selfRoot, mayBuild: buildsOwnPage({ install, extension: !!extension, tenancy: !!opts.tenancy, webRoot: !!opts.webRoot }) }, installs: installsPlace(paths.battutaHome, !!extension) });
   const start = await createSettings({ opts, env, paths, basePaths, serverHome, madeHome, selfRoot, onModules, appFolders: preparedApps.folders });
   const { settings, forbidden, connectedFolders, token, sessionsSince, settingsFile, before, firstTimeParent, firstTimeParentHasContent, modules, bypassAllowed, assertBypassAllowed } = start;
 
@@ -177,7 +177,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   // The reader door is made here, once: every read of Claude Code's conversations and registry goes
   // through it, and nothing else builds one.
   const { reader, activity, transcriptOf, projects, historyRead, history, historyTail, transcriptSince } = await createProjects(withGitEnv(personGit, { reader: localConversationReader(paths.claudeHome), paths, settings, forbidden, firstTimeParent, getLang: () => lang.get(), teamActivity: (id) => teamRef?.activity(id) ?? [], ...(container || listen.publicOrigin || extension || opts.tenancy ? { systemFolders: { homes: [paths.userHome] } } : {}) }));
-  const apps = await mountApps(preparedApps, appsDeps({ paths, dataStore, principal, projects, settings, modules, hub, sessions: () => sessionsRef, later: () => ({ deliverables, trash, exporter, mail, langOf: langFor }) }));
+  const apps = await mountApps(preparedApps, appsDeps({ paths, dataStore, principal, projects, settings, modules, hub, sessions: () => sessionsRef, later: () => ({ deliverables, trash, exporter, mail, langOf: langFor, restartKind: () => restartKindOf(container, selfUpdate) }) }));
   /** The limits a project holds its sessions to: its app's, when an app owns it. */
   const heldLimits = heldLimitsOf(apps);
   /** The user took part in `id` (spec 6): see sessionRoutes' UserTookPart. */

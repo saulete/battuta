@@ -7,7 +7,7 @@ import { backoffSeconds } from '../../src/shared/backoff.ts';
 import { battutaClosed } from './closed-flag.ts';
 import { appState, connection, route, routeId, openSession, t, receiveState, repoCreated } from './store.ts';
 import { effect } from '@preact/signals';
-import type { UiPrefs, CheckView, SessionSummary, ProjectView, AppState, ExternalLive, RestartPrepView, RestartResumedView, CloseResumeView } from '../../src/shared/api.ts';
+import type { UiPrefs, CheckView, AppsView, SessionSummary, ProjectView, AppState, ExternalLive, RestartPrepView, RestartResumedView, CloseResumeView } from '../../src/shared/api.ts';
 import type { ChatInput } from '../../src/shared/chat.ts';
 import { reseedRoom, roomChatEvent } from './room-tails.ts';
 import { upsert, applyChatEvent, loadSessions, reloadChats, forgetChatSeqs, loadProjects, loadOutside, projects, projectsLoaded, sessions, externalLive, myAdoptions, parkedWorktrees, generatedTick, outsideChanged, sessionById, forgetSession } from './sessions.ts';
@@ -278,6 +278,8 @@ function apply(type: string, data: unknown, seq = 0, live = false): void {
   // Over what the page has: a block the sender left out (an older server) is kept, not dropped.
   else if (type === 'ui') appState.value = { ...s, ui: { ...s.ui, ...(data as UiPrefs) } };
   else if (type === 'checks') appState.value = { ...s, checks: data as CheckView[] };
+  // An app installed, updated or removed from Ajustes › Módulos, here or in another tab.
+  else if (type === 'apps') appState.value = { ...s, apps: data as AppsView };
   else if (type === 'self-update') selfUpdate.value = data as SelfUpdateView;
   // Copia de seguridad: the list of copies stays until the page asks for it again.
   else if (type === 'restore') restoreView.value = data as RestoreView;
