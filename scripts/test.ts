@@ -10,14 +10,16 @@ import { SUITE, partFiles } from './test-shards.ts';
  * More files at once is faster on an idle machine, but with other work going some tests that
  * measure real time fail, so it is not the default. Arguments go after the whole suite's pattern,
  * as before (`npm test -- --test-name-pattern=x`). `npm test -- --only a.test.ts b.test.ts` runs
- * those files instead of the whole suite, with the same guards (the pre-push hook's quick check).
+ * those files instead of the whole suite, with the same guards (the pre-push hook's quick check);
+ * BATTUTA_TEST_ONLY=«a.test.ts b.test.ts» does the same from the environment (the CI's run by hand).
  * BATTUTA_TEST_SHARD=«i/n» runs one part of the suite (the CI splits it over several machines): the
  * part of the files balanced by the times kept (scripts/test-shards.ts), or Node's own part by count
  * of files when there are none, or with --only. BATTUTA_TEST_RECORD=<file> also writes the run's
  * record there (scripts/test-record.ts: each file's time and each test's name), next to the usual output.
  */
 export const CONCURRENCY_CEILING = 24;
-const RECORDER = fileURLToPath(new URL('./test-record.ts', import.meta.url));
+// As a file:// URL: Node reads a reporter as a module, and a Windows path (drive letter, colon) would be a URL of that scheme.
+const RECORDER = new URL('./test-record.ts', import.meta.url).href;
 
 /** Files at once, or null for Node's own choice. */
 export function concurrency(env: NodeJS.ProcessEnv): number | null {
@@ -59,6 +61,12 @@ export function splitOnly(argv: string[]): { only: string[] | null; rest: string
   return { only: argv.slice(at + 1, end), rest: [...argv.slice(0, at), ...argv.slice(end)] };
 }
 
+/** BATTUTA_TEST_ONLY: test files separated by spaces, as `--only` takes them; empty or unset, null. */
+export function onlyFromEnv(env: NodeJS.ProcessEnv): string[] | null {
+  const files = (env.BATTUTA_TEST_ONLY ?? '').split(/\s+/).filter(Boolean);
+  return files.length ? files : null;
+}
+
 export function testArgs(extra: string[], files: number | null, only: string[] | null = null, part: string | null = null): string[] {
   return [
     '--test', '--import', './test/clean-git-env.ts', '--import', './test/watchdog.ts', '--test-timeout=120000',
@@ -87,7 +95,9 @@ export function launch(argv: string[], onChild: (c: ChildProcess) => void = () =
 }
 
 if (isMain(process.argv[1], import.meta.url)) {
-  const { only, rest } = splitOnly(process.argv.slice(2));
+  const split = splitOnly(process.argv.slice(2));
+  const { rest } = split;
+  const only = split.only ?? onlyFromEnv(process.env);
   if (only && !only.length) { process.stderr.write('test: --only needs at least one test file.\n'); process.exit(2); }
   const part = shard(process.env);
   if (process.env.BATTUTA_TEST_SHARD && !part) { process.stderr.write(`test: BATTUTA_TEST_SHARD must be «i/n» with 1 ≤ i ≤ n (it is «${process.env.BATTUTA_TEST_SHARD}»).\n`); process.exit(2); }
