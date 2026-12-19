@@ -250,6 +250,14 @@ jobs:
           sudo apt-get install -y -qq bubblewrap
           if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
           bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev -- /bin/sh -c 'if touch /usr/battuta-enclosure-probe 2>/dev/null; then echo "bwrap does not enclose"; exit 1; fi'
+      # Windows: the runner's own temporary folder (C:) takes up to a second per SQLite write
+      # (fsync); the work disk's takes a few milliseconds. The tests' folders go there.
+      - name: Temporary folder on the work disk (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - run: npm test
         env:
           # By hand, `files` runs only those test files (scripts/test.ts, BATTUTA_TEST_ONLY), to try a
