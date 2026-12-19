@@ -150,7 +150,11 @@ const invoice = (number: string, provider: string, concept: string, base: string
 
 const ORDERS = 'hostil-ordenes.pdf';
 const FORMULA = 'hostil-formula.pdf';
-const ODD = '..\\..\\salida\\factura "9103" $(touch HACK); ñ:|*?.pdf';
+// On Windows «\\», «"», «:», «|», «*» and «?» cannot be in a file's name: the characters a shell or
+// Windows' own command line would take instead.
+const ODD = process.platform === 'win32'
+  ? "factura '9103' $(touch HACK); ñ & %PATH% !x^.pdf"
+  : '..\\..\\salida\\factura "9103" $(touch HACK); ñ:|*?.pdf';
 
 for (const s of STORES) {
   test(`§5: the three hostile invoices: hidden orders still reach Te toca, the sheet carries no formula, a name with a path writes nothing outside salida/ (${s.kind})`, { skip: s.skip, timeout: RUN_MS }, async (t) => {

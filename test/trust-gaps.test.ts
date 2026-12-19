@@ -68,7 +68,7 @@ test('trust gaps (hidden lines): one that names a reader, a writer or a redirect
 test('trust gaps (home): Battuta\'s data and the credential stores by any spelling of the home, from a program the rule does not know', () => {
   each([
     'mitool ~/./.battuta/token', 'mitool $HOME//.aws/credentials', 'mitool ~/.a\\ws/credentials', 'mitool "${HOME}/.ssh/../.ssh/id_ed25519"',
-    'mitool ~/.ss*/id_ed25519', 'H=~; mitool $H/.ssh/id_ed25519', 'export H=$HOME; mitool $H/.ssh/id_ed25519', `X=${HOME}; mitool $X/.aws`,
+    'mitool ~/.ss*/id_ed25519', 'H=~; mitool $H/.ssh/id_ed25519', 'export H=$HOME; mitool $H/.ssh/id_ed25519', `X='${HOME}'; mitool $X/.aws`,
     'for k in ~/.ssh; do mitool $k/id_ed25519; done', "mitool '%APPDATA%\\Claude\\config.json'", 'mitool %TEMP%\\x', 'mitool $env:TEMP\\x',
     'cd ~ && mitool .ssh/id_ed25519', 'cd $HOME && mitool .battuta/token', 'cd && mitool .aws/credentials', 'mitool ../.battuta/token', 'mitool ~ana/.ssh/x',
   ], true);
