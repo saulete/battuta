@@ -10,7 +10,7 @@ export const formProjects = (): ProjectView[] =>
 /**
  * Where a builder's conversation runs (spec 6, every builder type): above «Montármela» and above the
  * form, so the project is chosen before talking and the proposal only belongs to it. `fixed` shows
- * its name as text (a routine that exists does not move); `onNew` is the way to a conversation in
+ * its name as text (a routine that exists moves from its own form, not here); `onNew` is the way to a conversation in
  * another project once the current one started.
  */
 export function ProjectPick({ projects: list, value, onChange }: {

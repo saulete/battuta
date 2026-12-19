@@ -9,7 +9,7 @@ import { isClaudeRef } from '../shared/models.ts';
 import { RUN_FILES_MAX, type RunFile } from './run-results.ts';
 import { NOTIFY, RunSchema, notifyFromDisk, notifyToDisk, proposalFromDisk, type Run } from './run-schema.ts';
 export { NOTIFY, type Notify, type Run } from './run-schema.ts';
-import { RunGoing, dueOutcome, runsInWindow, type RunsWindow } from './routine-rules.ts';
+import { RunGoing, dueOutcome, mayMove, runsInWindow, type RunsWindow } from './routine-rules.ts';
 export { RunGoing, dueOutcome } from './routine-rules.ts';
 import { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, PageDraftSchema, ProposalSchema, RoutineSchema, RunChoiceSchema, type PageDraft, type Proposal, type Routine, type RoutineMode, type RunChoice } from './routine-schema.ts';
 export { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, PageDraftSchema, ROUTINE_MODES, ROUTINE_NOTIFY_NOTE, RunChoiceSchema, routineRecipe, type PageDraft, type Proposal, type Routine, type RoutineMode, type RunChoice } from './routine-schema.ts';
@@ -278,7 +278,9 @@ export class Routines {
     if (bad) throw new Error(bad);
   }
 
-  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number }): Promise<void> {
+  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow' | 'projectPath'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number }): Promise<void> {
+    // Another project (spec 6): looked at before the version, which nothing awaited may come between.
+    if (change.projectPath !== undefined) await mayMove(this.routines.find((r) => r.id === id), change.projectPath, this.d.placeForbidden);
     const i = this.routines.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('not-found');
     // The version the caller read, checked here, synchronously and right before the write: no other
@@ -572,7 +574,7 @@ export class Routines {
     if (d.kind === 'script' && !d.command?.length) return 'needs-command';
     // A flow: its folder, and nothing of the other kinds (it runs its stored copy, in main).
     if ((d.kind === 'flow') !== (d.flujo !== undefined)) return d.kind === 'flow' ? 'needs-flow' : 'invalid';
-    if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree')) return 'invalid';
+    if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid';
     if (d.permissionMode === 'bypassPermissions' && !this.d.allowBypass?.()) return 'bypass-off';
     // A session changes only a routine of its own project.
     const target = d.replaces ? this.routines.find((r) => r.id === d.replaces && r.projectPath === projectPath) : undefined;
@@ -581,7 +583,7 @@ export class Routines {
     // place through a change: that is `converts`, which leaves the old one paused and can be undone.
     if (target && (target.kind === 'flow') !== (d.kind === 'flow')) return d.kind === 'flow' ? 'flow-replaces' : 'replaces-flow';
     // Never a routine in a forbidden place: the session is told now, not at «Crear».
-    if (await this.d.placeForbidden?.(projectPath)) return 'forbidden';
+    if (await this.d.placeForbidden?.(projectPath) || (d.projectPath && await this.d.placeForbidden?.(d.projectPath))) return 'forbidden';
     return d;
   }
 
@@ -690,7 +692,7 @@ export class Routines {
     if (d.replaces && !old) throw new Error('not-found');
     if (old) {
       // What the new version does not say goes back to what routines ran with before (Manual, main).
-      await this.update(old.id, { flow: flow?.flow, assistant: assistant ?? null, name: e.name, schedule: e.schedule, recipe, prompt: e.prompt, command: d.kind === 'script' ? d.command : undefined, notify: parsed.notify ?? d.notify ?? old.notify, missed: parsed.missed ?? d.missed ?? old.missed, kind: d.kind, level: run.level ?? null, model: run.model ?? null, effort: run.effort ?? null, ...(run.permissionMode ? { permissionMode: run.permissionMode } : {}), where: run.where ?? 'main', ...(rev !== undefined ? { rev } : {}) });
+      await this.update(old.id, { ...(d.projectPath && d.projectPath !== old.projectPath ? { projectPath: d.projectPath } : {}), flow: flow?.flow, assistant: assistant ?? null, name: e.name, schedule: e.schedule, recipe, prompt: e.prompt, command: d.kind === 'script' ? d.command : undefined, notify: parsed.notify ?? d.notify ?? old.notify, missed: parsed.missed ?? d.missed ?? old.missed, kind: d.kind, level: run.level ?? null, model: run.model ?? null, effort: run.effort ?? null, ...(run.permissionMode ? { permissionMode: run.permissionMode } : {}), where: run.where ?? 'main', ...(rev !== undefined ? { rev } : {}) });
       if (d.kind === 'script') await this.update(old.id, { permissionMode: null, ...(rev !== undefined ? { rev: rev + 1 } : {}) });
       return this.routines.find((r) => r.id === old.id)!;
     }

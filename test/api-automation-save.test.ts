@@ -202,9 +202,13 @@ test('a script routine saves its name and schedule without a proposal, and keeps
       const sid = await c.change(made.id);
       assert.equal(sid, made.sessionId, 'the change reuses the session that made it');
       assert.equal((await c.view(sid)).draft?.proposal, null, 'the proposal is used up');
+      // The form's project moves the routine (spec 6): a folder that is not one of the person's is refused.
+      const elsewhere = await c.save(sid, { draft: form(join(t.dir, 'otro'), { kind: 'script' }), choice: {} });
+      assert.equal(elsewhere.status, 400);
+      assert.equal(await errorOf(elsewhere), 'not-a-project');
       // No proposal and no command: only the fields the card picks; the order stays as it was.
       const saved = await c.save(sid, {
-        draft: form(join(t.dir, 'otro'), { kind: 'script', name: 'otro nombre', schedule: '0 8 * * *', model: 'claude/opus', permissionMode: 'acceptEdits', assistant: 'opencode' }),
+        draft: form(t.dir, { kind: 'script', name: 'otro nombre', schedule: '0 8 * * *', model: 'claude/opus', permissionMode: 'acceptEdits', assistant: 'opencode' }),
         choice: { notify: 'always', missed: 'skip', where: 'main' },
       });
       assert.equal(saved.status, 200, await saved.clone().text());

@@ -6,7 +6,8 @@ import type { RoutineCodeView } from '../shared/api.ts';
  * rule of a page's program (program-code.ts `commandPrint`: the files its command names and the code
  * of their folders), with each file's own short print to tell which changed. Bound when the routine is
  * made, when its command really changes or when it becomes a script (the person accepted that
- * proposal; one that keeps the command keeps the approval as it was), and checked before each run, in
+ * proposal; one that keeps the command keeps the approval as it was), when it moves to another project,
+ * and checked before each run, in
  * the folder it runs in. A run whose code prints otherwise does not start: it fails with `code-changed`
  * (`code-unapproved` for a routine from before, which has no print yet) and waits in Te toca, where the
  * person approves the code as it is where it runs: the project's folder, or, for a new worktree, what
@@ -25,9 +26,13 @@ export async function scriptCode(codeOf: CodeOf, r: Routine, at: number): Promis
   return now && 'print' in now ? bound(now, at) : undefined;
 }
 
-/** After an accepted change: bound again only to a new command, or when it becomes a script; else as it was. */
+/**
+ * After an accepted change: bound again only to a new command, to another project (its code is another
+ * folder's: the save that moved it is the approval), or when it becomes a script; else as it was.
+ */
 export async function rebound(codeOf: CodeOf, before: Routine, r: Routine, at: number): Promise<void> {
-  if (r.kind !== 'script' || (before.kind === 'script' && JSON.stringify(before.command ?? []) === JSON.stringify(r.command ?? []))) return;
+  const same = before.kind === 'script' && before.projectPath === r.projectPath && JSON.stringify(before.command ?? []) === JSON.stringify(r.command ?? []);
+  if (r.kind !== 'script' || same) return;
   r.code = await scriptCode(codeOf, r, at);
   delete r.codeSeen;
 }

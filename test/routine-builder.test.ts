@@ -48,6 +48,15 @@ test('a recipe says which one and its data; a script says its order and clears t
   assert.equal(s.prompt, '');
 });
 
+test('a change that moves its routine writes the project, marked; «Deshacer» takes it back', () => {
+  const moved = applyProposal(draft(), proposal({ prompt: 'lo de antes', replaces: 'r1', projectPath: '/w/otro' }));
+  assert.equal(moved.projectPath, '/w/otro');
+  assert.ok(moved.changed?.includes('projectPath'));
+  assert.equal(formOf(moved).projectPath, '/w/otro', 'what «Guardar» sends');
+  assert.equal(undoChange(moved).draft.projectPath, '/w/x');
+  assert.equal(applyProposal(draft(), proposal({ prompt: 'x' })).projectPath, '/w/x', 'not said: kept');
+});
+
 test('undo puts back the fields the assistant changed and the person did not touch', () => {
   const applied = applyProposal(draft(), proposal({ name: 'otro', prompt: 'nuevo', notify: 'always' }));
   // The person edits the prompt after it was applied: that one stays.

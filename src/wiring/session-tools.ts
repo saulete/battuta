@@ -60,6 +60,9 @@ const PROPOSE_ERRORS: Record<string, string> = {
   'flow-replaces': 'A "flow" cannot take the place of an AI or script routine through `replaces`: give that routine\'s id in `converts` instead.',
   'replaces-flow': '`replaces` names a routine with steps: it changes only with another "flow" proposal (its new version, tried with try_flow).',
   'bad-converts': '`converts` is only for a "flow" that takes the place of an AI routine of this project (its id), and never together with `replaces`.',
+  'move-needs-routine': '`projectPath` moves an existing routine to another project: give it only in a change of that routine (`replaces`, or the routine this session is changing). A new routine is proposed from a session of its own project.',
+  'not-a-project': '`projectPath` must be the full path of one of the projects the user has in Battuta (as Proyectos lists them), not a file or a folder inside one.',
+  'flow-moves': 'A routine with steps ("flow") does not change project: leave `projectPath` out.',
 };
 
 type LibraryPhase = Awaited<ReturnType<typeof createLibrary>>;
@@ -87,6 +90,8 @@ export type SessionToolsDeps =
     getConnectors: () => Connectors | null;
     /** try_flow (wiring/flows.ts), made after the routines' Python. */
     getTryFlow: () => ((sessionId: string) => BattutaTool) | null;
+    /** Whether a folder is one of the person's projects, as «Nueva rutina» checks it (wiring/routines.ts). */
+    getPersonsFolder: () => ((path: string) => Promise<boolean>) | null;
     /** A flow's draft read once (wiring/flow-routines.ts): its fingerprint, or what is wrong with it. */
     getCheckFlow: () => ((cwd: string, name: string, model: string | null) => Promise<{ print: string } | { errors: { at: string; message: string; rule: string }[] }>) | null;
     routinesFit: (assistant: string, model: string | undefined) => string | null;
@@ -167,6 +172,21 @@ export function createSessionTools(d: SessionToolsDeps) {
       },
     };
   };
+  /**
+   * `projectPath` in a routine's proposal: the routine it changes moves to another of the person's
+   * projects. Dropped when it is the routine's own project; refused for a new routine or a folder that
+   * is not one of the person's projects (the check «Nueva rutina» uses, so never another person's).
+   */
+  const moveOf = async (args: Record<string, unknown>, routine: { projectPath: string } | undefined): Promise<{ args: Record<string, unknown> } | { error: string }> => {
+    if (args.projectPath === undefined) return { args };
+    const { projectPath: raw, ...rest } = args;
+    // A `replaces` this session cannot change is refused further on, by its own reason.
+    if (!routine) return typeof args.replaces === 'string' ? { args: rest } : { error: 'move-needs-routine' };
+    const to = typeof raw === 'string' && raw ? resolve(raw) : '';
+    if (to === routine.projectPath) return { args: rest };
+    if (!to || !(await d.getPersonsFolder()?.(to))) return { error: 'not-a-project' };
+    return { args: { ...rest, projectPath: to } };
+  };
   const proposeRoutineTool = (sessionId: string) => ({
     name: 'propose_routine',
     description: [
@@ -174,6 +194,7 @@ export function createSessionTools(d: SessionToolsDeps) {
       'How each run works is shown on the card and the user may change it before creating: for "ai", `model` (as `claude/<model>` or `<provider>/<model>`), `effort` and `permissionMode` ("default" asks for every permission, "acceptEdits", "auto", "bypassPermissions"; never "plan"); for both, `where`: "main" (the project folder, default) or "worktree" (a new git worktree for each run, so it never collides with a session working in main). Leave them out to take the defaults (Auto when the model allows it, else asking; main); suggest other values only with a reason in `why`, in one line.',
       ROUTINE_TESTING,
       ROUTINE_NOTIFY_NOTE,
+      'A change may move its routine to another of the user\'s projects with `projectPath` (that project\'s full path, as Battuta lists it): the same routine, with its history, runs there from then on, and a script\'s code is approved again there when the user saves. Use it when a script runs a file of another project (it fails with «outside the project»). Never for a new routine or a flow.',
       'A routine that runs with another assistant than Claude Code keeps it in `assistant` (as the definition you were given says): keep it when you propose a change.',
       'For a script, put what the trial run did in `tested` (one line), or set `sends: true` if it sends or publishes something and so was not run.',
       'kind "flow" proposes the flow in `.battuta-project/flujos/<flujo>/` as a routine with steps (when each run brings many cases, or part of the work must come out exactly the same every time; the user\'s yes is optional; else "ai" or "script"; its format is in flow_guide): give `flujo` (no prompt, command or recipe); try it first with try_flow, since the card shows the result of its examples for this exact version. `model` is the model of its AI steps that have none of their own (default: this session\'s, as try_flow). Battuta reads the flow now and keeps exactly what the user creates; a later change needs another proposal.',
@@ -186,6 +207,7 @@ export function createSessionTools(d: SessionToolsDeps) {
       const projectPath = getSessions()?.view(sessionId)?.summary.projectPath;
       if (!routinesRef || !projectPath) return { text: 'Battuta cannot take the proposal right now.', isError: true as const };
       if (args.converts !== undefined && args.kind !== 'flow') return { text: PROPOSE_ERRORS['bad-converts']!, isError: true as const };
+      if (args.kind === 'flow' && args.projectPath !== undefined) return { text: PROPOSE_ERRORS['flow-moves']!, isError: true as const };
       if (args.kind === 'flow') return proposeFlow(sessionId, projectPath, args);
       // A routine that launches a recipe: only one Recetas lists, with Recetas on.
       const wanted = (args as { recipe?: { name?: unknown; layer?: unknown } }).recipe;
@@ -211,7 +233,7 @@ export function createSessionTools(d: SessionToolsDeps) {
       const dropped = typeof a.model === 'string' && validModelRef(a.model) && [CLAUDE, 'opencode'].includes(parseRef(a.model).provider);
       const own = summary?.modelRef && validModelRef(summary.modelRef) && !['opencode', CLAUDE].includes(parseRef(summary.modelRef).provider) && routinesFit('opencode', summary.modelRef) === null ? summary.modelRef : null;
       const base = dropped ? Object.fromEntries(Object.entries(args).filter(([k]) => k !== 'model')) : args;
-      const withAssistant = inject ? { ...base, ...((dropped || a.model === undefined) && own ? { model: own } : {}), assistant: proposer } : args;
+      let withAssistant = inject ? { ...base, ...((dropped || a.model === undefined) && own ? { model: own } : {}), assistant: proposer } : args;
       // A draft's trial runs the draft and proposes nothing.
       if (isTrialSummary(summary)) return { text: 'This session is a builder trial: it runs the draft and proposes nothing.', isError: true as const };
       // A normal session: its tab's draft fills, or is made here when the person asked for a
@@ -226,6 +248,11 @@ export function createSessionTools(d: SessionToolsDeps) {
       const foreign = (d: { saved?: unknown } | undefined) => typeof replaces === 'string' && !!changingId(d) && changingId(d) !== replaces;
       if (buildersRef && foreign(buildersRef.draftFor(sessionId))) return { text: PROPOSE_ERRORS['unknown-routine']!, isError: true as const };
       const target = typeof replaces === 'string' ? routinesRef.view().routines.find((x) => x.id === replaces && x.projectPath === projectPath) : null;
+      // Another project (spec 6): only a change moves, to one of the person's projects; its own is no move.
+      const changed = target ?? routinesRef.view().routines.find((x) => x.id === changingId(buildersRef?.draftFor(sessionId)));
+      const moved = await moveOf(withAssistant, changed);
+      if ('error' in moved) return { text: PROPOSE_ERRORS[moved.error]!, isError: true as const };
+      withAssistant = moved.args;
       const eligible = hasAutomation(summary) && summary?.status === 'open' && buildersRef
         && buildersRef.isSupported() && (replaces === undefined || !!target);
       if (eligible) {

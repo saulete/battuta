@@ -176,6 +176,7 @@ export function workRoutes(s: AppServices): Route[] {
         if (!modules.on('worktrees')) throw new ModuleDisabled('worktrees');
         if (!(await mainCheckout(projectPath))) throw new HttpError(400, 'not-a-repo');
       },
+      checkMove: (projectPath, where) => checkRoutinePlace(projectPath, { where, fromPage: true }),
       // Deleting a routine cuts its trials; the session that made it stays open and visible, and
       // its tab and marks say the routine is gone.
       onRemoved: async (id) => {
@@ -234,7 +235,9 @@ export function workRoutes(s: AppServices): Route[] {
         }
         // Before git is asked anything there; the core looks again as it saves. A routine with a recipe
         // is created with its values complete, as the card filled them.
-        if (p) await checkRoutinePlace(p.projectPath, { where: choice.where ?? p.draft.where, recipe: p.draft.recipe ? { ...p.draft.recipe, ...(choice.recipe ?? {}) } : undefined, assistant: routines.settingsOf(p, choice).assistant });
+        // A change that moves its routine is checked where it goes, a project of the person's still (spec 6).
+        if (p.draft.projectPath && !(await personsFolder(p.draft.projectPath))) throw new HttpError(400, 'not-a-project');
+        if (p) await checkRoutinePlace(p.draft.projectPath ?? p.projectPath, { where: choice.where ?? p.draft.where, recipe: p.draft.recipe ? { ...p.draft.recipe, ...(choice.recipe ?? {}) } : undefined, assistant: routines.settingsOf(p, choice).assistant });
         // The mode the runs would take (the card's, or the default): refused here first; the core's own check stays behind it.
         if (p) assertBypassAllowed(routines.settingsOf(p, choice).permissionMode);
         // The effort as the runs would take it: translated, or refused before anything is made.

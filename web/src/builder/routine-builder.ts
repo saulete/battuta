@@ -54,6 +54,8 @@ export function applyProposal(draft: RoutineDraftState, proposal: RoutineProposa
   if (p.permissionMode !== undefined) put('permissionMode', p.permissionMode ?? null);
   if (p.where !== undefined) put('where', p.where);
   if (p.assistant !== undefined) put('assistant', p.assistant ?? null);
+  // A change that moves its routine to another project (spec 6).
+  if (p.projectPath !== undefined) put('projectPath', p.projectPath);
   if (p.kind === 'script') {
     put('kind', 'script');
     put('command', p.command ?? []);

@@ -90,7 +90,8 @@ export function AutomatePanel({ s, view, loading }: { s: SessionSummary; view: A
   const editing = !!view?.draft?.savedAt || !!d.replaces;
   // Worktrees only where the project is a repository; the form must not offer what the server refuses.
   const [git, setGit] = useState<boolean | null>(null);
-  const project = formProjects().find((p) => p.path === s.projectPath);
+  // The form's project: a change may move its routine to another one (spec 6).
+  const project = formProjects().find((p) => p.path === d.projectPath);
   useEffect(() => {
     if (!project) { setGit(null); return; }
     let live = true;
@@ -383,7 +384,7 @@ export function AutomatePanel({ s, view, loading }: { s: SessionSummary; view: A
                 onCancel={() => api.automationCancelTrial(s.id, trial.id)} onLog={() => api.automationTrialLog(s.id, trial.id)} />
             ))}
             <form id="automate-form" noValidate aria-label={tr('builder.automate.title')} onSubmit={(e) => { e.preventDefault(); void create(); }}>
-              <RoutineForm compact draft={d} onChange={onChange} git={git} tried={attempt !== null} changes={changes}
+              <RoutineForm compact draft={d} onChange={onChange} git={git} tried={attempt !== null} changes={changes} projects={editing ? formProjects() : undefined}
                 errors={attempt !== null || Object.keys(serverErrors).length ? { ...errorsOf(attempt), ...serverErrors } : undefined}
                 label={tr('builder.automate.title')} locked={locked} lockedNote={locked ? 'automate-locked' : undefined} changed={(d.changed ?? []) as RoutineFormField[]} />
               {formError && <p class="error field-note" role="alert">{formError}</p>}

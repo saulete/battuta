@@ -112,7 +112,8 @@ export function createAutomationView(d: AutomationViewDeps) {
       if (form.replaces !== undefined && form.replaces !== routine!.id) throw new HttpError(400, 'unknown-routine');
     } else if (form.replaces !== undefined) throw new HttpError(400, 'unknown-routine');
     // A script is made where its draft was; an AI routine where the form now says, checked as «Crear».
-    const projectPath = routine?.projectPath ?? (form.kind === 'script' ? link?.projectPath ?? form.projectPath : form.projectPath);
+    // A saved routine goes where the form says: another of the person's projects moves it (spec 6).
+    const projectPath = routine ? form.projectPath || routine.projectPath : form.kind === 'script' ? link?.projectPath ?? form.projectPath : form.projectPath;
     // A script's draft never moves to another folder: the page cannot point it anywhere else.
     if (!isRoutine && form.kind === 'script' && link && form.projectPath !== link.projectPath) throw new HttpError(400, 'not-a-project');
     // The same draft after a restart, or after a trial recreated its link: the routine it made, never another.
@@ -146,7 +147,7 @@ export function createAutomationView(d: AutomationViewDeps) {
       assertBypassAllowed(choice.permissionMode);
       try {
         await routines.update(routine!.id, {
-          name: form.name, schedule: form.schedule,
+          name: form.name, schedule: form.schedule, projectPath,
           notify: choice.notify ?? routine!.notify, missed: choice.missed ?? routine!.missed,
           where: choice.where ?? routine!.where,
         });
@@ -176,7 +177,7 @@ export function createAutomationView(d: AutomationViewDeps) {
       const scriptChoice = { name: form.name, schedule: form.schedule, notify: choice.notify, missed: choice.missed, where: choice.where };
       const proposal = {
         id: 'page', sessionId: '', projectPath, createdAt: Date.now(),
-        draft: { ...held!.draft, name: form.name, schedule: form.schedule, ...(isRoutine ? { replaces: routine!.id } : {}) },
+        draft: { ...held!.draft, name: form.name, schedule: form.schedule, ...(isRoutine ? { replaces: routine!.id, projectPath } : {}) },
       };
       const saved = await routines.acceptDraft(proposal, scriptChoice, openedRev).catch(routineRefusal);
       if (isRoutine) {

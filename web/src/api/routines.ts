@@ -25,7 +25,7 @@ export const routinesApi = {
   createRoutine: (draft: PageRoutineDraft, choice: PageRoutineChoice) => post<RoutineView>('/api/routines', { draft, choice }),
   /** The schedule picker's preview: valid or not, and the next three runs on the server's clock. */
   async routinePreview(schedule: string): Promise<{ valid: boolean; next: number[] }> { return (await request(`/api/routines/preview?schedule=${encodeURIComponent(schedule)}`)).json(); },
-  updateRoutine: (id: string, change: Partial<Pick<RoutineView, 'paused' | 'notify' | 'missed' | 'permissionMode' | 'where' | 'name' | 'prompt' | 'schedule'>> & { model?: string | null; effort?: string | null; assistant?: 'claude-code' | 'opencode' | null; rev?: number }, keepalive = false) => post<{ rev: number } | void>(`/api/routines/${id}`, change, keepalive),
+  updateRoutine: (id: string, change: Partial<Pick<RoutineView, 'paused' | 'notify' | 'missed' | 'permissionMode' | 'where' | 'name' | 'prompt' | 'schedule' | 'projectPath'>> & { model?: string | null; effort?: string | null; assistant?: 'claude-code' | 'opencode' | null; rev?: number }, keepalive = false) => post<{ rev: number } | void>(`/api/routines/${id}`, change, keepalive),
   /** `force`: a second run while one still goes, after the page asked. */
   runRoutine: (id: string, force = false) => post<RunView>(`/api/routines/${id}/run`, force ? { force: true } : {}),
   /** Tareas (spec 6): the list, a new task (or one written again by Deshacer), a move or a mark, «Quitar». */

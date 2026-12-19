@@ -24,6 +24,7 @@ export function refusal(code: string, o: { fallback?: Key; worktree?: boolean; m
   if (code === 'no-prompt' || code === 'empty-prompt') return 'routines.new.errPrompt';
   if (code === 'already-saved') return 'routines.editForm.alreadySaved';
   if (code === 'editing') return 'routines.settings.locked';
+  if (code === 'flow-moves') return 'routines.settings.flowMoves';
   if (code === 'not-found') return o.notFound ?? o.fallback ?? 'routines.editForm.failed';
   if (code === 'exists') return 'recipes.editor.err.exists';
   if (code === 'changed') return 'recipes.editor.err.changed';

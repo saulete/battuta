@@ -28,6 +28,8 @@ const RoutineChange = z.object({
   where: z.enum(['main', 'worktree']).optional(),
   /** Which assistant runs it; null: Claude Code. */
   assistant: z.enum(KNOWN_ASSISTANTS).nullable().optional(),
+  /** Another of the person's projects: the same routine moves there (spec 6). */
+  projectPath: z.string().min(1).max(4096).optional(),
   /** The version the form read: a change over an older one is refused with the routine as it is. */
   rev: z.number().int().nonnegative().optional(),
 });
@@ -102,6 +104,11 @@ export interface RoutineRouteDeps {
   fitEffort?: (assistant: string | null | undefined, model: string | null | undefined, effort: Effort | null | undefined) => Promise<Effort | undefined>;
   /** A routine moved to «en un worktree»: refused with Worktrees off (module_disabled) or without git (not-a-repo), as «Crear» does. */
   checkWorktree?: (projectPath: string) => Promise<void>;
+  /**
+   * A routine moved to another project: one of the person's (`not-a-project`), not a forbidden place,
+   * and with git when it runs in a worktree, as «Nueva rutina» checks a project.
+   */
+  checkMove?: (projectPath: string, where: 'main' | 'worktree') => Promise<void>;
   /** A routine was removed (and can be restored in this run): its builder's conversation, if any, closes. */
   onRemoved?: (id: string) => Promise<void>;
   /**
@@ -246,6 +253,8 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
         const change = rest.name !== undefined ? { ...rest, name: rest.name.trim() } : rest;
         const current = d.routines.view().routines.find((x) => x.id === params.id);
         if (!current) throw new HttpError(404, 'not-found');
+        // Its own project is no move: nothing to look at, nothing to bind again.
+        if (change.projectPath === current.projectPath) delete change.projectPath;
         // A change with AI is open in a session: a save by hand waits, as its fields do on screen, with
         // its version or without. Only the pause and «Usar OpenCode» (assistant, model, effort) still go.
         if (d.editing?.(current.id) && (c.rev !== undefined || Object.keys(change).some((k) => !OUTSIDE_THE_CHANGE.has(k)))) throw new HttpError(409, 'editing');
@@ -265,7 +274,8 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
           const fitted = await d.fitEffort(change.assistant !== undefined ? change.assistant : r.assistant, change.model !== undefined ? change.model : r.model, effort);
           if (effort && fitted !== effort) change.effort = fitted ?? null;
         }
-        if (change.where === 'worktree') await d.checkWorktree?.(current.projectPath);
+        if (change.projectPath !== undefined) await d.checkMove?.(change.projectPath, change.where ?? current.where ?? 'main');
+        else if (change.where === 'worktree') await d.checkWorktree?.(current.projectPath);
         // The version it read goes with the change and is checked inside `update`, synchronously and
         // right before the write: nothing can slip between the check and the save. One over an older
         // routine is refused with the routine as it is, never written over a change made meanwhile.
@@ -273,6 +283,8 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
           if (e instanceof Error && e.message === 'rev-changed') throw new HttpError(409, 'changed', { routine: d.routines.view().routines.find((x) => x.id === params.id) });
           if (e instanceof Error && e.message === 'bypass-off') throw new HttpError(409, 'bypass-off');
           if (e instanceof Error && e.message === 'assistant-model') throw new HttpError(400, 'assistant-model');
+          if (e instanceof Error && e.message === 'forbidden') throw new HttpError(400, 'forbidden');
+          if (e instanceof Error && e.message === 'flow-moves') throw new HttpError(409, 'flow-moves');
           return nf(e);
         });
         // A save by hand gets the version it left: the form sends that one next time.

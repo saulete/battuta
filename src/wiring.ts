@@ -264,6 +264,8 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   let shuttingDown = false;
   let tryFlowRef: ((sessionId: string) => import('./engine/engine.ts').BattutaTool) | null = null;
   let checkFlowRef: ReturnType<typeof mountFlowRoutines>['check'] | null = null;
+  /** Whether a folder is one of the person's projects (wiring/routines.ts), once the routines are made. */
+  let personsFolderRef: ((path: string) => Promise<boolean>) | null = null;
   /** The builder's trial follow-up and its permission answers, once the builders are made. */
   let builderTrialEvent: ((s: SessionSummary) => void) | null = null;
   let builderAnswerHook: ((id: string, a: { kind: string; decision?: string }) => void) | null = null;
@@ -391,7 +393,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     deliverables, exporter, exportedFiles, opencodeLevels, assistantRegister, providers, modelQuery, assistantServes, modelServed,
     getSessions: () => sessionsRef, getRoutines: () => routinesRef, getTeam: () => teamRef, getBuilders: () => buildersRef,
     getConnectors: () => connectors,
-    getTryFlow: () => tryFlowRef, getCheckFlow: () => checkFlowRef,
+    getTryFlow: () => tryFlowRef, getCheckFlow: () => checkFlowRef, getPersonsFolder: () => personsFolderRef,
     routinesFit: (assistant, model) => routinesFit(assistant, model),
     inBuilderQueue: (key, run) => inBuilderQueue(key, run),
     publishAutomation: (id) => publishAutomation(id), mail, personId: principal.id, heldLimits, canonModel, apps,
@@ -433,6 +435,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     heldLimits,
   });
   const { routinesFit, routineScriptEnv, routinesForEvent, routines, routinePlaceForbidden, baseFolder, baseById, personsFolder, python, setPageRefresh } = routinesPhase;
+  personsFolderRef = personsFolder;
   const { checkRoutinePlace, pageAssistant, routineRefusal, newWorktreeDeps, newRunWorktree } = routinesPhase;
   /** «Los flujos pueden llegar a la red privada», read each time: Ajustes changes it in place. */
   const flowsPrivate = () => settings.flowsPrivateNetworks === true;
