@@ -118,7 +118,7 @@ async function homeWithClone(folder = 'battuta') {
 test('Battuta cloned in ~/battuta (the same folder as ~/Battuta): Mi Espacio and the demo go to ~/Battuta-workspace, nothing inside the installation', async () => {
   const { root, home, code, more, cleanup } = await homeWithClone();
   const before = await names(code);
-  const { app, get, post } = await start({ HOME: home, CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
+  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: join(home, '.battuta'), CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
   try {
     const workspace = join(home, 'Battuta-workspace');
     assert.equal((await get<AppState>('/api/state')).firstTime?.parent, workspace);
@@ -138,7 +138,7 @@ test('a ~/Battuta-workspace that is already there is adopted with what it holds'
   const workspace = join(home, 'Battuta-workspace');
   await mkdir(workspace);
   await writeFile(join(workspace, 'mio.txt'), 'x');
-  const { app, get, post } = await start({ HOME: home, CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
+  const { app, get, post } = await start({ HOME: home, BATTUTA_HOME: join(home, '.battuta'), CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
   try {
     assert.equal((await get<AppState>('/api/state')).firstTime?.parent, workspace);
     const space = await post<{ path: string }>('/api/first-time', { action: 'start' });
@@ -159,7 +159,8 @@ test('an install that already has Mi Espacio inside ~/Battuta keeps it there: no
   await mkdir(data);
   await writeFile(join(data, 'settings.json'), JSON.stringify({ version: 1, theme: 'system' }));
   await writeFile(join(data, 'projects.json'), JSON.stringify({ version: 1, projects: [{ path: old, added: true, hidden: false, space: true, addedAt: 1 }] }));
-  const { app, post } = await start({ HOME: home, CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
+  // Named: on Windows the data folder is the system's home's whatever HOME says (the first test here).
+  const { app, post } = await start({ HOME: home, BATTUTA_HOME: data, CLAUDE_CONFIG_DIR: join(root, 'claude') }, more);
   try {
     const space = await post<{ path: string }>('/api/first-time', { action: 'start' });
     assert.equal(space.status, 200, JSON.stringify(space.body));
