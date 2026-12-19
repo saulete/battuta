@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { cp, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { appCopiesRoot, copyAppFolder, CopyRefused } from '../src/system/app-copies.ts';
+import { appCopiesRoot, copyAppFolder, CopyRefused, replaceFolder, sweepPassing } from '../src/system/app-copies.ts';
+import { AppInstaller, InstallRefused } from '../src/core/app-install/index.ts';
+import { readApp } from '../src/wiring/apps.ts';
 import type { AppState } from '../src/shared/api/state.ts';
 import { startCore } from './app-kit/index.ts';
 import { tempDir } from './helpers.ts';
@@ -87,6 +89,9 @@ test('installed from the page: copied, loaded at the next start with BATTUTA_APP
     assert.equal(await exists(join(appCopiesRoot(c.home), 'probe')), false, 'the copy is removed');
     assert.equal(await exists(source), true, 'its folder stays where it was');
     assert.equal((await c.post('/api/apps/probe/uninstall', {})).status, 404);
+    // Installed again in the same start (its folder reached through a link, as a temporary folder on macOS is), then removed again.
+    assert.equal((await install(c, source)).status, 200, 'a copy removed in this start does not count as named');
+    assert.equal((await c.post('/api/apps/probe/uninstall', {})).status, 200);
   } finally { await c.close(); }
 
   c = await startCore(dir, { apps: [HELD], again: true });
@@ -159,9 +164,16 @@ test('with an extension, the page installs nothing: refused on the server', asyn
   };
 }
 `);
+  // A copy from before the extension: where it came from is never told to the people of the server.
+  // With a multi-user layer the data folder is the person's (EXT_HOME): the copies sit next to it.
+  const root = appCopiesRoot(join(dir, 'people', 'p1'));
+  await mkdir(root, { recursive: true });
+  await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 1, apps: { probe: { source: join(dir, 'carpeta-privada'), copiedAt: '2026-12-19T10:00:00.000Z' } } }));
   const c = await startCore(dir, { env: { BATTUTA_EXTENSION: ext, EXT_HOME: join(dir, 'people', 'p1') } });
   try {
     assert.equal((await appsOf(c)).installs?.installable, false);
+    assert.deepEqual((await appsOf(c)).installs?.copies, []);
+    assert.doesNotMatch(await (await c.get('/api/state')).text(), /carpeta-privada/);
     const r = await install(c, await appFolder(join(dir, 'fuente', 'sonda')));
     assert.equal(r.status, 403);
     assert.equal(r.body.error, 'extension');
@@ -205,5 +217,63 @@ test('the copy holds no link: one to a file inside becomes the file, any other r
     await assert.rejects(copyAppFolder(src, join(dir, 'b')), (e) => e instanceof CopyRefused && e.code === 'link' && e.path === 'carpeta');
     assert.equal(await exists(join(dir, 'b')), false, 'a refused copy leaves nothing');
     await assert.rejects(copyAppFolder(await appFolder(join(dir, 'grande')), join(dir, 'c'), { files: 1, bytes: 1e9 }), (e) => e instanceof CopyRefused && e.code === 'too-big');
+  } finally { await cleanup(); }
+});
+
+/** An installer on folders of the test's own, its reader handed in (to change the folder between two looks). */
+function installerAt(dir: string, read: (folder: string, o: Parameters<typeof readApp>[1]) => ReturnType<typeof readApp>) {
+  return new AppInstaller({
+    root: join(dir, 'datos-apps'), allowed: true, dataRoot: join(dir, 'datos'), projectsFolder: () => join(dir, 'proyectos'), mayBuildPage: false,
+    copies: {}, recordProblem: null, now: () => new Date(), loaded: () => [], read,
+  });
+}
+const setId = async (folder: string, id: string) => {
+  const file = join(folder, 'battuta-app.json');
+  await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, 'utf8')), id }));
+};
+
+test('a manifest rewritten between the first look and the reading: refused, nothing outside the copies folder touched', async () => {
+  const { dir, cleanup } = await tempDir();
+  try {
+    // An id that walks out of the copies folder, to <dir>/fuera, then a good one when it is read.
+    const outside = join(dir, 'fuera');
+    await mkdir(outside);
+    await writeFile(join(outside, 'mio.txt'), 'mío');
+    const source = await appFolder(join(dir, 'fuente', 'sonda'), (m) => { m.id = 'x/../../fuera'; });
+    let first = true;
+    const flip = installerAt(dir, async (folder, o) => { if (first) { first = false; await setId(source, 'probe'); } return readApp(folder, o); });
+    await assert.rejects(flip.install(source), (e) => e instanceof InstallRefused && e.code === 'invalid');
+    assert.equal(await readFile(join(outside, 'mio.txt'), 'utf8'), 'mío', 'the folder outside stays as it was');
+    assert.deepEqual(await readdir(outside), ['mio.txt']);
+    assert.deepEqual((await readdir(join(dir, 'datos-apps')).catch(() => [] as string[])), [], 'nothing copied');
+    // The copy itself changed before it lands: another app's copy never goes into this one's place.
+    const other = await appFolder(join(dir, 'fuente', 'otra'));
+    const swap = installerAt(dir, async (folder, o) => { if (folder !== await realpath(other)) await setId(folder, 'otra-app'); return readApp(folder, o); });
+    await assert.rejects(swap.install(other), (e) => e instanceof InstallRefused && e.code === 'invalid');
+    assert.deepEqual((await readdir(join(dir, 'datos-apps')).catch(() => [] as string[])).filter((n) => n !== 'installed.json'), [], 'nothing left in its place');
+  } finally { await cleanup(); }
+});
+
+test('a copy left on its way out comes back, never deleted: when the next one is copied, and at start', async () => {
+  const { dir, cleanup } = await tempDir();
+  try {
+    const root = appCopiesRoot(join(dir, 'home'));
+    await mkdir(root, { recursive: true });
+    // Cut between the two renames: the only good copy is out of the way, a half copy beside it.
+    await cp(PROBE, join(root, '.old-probe-0a1b2c3d'), { recursive: true });
+    await mkdir(join(root, '.incoming-probe-11223344'));
+    await sweepPassing(root);
+    assert.ok(await exists(join(root, 'probe', 'battuta-app.json')), 'back in its place');
+    assert.deepEqual((await readdir(root)).sort(), ['probe']);
+    // A rename that fails puts the old one back, and says so.
+    await assert.rejects(replaceFolder(root, join(root, '.incoming-probe-99999999'), 'probe'));
+    assert.ok(await exists(join(root, 'probe', 'battuta-app.json')), 'the working copy stays');
+    // At start: the copy recorded and only on its way out loads all the same.
+    await rename(join(root, 'probe'), join(root, '.old-probe-deadbeef'));
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 1, apps: { probe: { source: join(dir, 'fuente'), copiedAt: '2026-12-19T10:00:00.000Z' } } }));
+    const c = await startCore(dir, {});
+    try {
+      assert.deepEqual((await appsOf(c)).installed.map((a) => [a.id, a.state]), [['probe', 'ready']]);
+    } finally { await c.close(); }
   } finally { await cleanup(); }
 });

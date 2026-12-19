@@ -635,7 +635,10 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   lleva `.git` ni ningún enlace: un enlace a un fichero de dentro se copia como ese fichero, y
   cualquier otro (que sale, que no lleva a nada o que lleva a una carpeta) rechaza la copia; más de
   20 000 ficheros o 500 MB, también. La copia se hace al lado y se lee otra vez con la regla del
-  arranque antes de ponerla en su sitio. `<datos>-apps/installed.json` guarda, por id, la carpeta de
+  arranque antes de ponerla en su sitio; solo cuenta el id que esa lectura comprueba, y si cambió
+  desde el primer vistazo o la copia trae otro, no se toma. La copia anterior sale de su sitio
+  (`.old-…`) mientras entra la nueva: si algo corta entre los dos pasos, al arrancar y antes de la
+  siguiente copia vuelve a su sitio, nunca se borra. `<datos>-apps/installed.json` guarda, por id, la carpeta de
   donde vino, cuándo y sus nombres; uno que no se puede leer no se sustituye: no se instala ni se
   quita nada hasta que se repara, y Estado lo dice. Al arrancar, las copias se cargan detrás de
   `BATTUTA_APP_PATHS`, con la misma lectura, los mismos rechazos y la misma página reconstruida (y
@@ -645,7 +648,8 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   registro y la copia, y sus proyectos se quedan, cerrados, como los de cualquier aplicación que no
   está instalada. Todo espera a un reinicio: la página lo ofrece con el reinicio preparado de
   siempre (el del contenedor o el del checkout; donde no hay, lo pide a la persona), y la respuesta
-  y el evento `apps` traen la lista nueva, con lo que cambia al reiniciar. Una cosa a la vez.
+  y el evento `apps` traen la lista nueva, con lo que cambia al reiniciar. Una cosa a la vez. Con
+  una extensión, el estado no lleva las copias ni de dónde vinieron.
 - **Su carpeta:** real, fuera de la carpeta de datos, de la de proyectos y de cualquier proyecto; es
   un lugar prohibido para toda sesión y todo panel, como la carpeta de las copias. `battuta-app.json`, que se lee sin ejecutar nada
   suyo, da su `id`, el `contract` para el que se hizo (desde el 8; uno mayor que el del núcleo no

@@ -1,7 +1,7 @@
 import { copyFile, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { readTextFile, writeJsonAtomic } from './store.ts';
 
@@ -22,7 +22,15 @@ export interface CopyEntry { source: string; copiedAt: string; names?: { es: str
 
 const Names = z.object({ es: z.string().max(200), en: z.string().max(200) }).strict();
 const Entry = z.object({ source: z.string().min(1).max(4096), copiedAt: z.string().min(1).max(40), names: Names.optional() }).strict();
-const File = z.object({ version: z.literal(1), apps: z.record(z.string().regex(/^[a-z][a-z0-9-]{2,31}$/), Entry) }).strict();
+/** An app's id, as the manifest's rule (core/apps/manifest.ts, APP_ID): the only name a copy's folder takes. */
+const ID = /^[a-z][a-z0-9-]{2,31}$/;
+const File = z.object({ version: z.literal(1), apps: z.record(z.string().regex(ID), Entry) }).strict();
+
+/** Refuses an id that is not one: a copy's folder is never built from anything else. */
+function ownId(id: string): string {
+  if (!ID.test(id)) throw new Error(`«${id}» is not an app's id`);
+  return id;
+}
 
 /** What was copied, by app id: empty without the file; throws when it cannot be read (never replaced then). */
 export async function readCopies(root: string): Promise<Record<string, CopyEntry>> {
@@ -39,8 +47,10 @@ export async function makeCopiesRoot(root: string): Promise<void> {
 }
 
 export async function writeCopies(root: string, apps: Record<string, CopyEntry>): Promise<void> {
+  // Checked as it is read: never a file that the next start would refuse.
+  const file = File.parse({ version: 1, apps });
   await makeCopiesRoot(root);
-  await writeJsonAtomic(join(root, COPIES_FILE), { version: 1, apps });
+  await writeJsonAtomic(join(root, COPIES_FILE), file);
 }
 
 /** Why a folder was not copied, with the part of it that stopped the copy. */
@@ -86,15 +96,25 @@ export async function copyAppFolder(source: string, dest: string, limits = COPY_
 }
 
 /** A fresh name in `root` for a copy on its way (`.incoming-…`) or one on its way out (`.old-…`). */
-export const passingName = (root: string, what: 'incoming' | 'old', id: string): string => join(root, `.${what}-${id}-${randomBytes(4).toString('hex')}`);
+export const passingName = (root: string, what: 'incoming' | 'old', id: string): string => join(root, `.${what}-${ownId(id)}-${randomBytes(4).toString('hex')}`);
 
-/** Puts `incoming` where `dest` is, the old one out of the way first and back if it cannot. */
-export async function replaceFolder(root: string, incoming: string, dest: string, id: string): Promise<void> {
+/** A copy on its way out, by its name: its app's id. */
+const OLD = /^\.old-([a-z][a-z0-9-]{2,31})-[0-9a-f]{8}$/;
+
+/**
+ * Puts `incoming` in `<root>/<id>`, the old copy out of the way first (`.old-…`) and back if the
+ * second rename fails. If putting it back fails too, both errors are said, and the old copy waits in
+ * `.old-…` for sweepPassing to bring it back.
+ */
+export async function replaceFolder(root: string, incoming: string, id: string): Promise<void> {
+  const dest = join(root, ownId(id));
   const there = await lstat(dest).then(() => true, () => false);
   const old = passingName(root, 'old', id);
   if (there) await rename(dest, old);
   try { await rename(incoming, dest); } catch (e) {
-    if (there) await rename(old, dest).catch(() => {});
+    if (there) {
+      try { await rename(old, dest); } catch (back) { throw new AggregateError([e, back], `${id}: the new copy could not be put in place, nor the old one back (it waits in ${old})`); }
+    }
     throw e;
   }
   if (there) await rm(old, { recursive: true, force: true });
@@ -104,10 +124,28 @@ export async function removeFolder(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true });
 }
 
-/** What an operation cut short left in `root` (`.incoming-…`, `.old-…`): removed. */
+/**
+ * What an operation cut short left in `root`, at start and before each copy: an old copy whose place
+ * is empty goes back to it (it was the only good one); a half copy (`.incoming-…`) and an old copy
+ * with its place taken are removed.
+ */
 export async function sweepPassing(root: string): Promise<void> {
   const names = await readdir(root).catch(() => [] as string[]);
-  for (const n of names) if (n.startsWith('.incoming-') || n.startsWith('.old-')) await rm(join(root, n), { recursive: true, force: true }).catch(() => {});
+  for (const n of names) {
+    const id = OLD.exec(n)?.[1];
+    if (id && !(await lstat(join(root, id)).then(() => true, () => false))) await rename(join(root, n), join(root, id));
+  }
+  for (const n of await readdir(root).catch(() => [] as string[])) {
+    if (n.startsWith('.incoming-') || n.startsWith('.old-')) await rm(join(root, n), { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/** A path by its real spelling, also when its last part is not there yet (the copies folder before the first copy). */
+export async function realPlace(p: string): Promise<string> {
+  const real = await realpath(p).catch(() => null);
+  if (real) return real;
+  const parent = await realpath(dirname(p)).catch(() => dirname(resolve(p)));
+  return join(parent, basename(p));
 }
 
 /**

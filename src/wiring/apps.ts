@@ -14,9 +14,9 @@ import { addAppModule, moduleDef } from '../shared/modules.ts';
 import { addAppTexts, type Lang } from '../shared/i18n/t.ts';
 import { BATTUTA_TOOLS } from '../shared/mcp-tools.ts';
 import type { HeldLimits } from '../shared/session-limits.ts';
-import type { AppsView } from '../shared/api/state.ts';
+import type { AppsView, InstallsView } from '../shared/api/state.ts';
 import { formerAppProjects, namedAppFolders, readAppFolder, readAppMessages, readAppTemplates, startAppServer, type FoundApp } from '../system/app-folders.ts';
-import { COPIES_FILE, appCopiesRoot, readCopies, type CopyEntry } from '../system/app-copies.ts';
+import { COPIES_FILE, appCopiesRoot, readCopies, sweepPassing, type CopyEntry } from '../system/app-copies.ts';
 import { AppInstaller } from '../core/app-install/index.ts';
 import { addTemplates, templatesProblem } from '../shared/pages/templates/index.ts';
 import { addTemplateTexts, templateTextsProblem } from '../shared/pages/templates/texts.ts';
@@ -120,6 +120,8 @@ export async function readApp(folder: string, o: { outside: readonly string[]; o
 /** The folders of the copies installed from the page, after the installation's own; or why installed.json cannot be read. */
 async function copyFolders(place: InstallsPlace | undefined): Promise<{ copies: Record<string, CopyEntry>; problem: string | null }> {
   if (!place) return { copies: {}, problem: null };
+  // An update cut short may have left the only good copy on its way out: back in its place first.
+  await sweepPassing(place.root).catch((e: unknown) => console.error('apps: the copies folder could not be tidied:', e));
   try { return { copies: await readCopies(place.root), problem: null }; } catch (e) { return { copies: {}, problem: e instanceof Error ? e.message : String(e) }; }
 }
 
@@ -278,9 +280,17 @@ export async function mountApps(p: PreparedApps, d: AppsDeps) {
       // An app this data folder had, not installed now: its projects stay closed, its data where it is.
       missing: record.ids().filter((id) => !registry.get(id)),
       record: record.problem(),
-      ...(installs ? { installs: { ...installs.view(), restart: d.restartKind?.() ?? null } } : {}),
+      ...(installs ? { installs: installsView(installs.view(), d.restartKind?.() ?? null) } : {}),
     }),
   };
+}
+
+/**
+ * What the page is told of the copies: with an extension (nothing installed from the page) neither
+ * the copies nor where they came from, which would reach every person of a shared Battuta.
+ */
+function installsView(v: InstallsView, restart: InstallsView['restart']): InstallsView {
+  return v.installable ? { ...v, restart } : { installable: false, copies: [], pending: [], restart: null };
 }
 
 /**

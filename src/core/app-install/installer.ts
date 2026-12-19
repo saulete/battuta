@@ -2,7 +2,7 @@ import { join, resolve, sep } from 'node:path';
 import { APP_MANIFEST, type AppManifest } from '../apps/index.ts';
 import { CONTRACT_VERSION } from '../extension.ts';
 import {
-  CopyRefused, copyAppFolder, makeCopiesRoot, passingName, peekAppFolder, placeOf, removeFolder, replaceFolder, sweepPassing, writeCopies, type CopyEntry,
+  CopyRefused, copyAppFolder, makeCopiesRoot, passingName, peekAppFolder, placeOf, realPlace, removeFolder, replaceFolder, sweepPassing, writeCopies, type CopyEntry,
 } from '../../system/app-copies.ts';
 import { InstallRefused } from './errors.ts';
 import type { InstallsView } from '../../shared/api/state.ts';
@@ -107,14 +107,18 @@ export class AppInstaller {
     // Never from Battuta's own folders, nor a folder that holds one of them or the projects folder.
     for (const place of [d.dataRoot, d.root]) if (await placeOf(folder, place)) throw new InstallRefused('inside-battuta', { folder });
     if ((await placeOf(folder, d.projectsFolder())) === 'holds') throw new InstallRefused('inside-battuta', { folder });
-    const id = typeof m.id === 'string' ? m.id : '';
+    const peeked = typeof m.id === 'string' ? m.id : '';
+    const others = d.loaded().filter((a) => a.id !== peeked);
+    let manifest: AppManifest;
+    try { ({ manifest } = await d.read(folder, { outside: [d.dataRoot, d.root], others })); } catch (e) { throw new InstallRefused('invalid', { detail: said(e) }); }
+    // From here on, only the id the reading checked; one that changed since the first look is refused.
+    const id = manifest.id;
+    if (id !== peeked) throw new InstallRefused('invalid', { detail: 'its battuta-app.json changed while it was read' });
     if (updating && id !== updating) throw new InstallRefused('other-app', { id, was: updating });
     if (!updating && this.copyOf(id)) throw new InstallRefused('already', { id, how: 'installed' });
     // Named by the installation (`BATTUTA_APP_PATHS` or the extension); a copy removed in this start does not count.
-    if (!updating && d.loaded().some((a) => a.id === id && !under(a.folder, d.root))) throw new InstallRefused('already', { id, how: 'named' });
-    const others = d.loaded().filter((a) => a.id !== id);
-    let manifest: AppManifest;
-    try { ({ manifest } = await d.read(folder, { outside: [d.dataRoot, d.root], others })); } catch (e) { throw new InstallRefused('invalid', { detail: said(e) }); }
+    const root = await realPlace(d.root);
+    if (!updating && d.loaded().some((a) => a.id === id && !under(a.folder, root))) throw new InstallRefused('already', { id, how: 'named' });
     if ((manifest.page || manifest.templates) && !d.mayBuildPage) throw new InstallRefused('needs-page-build', { id });
     await makeCopiesRoot(d.root);
     await sweepPassing(d.root);
@@ -123,12 +127,16 @@ export class AppInstaller {
       if (e instanceof CopyRefused) throw new InstallRefused(e.code, { path: e.path });
       throw e;
     }
-    // The copy, read again by the start's own rule: outside the data folder and the projects folder.
-    try { await d.read(incoming, { outside: [d.dataRoot, d.projectsFolder()], others }); } catch (e) {
+    // The copy, read again by the start's own rule (outside the data folder and the projects folder):
+    // what goes in its place is what the next start takes, the same app.
+    try {
+      ({ manifest } = await d.read(incoming, { outside: [d.dataRoot, d.projectsFolder()], others }));
+      if (manifest.id !== id) throw new Error(`its copy brings the app «${manifest.id}», not «${id}»`);
+    } catch (e) {
       await removeFolder(incoming);
       throw new InstallRefused('invalid', { detail: said(e) });
     }
-    await replaceFolder(d.root, incoming, join(d.root, id), id);
+    await replaceFolder(d.root, incoming, id);
     const next = { ...this.copies, [id]: { source: folder, copiedAt: d.now().toISOString(), names: manifest.names } };
     await writeCopies(d.root, next);
     this.copies = next;
