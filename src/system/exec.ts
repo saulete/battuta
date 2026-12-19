@@ -1,11 +1,13 @@
 import { execFile } from 'node:child_process';
 import { access, constants, realpath } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
+import { delimiter, extname, join } from 'node:path';
 
 function pathCandidates(name: string, env: Record<string, string | undefined>): string[] {
   const dirs = (env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean);
   const exts = process.platform === 'win32' ? (env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';').filter(Boolean) : [''];
-  return dirs.flatMap((dir) => exts.map((ext) => join(dir, name + ext.toLowerCase())));
+  // A name that already ends in one of them (`node.exe`) is found as it is, as Windows finds it.
+  const own = process.platform === 'win32' && exts.some((e) => e.toLowerCase() === extname(name).toLowerCase()) ? [''] : [];
+  return dirs.flatMap((dir) => [...own, ...exts].map((ext) => join(dir, name + ext.toLowerCase())));
 }
 
 const runnable = (p: string) => access(p, process.platform === 'win32' ? constants.F_OK : constants.X_OK).then(() => true, () => false);

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isAbsolute, join, resolve, sep } from 'node:path';
+import { isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import { readJson, readTextIfAny, writeJsonAtomic, fileStamp } from '../system/store.ts';
 import { PROJECT_CONNECTORS, readProjectConnectors, type ProjectConnectors } from '../system/folder-trust/index.ts';
 import { Access, type Action, type Decision, type Question } from './access.ts';
@@ -367,7 +367,7 @@ export class Connectors {
     // the install's folder: an entry says `{package}/dist/index.js` as the package lays it out.
     const all: Record<string, string> = { ...values, node: process.execPath, ...(installed ? { package: installed.package } : {}) };
     const fill = (s: string): string => s.replace(/\{([a-z0-9-]+)\}/gi, (_, k: string) => all[k] ?? '');
-    const command = entry.start.kind === 'local' ? entry.start.command.map(fill) : [];
+    const command = entry.start.kind === 'local' ? entry.start.command.map((c) => (c.startsWith('{package}/') ? normalize(fill(c)) : fill(c))) : [];
     if (command.some((c) => !c || /\{[^}]+\}/.test(c))) throw new Error('connector: missing a value');
     return command;
   }

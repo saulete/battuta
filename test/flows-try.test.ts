@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { tryFlowTool, type FlowSteps, type StepAcceptance, type StepCoverage, type TrialRecord, type TryAnswer, type TryFlowDeps, type TrySession } from '../src/core/flows/index.ts';
@@ -525,10 +526,11 @@ test('flow.trials in the data store: both fingerprints, who asked, and the lates
   const { SqliteDataStore } = await import('../src/system/data-store-sqlite.ts');
   const { guardDataStore } = await import('../src/core/data-store.ts');
   const { FlowTrials } = await import('../src/core/flows/index.ts');
-  const dir = await tempProject(t);
+  const dir = await mkdtemp(join(tmpdir(), 'battuta-flows-trials-'));
   const ana = { id: 'ana', name: 'Ana' };
   const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 0 });
-  t.after(() => raw.close());
+  // Closed before its folder goes: Windows does not delete a file that is open.
+  t.after(async () => { await raw.close(); await rm(dir, { recursive: true, force: true }); });
   const trials = new FlowTrials({ store: guardDataStore(raw, ana), person: ana });
   const h = await harness(t, { trials });
   for (let i = 0; i < 21; i++) assert.ok((await h.run({ flow: 'facturas' })).ok);

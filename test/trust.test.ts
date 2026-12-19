@@ -229,7 +229,7 @@ test('trust (reads): a program that reads files reads only inside the folders; B
   for (const line of [
     'cat ~/.battuta/token', `cat ${T}`, `cat ${K}`, 'cat "$HOME/.battuta/token"', 'cat /etc/hosts', 'head -1 ../fuera.txt', 'grep -r x /',
     'ls ~/.ssh', `ls ${join(HOME, '.ssh')}`, `base64 ${K}`, 'xxd ~/.ssh/id_ed25519', `cat < ${T}`, 'base64 < /etc/passwd', 'cat enlace/secreto',
-    `awk '{print}' ${T}`, `jq . ${join(HOME, '.claude.json')}`, `find ${HOME} -name id_ed25519`, 'cd ~ && cat .ssh/id_ed25519',
+    `awk '{print}' ${T}`, `jq . ${join(HOME, '.claude.json')}`, `find '${HOME}' -name id_ed25519`, 'cd ~ && cat .ssh/id_ed25519',
     `cd ${HOME} && cat .battuta/token`, `python3 -c "print(open('${T}').read())"`, `node -e "console.log(require('fs').readFileSync('${T}', 'utf8'))"`,
     `zip -r x.zip ${join(HOME, '.ssh')}`, 'zip -r x.zip ~/.ssh', 'mitool $HOME/.battuta/token', 'mitool ${HOME}/.battuta/token', `mitool ${T.toUpperCase()}`,
     "cat 'C:\\Users\\ana\\.ssh\\id_ed25519'",'mitool %USERPROFILE%\\.ssh\\id_ed25519', 'Get-Content $env:USERPROFILE\\.battuta\\token',
