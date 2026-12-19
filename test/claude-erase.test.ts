@@ -102,11 +102,13 @@ test('a folder erased: its lines of history, its entries in .claude.json and its
     assert.deepEqual(Object.keys(config.projects), [t.other]);
     assert.equal(config.numStartups, 3);
     const backup = await readFile(join(t.claude, 'backups', '.claude.json.backup.1700000000000'), 'utf8');
-    assert.equal(backup.includes(t.folder), false);
-    assert.equal(backup.includes(t.other), true);
+    // A path as JSON writes it: on Windows, each «\\» doubled.
+    const inJson = (p: string) => JSON.stringify(p).slice(1, -1);
+    assert.equal(backup.includes(inJson(t.folder)), false);
+    assert.equal(backup.includes(inJson(t.other)), true);
     const all = await allText(t.claude);
     assert.equal(all.includes(MARK), false, 'nothing with the mark under Claude Code\'s folder');
-    assert.equal(all.includes(t.folder), false, 'nor the folder\'s path');
+    assert.equal(all.includes(t.folder) || all.includes(inJson(t.folder)), false, 'nor the folder\'s path');
   } finally { await t.cleanup(); }
 });
 

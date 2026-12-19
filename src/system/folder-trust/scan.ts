@@ -324,7 +324,8 @@ async function scriptAt(token: string, base: string, root: string): Promise<Scri
   if (!real || !isInside(real, root)) return null;
   const st = await stat(real).catch(() => null);
   if (!st?.isFile()) return null;
-  const shown = isInside(real, base) ? relative(base, real) : real;
+  // From the settings' folder with «/» on every system: as the dialog shows it and the fingerprint keeps it.
+  const shown = isInside(real, base) ? relative(base, real).split(sep).join('/') : real;
   // Its modification time, not its status-change time: a script copied with `cp -p` or from an
   // archive keeps an old one, and the one-time inheritance after scripts entered the fingerprint
   // takes it (spec 6). Only there.

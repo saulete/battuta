@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { posixRel } from '../system/changed-files.ts';
 import { Files } from '../system/files.ts';
 import { codeAround, isCodeName, unwatchable, type Around } from '../system/code-around.ts';
 import { showFile } from './show-file.ts';
@@ -62,7 +63,8 @@ export async function filesNamed(forbidden: string[], trashDir: string, w: CodeP
     const a = await folders.get(folder)!;
     if (!a.ok) return false;
     around[key] = a.print;
-    for (const [p, v] of Object.entries(a.parts)) parts[(relative(w.cwd, join(folder, p)) || '.') + (p.endsWith('/') ? '/' : '')] = v;
+    // Keys with «/» on every system: kept with the routine and named on its card.
+    for (const [p, v] of Object.entries(a.parts)) parts[(posixRel(join(folder, p), w.cwd) || '.') + (p.endsWith('/') ? '/' : '')] = v;
     return true;
   };
   if (runsModule(command) && !await watch('-m', w.cwd, w.cwd)) return { ok: false, error: 'too-much-code', detail: command.join(' ').slice(0, 200) };
@@ -85,7 +87,7 @@ export async function filesNamed(forbidden: string[], trashDir: string, w: CodeP
     const bytes = await bytesOf(f, found.path).catch(() => null);
     if (!bytes) continue;
     files[arg] = createHash('sha256').update(bytes).digest('hex');
-    parts[relative(w.cwd, resolve(found.scope === 'session' ? w.cwd : w.projectPath, found.path))] = files[arg].slice(0, 16);
+    parts[posixRel(resolve(found.scope === 'session' ? w.cwd : w.projectPath, found.path), w.cwd)] = files[arg].slice(0, 16);
     heads[arg] = firstLine(bytes);
     code ??= { file: arg, text: bytes.subarray(0, CODE_SHOWN).toString('utf8') };
     const root = found.scope === 'session' ? w.cwd : w.projectPath;

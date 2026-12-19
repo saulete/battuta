@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import {
   MemoryLedger, OPEN_CEILINGS, OPEN_LIMITS, casesFromSplit, numberedName, placeTarget, checkChoice, createAiStep, datedName, fixedInputName, formulaProblem, leaveOpen,
   oleMacroProblem, openOutputsProblem, outputLimits, packageProblem, parseDefinition, pickProblem, RUNS_ON_OPEN, singleCase, xmlPartProblem, zipPartsProblem,
@@ -344,7 +344,7 @@ const leave = (x: { w: string; dest: string }, o: { ledger?: MemoryLedger; limit
 test('leaving for the person: any format lands under a new dated name; anything that breaks a brake leaves nothing at all', async (t) => {
   const good = await work(t, { 'informe.html': '<p>hola</p>', 'datos.parquet': Buffer.from([1, 2, 3]), 'hoja.xlsx': xlsx('SUM(A2:A9)'), 'sub/hoja.csv': 'a;b\n=1+1;@x\n' });
   assert.equal(await leave(good), null);
-  assert.deepEqual((await readdir(good.dest, { recursive: true })).map(String).sort(), ['datos-2026-12-10-0930.parquet', 'hoja-2026-12-10-0930.xlsx', 'informe-2026-12-10-0930.html', 'sub', 'sub/hoja-2026-12-10-0930.csv']);
+  assert.deepEqual((await readdir(good.dest, { recursive: true })).map((p) => String(p).split(sep).join('/')).sort(), ['datos-2026-12-10-0930.parquet', 'hoja-2026-12-10-0930.xlsx', 'informe-2026-12-10-0930.html', 'sub', 'sub/hoja-2026-12-10-0930.csv']);
   assert.equal(await readFile(join(good.dest, 'sub', 'hoja-2026-12-10-0930.csv'), 'utf8'), "a;b\n'=1+1;'@x\n", 'a CSV with its formulas as text');
 
   // A file of the person's with that very name is never written over: the next number.
