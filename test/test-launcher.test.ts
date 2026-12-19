@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { checkEnv } from '../scripts/check-lib.ts';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CONCURRENCY_CEILING, concurrency, exitCode, isMain, launch, recordArgs, shard, splitOnly, testArgs } from '../scripts/test.ts';
+import { CONCURRENCY_CEILING, concurrency, exitCode, isMain, launch, onlyFromEnv, recordArgs, shard, splitOnly, testArgs } from '../scripts/test.ts';
 import { tempDir } from './helpers.ts';
 
 /** `npm test` (scripts/test.ts): the whole suite, its guards, how many files at once, and its exit. */
@@ -32,6 +32,9 @@ test('--only runs those files instead of the whole suite, with the same guards',
   assert.deepEqual(splitOnly(['--only', 'test/a.test.ts', 'test/b.test.ts']), { only: ['test/a.test.ts', 'test/b.test.ts'], rest: [] });
   assert.deepEqual(splitOnly(['--x', '--only', 'test/a.test.ts', '--y']), { only: ['test/a.test.ts'], rest: ['--x', '--y'] });
   assert.deepEqual(splitOnly(['--only']), { only: [], rest: [] });
+  assert.equal(onlyFromEnv({}), null);
+  assert.equal(onlyFromEnv({ BATTUTA_TEST_ONLY: '  ' }), null);
+  assert.deepEqual(onlyFromEnv({ BATTUTA_TEST_ONLY: ' test/a.test.ts  test/b.test.ts\n' }), ['test/a.test.ts', 'test/b.test.ts']);
   const a = testArgs(['--y'], 2, ['test/a.test.ts']);
   assert.deepEqual(a.flatMap((x, i) => (x === '--import' ? [a[i + 1]] : [])), ['./test/clean-git-env.ts', './test/watchdog.ts']);
   assert.ok(a.includes('--test-timeout=120000'));
@@ -120,6 +123,16 @@ async function tinyProject(dir: string, tests: Record<string, string>) {
   return (env: NodeJS.ProcessEnv) => spawnSync(process.execPath, [join(link, 'scripts', 'test.ts'), '--test-reporter=spec'], { cwd: dir, env: { ...checkEnv(process.env), ...env }, encoding: 'utf8' });
 }
 const one = (name: string) => `import { test } from 'node:test';\ntest('${name}', () => {});\n`;
+
+test('BATTUTA_TEST_ONLY runs only those files, as --only does', async () => {
+  const { dir, cleanup } = await tempDir();
+  try {
+    const run = await tinyProject(dir, { 'a.test.ts': one('ran a'), 'b.test.ts': one('ran b'), 'c.test.ts': one('ran c') });
+    const res = run({ BATTUTA_TEST_ONLY: 'test/a.test.ts test/c.test.ts' });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.deepEqual([...res.stdout.matchAll(/✔ (ran \w)/g)].map((m) => m[1]).sort(), ['ran a', 'ran c']);
+  } finally { await cleanup(); }
+});
 
 test('BATTUTA_TEST_SHARD with times kept: each part runs the files the times give it, every file once; with none, Node\'s parts', async () => {
   const { dir, cleanup } = await tempDir();
