@@ -43,6 +43,19 @@ const CATCH_DOWNLOADS = `(() => {
   window.__hexOf = async (url) => { const b = window.__blobs.get(url); return b ? { type: b.type, hex: await hex(b) } : null; };
   const make = URL.createObjectURL;
   URL.createObjectURL = (b) => { const url = make.call(URL, b); window.__blobs.set(url, b); return url; };
+  // What each file's request answered, for a failure to say where a download stopped.
+  window.__asked = [];
+  const get = window.fetch;
+  window.fetch = function (input, init) {
+    const url = String(input && input.url ? input.url : input);
+    const p = get.call(this, input, init);
+    if (url.includes('/attachments/')) {
+      const one = { file: url.split('/attachments/')[1], status: 'waiting' };
+      window.__asked.push(one);
+      p.then((r) => { one.status = r.status; }, (e) => { one.status = 'failed: ' + e; });
+    }
+    return p;
+  };
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (!this.download) return click.call(this);
@@ -52,7 +65,20 @@ const CATCH_DOWNLOADS = `(() => {
   return true;
 })()`;
 
-const saved = (page: Page, n: number) => page.waitFor<{ name: string; hex: string }[]>(`window.__saved.length >= ${n} && window.__saved`, `${n} file(s) saved`);
+/**
+ * The files saved once there are `n`. A wait that ends without them says what the page knew: the
+ * requests for files and their answers, an error notice, and whether this is still the page the
+ * test prepared (a new page would have lost the catcher).
+ */
+const saved = async (page: Page, n: number): Promise<{ name: string; hex: string }[]> => {
+  try {
+    return await page.waitFor<{ name: string; hex: string }[]>(`!!window.__saved && window.__saved.length >= ${n} && window.__saved`, `${n} file(s) saved`);
+  } catch (e) {
+    const known = await page.eval<string>(`JSON.stringify({ samePage: !!window.__saved, saved: (window.__saved || []).map((f) => f.name), asked: window.__asked || null,
+      notices: [...document.querySelectorAll('[role=alert], [role=status]')].map((el) => el.textContent.trim()).filter(Boolean) })`).catch(() => 'the page did not answer');
+    throw new Error(`${(e as Error).message}\nwhat the page knew: ${known}`);
+  }
+};
 const card = (n: number) => `.bt-mail-attachments > li:nth-child(${n}) .ds-deliv-open`;
 const arrow = (name: string) => `.bt-mail-attachments button[aria-label="Descargar ${name}"]`;
 
