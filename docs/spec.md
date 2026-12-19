@@ -5029,8 +5029,8 @@ neutro: «el asistente», «la sesión».
   huella de lo que ejecuta, con la regla del programa de un panel (`src/core/program-code.ts`,
   `commandPrint`): la orden, el contenido de cada fichero que nombra y el código de la carpeta de cada
   uno que es código, con sus manifiestos y ficheros de bloqueo hasta la raíz del proyecto
-  (`src/system/code-around.ts`), y al lado la huella corta de cada fichero (`parts`), para decir cuál cambió. Se ata al crearla, cuando su orden cambia de verdad o cuando pasa a ser de script, porque esas cosas
-  pasan por una propuesta que la persona acepta; una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
+  (`src/system/code-around.ts`), y al lado la huella corta de cada fichero (`parts`), para decir cuál cambió. Se ata al crearla, cuando su orden cambia de verdad, cuando pasa a ser de script o cuando cambia de proyecto (y se olvida `codeSeen`), porque esas cosas
+  pasan por una propuesta que la persona acepta o por su guardado a mano; una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
   ahora», se vuelve a leer donde va a correr (en un worktree nuevo, en el worktree, que luego se
   cierra con su regla): si la huella es otra, no se ejecuta; la ejecución falla con `code-changed`,
   queda sin ver y avisa como cualquier fallo, y su tarjeta en Te toca dice por qué, lo que ejecuta con
@@ -5326,6 +5326,24 @@ neutro: «el asistente», «la sesión».
   ha cambiado desde que empezaste» y «Recargar» la carga cuando la persona quiere. Nunca se
   deshacen en silencio las ediciones de fuera. Guardar con una propuesta cuyo `replaces` no es la
   rutina que se cambia responde 409 `proposal-gone`.
+  **Cambiar de proyecto:** una rutina con IA o automática se mueve a otro proyecto de la persona y sigue
+  siendo la misma (mismo id, sus ejecuciones se quedan, nunca otra). A mano, el campo «Proyecto» de
+  Ajustes (`POST /api/routines/:id` con `projectPath` y `rev`) y el del formulario de un cambio en la
+  pestaña Automatizar («Guardar» lleva el `projectPath` del formulario). Con IA, `propose_routine`
+  con `projectPath`: solo en el cambio de una rutina (`replaces`, o la rutina que cambia el borrador,
+  como en «Arreglarla»), con la ruta completa de un proyecto de la persona; si es el de la rutina, se
+  quita y no cuenta como cambio; una propuesta nueva con él, un flujo o una carpeta que no es de sus
+  proyectos se rechazan al asistente con su texto. La tarjeta dice «Pasa al proyecto …» y el campo
+  queda marcado; nada se guarda hasta «Crear» o «Guardar». El destino se comprueba al guardar como
+  «Nueva rutina» comprueba el suyo (`checkRoutinePlace` con `fromPage`: un proyecto de la lista de la
+  persona, `not-a-project` si no; nunca un sitio prohibido, `forbidden`; con «en un worktree», git,
+  `not-a-repo`), así que con varias personas nunca va a un proyecto ajeno. Un flujo no se mueve
+  (409 `flow-moves`): sus pasos, su versión guardada y sus entradas son de su proyecto. Al moverla,
+  el código de una rutina automática se ata en el proyecto nuevo (ver arriba) y sus ejecuciones corren
+  allí; las de una de IA abren allí su sesión. «Arreglarla» de una ejecución que falló con
+  `outside-code` le dice a la sesión que puede moverla al proyecto donde está el fichero, con su
+  ruta cuando ese fichero está dentro de un proyecto de Battuta. `routines.json` no cambia de forma:
+  `projectPath` ya estaba, y una versión anterior lee la rutina movida como cualquier otra.
   **`propose_routine`:** en una sesión con la pestaña (abierta y de Battuta: también una que responde
   a otra o coordina otras), comprueba la propuesta antes de abrir nada y, en la cola del borrador, sin borrador
   crea uno y lo rellena; nunca entra en «Esperan tu sí». Con un borrador abierto lo rellena y emite
