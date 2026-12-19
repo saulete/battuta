@@ -123,8 +123,10 @@ test('a step imports its version\'s libraries, and its sys.path is the standard 
     assert.equal(ra.version, '1.0.0');
     assert.equal(rb.version, '2.0.0', 'the other version never sees the first one\'s library');
     assert.ok(String(ra.file).startsWith(siteA));
-    const home = await realpath(join(await python.ensure(), '..', '..'));
-    const extra = (ra.path as string[]).filter((p) => !p.startsWith(home) && p !== siteA && !p.startsWith(w.dir));
+    // Python's own folder as given and as the disk spells it (Windows' TEMP may be written short, RUNNER~1).
+    const given = join(await python.ensure(), '..', '..');
+    const homes = [given, await realpath(given)];
+    const extra = (ra.path as string[]).filter((p) => !homes.some((h) => p.startsWith(h)) && p !== siteA && !p.startsWith(w.dir));
     assert.deepEqual(extra, [], 'nothing else on sys.path');
     const order = (ra.path as string[]);
     assert.ok(order.indexOf(siteA) < order.length - 1, 'the work folder goes after the libraries');

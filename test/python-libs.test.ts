@@ -45,7 +45,9 @@ test('a wheel and its declared dependency: installed read-only in the version\'s
   const w = await world();
   try {
     const dep = wheel('et-xmlfile', '2.0.0');
-    const main = wheel('openpyxl', '3.1.5', { requires: ['et-xmlfile', 'defusedxml; extra == "security"', 'pywin32; sys_platform == "win32" and python_version >= "3.8"'] });
+    // A dependency of another system only: not needed here (on Windows, pywin32 is this system's).
+    const foreign = posix ? 'pywin32; sys_platform == "win32" and python_version >= "3.8"' : 'pyobjc; sys_platform == "darwin"';
+    const main = wheel('openpyxl', '3.1.5', { requires: ['et-xmlfile', 'defusedxml; extra == "security"', foreign] });
     w.pypi.add(dep); w.pypi.add(main);
     const done = await w.libs.install([lib(main), lib(dep)], SPACE_A);
     assert.equal(done.space, SPACE_A);
