@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cp, mkdir, readFile, readdir, realpath, symlink, writeFile } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildWeb, writeAppsStamp } from '../scripts/web-build.ts';
 import { CHANGED_SINCE, NOT_IN_PAGE, pageApps, readBuildStamp } from '../src/system/build-stamp.ts';
 import { buildsOwnPage, prepareApps } from '../src/wiring/apps.ts';
@@ -199,7 +199,8 @@ test('at start: Battuta that builds its own page builds it first with the app; o
     await mkdir(join(self, 'scripts'), { recursive: true });
     await writeFile(join(self, 'scripts', 'build-web.ts'), [
       `import { mkdir, writeFile } from 'node:fs/promises';`,
-      `import { writeAppsStamp } from ${JSON.stringify(join(ROOT, 'scripts', 'web-build.ts'))};`,
+      // As a file:// URL: an import of a Windows path would be read as a URL whose scheme is its drive.
+      `import { writeAppsStamp } from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts', 'web-build.ts')).href)};`,
       `await mkdir(${JSON.stringify(web)}, { recursive: true });`,
       `await writeFile(${JSON.stringify(join(dir, 'given.json'))}, JSON.stringify([process.env.BATTUTA_APP_PATHS, process.env.BATTUTA_EXTENSION]));`,
       `await writeAppsStamp(${JSON.stringify(ROOT)}, ${JSON.stringify(web)}, { BATTUTA_APP_PATHS: process.env.BATTUTA_APP_PATHS });`,
