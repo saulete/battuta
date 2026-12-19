@@ -155,6 +155,9 @@ test('a project chosen: its tiles grouped by coordinator, «× project» back to
   assert.equal(box.querySelector<HTMLAnchorElement>('a.bt-room-open-project')!.getAttribute('href'), '#/project/p1');
   await act(async () => { chip.click(); });
   assert.equal(location.hash, '#/sessions');
+  // The keyboard goes to the room's title on the next frame: waited for here, or that frame lands in a
+  // later test and takes its focus.
+  await until(() => document.activeElement?.matches('.bt-room-title, .bt-room-strip-head') === true, 'the focus on the room\'s title');
 });
 
 test('no box where the session cannot be written to (finishing outside Battuta, or open there too); a failed send says so', async () => {
