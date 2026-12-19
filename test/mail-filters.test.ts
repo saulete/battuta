@@ -198,23 +198,19 @@ test('a burst of three passes: fifty per pass, and the rest wait', async () => {
   const total = MAIL_FILTERS_PER_PASS * 3;
   const rule = { name: 'Todo', condition: { subject: 'Asunto' }, actions: [{ kind: 'move' as const, folder: 'Clientes' }] };
   try {
-    // Saved off while the burst is read: the sync's classification must not drain the passes
-    // before this test looks at one.
-    const saved = await s.service.filtersApi.save({ ...rule, enabled: false }, true);
-    for (let n = 1; n <= total; n++) s.imap.add('INBOX', raw(n));
-    await s.service.checkNowAccount(s.account).catch(() => {});
-    await until(async () => (await s.store.count(s.account)) >= total + 1, `the ${total} read`, 110_000);
-    await s.service.classifyNow();
-    const inbox = await s.store.list(s.account, { folder: 'INBOX', limit: total + 1 });
-    await s.store.setNotified(inbox.map((r) => r.id), false);
-    // Every pass is counted, the test's and Battuta's own: once the filter is on, the classification
+    // Every pass is counted, the test's and Battuta's own: with the filter on, the classification
     // runs passes by itself (before its notices, and again while more wait), so which one comes first
-    // depends on the machine. What must hold is the same for all of them.
+    // depends on the machine. What must hold is the same for all of them. The filter is on before the
+    // burst arrives, as in real use: a filter turned on later only sees the mail not yet announced,
+    // and a classification pass may announce it at any moment before that.
     const api = s.service.filtersApi;
     const passes: { considered: number; moved: number; more: boolean }[] = [];
     const run = api.run.bind(api);
     api.run = async () => { const r = await run(); passes.push(r); return r; };
-    await api.save({ ...rule, enabled: true }, true, saved.id);
+    await api.save(rule, true);
+    for (let n = 1; n <= total; n++) s.imap.add('INBOX', raw(n));
+    await s.service.checkNowAccount(s.account).catch(() => {});
+    await until(async () => (await s.store.count(s.account)) >= total + 1, `the ${total} read`, 110_000);
     // With the filter on and mail still waiting, the check answers: the filter does not hold the sync.
     await s.service.checkNowAccount(s.account);
     // Until a pass finds nothing left: the queue drained, whatever each pass did.
