@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { constants, type Stats } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
@@ -133,6 +133,13 @@ export async function readBytesUpTo(path: string, max: number): Promise<Buffer |
 }
 
 /**
+ * When a file last changed: its date, its change time (a cloud client that lays a file down with its
+ * old date still changes it now) and when it was made (a copy on Windows keeps its source's date,
+ * and may keep its change time too).
+ */
+const changedAtOf = (st: Stats) => Math.max(st.mtimeMs, st.ctimeMs, st.birthtimeMs);
+
+/**
  * The plain files directly in `dir` (no subfolders, no links), by name in NFC, with when each was
  * last changed: a run takes its cases from here and leaves for the next one a file touched in
  * the last minute (a cloud folder half synced). A folder that is not there gives none.
@@ -148,8 +155,7 @@ export async function caseFiles(dir: string): Promise<{ name: string; path: stri
     if (!e.isFile()) continue;
     const path = join(dir, e.name);
     const st = await lstat(path).catch(() => null);
-    // The change time too: a cloud client that lays a file down with its old date still changes it now.
-    if (st?.isFile()) out.push({ name: e.name.normalize('NFC'), path, changedAt: Math.max(st.mtimeMs, st.ctimeMs) });
+    if (st?.isFile()) out.push({ name: e.name.normalize('NFC'), path, changedAt: changedAtOf(st) });
   }
   return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
@@ -157,7 +163,7 @@ export async function caseFiles(dir: string): Promise<{ name: string; path: stri
 /** When a plain file was last changed (its date or its change time), as caseFiles says it; null when it is not a plain file any more. */
 export async function statNow(path: string): Promise<{ changedAt: number } | null> {
   const st = await lstat(path).catch(() => null);
-  return st?.isFile() ? { changedAt: Math.max(st.mtimeMs, st.ctimeMs) } : null;
+  return st?.isFile() ? { changedAt: changedAtOf(st) } : null;
 }
 
 /** The names directly in `dir`, unsorted; none when it is not there. */
@@ -201,7 +207,7 @@ export async function pickedFiles(dir: string, o: { max: number; depth: number }
       const st = await lstat(abs).catch(() => null);
       if (!st?.isFile()) continue;
       if (files.length >= o.max) return false;
-      files.push({ rel, path: abs, size: st.size, changedAt: Math.max(st.mtimeMs, st.ctimeMs) });
+      files.push({ rel, path: abs, size: st.size, changedAt: changedAtOf(st) });
     }
     return true;
   };
