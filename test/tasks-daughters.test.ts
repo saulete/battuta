@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { SqliteDataStore } from '../src/system/data-store-sqlite.ts';
 import { guardDataStore } from '../src/core/data-store.ts';
 import { TaskService, TaskStore } from '../src/core/tasks/service.ts';
@@ -173,7 +173,7 @@ test('a task started as a daughter points to it, and its requests reach the coor
     const started = await w.svc.start(task.id, { project: '/proj', parentSession: true }, { kind: 'session', id: 'coord', for: ANA.id });
     assert.equal(w.launched.length, 1);
     assert.equal(w.launched[0]!.parentId, 'coord');
-    assert.equal(w.launched[0]!.cwd, '/proj');
+    assert.equal(w.launched[0]!.cwd, resolve('/proj'));
     assert.equal(w.launched[0]!.worktree, 'prepara-el-informe-' + task.id.replace(/[^a-z0-9]/gi, '').slice(-8).toLowerCase());
     const child = started.sessionId!;
     const detail = await w.svc.detail(task.id);
@@ -487,7 +487,7 @@ test('with the worktree modules off a daughter in git works in the project folde
     const started = await w.svc.start(task.id, { project: '/proj', parentSession: true }, { kind: 'session', id: 'coord', for: ANA.id });
     assert.equal(started.sessionId, 'child-1');
     assert.equal(w.launched[0]!.worktree, undefined, 'no worktree was asked');
-    assert.equal(w.launched[0]!.cwd, '/proj');
+    assert.equal(w.launched[0]!.cwd, resolve('/proj'));
   } finally { await w.close(); }
 });
 

@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createApp } from '../src/wiring.ts';
 import { FakeEngine } from '../src/engine/fake.ts';
-import { tempDir } from './helpers.ts';
+import { SYSTEM_DIR, tempDir } from './helpers.ts';
 
 /** The chat's own offer never adds a system or personal folder; by hand, the dialog may. */
 test('POST /api/projects: only the chat refuses a root, a system folder or a personal one', async () => {
@@ -23,7 +23,7 @@ test('POST /api/projects: only the chat refuses a root, a system folder or a per
     assert.equal((await post(home)).status, 201, 'the home folder, by hand');
     assert.equal((await post(join(home, 'Documents'))).status, 201, 'Documents, by hand');
     // From the chat's offer: never a root, a system folder or a personal one, and it says which.
-    for (const path of ['/', '/etc', home, join(home, 'Documents')]) {
+    for (const path of ['/', SYSTEM_DIR, home, join(home, 'Documents')]) {
       const r = await post(path, 'chat');
       assert.equal(r.status, 400, path);
       assert.equal(((await r.json()) as { error?: string }).error, 'system-folder', path);
