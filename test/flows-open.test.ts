@@ -391,6 +391,8 @@ test('leaving for the person: any format lands under a new dated name; anything 
     [{ 'a.txt': 'x', 'b.txt': 'y' }, /more than 1 files/],
   ];
   for (const [files, why, exec] of refused) {
+    // Windows has no permission to run: what runs when opened goes by its extension, refused above.
+    if (exec && process.platform === 'win32') continue;
     const x = await work(t, files, exec);
     assert.match(await leave(x, files['a.txt'] ? { limits: { files: 1 } } : {}) ?? '', why, Object.keys(files).join(' '));
     assert.deepEqual(await readdir(x.dest), [], `${Object.keys(files).join(' ')}: nothing written`);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FlowCards, FlowRecords, FlowRegister, FlowRunner, StoreLedger, casePlacer, codeStepRunner, createAiStep, flowFingerprint, loadExamples, loadFlow, runTrial, storedFlow,
@@ -103,7 +103,7 @@ async function runnerOf(w: Awaited<ReturnType<typeof world>>, o: { now?: () => n
   });
 }
 
-const listAll = async (dir: string) => (await readdir(dir, { recursive: true })).map(String).sort();
+const listAll = async (dir: string) => (await readdir(dir, { recursive: true })).map((p) => String(p).split(sep).join('/')).sort();
 /** What «Dejó» says of a run: each file once, with the subfolder of the chosen folder it went to. */
 const leftOf = async (w: { records: FlowRecords }, routine: string, run: string) =>
   (await new FlowRegister(w.records).run(routine, run))!.left.map((f) => `${f.folder ? `${f.folder}/` : ''}${f.name}${f.moved ? ' (movido)' : ''}`).sort();
@@ -175,7 +175,8 @@ test('recordatorios: one sheet, one case per row, the overdue ones ask for a cli
   await cards.answer(waiting.find((c) => c.name.startsWith('F-104'))!.id, { salida: 'llamar' });
   const clicked = await runner.continueDecided(routine, w.version.fingerprint);
   assert.deepEqual([clicked!.counts.done, clicked!.counts.failed], [2, 0]);
-  assert.equal(await readFile(join(output, 'recordatorio-F-101-2026-12-11-1000.txt'), 'utf8'), 'Hola, Bar Pepe: la factura F-101 venció el 1 de diciembre. ¿Nos dices algo?\n');
+  // The step writes its text as Python does on each system: CRLF on Windows.
+  assert.equal((await readFile(join(output, 'recordatorio-F-101-2026-12-11-1000.txt'), 'utf8')).replace(/\r\n/g, '\n'), 'Hola, Bar Pepe: la factura F-101 venció el 1 de diciembre. ¿Nos dices algo?\n');
   assert.ok(!(await listAll(output)).some((f) => f.includes('F-104')), '«Mejor llamar» leaves nothing');
 
   // The last card decided: the day's sheet, once, with the four rows and the decisions, its formulas as text.
