@@ -165,6 +165,8 @@ test('a script that fails: its trace names files by their path in the work folde
   // A failure inside Python's own library: its files as `python/…`, whichever spelling of its folder Python printed.
   await writeFile(comparar, 'import json\njson.loads("{")\n');
   const inside = await f.run({ flow: 'facturas', case: 'gen-9001.pdf' });
-  assert.match(inside, /File "python\/lib\/python3\.\d+\/json\/decoder\.py", line \d+/);
+  // As Python lays its library out: `lib/python3.x/` on Linux and macOS, `Lib/` on Windows.
+  assert.match(inside, /File "python\/(lib\/python3\.\d+|Lib)\/json\/decoder\.py", line \d+/);
+  assert.equal(inside.includes('\r'), false, 'the lines end with LF, also from Python on Windows');
   for (const text of [inside, JSON.stringify(f.records[1]!.report.failures)]) for (const m of machine) assert.ok(!text.includes(m), `«${m}» in: ${text}`);
 });

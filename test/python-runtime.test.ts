@@ -89,13 +89,13 @@ async function world(o: Partial<PythonRuntimeOptions> & { body?: () => Buffer; c
  */
 async function tamper(file: string, write: () => Promise<void>) {
   const folder = join(file, '..');
-  const before = posix ? { folder: (await stat(folder)).mode & 0o7777, file: (await stat(file)).mode & 0o7777 } : null;
-  if (before) { await chmod(folder, 0o700); await chmod(file, 0o600); }
+  // On Windows too: there a mode without write is the file's read-only mark, which refuses the write.
+  const before = { folder: (await stat(folder)).mode & 0o7777, file: (await stat(file)).mode & 0o7777 };
+  await chmod(folder, 0o700);
+  await chmod(file, 0o600);
   await write();
-  if (before) {
-    await chmod(file, before.file).catch(() => {});
-    await chmod(folder, before.folder);
-  }
+  await chmod(file, before.file).catch(() => {});
+  await chmod(folder, before.folder);
 }
 
 test('the release: Python 3.13 for the eight systems, each package measured and its tree pinned', () => {

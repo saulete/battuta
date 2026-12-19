@@ -26,11 +26,14 @@ const NETWORK = /NewConnectionError|Failed to establish a new connection|Tempora
 /** The modules the fixture imports: the cache is good only if Battuta's Python finds them all in it. */
 const MODULES = ['docx.shared', 'pptx.chart.data', 'pptx.enum.chart', 'pptx.util', 'openpyxl.chart', 'openpyxl.drawing.image', 'openpyxl.worksheet.table', 'xlsxwriter', 'pandas'];
 
+/** Battuta's Python run with these arguments and these variables more. */
+type Py = (args: string[], env: Record<string, string>, timeout: number) => Promise<{ stdout: string; stderr: string }>;
+
 /** The first module of the fixture Battuta's Python cannot import from the cache, or null when all are there. */
-async function missingModule(bin: string): Promise<string | null> {
+async function missingModule(py: Py): Promise<string | null> {
   const probe = `import importlib, sys\nfor m in ${JSON.stringify(MODULES)}:\n    try: importlib.import_module(m)\n    except Exception: print(m); sys.exit(0)`;
   try {
-    const { stdout } = await run(bin, ['-c', probe], { env: { ...process.env, PYTHONPATH: LIBS }, timeout: 120_000 });
+    const { stdout } = await py(['-c', probe], { PYTHONPATH: LIBS }, 120_000);
     return stdout.trim() || null;
   } catch (e) {
     return `the probe itself (${(e as Error).message.slice(0, 120)})`;
@@ -40,14 +43,16 @@ async function missingModule(bin: string): Promise<string | null> {
 async function officeFiles(t: TestContext): Promise<string | null> {
   const python = await battutaPython();
   if (!python) { t.skip('Battuta\'s Python could not be had here'); return null; }
-  const bin = await python.ensure();
+  // Each run holds the tree (a check that finds it changed waits for it), and leaves no bytecode in it:
+  // Windows lets a program write in a folder without its write bit, and the next check would find a file more.
+  const py: Py = (args, env, timeout) => python.use((exe) => run(exe, ['-B', ...args], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', ...env }, timeout }));
   // The cache lives in the system's temporary folder, which the system may empty in part: a folder
   // that is there is not enough, the modules must import. A cache that does not is installed again.
-  if (await missingModule(bin)) {
+  if (await missingModule(py)) {
     await rm(LIBS, { recursive: true, force: true });
     const part = `${LIBS}.${process.pid}.part`;
     try {
-      await run(bin, ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', '--only-binary', ':all:', '--target', part, ...PINS], { timeout: 240_000 });
+      await py(['-m', 'pip', 'install', '-q', '--disable-pip-version-check', '--only-binary', ':all:', '--target', part, ...PINS], {}, 240_000);
       await rename(part, LIBS).catch(async () => { await rm(part, { recursive: true, force: true }); });
     } catch (e) {
       await rm(part, { recursive: true, force: true });
@@ -61,12 +66,12 @@ async function officeFiles(t: TestContext): Promise<string | null> {
       }
       assert.fail(`pip could not install the Office libraries:\n${said.trim()}`);
     }
-    const still = await missingModule(bin);
+    const still = await missingModule(py);
     assert.equal(still, null, `Battuta's Python cannot import ${still} from the Office libraries just installed in ${LIBS}`);
   }
   const out = await realpath(await mkdtemp(join(tmpdir(), 'battuta-office-')));
   t.after(() => rm(out, { recursive: true, force: true }));
-  await run(bin, [join(import.meta.dirname, 'fixtures', 'office-real.py'), out], { env: { ...process.env, PYTHONPATH: LIBS }, timeout: 120_000 });
+  await py([join(import.meta.dirname, 'fixtures', 'office-real.py'), out], { PYTHONPATH: LIBS }, 120_000);
   return out;
 }
 
