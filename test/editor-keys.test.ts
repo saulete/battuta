@@ -135,8 +135,13 @@ test('Tab and Shift+Tab indent; Esc then Tab leaves the editor; a read-only edit
   ro.destroy();
 });
 
-test('selecting the line, folding a block, the matching bracket, and closing brackets by themselves', () => {
+test('selecting the line, folding a block, the matching bracket, and closing brackets by themselves', async () => {
   const ed = editor('a.ts', 'function f() {\n  return 1;\n}\nf();\n');
+  // Folding reads the syntax tree, which CodeMirror parses in slices of time: on a slow machine the
+  // block is not parsed yet when the key comes. Waited for, as the next test does.
+  const { syntaxTreeAvailable } = await import('@codemirror/language');
+  for (const end = Date.now() + UNTIL_MS; !syntaxTreeAvailable(ed.view.state, ed.view.state.doc.length) && Date.now() < end;) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(syntaxTreeAvailable(ed.view.state, ed.view.state.doc.length), 'the file parsed');
   ed.select(16);
   ed.press('Alt-l');
   assert.deepEqual(ed.ranges(), [[15, 27]], 'the whole line, with its line break');

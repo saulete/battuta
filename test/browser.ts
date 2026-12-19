@@ -54,6 +54,12 @@ export interface Page {
   setViewport(width: number, height: number): Promise<void>;
   /** Emulates a touch screen: `(pointer: coarse)` and `(hover: none)`, as on a phone. */
   touch(): Promise<void>;
+  /**
+   * The system's light or dark, as the operating system would say it (`prefers-color-scheme`), for a
+   * page whose theme follows the system. Writing `data-theme` by hand does not hold: the app writes
+   * its own theme back whenever its state comes again.
+   */
+  colorScheme(scheme: 'light' | 'dark'): Promise<void>;
   /** Blocks the requests whose URL matches a pattern (`*woff2*`), also across navigations; `[]` lets them through again. */
   block(patterns: string[]): Promise<void>;
 }
@@ -231,6 +237,10 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
       touch: async () => {
         await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
         await page.waitFor(`matchMedia('(pointer: coarse)').matches`, 'a touch screen');
+      },
+      colorScheme: async (scheme) => {
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+        await page.waitFor(`matchMedia('(prefers-color-scheme: ${scheme})').matches`, `the system in ${scheme}`);
       },
       block: async (patterns) => { await send('Network.setBlockedURLs', { urls: patterns }); },
     };

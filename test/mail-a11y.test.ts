@@ -219,10 +219,23 @@ for (const start of ['development', 'office'] as const) {
       await page.waitFor(`!!document.querySelector('.bt-mail-review')`, 'the review strip');
       const axe = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
       await page.eval(axe);
-      const runAxe = (context = 'document') => page.eval<{ id: string; nodes: { target: string[] }[] }[]>(`axe.run(${context}, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
-        resultTypes: ['violations'],
-      }).then((r) => r.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target })) })))`);
+      // Measured once the screen stands still: nothing drawn again or rewritten for 300 ms and nothing
+      // finite runs. A part drawn again a few frames after a change of width or theme (a notice coming
+      // back in) was otherwise read halfway, its contrast short. Attributes are left out: an open menu
+      // or tooltip writes its place again and again while it stays where it is.
+      const quiet = `new Promise((ok) => {
+        let n = 0;
+        const o = new MutationObserver(() => n++);
+        o.observe(document.body, { subtree: true, childList: true, characterData: true });
+        setTimeout(() => { o.disconnect(); ok(n === 0 && document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity)); }, 300);
+      })`;
+      const runAxe = async (context = 'document') => {
+        await until(() => page.eval<boolean>(quiet), 'the screen standing still');
+        return page.eval<{ id: string; nodes: { target: string[]; why: string }[] }[]>(`axe.run(${context}, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+          resultTypes: ['violations'],
+        }).then((r) => r.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, why: (n.any[0]?.message || n.all[0]?.message || n.none[0]?.message || '').slice(0, 200) })) })))`);
+      };
       const frames = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))';
       const openThread = async (subject: string): Promise<void> => {
         await page.eval(`(() => { const row = [...document.querySelectorAll('.bt-mail-rows .ds-row')].find((r) => r.textContent.includes(${JSON.stringify(subject)})); row?.click(); })()`);
@@ -238,7 +251,11 @@ for (const start of ['development', 'office'] as const) {
       // (as the axe harness does), or it reads a colour halfway.
       const settledColours = `document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity)`;
       const theme = async (scheme: 'light' | 'dark'): Promise<void> => {
-        await page.eval(`document.documentElement.dataset.theme = ${JSON.stringify(scheme)}; ${frames}`);
+        // As the system would say it: the page's theme follows the system, and a hand-written data-theme
+        // was written back by the app whenever its state came again.
+        assert.equal(await page.eval<boolean>(`document.documentElement.dataset.theme === 'system'`), true, 'the page follows the system');
+        await page.colorScheme(scheme);
+        await page.eval(frames);
         await until(() => page.eval<boolean>(settledColours), `the ${scheme} colours to finish changing`);
       };
       const view = async (width: number, height: number): Promise<void> => {

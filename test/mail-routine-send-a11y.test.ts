@@ -86,7 +86,11 @@ test('axe: a routine’s «Correo» section and its email in «Te toca» have no
     }).then((r) => r.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target })) })))`);
     const frames = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))';
     const theme = async (scheme: 'light' | 'dark'): Promise<void> => {
-      await page.eval(`document.documentElement.dataset.theme = ${JSON.stringify(scheme)}; ${frames}`);
+      // As the system would say it: the page's theme follows the system, and a hand-written data-theme
+      // was written back by the app whenever its state came again.
+      assert.equal(await page.eval<boolean>(`document.documentElement.dataset.theme === 'system'`), true, 'the page follows the system');
+      await page.colorScheme(scheme);
+      await page.eval(frames);
       await until(() => page.eval<boolean>('document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== "running")'), `the ${scheme} colours to finish changing`);
     };
     /** Nothing on its way before the colours are read: a sheet opening or a width changing. What never ends (a pulse) does not hold it. */
