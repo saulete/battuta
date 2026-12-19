@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { printOf } from '../src/core/pages/sources/calls.ts';
 import { AROUND_FILES } from '../src/system/code-around.ts';
 import { after, before, test } from 'node:test';
@@ -249,7 +248,11 @@ test('what Python or a shell is given is code, whatever its name; Python by its 
   await writeFile(join(mod, 'bin', 'ayuda.py'), 'X = 1\n');
   await writeFile(join(mod, 'informe.py'), 'print("[]")');
   const Wm = () => ({ cwd: mod, projectPath: mod });
-  const python = spawnSync('python3', ['-c', 'import sys; print(sys.executable)']).stdout?.toString().trim() || 'python3';
+  // Python by its path, in a version manager's folder (a place Battuta can watch on every system): the
+  // one on the PATH may be where no approval can watch it (a CI's tool cache on Windows), and is refused.
+  const python = join(dir, '.pyenv', 'versions', '3.13.1', 'bin', process.platform === 'win32' ? 'python3.exe' : 'python3');
+  await mkdir(dirname(python), { recursive: true });
+  await writeFile(python, '');
   try {
     for (const [command, change] of [
       [['python3', 'bin/tool'], join(mod, 'bin', 'ayuda.py')],

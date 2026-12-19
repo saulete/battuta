@@ -207,14 +207,18 @@ export async function logTail(work: string, o: { python?: string; libs?: string;
     await fh.read(buf, 0, buf.length, Math.max(0, size - buf.length));
     text = buf.toString('utf8');
   } finally { await fh.close(); }
-  const home = o.python ? dirname(dirname(o.python)) : null;
-  const clean = withoutMachinePaths(text, [
+  // Python's own folder: where `python.exe` sits on Windows, the folder above `bin/` elsewhere.
+  const home = o.python ? (basename(dirname(o.python)) === 'bin' ? dirname(dirname(o.python)) : dirname(o.python)) : null;
+  // Python on Windows ends its lines with CRLF: the reason reads as one text, with LF.
+  const clean = withoutMachinePaths(text.replace(/\r\n/g, '\n'), [
     { from: work, to: '' },
     ...(home ? [{ from: home, to: 'python' }, { from: await realpath(home).catch(() => home), to: 'python' }] : []),
     ...(o.libs ? [{ from: o.libs, to: 'librerias' }, { from: await realpath(o.libs).catch(() => o.libs!), to: 'librerias' }] : []),
   ]).trim();
   return clean.length > bytes ? clean.slice(-bytes) : clean;
 }
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Each folder's path (and its spelling without macOS's `/private`) replaced by `to`; what is left of a work folder's name too. */
 function withoutMachinePaths(text: string, folders: { from: string; to: string }[]): string {
@@ -224,7 +228,8 @@ function withoutMachinePaths(text: string, folders: { from: string; to: string }
     .sort((a, b) => b.spelling.length - a.spelling.length);
   let out = text;
   for (const { spelling, to } of spellings) {
-    for (const sep of ['/', '\\']) out = out.split(`${spelling}${sep}`).join(to ? `${to}/` : '');
+    // What follows the folder, to the end of the path, with «/» too (Windows writes «\\»): `python/Lib/json/decoder.py`.
+    out = out.replace(new RegExp(`${escapeRegExp(spelling)}[\\\\/]([^\\s"'(),:]*)`, 'g'), (_, rest: string) => `${to ? `${to}/` : ''}${rest.split('\\').join('/')}`);
     out = out.split(spelling).join(to || '.');
   }
   // A path into another step's work folder (a script may print one): only what is inside it.
