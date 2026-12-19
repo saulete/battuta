@@ -1,5 +1,6 @@
 import type { StoreOp, StoreRecord } from '../../data-store.ts';
 import { MAIL_CATEGORIES_OF_LABEL } from '../../../shared/mail-labels.ts';
+import { STORE_BATCH_OPS_MAX } from '../../../shared/data-store.ts';
 import type { MailInboxFilter } from '../../../shared/mail.ts';
 import { MAIL_MARKS_SPACE, MAIL_MESSAGES_SPACE, type MailListedMessage } from './specs.ts';
 import { withMarks, type StoreIo } from './io.ts';
@@ -100,13 +101,13 @@ export class MailInboxReads {
     });
   }
 
-  /** One pass over the marks written before the summary fields existed. */
+  /** One pass over the marks written before the summary fields existed, a store batch at a time. */
   private async summaries(): Promise<void> {
     if (this.summariesReady) return;
     this.summariesReady = true;
     for (;;) {
       const marks = await this.io.store.find(this.io.ctx, MAIL_MARKS_SPACE, {
-        where: [{ field: 'receivedAt', op: 'null' }], order: [{ field: 'message' }], limit: 200,
+        where: [{ field: 'receivedAt', op: 'null' }], order: [{ field: 'message' }], limit: STORE_BATCH_OPS_MAX,
       });
       if (!marks.length) break;
       const ids = marks.map((m) => m.id);
@@ -140,7 +141,7 @@ export class MailInboxReads {
     // from the inbox, so they are filled once here, never guessed on every read.
     for (;;) {
       const marks = await this.io.store.find(this.io.ctx, MAIL_MARKS_SPACE, {
-        where: [{ field: 'inbox', op: 'null' }], order: [{ field: 'message' }], limit: 200,
+        where: [{ field: 'inbox', op: 'null' }], order: [{ field: 'message' }], limit: STORE_BATCH_OPS_MAX,
       });
       if (!marks.length) break;
       const ids = marks.map((m) => m.id);
