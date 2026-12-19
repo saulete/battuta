@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
  * What goes to GitHub (issues, pull requests, comments, commit messages) is public and permanent.
  * This checks that text against the rules in CONTRIBUTING («Writing on GitHub»):
  * - built in, for everyone: no path of a person's machine, no personal email, no token, no link to
- *   a document of this repo that does not exist;
+ *   a document of this repo that does not exist, no signature of a tool (an AI co-author line);
  * - and the maintainer's own list, `.public-text-deny` at the repo root (git-ignored, one regular
  *   expression per line, `#` for comments): names, private repos, internal plans. It is never
  *   committed, so the public repo does not spell out what it hides.
@@ -23,6 +23,8 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const BUILT_IN: [string, RegExp][] = [
   ['path of a person’s machine', /(?<![\w./\\-])(?:\/Users\/|\/home\/|[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2})[A-Za-z0-9._-]+/g],
+  // CONTRIBUTING, «Tools do not sign»: no co-author line naming an AI assistant and no «Generated with» line.
+  ['signature of a tool', /^[ \t]*co-authored-by:[^\n]*\b(?:claude|anthropic|copilot|openai|chatgpt|gpt|gemini|deepseek|opencode|cursor|codex)\b[^\n]*|\bgenerated with \[?(?:claude|opencode|copilot|cursor|codex|gemini|chatgpt)\b[^\n]*/gim],
   ['token or key', /\b(?:sk-ant-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,})\b/g],
 ];
 
