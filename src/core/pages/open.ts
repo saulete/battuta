@@ -1,4 +1,4 @@
-import { basename, join, resolve } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { Files } from '../../system/files.ts';
 import { isObj } from '../../shared/pages/check.ts';
 import type { PageRecipe } from '../../shared/pages/types.ts';
@@ -77,9 +77,12 @@ export async function readFound(page: KeptPage, r: Reader = {}): Promise<Found |
 export async function findPages(pages: KeptPage[], q: string, r: Reader = {}): Promise<Found[]> {
   const read = await knownPages(pages, r);
   const want = plain(q);
+  // By its file: compared with «/» on every system (a page's path is the system's own, «\\» on Windows).
+  const slashed = (p: string) => p.split(sep).join('/');
+  const tail = `/${slashed(q.trim()).replace(/^\.?\//, '')}`;
   const tiers: ((f: Found) => boolean)[] = [
     (f) => f.page.id === q.trim() || !!f.page.earlier?.includes(q.trim()),
-    (f) => f.page.path === q.trim() || (q.includes('.page.json') && f.page.path.endsWith(`/${q.trim().replace(/^\.?\//, '')}`)),
+    (f) => f.page.path === q.trim() || (q.includes('.page.json') && slashed(f.page.path).endsWith(tail)),
     (f) => plain(f.title) === want,
     (f) => !!want && plain(f.title).includes(want),
   ];
