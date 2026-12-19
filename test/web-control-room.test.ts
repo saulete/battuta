@@ -1,5 +1,6 @@
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { until } from './until.ts';
 import { fakeServer, settle, stateOf, summaryOf, text, EMPTY_STATE_ROUTES } from './web-dom.ts';
 import { claudeTool } from './claude-tool.ts';
 import type { ProjectView, SessionSummary } from '../src/shared/api.ts';
@@ -187,7 +188,8 @@ test('«Ver el chat» on a plan opens the session the room\'s way; after answeri
   const allow = [...tile('espera').querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === 'Permitir una vez')!;
   allow.focus();
   await act(async () => { allow.click(); });
-  for (let i = 0; i < 3; i++) await act(async () => { await settle(); });
+  // The focus moves once the answer is back and the tile drawn again: waited for, not a fixed number of turns.
+  await until(async () => { await act(async () => { await settle(); }); return document.activeElement === tile('espera').querySelector('.bt-room-tile-name'); }, 'the focus on the tile\'s name');
   assert.equal(document.activeElement, tile('espera').querySelector('.bt-room-tile-name'), 'never left on the page');
 });
 
