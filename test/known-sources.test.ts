@@ -19,8 +19,8 @@ test('the addresses that signed in survive a restart, written only as an HMAC, 0
     await until(async () => (await readFile(join(dir, KNOWN_FILE), 'utf8').catch(() => '')).includes('"h"'), 'the list to be written');
     const text = await readFile(join(dir, KNOWN_FILE), 'utf8');
     assert.ok(!text.includes('203.0.113.7'), 'never the address itself');
-    assert.equal((await stat(join(dir, KNOWN_FILE))).mode & 0o777, 0o600);
-    assert.equal((await stat(join(dir, KEY_FILE))).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal((await stat(join(dir, KNOWN_FILE))).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal((await stat(join(dir, KEY_FILE))).mode & 0o777, 0o600);
     const again = new StoredKnownSources({ home: dir, knownMs: 30 * DAY });
     await again.load(NOW + DAY);
     assert.equal(again.has('203.0.113.7', NOW + DAY), true);

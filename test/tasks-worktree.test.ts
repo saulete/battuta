@@ -147,7 +147,8 @@ test('a task started as a daughter makes its worktree in the task\'s own project
     const started = await svc.start(task.id, { project: repoB, parentSession: true }, { kind: 'session', id: coord, for: ANA.id });
     const name = taskWorktreeName(task.text, task.id);
     assert.equal(made.length, 1, 'Battuta made one worktree');
-    assert.ok(made[0]!.endsWith(join(repoB, '.battuta-worktrees', name)), 'it is in the task\'s project, not the coordinator\'s');
+    // By the project's own folder name: git gives the long form of a path that Windows' TEMP writes short.
+    assert.ok(made[0]!.endsWith(join('proyecto-b', '.battuta-worktrees', name)), 'it is in the task\'s project, not the coordinator\'s');
     const summary = mgr.view(started.sessionId!)!.summary;
     assert.equal(summary.cwd, made[0]!);
     assert.equal(summary.projectPath, repoB);
