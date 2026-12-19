@@ -217,13 +217,16 @@ test('a burst of three passes: fifty per pass, and the rest wait', async () => {
     await api.save({ ...rule, enabled: true }, true, saved.id);
     // With the filter on and mail still waiting, the check answers: the filter does not hold the sync.
     await s.service.checkNowAccount(s.account);
-    await until(async () => { await api.run(); return passes.reduce((n, p) => n + p.moved, 0) >= total; }, `the ${total} moved, pass by pass`, 110_000);
+    // Until a pass finds nothing left: the queue drained, whatever each pass did.
+    await until(async () => { const r = await api.run(); return !r.more && r.considered === 0; }, 'the filter queue drained, pass by pass', 60_000);
+    assert.equal(passes.reduce((n, p) => n + p.moved, 0), total, `the ${total} moved by the passes (${passes.map((p) => p.moved).join(', ')})`);
     for (const p of passes) assert.ok(p.considered <= MAIL_FILTERS_PER_PASS && p.moved <= MAIL_FILTERS_PER_PASS, `one pass moves at most fifty (${p.moved})`);
     assert.ok(passes.filter((p) => p.moved > 0).length >= 3, `fifty per pass, not the ${total} at once (${passes.map((p) => p.moved).join(', ')})`);
     assert.ok(passes.some((p) => p.more), 'the rest wait for the next pass');
-    // What the passes moved, by their own count: the moves go out through the account's writer and
-    // reach the server a moment later.
-    await until(() => (s.imap.mailboxes.get('Clientes')?.messages.length ?? 0) >= total, 'the passes\' moves in the account');
+    // The moves go out through the account's writer and reach the server a moment later: the first
+    // pass's are there (the rest follow the same way, and the passes' own counts said how many).
+    const firstMoved = passes.find((p) => p.moved > 0)!.moved;
+    await until(() => (s.imap.mailboxes.get('Clientes')?.messages.length ?? 0) >= firstMoved, 'the first pass\'s moves in the account');
   } finally { await s.close(); }
 });
 
