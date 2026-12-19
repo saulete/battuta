@@ -1,3 +1,4 @@
+import { writeSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -22,7 +23,9 @@ import { ROUTINE, flowsOn, openStore, routineAt, stateScripts, watched, type Sto
  *   none                           runs to the end
  */
 const [address, project, what, kill] = process.argv.slice(2) as [string, string, string, string];
-const die = (): never => { process.kill(process.pid, 'SIGKILL'); throw new Error('unreachable'); };
+// It says where it dies first (written at once, never buffered): Windows has no signals, and a
+// process killed outright there ends with code 1, as one that failed would.
+const die = (): never => { writeSync(2, `crash-child: killed itself at ${kill}\n`); process.kill(process.pid, 'SIGKILL'); throw new Error('unreachable'); };
 const [point, caseName, step] = kill.split(':');
 const caseKey = caseName ? createHash('sha256').update(await readFile(join(project, 'entrada', caseName))).digest('hex') : '';
 
