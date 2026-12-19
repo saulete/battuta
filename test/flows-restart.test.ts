@@ -45,7 +45,12 @@ async function crash(o: { address: StoreAddress; root: string; version: string }
   child.stderr.on('data', (b: Buffer) => { err += b.toString(); });
   const [code, signal] = await once(child, 'exit') as [number | null, string | null];
   if (kill === 'none') assert.equal(code, 0, err);
-  else assert.equal(signal, 'SIGKILL', `it should have died at ${kill}: ${code} ${err}`);
+  else {
+    assert.ok(err.includes(`crash-child: killed itself at ${kill}\n`), `it should have died at ${kill}: ${code} ${err}`);
+    // Windows has no signals: a process killed outright (TerminateProcess) ends with code 1.
+    if (process.platform === 'win32') assert.deepEqual([code, signal], [1, null], err);
+    else assert.equal(signal, 'SIGKILL', `it should have died at ${kill}: ${code} ${err}`);
+  }
 }
 
 const keyOf = async (root: string, name: string) => createHash('sha256').update(await readFile(join(root, 'entrada', name))).digest('hex');
