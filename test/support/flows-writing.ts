@@ -1,7 +1,7 @@
 import type { TestContext } from 'node:test';
 import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 /** The disk of the tests of «Cómo se escribe cada salida» (flows-writing*.test.ts). */
 
@@ -27,6 +27,6 @@ export async function step(t: TestContext) {
   };
   const trashDir = join(dir, 'papelera');
   await mkdir(trashDir);
-  const trash = async (abs: string) => { await rename(abs, join(trashDir, abs.split('/').pop()!)); return true; };
+  const trash = async (abs: string) => { await rename(abs, join(trashDir, basename(abs))); return true; };
   return { dir, dest, w, put, trashDir, trash };
 }
