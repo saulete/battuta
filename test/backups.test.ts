@@ -551,6 +551,7 @@ test('the data store goes as its own coherent copy, without the spaces marked re
     } finally { db.close(); }
   } finally {
     await store.close();
+    p.db.close();
     await p.cleanup();
   }
 });
