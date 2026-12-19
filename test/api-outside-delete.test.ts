@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createApp } from '../src/wiring.ts';
 import { FakeEngine } from '../src/engine/fake.ts';
 import { tempDir } from './helpers.ts';
+import { until } from './until.ts';
 
 const exists = (p: string) => stat(p).then(() => true, () => false);
 const L = (o: Record<string, unknown>) => JSON.stringify(o);
@@ -101,9 +102,13 @@ test('«Borrar…» on an outside session: only a stopped one, checked on the se
     const created = await post('/api/sessions', { cwd: work, text: 'hola', permissionMode: 'default' });
     const { id: ours } = (await created.json()) as { id: string };
     assert.equal((await remove(ours)).status, 404);
-    // No registry folder: «cannot tell», never «no process».
-    const { rename } = await import('node:fs/promises');
-    await rename(reg, `${reg}-away`);
+    // No registry folder: «cannot tell», never «no process». Battuta's look at the registry every
+    // 2 seconds has its files open for a moment, and Windows refuses to rename a folder then (EPERM):
+    // the rename is tried again until that look is done.
+    await until(() => rename(reg, `${reg}-away`).then(() => true, (e: NodeJS.ErrnoException) => {
+      if (e.code === 'EPERM' && process.platform === 'win32') return false;
+      throw e;
+    }), 'the registry folder free of the look at it');
     const noRegistry = await remove(stopped);
     assert.deepEqual([noRegistry.status, noRegistry.body.error], [409, 'unknown']);
     assert.equal(await exists(join(proj, `${stopped}.jsonl`)), true);
