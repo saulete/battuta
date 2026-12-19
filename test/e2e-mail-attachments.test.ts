@@ -109,7 +109,8 @@ test('a received PDF, picture and archive open in Battuta or download, on a comp
     assert.equal(await page.eval<boolean>(`document.querySelector('.bt-mail-attachments > li:nth-child(1)').classList.contains('is-open')`), true);
     // The picture too, in an <img>.
     await page.mouseClick(card(2));
-    await page.waitFor(`!!document.querySelector('.bt-mail-attachments > li:nth-child(2) .bt-mail-attachment-view img[src^="blob:"]')`, 'the picture in the reader');
+    // Loaded, not only there: its height comes with it and moves the card below, which is pressed next.
+    await page.waitFor(`(() => { const i = document.querySelector('.bt-mail-attachments > li:nth-child(2) .bt-mail-attachment-view img[src^="blob:"]'); return !!i && i.complete && i.naturalHeight > 0; })()`, 'the picture in the reader, loaded');
     // The archive cannot be shown: pressing it downloads it.
     await page.mouseClick(card(3));
     let files = await saved(page, 1);
