@@ -207,16 +207,23 @@ test('a burst of three passes: fifty per pass, and the rest wait', async () => {
     await s.service.classifyNow();
     const inbox = await s.store.list(s.account, { folder: 'INBOX', limit: total + 1 });
     await s.store.setNotified(inbox.map((r) => r.id), false);
-    await s.service.filtersApi.save({ ...rule, enabled: true }, true, saved.id);
-    const first = await s.service.filtersApi.run();
-    assert.ok(first.considered <= MAIL_FILTERS_PER_PASS, 'one pass considers at most fifty');
-    // What the pass moved, by its own count: the moves go out through the account's writer and reach
-    // the server a moment later (and a pass after it may follow), so the server's count says neither.
-    assert.equal(first.moved, MAIL_FILTERS_PER_PASS, `fifty per pass, not the ${total} at once (${first.moved})`);
-    assert.equal(first.more, true, 'the rest wait for the next pass');
-    await until(() => (s.imap.mailboxes.get('Clientes')?.messages.length ?? 0) >= first.moved, 'the pass\'s moves in the account');
+    // Every pass is counted, the test's and Battuta's own: once the filter is on, the classification
+    // runs passes by itself (before its notices, and again while more wait), so which one comes first
+    // depends on the machine. What must hold is the same for all of them.
+    const api = s.service.filtersApi;
+    const passes: { considered: number; moved: number; more: boolean }[] = [];
+    const run = api.run.bind(api);
+    api.run = async () => { const r = await run(); passes.push(r); return r; };
+    await api.save({ ...rule, enabled: true }, true, saved.id);
     // With the filter on and mail still waiting, the check answers: the filter does not hold the sync.
     await s.service.checkNowAccount(s.account);
+    await until(async () => { await api.run(); return passes.reduce((n, p) => n + p.moved, 0) >= total; }, `the ${total} moved, pass by pass`, 110_000);
+    for (const p of passes) assert.ok(p.considered <= MAIL_FILTERS_PER_PASS && p.moved <= MAIL_FILTERS_PER_PASS, `one pass moves at most fifty (${p.moved})`);
+    assert.ok(passes.filter((p) => p.moved > 0).length >= 3, `fifty per pass, not the ${total} at once (${passes.map((p) => p.moved).join(', ')})`);
+    assert.ok(passes.some((p) => p.more), 'the rest wait for the next pass');
+    // What the passes moved, by their own count: the moves go out through the account's writer and
+    // reach the server a moment later.
+    await until(() => (s.imap.mailboxes.get('Clientes')?.messages.length ?? 0) >= total, 'the passes\' moves in the account');
   } finally { await s.close(); }
 });
 
