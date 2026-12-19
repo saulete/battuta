@@ -233,9 +233,10 @@ for (const start of ['development', 'office'] as const) {
         await page.eval(`document.querySelector('.bt-mail-back')?.click()`);
         await page.waitFor(`!!document.querySelector('.bt-mail-rows .ds-row')`, 'the mail list');
       };
-      // The buttons fade their background between themes (`.ds-btn`'s transition): axe measures only
-      // once no transition is running, or it reads a colour halfway.
-      const settledColours = `document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState !== 'running')`;
+      // The buttons fade their background between themes (`.ds-btn`'s transition), and a window drawn
+      // again for a phone comes in with an animation: axe measures only once nothing finite is running
+      // (as the axe harness does), or it reads a colour halfway.
+      const settledColours = `document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity)`;
       const theme = async (scheme: 'light' | 'dark'): Promise<void> => {
         await page.eval(`document.documentElement.dataset.theme = ${JSON.stringify(scheme)}; ${frames}`);
         await until(() => page.eval<boolean>(settledColours), `the ${scheme} colours to finish changing`);
