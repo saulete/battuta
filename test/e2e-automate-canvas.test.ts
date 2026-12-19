@@ -79,8 +79,9 @@ test('a routine\'s canvas in its editing session: opened from the routine, Vista
     await page.click('Vista');
     await page.waitFor(`(document.querySelector('.bt-session-canvas')?.innerText ?? '').includes('Informe del mes')`, 'the Vista follows the draft');
     // A reload: the same session, its origin and the element canvas, never the session's own tabs.
-    await page.eval('location.reload()');
-    await page.waitFor(`/^#\\/session\\//.test(location.hash) && !!document.querySelector('.bt-session-canvas')`, 'the canvas after a reload');
+    // A mark on the old page: it is gone once the reloaded one answers, never mistaken for it.
+    await page.eval('window.__beforeReload = true; setTimeout(() => location.reload(), 0); true');
+    await page.waitFor(`!window.__beforeReload && /^#\\/session\\//.test(location.hash) && !!document.querySelector('.bt-session-canvas')`, 'the canvas after a reload');
     assert.match(await page.eval<string>('location.hash'), new RegExp(`\\?from=routines%3Ar-${made.id}$`));
     // The canvas's tabs are drawn with it: waited for, since the canvas itself is there a moment before.
     await page.waitFor(`!!document.querySelector('.bt-work-toolbar [role="tab"]')`, 'the canvas tabs, not the session\'s');
