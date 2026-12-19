@@ -72,7 +72,8 @@ export function repoState(root: string, env: NodeJS.ProcessEnv = process.env): R
   const top = text(git(root, ['rev-parse', '--show-toplevel'], env))?.trim();
   if (!top) return null;
   try {
-    if (realpathSync(root) !== realpathSync(top)) return null;
+    // The system's own spelling of both: git gives the long form of a path that Windows' TEMP may write short.
+    if (realpathSync.native(root) !== realpathSync.native(top)) return null;
   } catch {
     return null;
   }
