@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Connectors } from '../src/core/connectors.ts';
 import { Access } from '../src/core/access.ts';
 import { withLongSecrets, type Secrets } from '../src/system/secrets.ts';
@@ -57,7 +58,7 @@ test('a catalogue key goes to the local process\'s environment, never to its arg
     const secrets = memorySecrets();
     const access = new Access(join(dir, 'access.json'), 'p1');
     await access.load();
-    const fixture = new URL('./fixtures/mcp-env.mjs', import.meta.url).pathname;
+    const fixture = fileURLToPath(new URL('./fixtures/mcp-env.mjs', import.meta.url));
     const entry = {
       id: 'keyed', nameKey: 'x', descriptionKey: 'x',
       fields: [{ key: 'token', labelKey: 'x', kind: 'text' as const, required: true, secret: true, put: { env: 'DEMO_KEY' } }],
