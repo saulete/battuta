@@ -225,11 +225,14 @@ test('a bad address, an attachment, an empty text or too many recipients: refuse
     assert.equal(await h.rows(), 0);
     await h.service.leaveDraft(order({ to: [], cc: ['dani@example.com'], bcc: ['eva@example.com'] }), SESSION);
     assert.equal(await h.rows(), 1, 'a Cc is enough');
+    // That one goes up to the account's Drafts on its own: waited for, so what follows is measured
+    // against it (taking the account's rows away here leaves the server's copy where it is).
+    await until(() => h.box().length === 1, 'the Cc draft in the account');
     await h.drafts.deleteAccount(h.accountId);
     await refused(h.service.leaveDraft(order({ to: Array.from({ length: 51 }, (_, i) => `p${i}@example.com`) }), SESSION), 'too-many');
     await refused(h.service.leaveDraft({ replyTo: '<nada@example.com>', text: 'Hola' }, SESSION), 'not-found');
     assert.equal(await h.rows(), 0, 'nothing written halfway');
-    assert.equal(h.box().length, 0);
+    assert.equal(h.box().length, 1, 'nothing more in the account than the Cc draft');
   } finally { await h.close(); }
 });
 
