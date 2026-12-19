@@ -17,7 +17,8 @@ import { tempDir, underDiskRoot } from './helpers.ts';
  * Trash that is never the system's. Each refusal, the last look before moving, and the order.
  */
 type S = Pick<SessionSummary, 'id' | 'name' | 'projectPath' | 'cwd' | 'status' | 'state' | 'alsoOutside'>;
-const view = (path: string, over: Partial<ProjectView> = {}): ProjectView => ({ id: projectId(path), path, name: basename(path), exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 0, ...over });
+// Named as the list names a folder: a drive's root («D:\») has no last part, so it is its path.
+const view = (path: string, over: Partial<ProjectView> = {}): ProjectView => ({ id: projectId(path), path, name: basename(path) || path, exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 0, ...over });
 const exists = (p: string) => lstat(p).then(() => true, () => false);
 
 
