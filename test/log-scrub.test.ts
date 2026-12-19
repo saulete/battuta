@@ -28,7 +28,7 @@ test('the lines naming what was erased go from every log in the folder; a line w
     };
     assert.deepEqual(await scrubLogs(dir, [folder, 's-1'], { afterRead }), []);
     assert.equal(await readFile(join(dir, 'app.log'), 'utf8'), 'start\nother line\nwritten meanwhile\n');
-    assert.equal((await stat(join(dir, 'app.log'))).mode & 0o777, 0o600, 'its mode kept');
+    if (process.platform !== 'win32') assert.equal((await stat(join(dir, 'app.log'))).mode & 0o777, 0o600, 'its mode kept');
     assert.equal(await readFile(join(dir, 'cleanup.log'), 'utf8'), 'nothing of it\n');
     assert.equal(await readFile(join(dir, 'notes.txt'), 'utf8'), `${folder}\n`, 'only logs');
     assert.equal(await readFile(join(dir, 'sub', 'x.log'), 'utf8'), `${folder}\n`, 'only the folder\'s own');

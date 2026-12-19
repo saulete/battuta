@@ -87,6 +87,9 @@ let base: Promise<string> | undefined;
  */
 export const shPath = (p: string): string => p.split('\\').join('/');
 
+/** A folder of the system on this platform, never a project: Windows' own folder, or POSIX's /etc. */
+export const SYSTEM_DIR = process.platform === 'win32' ? (process.env.SystemRoot ?? 'C:\\Windows') : '/etc';
+
 /** Creates a fresh temporary folder, outside the home (see `tempBase`), and returns it with a cleanup function. */
 export async function tempDir(prefix = 'battuta-test-'): Promise<{ dir: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(await (base ??= tempBase()), prefix));
