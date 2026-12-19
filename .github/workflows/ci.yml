@@ -30,6 +30,10 @@ on:
           - macos-latest
           - windows-latest
         default: all
+      files:
+        description: 'Only these test files, separated by spaces (empty: the whole suite)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -248,6 +252,9 @@ jobs:
           bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev -- /bin/sh -c 'if touch /usr/battuta-enclosure-probe 2>/dev/null; then echo "bwrap does not enclose"; exit 1; fi'
       - run: npm test
         env:
+          # By hand, `files` runs only those test files (scripts/test.ts, BATTUTA_TEST_ONLY), to try a
+          # fix on one system without the whole suite; empty, the whole suite.
+          BATTUTA_TEST_ONLY: ${{ github.event.inputs.files }}
           # Linux and macOS enclose for real; Windows has no enclosure yet (P11) and asks for the confirmation.
           BATTUTA_TEST_ENCLOSURE_REQUIRED: ${{ runner.os != 'Windows' && '1' || '' }}
           # A Windows runner has a per-session limit on processes; with several test files at once
