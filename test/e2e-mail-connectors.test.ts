@@ -78,8 +78,9 @@ test('an account the server refuses is not saved; once right, its password is no
     }, 'the corrected account, saved in the server');
     assert.equal(saved.body?.error, undefined, 'the corrected account has no error');
 
-    await page.eval('location.reload()');
-    await page.waitFor(`[...document.querySelectorAll('.mst-account')].some((r) => (r.textContent || '').includes('nueva@example.com'))`, 'the accounts again');
+    // A mark on the old page: it is gone once the reloaded one answers, never mistaken for it.
+    await page.eval('window.__beforeReload = true; setTimeout(() => location.reload(), 0); true');
+    await page.waitFor(`!window.__beforeReload && [...document.querySelectorAll('.mst-account')].some((r) => (r.textContent || '').includes('nueva@example.com'))`, 'the accounts again');
     const html = await page.eval<string>('document.documentElement.outerHTML');
     assert.equal(html.includes(SECRET), false, 'the password does not come back to the page');
     assert.equal(await page.eval(`(() => {
@@ -133,8 +134,8 @@ test('a connector with a key keeps it in the server, and the key is not in the p
     await page.waitFor(`[...document.querySelectorAll('.cn-row')].some((r) => (r.textContent || '').includes('conector-e2e'))`, 'the connector row');
     let html = await page.eval<string>('document.documentElement.outerHTML');
     assert.equal(html.includes(KEY), false, 'the key is not in the page');
-    await page.eval('location.reload()');
-    await page.waitFor(`[...document.querySelectorAll('.cn-row')].some((r) => (r.textContent || '').includes('conector-e2e'))`, 'the connector row after reload');
+    await page.eval('window.__beforeReload = true; setTimeout(() => location.reload(), 0); true');
+    await page.waitFor(`!window.__beforeReload && [...document.querySelectorAll('.cn-row')].some((r) => (r.textContent || '').includes('conector-e2e'))`, 'the connector row after reload');
     html = await page.eval<string>('document.documentElement.outerHTML');
     assert.equal(html.includes(KEY), false, 'the key is not in the page after reload');
 
