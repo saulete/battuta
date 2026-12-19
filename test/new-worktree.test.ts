@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmod, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { makeWorktree, dropWorktree, type NewWorktreeDeps } from '../src/core/new-worktree.ts';
 import { tempDir } from './helpers.ts';
 
@@ -39,7 +39,7 @@ async function fixture() {
   const recorded: string[] = [];
   const forgotten: string[] = [];
   const deps = (o: { trusted?: boolean; forbidden?: string[] } = {}): NewWorktreeDeps => ({
-    forbidden: async (p) => (o.forbidden ?? []).some((f) => p === f || p.startsWith(f + '/')),
+    forbidden: async (p) => (o.forbidden ?? []).some((f) => p === f || p.startsWith(f + sep)),
     repoTrusted: async () => o.trusted ?? true,
     owners: { record: (p) => { recorded.push(p); }, forget: (p) => { forgotten.push(p); } },
   });
