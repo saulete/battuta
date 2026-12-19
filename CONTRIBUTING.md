@@ -465,8 +465,9 @@ at the repository with no context.
 - **Only the product.** No commercial plans, prices, account billing or details of private
   infrastructure.
 - **Tools do not sign.** An AI model can be a feature of the product; it is not cited as the reviewer
-  or author of a decision. The `Co-Authored-By` line of commits is the only exception: PRs, issues
-  and comments carry no «Generated with…» lines or any other signature of a tool.
+  or author of a decision. Commits, PRs, issues and comments carry no `Co-Authored-By` line naming
+  an AI, no «Generated with…» line and no other signature of a tool; the public-text check refuses
+  them.
 - **Language:** issues and PRs in Spanish or English; commit messages in English, in the imperative,
   with the why in the body.
 
