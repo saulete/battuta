@@ -82,6 +82,25 @@ function pointOn(selector: string): string {
 }
 
 /**
+ * Watches where the next press goes in this page (`window.__btPress.got`): `it` when it reaches the
+ * element `selector` names (or something inside it), the tag and class of another element when it
+ * lands there, and `none` while no element of this page has had it.
+ */
+function watchPress(selector: string): string {
+  return `(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent !== null);
+    window.__btPress = { el, got: 'none' };
+    if (!window.__btPressWatch) {
+      window.__btPressWatch = true;
+      const seen = (e) => { const p = window.__btPress; if (!p || p.got !== 'none') return;
+        const t = e.target; p.got = p.el && t instanceof Node && (t === p.el || p.el.contains(t)) ? 'it'
+          : t instanceof Element ? (t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\\s+/).join('.') : '')) : String(t); };
+      window.addEventListener('pointerdown', seen, true);
+      window.addEventListener('mousedown', seen, true);
+    }
+    return true; })()`;
+}
+
+/**
  * The DevTools address of a Chrome that is starting, once it listens: from its «DevTools listening
  * on» line, or from the `DevToolsActivePort` file it writes in its profile (the caller removes an old
  * one before it starts Chrome). It waits for that, not for a fixed time: on a busy machine Chrome can
@@ -189,9 +208,22 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
         }
       },
       mouseClick: async (selector) => {
-        const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to press`);
-        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-          await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+        const end = Date.now() + 20_000;
+        for (;;) {
+          const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to press`);
+          await evalIn(watchPress(selector));
+          for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+            await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+          }
+          // Where the press went. The page can still move between the point and the press, when
+          // something outside it takes the focus: a PDF viewer that finishes loading in a frame
+          // scrolls itself into view. A press that reached no element of this page (a frame took it)
+          // pressed nothing here, and is aimed again. One that landed on another element fails, with
+          // that element named. A new page (the press navigated) is the press done.
+          const got = await evalIn<string | undefined>('window.__btPress ? window.__btPress.got : undefined').catch(() => undefined);
+          if (got === undefined || got === 'it') return;
+          if (got !== 'none') throw new Error(`the press on ${selector} landed on ${got}`);
+          if (Date.now() > end) throw new Error(`the press on ${selector} never reached it: something in a frame took it each time`);
         }
       },
       mouseMove: async (selector) => {
