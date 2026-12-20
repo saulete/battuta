@@ -37,14 +37,21 @@ export async function scriptCode(codeOf: CodeOf, r: Routine, at: number): Promis
 /**
  * After a change: bound again to a new command, or when it becomes a script; else as it was. Moved to
  * another project, its code is another folder's: an accepted proposal whose card said «Pasa al proyecto
- * …» (`approve`) binds it there, and so does the owner's trust (`codeTrusted`); a move by hand without
- * either (Ajustes, its «Deshacer», a save without a proposal) binds nothing and forgets the approval,
+ * …» (`approve`) binds it there, and so does the owner's trust (`codeTrusted`, asked only when the code
+ * there can be watched); a move by hand without either (Ajustes, its «Deshacer», a save without a proposal) binds nothing and forgets the approval,
  * so the first run there asks for the card (`code-unapproved`).
  */
 export async function rebound(d: CodePorts, before: Routine, r: Routine, at: number, approve = false): Promise<void> {
   if (r.kind !== 'script') return;
   const moved = before.projectPath !== r.projectPath;
-  if (moved && !approve && !d.codeTrusted?.(r, r.projectPath)) { delete r.code; delete r.codeSeen; return; }
+  if (moved && !approve) {
+    // Trust is asked only for code that can be watched: its door writes down what it lets pass.
+    const now = d.codeTrusted && d.codeOf ? await d.codeOf(r, r.projectPath).catch(() => null) : null;
+    delete r.codeSeen;
+    if (now && 'print' in now && d.codeTrusted?.(r, r.projectPath)) r.code = bound(now, at);
+    else delete r.code;
+    return;
+  }
   if (!moved && before.kind === 'script' && JSON.stringify(before.command ?? []) === JSON.stringify(r.command ?? [])) return;
   r.code = await scriptCode(d.codeOf, r, at);
   delete r.codeSeen;
