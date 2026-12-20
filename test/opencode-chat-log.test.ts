@@ -25,7 +25,7 @@ const ID = '00000000-0000-4000-8000-0000000000c1';
  * An ACP-like engine: answers each message; on a resume without the chat (`chatKept` false) it tells
  * the conversation again as a replay, as `session/load` does; with it, it tells nothing.
  */
-function acp(past: { user: string; answer: string }[] = []) {
+function acp(past: { user: string; answer: string }[] = [], autoSummary = false) {
   const launched: LaunchOptions[] = [];
   const engine: Engine = {
     traits: { rulesSyntax: 'acp', transcripts: null, battutaToolPrefix: null, modelRefs: true, projectSettings: false, providerEnv: false },
@@ -51,11 +51,12 @@ function acp(past: { user: string; answer: string }[] = []) {
           cb.onEvent({ type: 'assistant', messageId: `a-${k}`, parentToolUseId: null, blocks: [{ kind: 'text', text: `respuesta a ${text}` }, { kind: 'tool_use', id: `t-${k}`, name: 'read', input: { path: 'a.txt' }, toolCall: { kind: 'read', title: 'Read a.txt', locations: [{ path: '/w/a.txt' }] } }] });
           cb.onEvent({ type: 'tool-result', toolUseId: `t-${k}`, text: 'hola', isError: false });
           // A summary, as the ACP engine's translator gives it: its notice is all the chat shows of it.
-          if (text.startsWith('/compact')) cb.onEvent({ type: 'compact', preTokens: 231_640 });
+          if (text.startsWith('/compact')) cb.onEvent({ type: 'compact', preTokens: 231_640, ...(autoSummary ? { auto: true as const } : {}) });
           cb.onEvent({ type: 'result', ok: true, subtype: 'end_turn', text: `respuesta a ${text}`, durationMs: 1, turnCostUsd: 0, usage: null, costSource: 'provider' });
           cb.onEvent({ type: 'state', state: 'idle' });
         }),
         interrupt: async () => {}, setModel: async () => {}, setPermissionMode: async () => {}, setEffort: async () => {}, stopTask: async () => {},
+        contextUsage: async () => ({ used: 400_000, max: 500_000, percent: 80 }),
         close: async () => { alive = false; cb.onEvent({ type: 'closed', code: 0 } as never); },
         get alive() { return alive; },
       };
@@ -65,11 +66,11 @@ function acp(past: { user: string; answer: string }[] = []) {
   return { engine, launched };
 }
 
-async function setup(o: { past?: { user: string; answer: string }[]; now?: () => number } = {}) {
+async function setup(o: { past?: { user: string; answer: string }[]; now?: () => number; contextLimit?: boolean; autoSummary?: boolean } = {}) {
   const { dir, cleanup } = await tempDir();
   const rules = new PermissionRules(dir);
   await rules.load();
-  const oc = acp(o.past);
+  const oc = acp(o.past, o.autoSummary);
   const claude = new FakeEngine();
   const chats = join(dir, 'chats');
   // Each manager's record: the one before is flushed at a restart, as Battuta's own stop does.
@@ -82,6 +83,7 @@ async function setup(o: { past?: { user: string; answer: string }[]; now?: () =>
     // A compatible provider for Claude Code: its address and key in the environment, nothing more.
     providerEnv: async () => ({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:9' }),
     chatLog: (() => { const log = new ChatLog({ dir: chats }); logs.push(log); return log; })(),
+    ...(o.contextLimit ? { contextLimit: { size: () => 500_000 } } : {}),
     ...(o.now ? { now: o.now } : {}),
   });
   const mgr = make();
@@ -210,6 +212,39 @@ test('a summary\'s notice is kept in its record: once, after a restart, another 
     await answered(again, id, 'sigue');
     assert.equal(s.oc.launched[1]!.chatKept, true, 'reopened without telling the conversation again');
     assert.equal(noticeOf(again.view(id)!.items).length, 1, 'reopened: still once');
+    await again.flush();
+  } finally { await s.cleanup(); }
+});
+
+test('a summary Battuta asked for keeps who asked when the chat is read again from the record', async () => {
+  const s = await setup({ contextLimit: true });
+  try {
+    const id = await s.mgr.create({ cwd: s.dir, permissionMode: 'default', text: 'hola', assistant: 'opencode' });
+    const noticeOf = (items: ChatItem[]) => items.filter((i): i is Extract<ChatItem, { kind: 'notice' }> => i.kind === 'notice' && i.notice === 'compact');
+    await until(() => noticeOf(s.mgr.view(id)!.items).length === 1 && s.mgr.view(id)!.summary.state === 'idle', 'the summary notice');
+    assert.equal(noticeOf(s.mgr.view(id)!.items)[0]!.by, 'battuta', 'in the live chat');
+    await s.mgr.close(id);
+    const again = await restart(s, s.mgr);
+    const view = (await again.viewWithHistory(id))!;
+    assert.equal(noticeOf(view.items).length, 1);
+    assert.equal(noticeOf(view.items)[0]!.by, 'battuta', 'and read again from the record');
+    await again.flush();
+  } finally { await s.cleanup(); }
+});
+
+test('a summary OpenCode did on its own keeps its automatic notice when read again from the record', async () => {
+  const s = await setup({ autoSummary: true });
+  try {
+    const id = await s.mgr.create({ cwd: s.dir, permissionMode: 'default', text: 'hola', assistant: 'opencode' });
+    await answered(s.mgr, id, 'hola');
+    await s.mgr.send(id, '/compact', 'now');
+    await answered(s.mgr, id, '/compact');
+    const noticeOf = (items: ChatItem[]) => items.filter((i): i is Extract<ChatItem, { kind: 'notice' }> => i.kind === 'notice' && i.notice === 'compact');
+    assert.equal(noticeOf(s.mgr.view(id)!.items)[0]!.auto, true, 'in the live chat');
+    await s.mgr.close(id);
+    const again = await restart(s, s.mgr);
+    const view = (await again.viewWithHistory(id))!;
+    assert.equal(noticeOf(view.items)[0]!.auto, true, 'and read again from the record');
     await again.flush();
   } finally { await s.cleanup(); }
 });
