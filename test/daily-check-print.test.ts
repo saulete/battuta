@@ -18,9 +18,11 @@ const COMMAND = ['node', 'scripts/daily/daily-check.ts'];
 test('the launcher is alone in its folder and loads only Node\'s own modules', async () => {
   assert.deepEqual(await readdir(join(import.meta.dirname, '..', 'scripts', 'daily')), ['daily-check.ts']);
   const text = await readFile(join(import.meta.dirname, '..', 'scripts', 'daily', 'daily-check.ts'), 'utf8');
-  const from = [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2]!);
+  // `from '…'`, `import('…')` and an import for its effect alone (`import '…';`).
+  const from = [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
   assert.ok(from.length > 0);
   assert.deepEqual(from.filter((x) => !x.startsWith('node:')), [], 'nothing of the repository is imported');
+  assert.doesNotMatch(text, /\bcreateRequire\b|\brequire\(/, 'nor loaded with require');
 });
 
 test('its approved print changes with the launcher or a manifest, never with another file of scripts/', async () => {
