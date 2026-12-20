@@ -377,7 +377,24 @@
     "backTo": "Volver a {name}",
     "routineConvert": "Convertir en rutina: la sesión revisa lo hecho y te pregunta cuál",
     "assistantOffNote": "{assistant} está apagado",
-    "battutaContext": "Battuta le pasó a la sesión lo que necesita"
+    "battutaContext": "Battuta le pasó a la sesión lo que necesita",
+    "find": {
+      "open": "Buscar en el chat",
+      "label": "Buscar en el chat",
+      "placeholder": "Buscar en esta conversación",
+      "count": "{n} de {total}",
+      "countMore": "{n} de más de {total}",
+      "none": "Sin coincidencias",
+      "prev": "Coincidencia anterior",
+      "next": "Coincidencia siguiente",
+      "close": "Cerrar la búsqueda",
+      "map": "Mapa de la conversación",
+      "markPerson": "Tú",
+      "markAssistant": "Asistente",
+      "markCard": "Tarjeta",
+      "markError": "Error",
+      "markFrom": "Mensaje de {name}"
+    }
   },
   "ask": {
     "byAgent": "{agent} (subagente): {what}",

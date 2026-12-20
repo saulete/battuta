@@ -12,6 +12,7 @@ import { commandState, taskWords, type TaskItem } from '../../command-tasks.ts';
 import type { Tool } from './chat-types.ts';
 import { TASK_STATUS, TOOL_OUT_SHOWN, copy, openPath, openRef } from './chat-shared.ts';
 import { Plus, changeOf } from './EditCard.tsx';
+import { findReveal, findShows } from './find-state.ts';
 
 /** Whether the status line asked to show this call. */
 const revealed = (r: { sessionId: string; id: string } | null, sessionId: string, id: string): boolean => r?.sessionId === sessionId && r.id === id;
@@ -21,7 +22,7 @@ export function ToolRow({ item, cwd, sessionId, task }: { item: Tool; cwd: strin
   const tr = t.value;
   // Asked to show it (the status line's «go to the running command»): it unfolds, also when it is
   // drawn only now (its run's row opening for it).
-  const [open, setOpen] = useState(() => revealed(revealTool.peek(), sessionId, item.id));
+  const [open, setOpen] = useState(() => revealed(revealTool.peek(), sessionId, item.id) || findShows(findReveal.peek(), sessionId, item.id));
   const ch = changeOf(item);
   const v = viewOf(item);
   const file = fileOf(v);
@@ -50,6 +51,7 @@ export function ToolRow({ item, cwd, sessionId, task }: { item: Tool; cwd: strin
     setOpen(true);
     revealTool.value = null;
   }), [sessionId, item.id]);
+  useEffect(() => findReveal.subscribe((r) => { if (findShows(r, sessionId, item.id)) setOpen(true); }), [sessionId, item.id]);
   return (
     <div class={`tool-row-wrap${failed ? ' error' : ''}`} data-tool-id={item.id}>
       <div class="tool-row">

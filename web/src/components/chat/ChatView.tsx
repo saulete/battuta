@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { t, chatAnchor, revealTool } from '../../store.ts';
 import type { ChatItem } from '../../../../src/shared/chat.ts';
@@ -10,6 +11,9 @@ import type { ProposalItem } from './chat-types.ts';
 import { rows } from './rows.ts';
 import { ToolGroup } from './ToolGroup.tsx';
 import { Item } from './Item.tsx';
+import { hidesData } from './chat-shared.ts';
+import { ChatFind } from './ChatFind.tsx';
+import { ChatMap } from './ChatMap.tsx';
 
 /** How many items are shown at first; «Ver mensajes anteriores» shows more (spec 6). */
 const PAGE = 150;
@@ -20,7 +24,7 @@ const BOTTOM_PX = 40;
 const flashTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
 /** The chat, stuck to the bottom while the user is at the bottom. `tail` goes after the last message. */
-export function ChatView({ items, cwd, projectPath, sessionId, asks, model = null, provider, onAnswered, renderProposal, tail, loading = false, asksElsewhere = false }: { items: ChatItem[]; cwd: string; projectPath?: string; sessionId: string; asks: AskView[]; model?: string | null; provider?: string; onAnswered?: () => void; /** A waiting permission is answered on a card outside this chat (a trial's): not drawn again here. */ asksElsewhere?: boolean; /** A builder's own card for a routine proposal, instead of the usual one. */ renderProposal?: (item: ProposalItem) => ComponentChildren; tail?: ComponentChildren; /** The chat is still being read: an anchor waits for it. */ loading?: boolean }) {
+export function ChatView({ items, cwd, projectPath, sessionId, asks, model = null, provider, onAnswered, renderProposal, tail, loading = false, asksElsewhere = false, find = false }: { /** The session's own chat: «Buscar en el chat» (⌘F) and the conversation's map. */ find?: boolean; items: ChatItem[]; cwd: string; projectPath?: string; sessionId: string; asks: AskView[]; model?: string | null; provider?: string; onAnswered?: () => void; /** A waiting permission is answered on a card outside this chat (a trial's): not drawn again here. */ asksElsewhere?: boolean; /** A builder's own card for a routine proposal, instead of the usual one. */ renderProposal?: (item: ProposalItem) => ComponentChildren; tail?: ComponentChildren; /** The chat is still being read: an anchor waits for it. */ loading?: boolean }) {
   const tr = t.value;
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -28,6 +32,10 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
   const lastTop = useRef(0);
   const lastSize = useRef({ h: 0, sh: 0 });
   const [shown, setShown] = useState(PAGE);
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  /** The rows the search found, for the map: a signal, so typing redraws the bar and the map, not the chat. */
+  const hits = useMemo(() => signal<ReadonlySet<number>>(new Set()), []);
   // A subagent's steps are shown inside the card of the call that launched it (spec 6). Both this
   // index and the rows are kept while the items do not change: a streaming chat draws again for
   // every delta, and rebuilding the whole conversation each time is what made a long chat slow.
@@ -111,6 +119,13 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
     chatAnchor.value = null;
   }, [items, chatAnchor.value, shown, loading]);
   const visible = all.slice(Math.max(0, all.length - shown));
+  const how = { cwd, hides: find && hidesData(sessionId) };
+  // A row older than the page shown: show as many as it takes to reach it (and a few before it).
+  const reach = (row: number) => {
+    const needed = all.length - row + 5;
+    if (needed > shownRef.current) setShown(needed);
+  };
+  const leaveBottom = () => { atBottom.current = false; };
   const more = () => {
     const el = ref.current;
     const from = el ? el.scrollHeight - el.scrollTop : 0;
@@ -118,7 +133,7 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
     // Keep the reading position where it was.
     requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - from; });
   };
-  return (
+  const chat = (
     <div class="chat" ref={ref} onScroll={(e) => {
       const el = e.currentTarget as HTMLDivElement;
       const near = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_PX;
@@ -144,6 +159,16 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
           );
         })}
         {tail}
+      </div>
+    </div>
+  );
+  if (!find) return chat;
+  return (
+    <div class="chat-frame">
+      <ChatFind sessionId={sessionId} rows={all} how={how} scroller={ref} reach={reach} hits={hits} leaveBottom={leaveBottom} />
+      <div class="chat-frame-body">
+        {chat}
+        <ChatMap rows={all} how={how} scroller={ref} reach={reach} hits={hits} leaveBottom={leaveBottom} />
       </div>
     </div>
   );

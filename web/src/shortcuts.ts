@@ -18,6 +18,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ['Alt-j'], what: 'shortcuts.nextWaiting' },
       { keys: ['Escape'], what: 'shortcuts.escape' },
       { keys: ['Alt-Shift-p'], what: 'shortcuts.pin' },
+      { keys: ['Mod-f'], what: 'shortcuts.chatFind' },
     ],
   },
   {

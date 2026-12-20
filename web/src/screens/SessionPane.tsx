@@ -15,7 +15,7 @@ import { EditButton } from '../builder/PieceChange.tsx';
 import { Composer } from '../components/composer/Composer.tsx';
 import { switchWaitsOnTasks } from '../components/composer/session-state.ts';
 import { QueueList, SessionStatus } from '../components/SessionQueue.tsx';
-import { ChatView, FlowProposalCard } from '../components/chat/index.ts';
+import { ChatView, FlowProposalCard, openChatFind } from '../components/chat/index.ts';
 import { MenuItems, type MenuEntry } from '../components/Menu.tsx';
 import { PlaceWaitBanner } from '../components/PlaceWait.tsx';
 import { ProposalCard } from '../components/ProposalCard.tsx';
@@ -288,6 +288,15 @@ export function SessionPane({
             <Button
               variant="ghost"
               size="sm"
+              icon="search"
+              class="bt-session-find-btn"
+              ariaLabel={tr('session.find.open')}
+              tip={tr('session.find.open')}
+              onClick={() => openChatFind(s.id)}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
               icon="info"
               active={detailsOpen}
               ariaLabel={tr('inbox.detailsButton')}
@@ -410,6 +419,7 @@ export function SessionPane({
         ) : (
           <ChatView
             key={s.id}
+            find
             items={items ?? []}
             loading={items === undefined}
             cwd={s.cwd}

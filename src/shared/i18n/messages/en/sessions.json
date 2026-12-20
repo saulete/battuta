@@ -377,7 +377,24 @@
     "backTo": "Back to {name}",
     "routineConvert": "Turn into a routine: the session reviews what was done and asks you which",
     "assistantOffNote": "{assistant} is off",
-    "battutaContext": "Battuta gave the session what it needs"
+    "battutaContext": "Battuta gave the session what it needs",
+    "find": {
+      "open": "Search the chat",
+      "label": "Search the chat",
+      "placeholder": "Search this conversation",
+      "count": "{n} of {total}",
+      "countMore": "{n} of more than {total}",
+      "none": "No matches",
+      "prev": "Previous match",
+      "next": "Next match",
+      "close": "Close the search",
+      "map": "Conversation map",
+      "markPerson": "You",
+      "markAssistant": "Assistant",
+      "markCard": "Card",
+      "markError": "Error",
+      "markFrom": "Message from {name}"
+    }
   },
   "ask": {
     "byAgent": "{agent} (subagent): {what}",

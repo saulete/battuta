@@ -6,7 +6,7 @@ import { CLAUDE } from '../../../../src/shared/models.ts';
 import { resumeCommand } from '../../../../src/shared/session-name.ts';
 import { api, ApiError } from '../../api.ts';
 import { AskInput, WaitBody, WaitCard, askPhrase } from '../../components/AskCard.tsx';
-import { ChatView } from '../../components/chat/index.ts';
+import { ChatView, openChatFind } from '../../components/chat/index.ts';
 import { ComposerOff } from '../../components/composer/Composer.tsx';
 import { MenuItems, type MenuEntry } from '../../components/Menu.tsx';
 import { OriginBackMark } from '../../components/OriginBackMark.tsx';
@@ -394,6 +394,15 @@ export function OutsidePane({
             <Button
               variant="ghost"
               size="sm"
+              icon="search"
+              class="bt-session-find-btn"
+              ariaLabel={tr('session.find.open')}
+              tip={tr('session.find.open')}
+              onClick={() => openChatFind(v.id)}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
               icon="info"
               active={detailsOpen}
               ariaLabel={tr('inbox.detailsButton')}
@@ -481,6 +490,7 @@ export function OutsidePane({
       <div class="bt-session-chat-body">
         <ChatView
           key={v.id}
+          find
           items={shownItems}
           cwd={v.cwd}
           projectPath={v.projectPath}
