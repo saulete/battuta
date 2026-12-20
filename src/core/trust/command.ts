@@ -2,7 +2,7 @@ import { relative, sep } from 'node:path';
 import { programName, runsOrDeletes } from '../../shared/command-rule.ts';
 import { realSpelling } from '../../system/fsinfo.ts';
 import { personalFolder, systemFolder } from '../../system/system-folders.ts';
-import { shellSegments, type Reading, type Segment, type Word } from './shell-words.ts';
+import { hiddenCommands, shellSegments, type Reading, type Segment, type Word } from './shell-words.ts';
 import { codeAsks, runsOf, type Kind } from './code.ts';
 import { forbiddenOf, namesForbidden } from './places.ts';
 import { cdTo, forbiddenWord, inside, isOption, noteVar, usesVar, type At } from './at.ts';
@@ -23,14 +23,16 @@ import { ghAsks, gitAsks, READ_METHODS } from './git.ts';
  * `sh -c`, `npx`…) and the shell's own words (`if`, `for`, `{ … }`, a function's body), following each
  * `cd` that surely happens; code given inline or by a here-document (`python3 - <<EOF`) is read too.
  * A line Battuta cannot read whole (`$(…)`, backticks) asks when it names any of those programs, a
- * program that reads or writes files, or a redirect; and so does a program the rule does not know when
- * the words that delete, send or publish are in its line. Paths are compared by their real path, links
- * followed. A folder of the system or a person's whole home (or Documents, Desktop, Downloads) is never
- * a place it works in, even as a session's folder. The rest passes: it runs inside the person's
- * computer, under the person's own rules. A convenience and a heuristic, not a sandbox nor a shell
- * parser: what it cannot read asks, and what a program does inside is not read (index.ts). The pieces:
- * where the line is (at.ts), the programs that read (readers.ts), write or delete (writers.ts), and git
- * and gh (git.ts).
+ * program that reads or writes files, or a redirect, and else is read apart: each hidden command as
+ * a line, and the line around them with an unknown word in their place. On Windows, a line with a
+ * backslash bash would take as an escape is read as bash and as cmd and PowerShell read it
+ * (`lineAsks`). A program the rule does not know asks when the words that delete, send or publish
+ * are in its line. Paths are compared by their real path, links followed. A folder of the system or
+ * a person's whole home (or Documents, Desktop, Downloads) is never a place it works in, even as a
+ * session's folder. The rest passes: it runs inside the person's computer, under the person's own
+ * rules. A convenience and a heuristic, not a sandbox nor a shell parser: what it cannot read asks,
+ * and what a program does inside is not read (index.ts). The pieces: where the line is (at.ts), the
+ * programs that read (readers.ts), write or delete (writers.ts), and git and gh (git.ts).
  */
 
 const ELEVATE = new Set(['sudo', 'doas', 'su', 'pkexec', 'runas', 'gsudo']);
@@ -302,6 +304,9 @@ const KNOWN = (name: string): boolean => READERS.has(name) || ELEVATE.has(name) 
   || WIN_SHELLS.has(name) || SOCKETS.has(name) || SHELLS.has(name) || !!WRAPPERS[name] || !!INLINE[name] || isPython(name) || DELETERS.has(name)
   || WRITERS.has(name) || runsOrDeletes(name) || ['pipx', 'uv', 'cd', 'pushd', 'popd', 'eval', 'find', 'sed', 'git', 'gh', 'curl', 'wget', 'http', 'https', 'xh', 'xhs', 'gio', 'trash'].includes(name);
 
+/** The programs whose places the rule checks and no list of the hidden line's rule has: a hidden line not taken apart asks with them. */
+const PLACED = /(^|[^a-z0-9_.-])(find|sed|git|gh)($|[^a-z0-9_.-])/i;
+
 /** The shell's words that open and close a block: a `cd` inside one may not happen, or not yet. */
 const OPENS = new Set(['if', 'while', 'until', 'for', 'select', 'case', '{']);
 const CLOSES = new Set(['fi', 'done', 'esac', '}']);
@@ -310,16 +315,25 @@ function lineAsks(line: string, at: At, depth: number): boolean {
   const parsed = shellSegments(line, { windows: !!at.windows });
   if (parsed.hidden && at.windows && !shellSegments(line).hidden) {
     // Hidden only by Windows' reading (a backslash, cmd's `^`): read whole twice, as Git Bash runs it
-    // and as cmd and PowerShell do (a backslash a folder's separator, cmd's escape dropped); it asks
-    // when either asks. `find ..\fuera -delete` is `find ../fuera -delete` there.
+    // and as cmd and PowerShell do (a backslash a folder's separator, cmd's escape dropped, a `^` at a
+    // line's end joining the next line); it asks when either asks. `find ..\fuera -delete` is
+    // `find ../fuera -delete` there.
     const bash = (text: string) => lineAsks(text, { ...at, windows: false, vars: new Set(at.vars) }, depth);
-    return bash(line) || bash(line.replace(/\\/g, '/').replace(/\^/g, ''));
+    return bash(line) || bash(line.replace(/\\/g, '/').replace(/\^\r?\n/g, '').replace(/\^/g, ''));
   }
   if (parsed.hidden) {
-    // A line Battuta cannot read whole: it passes only when it names none of the programs that ask,
-    // read or write files, and has no redirect.
-    return /[<>]/.test(line) || line.toLowerCase().split(/[^a-z0-9_.-]+/)
+    // A line Battuta cannot read whole asks when it names a program that asks, reads or writes files,
+    // or has a redirect. What hides it (`$(…)`, backticks) is then read apart, each command as a line
+    // of its own, and the line around them with an unknown word in their place, so a program whose
+    // places the rule checks (`find ../fuera -delete; echo $(date)`) is checked as in any line.
+    if (depth > 6) return true;
+    const names = /[<>]/.test(line) || line.toLowerCase().split(/[^a-z0-9_.-]+/)
       .some((w) => [w, programName(w)].some((x) => RISKY_WORDS.has(x) || FILE_READERS.has(x) || WRITERS.has(x)));
+    if (names) return true;
+    const apart = hiddenCommands(line);
+    if (!apart) return PLACED.test(line);
+    const own = (): At => ({ ...at, vars: new Set(at.vars) });
+    return apart.inner.some((x) => lineAsks(x, own(), depth + 1)) || lineAsks(apart.outer, own(), depth + 1);
   }
   // Where the line is, followed command by command: a `cd` in `( … )` ends with it; one after `&&`
   // holds only along that chain; one in a pipeline, in the background, after `||` or in a block may not happen.

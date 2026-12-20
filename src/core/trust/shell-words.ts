@@ -4,8 +4,9 @@
  * `;`, `&&`, `||`, `|`, `&`, `(`, `)` and line breaks. A here-document's text (and a `<<<` string)
  * is never read as commands: it is kept as the input of the command it feeds (`stdin`), so code given
  * to `python3 -` or `bash` that way can be read too. A word with a variable or an expansion Battuta cannot see (`$HOME`, `~`, `{a,b}`) is
- * marked unknown. What runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`) makes the
- * whole line hidden, except `$(cat <<'EOF' … EOF)` with a quoted tag, the way a commit message is
+ * marked unknown. What runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`), also in
+ * the text of a here-document whose tag is not quoted (bash runs it), makes the whole line hidden,
+ * except `$(cat <<'EOF' … EOF)` with a quoted tag, the way a commit message is
  * given: its text is the word. Each command says how deep in `( … )` it runs and the cuts around it
  * (`&&`, `|`…), so a `cd` that may not happen is not believed. A heuristic, not a shell parser: what
  * it cannot read is said, never guessed.
@@ -61,20 +62,22 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
   let text = '';
   let started = false;
   let unknown = false;
+  // A quote or a backslash in the word: a here-document's tag written so keeps its text as it is.
+  let quoted = false;
   // What the next word is: a word, a file written by `>` or read by `<`, a here-document's tag or a `<<<` string.
   let next: 'word' | 'write' | 'read' | 'heredoc' | 'herestring' = 'word';
-  // Each here-document waiting for its text: its tag and the command it feeds.
-  const heredocs: { tag: string; seg: Segment }[] = [];
+  // Each here-document waiting for its text: its tag, the command it feeds, and whether its text expands.
+  const heredocs: { tag: string; seg: Segment; expands: boolean }[] = [];
   const endWord = () => {
     if (!started) return;
     const w: Word = { text, unknown: unknown || /^~/.test(text) || (/\{.*(,|\.\.).*\}/.test(text)) };
     if (next === 'write') seg.writes.push(w);
     else if (next === 'read') seg.reads.push(w);
-    else if (next === 'heredoc') heredocs.push({ tag: text, seg });
+    else if (next === 'heredoc') heredocs.push({ tag: text, seg, expands: !quoted });
     else if (next === 'herestring') seg.stdin.push(text);
     else if (next === 'word') seg.words.push(w);
     next = 'word';
-    text = ''; started = false; unknown = false;
+    text = ''; started = false; unknown = false; quoted = false;
   };
   const endSegment = (cut: string) => {
     endWord();
@@ -98,18 +101,18 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
     if (c === '\\') {
       if (o.windows) return { hidden: true };
       if (n === '\n') { i += 2; continue; }
-      if (n !== undefined) { text += n; started = true; }
+      if (n !== undefined) { text += n; started = true; quoted = true; }
       i += 2; continue;
     }
     if (c === "'") {
       const end = line.indexOf("'", i + 1);
       if (end < 0) return { hidden: true };
-      text += line.slice(i + 1, end); started = true;
+      text += line.slice(i + 1, end); started = true; quoted = true;
       i = end + 1; continue;
     }
     if (c === '"') {
       let j = i + 1;
-      started = true;
+      started = true; quoted = true;
       for (; j < line.length && line[j] !== '"'; j++) {
         const d = line[j]!;
         if (d === '$' && line[j + 1] === '(') {
@@ -141,7 +144,7 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
       i++;
       // A here-document's text is not commands: skipped up to its tag, alone on a line.
       while (heredocs.length) {
-        const { tag, seg: fed } = heredocs.shift()!;
+        const { tag, seg: fed, expands } = heredocs.shift()!;
         const body: string[] = [];
         let end = line.indexOf('\n', i);
         while (i < line.length && line.slice(i, end < 0 ? line.length : end).replace(/^\t+/, '') !== tag) {
@@ -150,6 +153,9 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
           i = end + 1;
           end = line.indexOf('\n', i);
         }
+        // An unquoted tag's text expands: a command in it (`$(…)`, backticks) runs, so the line is hidden
+        // and read apart (command.ts).
+        if (expands && body.some((row) => row.includes('$(') || row.includes('`'))) return { hidden: true };
         fed.stdin.push(body.join('\n'));
         i = end < 0 ? line.length : end + 1;
       }
@@ -190,4 +196,60 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
   if (heredocs.length) return { hidden: true };
   endSegment('');
   return { hidden: false, segments };
+}
+
+/** What stands for a hidden command's output in the line around it: a word with a variable, so unknown. */
+const HIDDEN_OUTPUT = '$__battuta_hidden_output';
+
+/** Where the `(` opened just before `from` closes, quotes and nested parentheses followed; -1 if it never does. */
+function closing(line: string, from: number): number {
+  let depth = 1;
+  let quote = '';
+  for (let i = from; i < line.length; i++) {
+    const c = line[i]!;
+    if (quote === "'") { if (c === "'") quote = ''; continue; }
+    if (c === '\\') { i++; continue; }
+    if (c === '"') { quote = quote ? '' : '"'; continue; }
+    if (quote) continue;
+    if (c === "'") { quote = "'"; continue; }
+    if (c === '(') depth++;
+    if (c === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * A line hidden by what runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`), taken
+ * apart: each of those commands as a line of its own (`inner`), and the line around them with an
+ * unknown word in each one's place (`outer`). Null when one never closes, a quote is left open, or
+ * there is none (the line is hidden for another reason). Single quotes hide nothing.
+ */
+export function hiddenCommands(line: string): { outer: string; inner: string[] } | null {
+  let outer = '';
+  const inner: string[] = [];
+  let quote = '';
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (quote === "'") { outer += c; if (c === "'") quote = ''; continue; }
+    if (c === '\\') { outer += line.slice(i, i + 2); i++; continue; }
+    if (c === "'" && !quote) { quote = "'"; outer += c; continue; }
+    if (c === '"') { quote = quote ? '' : '"'; outer += c; continue; }
+    if ((c === '$' || (!quote && (c === '<' || c === '>'))) && line[i + 1] === '(') {
+      const end = closing(line, i + 2);
+      if (end < 0) return null;
+      inner.push(line.slice(i + 2, end));
+      outer += c === '$' ? HIDDEN_OUTPUT : ` ${HIDDEN_OUTPUT} `;
+      i = end; continue;
+    }
+    if (c === '`') {
+      let end = i + 1;
+      while (end < line.length && line[end] !== '`') end += line[end] === '\\' ? 2 : 1;
+      if (end >= line.length) return null;
+      inner.push(line.slice(i + 1, end).replace(/\\([`$\\])/g, '$1'));
+      outer += HIDDEN_OUTPUT;
+      i = end; continue;
+    }
+    outer += c;
+  }
+  return quote || !inner.length ? null : { outer, inner };
 }

@@ -3324,7 +3324,17 @@ neutro: «el asistente», «la sesión».
     por un here-document (`python3 - <<EOF`) también se lee. Una línea que no puede leer entera
     (`$(…)`, comillas invertidas) pregunta si nombra cualquiera de esos programas, uno que lee o
     escribe ficheros, o lleva una redirección; `$(cat <<'EOF' … EOF)` con la etiqueta entre comillas,
-    como se da un mensaje de commit, se lee como su texto. Un programa que la regla no conoce pregunta
+    como se da un mensaje de commit, se lee como su texto. Un here-document con la etiqueta sin
+    comillas (`<<EOF`) ejecuta lo que lleve en `$(…)` o entre comillas invertidas, y eso también la
+    deja sin leer entera. Si no nombra ninguno, cada orden escondida
+    en `$(…)`, comillas invertidas, `<(…)` o `>(…)` se lee como una línea propia, y la línea de
+    alrededor con una palabra desconocida en su lugar: `find ../fuera -delete; echo $(date)` pregunta,
+    `echo $(date)` no. Un subcomando de `git` o `gh` que no se ve (`git $(printf pu)sh`) pregunta, y el
+    nombre de la rama nueva de `git checkout -b` no se toma por una ruta, salvo después de `--`. En
+    Windows, una `\` que bash tomaría por escape, o un `^` sin comillas (el escape de cmd), no deja
+    saber cómo la lee cada shell: la línea se lee como la corre Git Bash y como la corren cmd y
+    PowerShell (cada `\` un separador de carpetas, sin el `^`, y un `^` al final de línea uniéndola con
+    la siguiente), y pregunta si pregunta cualquiera de las dos. Un programa que la regla no conoce pregunta
     si en su línea hay una palabra de borrar, enviar o publicar (`rm`, `curl`, `push`, `rmtree`…). Las
     rutas se comparan por su ruta real, siguiendo enlaces. Una carpeta del sistema, una carpeta personal
     entera o su Documentos, Escritorio o Descargas nunca cuentan como carpeta de trabajo, aunque la

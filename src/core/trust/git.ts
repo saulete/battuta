@@ -118,12 +118,23 @@ function gitOptions(args: Word[], at: At): { repo: string | null; i: number } | 
   return { repo, i };
 }
 
-/** `checkout` and `restore`: every path they write from another commit (`checkout REF -- .claude/x`), inside and never an assistant's configuration. */
-const checksOut = (rest: Word[], at: At) => rest.some((w) => !isOption(w) && !inside(w, at, 'write'));
+/**
+ * `checkout` and `restore`: every path they write from another commit (`checkout REF -- .claude/x`),
+ * inside and never an assistant's configuration; the name a new branch takes in a checkout, before
+ * `--` (`-b`, `-B`, `--orphan`), is not a path.
+ */
+function checksOut(rest: Word[], at: At, branches: boolean): boolean {
+  // From `--` on every word is a path, `-b` too.
+  const paths = rest.findIndex((w) => w.text === '--');
+  const named = (k: number) => branches && (paths < 0 || k < paths) && ['-b', '-B', '--orphan'].includes(rest[k - 1]?.text ?? '');
+  return rest.some((w, k) => ((paths >= 0 && k > paths) || !isOption(w)) && !named(k) && !inside(w, at, 'write'));
+}
 
 export function gitAsks(args: Word[], at: At): boolean {
   const o = gitOptions(args, at);
   if (o === 'asks') return true;
+  // A subcommand Battuta cannot see (`git $(printf pu)sh`) may be any.
+  if (args[o.i]?.unknown) return true;
   const sub = args[o.i]?.text;
   const rest = args.slice(o.i + 1);
   const verb = rest.find((w) => !isOption(w))?.text;
@@ -135,7 +146,7 @@ export function gitAsks(args: Word[], at: At): boolean {
   if (sub === 'remote') return ['add', 'set-url', 'rename', 'remove', 'rm'].includes(verb ?? '');
   if (sub === 'branch') return rest.some((w) => /^(-u|--set-upstream-to(=.*)?|--set-upstream)$/.test(w.text));
   if (sub === 'apply') return !t.some((x) => ['--check', '--stat', '--numstat', '--summary'].includes(x)) || t.includes('--apply');
-  if (sub === 'checkout' || sub === 'restore') return checksOut(rest, at);
+  if (sub === 'checkout' || sub === 'restore') return checksOut(rest, at, sub === 'checkout');
   // Without the index, grep and diff read any file they are given.
   if ((sub === 'grep' || sub === 'diff') && t.includes('--no-index')) return readsOutside(sub, rest.filter((w) => w.text !== '--no-index'), at);
   return false;
@@ -153,6 +164,7 @@ const GH: Record<string, Set<string>> = {
 
 export function ghAsks(args: Word[]): boolean {
   const words = args.filter((w, i) => !isOption(w) && !['-R', '--repo'].includes(args[i - 1]?.text ?? ''));
+  if (words.slice(0, 2).some((w) => w.unknown)) return true;
   const [group, verb] = words.map((w) => w.text);
   if (group === 'api') {
     return args.some((w, i) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w.text) || /^--(raw-)?field=/.test(w.text)
