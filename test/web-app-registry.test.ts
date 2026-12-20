@@ -104,9 +104,10 @@ test('the door an installed app imports (@battuta/app-kit/web): its names are th
 test('the door of the box an installed app\'s template views import (@battuta/app-kit/page): its names are the contract\'s', async () => {
   const door = await import('../web/src/page-engine/kit.ts');
   assert.deepEqual(Object.keys(door).sort(), [
-    // `PeriodSelection` is a type (PeriodChart's), so not among the module's names.
-    'BannerBar', 'ChartFrame', 'ChartGrid', 'DesignIcon', 'EmptyNotice', 'Indicator', 'IndicatorRow', 'NetworkChart', 'PageTabs', 'PeriodChart', 'Problems',
-    'SegmentedControl', 'StatusBadge', 'TimelineChart', 'networkTable', 'nthColor', 'pageText', 'periodTable', 'timelineTable', 'warningsAt',
+    // `PeriodSelection` and `ChartSeries` are types, so not among the module's names.
+    'BannerBar', 'BarTable', 'ChartFrame', 'ChartGrid', 'ColumnChart', 'ColumnSearch', 'DesignIcon', 'EmptyNotice', 'Indicator', 'IndicatorRow', 'LineChart',
+    'NetworkChart', 'PageTabs', 'PeriodChart', 'Problems', 'SegmentedControl', 'StatusBadge', 'TimelineChart', 'networkTable', 'nthColor', 'pageText',
+    'periodTable', 'timelineTable', 'warningsAt',
   ]);
   assert.equal(door.pageText({ tr: (k) => `«${k}»` }, 'example.pages.note'), '«example.pages.note»', 'its own words, by the box\'s lookup');
 });

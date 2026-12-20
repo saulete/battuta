@@ -79,6 +79,21 @@ export function PartialMark({ x, plot, label, short }: { x: number; plot: Plot; 
   );
 }
 
+/**
+ * A named place across the plot (a time, a distance): a dashed line in the quiet grey and its label
+ * above, kept inside the plot. It says where, not what changed: the series' lines stay as they are.
+ */
+export function FlagMark({ x, plot, label }: { x: number; plot: Plot; label: string }): VNode {
+  const half = textWidth(label, AXIS_FONT) / 2;
+  const anchor = x + half > plot.right ? 'end' : x - half < plot.left ? 'start' : 'middle';
+  return (
+    <g class="ds-chart-flag">
+      <line x1={x} x2={x} y1={plot.top - 2} y2={plot.bottom} class="ds-chart-partial-line" />
+      <text x={anchor === 'end' ? plot.right : anchor === 'start' ? plot.left : x} y={plot.top - 8} text-anchor={anchor} class="ds-chart-text">{label}</text>
+    </g>
+  );
+}
+
 /** A hatched fill of one hue, for a period still running: what is drawn is not the whole of it. */
 export function Hatch({ id, color }: { id: string; color: string }): VNode {
   return (

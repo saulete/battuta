@@ -149,3 +149,19 @@ export function columnGeometry(slot: number, groups: number): { bar: number; gap
   }
   return { bar, gap, used: bar * k + gap * (k - 1) };
 }
+
+/** A named place across the categories (a time, a distance): `at` is a category's position, 0 the first, a fraction between two. */
+export interface ChartMark { at: number; label: string }
+
+/**
+ * Where each mark falls, in px: on the centre of its category, or between two centres in
+ * proportion. One before the first category or past the last (or not a number) is left out.
+ */
+export function marksAcross(marks: readonly ChartMark[] | undefined, count: number, left: number, slot: number): { x: number; label: string }[] {
+  return marksIn(marks, count).map((m) => ({ x: left + slot * (m.at + 0.5), label: m.label }));
+}
+
+/** The marks that fall between the first category and the last: the ones drawn. */
+export function marksIn(marks: readonly ChartMark[] | undefined, count: number): ChartMark[] {
+  return (marks ?? []).filter((m) => Number.isFinite(m.at) && m.at >= 0 && m.at <= count - 1);
+}

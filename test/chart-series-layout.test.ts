@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alignedAxis, bestFirstAxis, columnGeometry, floorAxis, pairedAxes, stack, stackExtent } from '../web/src/design/charts/series-layout.ts';
+import { alignedAxis, bestFirstAxis, columnGeometry, floorAxis, marksAcross, pairedAxes, stack, stackExtent } from '../web/src/design/charts/series-layout.ts';
 import { niceAxis } from '../web/src/design/charts/scale.ts';
 
 test('stacked parts start where the one below ends: positives up from zero, negatives down', () => {
@@ -94,4 +94,20 @@ test('columns side by side: the drawing of before, and thin columns that never s
   const crowd = columnGeometry(6, 3);
   assert.equal(crowd.gap, 0);
   assert.ok(crowd.used <= 6, JSON.stringify(crowd));
+});
+
+test('a mark at a category falls on its centre, and between two it is interpolated between their centres', () => {
+  // Ten categories in slots of 20 px from 40: the centres are 50, 70… 230.
+  const at = (v: number) => marksAcross([{ at: v, label: 'x' }], 10, 40, 20);
+  assert.deepEqual(at(0), [{ x: 50, label: 'x' }]);
+  assert.deepEqual(at(9), [{ x: 230, label: 'x' }]);
+  // 5.47: between the 6th category (centre 150) and the 7th (170), 47 % of the way.
+  assert.ok(Math.abs(at(5.47)[0]!.x - 159.4) < 1e-9, JSON.stringify(at(5.47)));
+});
+
+test('a mark outside the categories, or not a number, is not drawn', () => {
+  const marks = [{ at: -0.01, label: 'before' }, { at: 9.01, label: 'after' }, { at: Number.NaN, label: 'nan' }, { at: 3, label: 'in' }];
+  assert.deepEqual(marksAcross(marks, 10, 0, 10).map((m) => m.label), ['in']);
+  assert.deepEqual(marksAcross([{ at: 0, label: 'x' }], 0, 0, 10), [], 'no categories, no marks');
+  assert.deepEqual(marksAcross(undefined, 10, 0, 10), []);
 });

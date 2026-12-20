@@ -115,10 +115,10 @@ export function DesignChartSeries(): VNode {
           <BarChart label={hint(tr('design.chartSeries.stackedBars'))} categories={regions} series={piledRegion} format={n} stacked />
         </ChartFrame>
         <ChartFrame span="half" title={tr('design.chartSeries.quarters')} table={tableOf(tr('design.chartSeries.quarter'), titles(QUARTERS, 'quarter'), quarters, n)} tableLabels={labels}>
-          <ColumnChart label={hint(tr('design.chartSeries.quarters'))} categories={QUARTERS} series={quarters} format={n} time={time('quarter')} height="sm" />
+          <ColumnChart label={hint(tr('design.chartSeries.quarters'))} categories={QUARTERS} series={quarters} format={n} time={time('quarter')} height="sm" marks={[{ at: 2.5, label: tr('design.chartSeries.newSite') }]} />
         </ChartFrame>
         <ChartFrame span="half" title={tr('design.chartSeries.hours')} table={tableOf(tr('design.chartSeries.hour'), titles(HOURS, 'hour'), hours, n)} tableLabels={labels}>
-          <LineChart label={hint(tr('design.chartSeries.hours'))} categories={HOURS} series={hours} format={n} time={time('hour')} height="sm" />
+          <LineChart label={hint(tr('design.chartSeries.hours'))} categories={HOURS} series={hours} format={n} time={time('hour')} height="sm" marks={[{ at: 12 + 28 / 60, label: '12:28' }]} />
         </ChartFrame>
       </ChartGrid>
     </Sheet>

@@ -662,7 +662,7 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   núcleo) y `texts` (la línea y la guía de cada una para las sesiones), y del núcleo solo toma tipos:
   corre en el servidor, en la página y en la caja. `views` exporta `views`, el dibujo de cada una por
   su nombre, y de Battuta solo toma `@battuta/app-kit/page` (`web/src/page-engine/kit.ts`: las piezas
-  con que dibuja la caja y sus tipos, como `PeriodSelection`, la selección del gráfico por periodos;
+  con que dibuja la caja, los gráficos de series (`LineChart`, `ColumnChart`) y la tabla (`BarTable`, `ColumnSearch`), y sus tipos, como `ChartSeries` o `PeriodSelection`, la selección del gráfico por periodos;
   `warningsAt`, `Problems` y `pageText`, sus propias palabras; cada nombre es del contrato) y el `preact` de la página. Sus páginas son de la aplicación, que lo dice el núcleo
   con su id, nunca la plantilla: no salen en Paneles, y una vista en otro sitio dice que está en
   ella. `create_page` las ofrece solo con su módulo encendido. Una plantilla con el nombre de una que
