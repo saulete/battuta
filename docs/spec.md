@@ -2950,7 +2950,7 @@ neutro: «el asistente», «la sesión».
   motor solo toma el valor que el agente ofrece con ese nombre y no lee ese `_meta`. La ficha dice
   también cómo va un resumen de la conversación (`compactionOf`, leído del `_meta` de
   `session_info_update`: OpenCode, `opencode/compaction`, `started` y luego `completed`, con
-  `reason: 'auto'` cuando lo hace solo), que el motor da como el evento `compact` de Claude Code,
+  `reason: 'auto'` o `'overflow'` cuando lo hace solo), que el motor da como el evento `compact` de Claude Code,
   con el contexto que había antes y `auto: true` si el asistente lo hizo por su cuenta. Un permiso
   denegado hace que OpenCode termine el turno (`cancelled`): si Battuta respondió «rechazar» en ese
   turno y no lo paró ella, el
@@ -4489,7 +4489,7 @@ neutro: «el asistente», «la sesión».
     80 % del tamaño máximo (tenía N tokens)» (`compact` con `by: 'battuta'`), que sale del evento
     `compact` del motor; el eco de la orden y la fila de su turno no salen. Si el asistente resume por
     su cuenta, el aviso es «La conversación se resumió sola al llegar al tamaño máximo (tenía N
-    tokens)» (`auto: true`, también con OpenCode cuando su `opencode/compaction` trae `reason: 'auto'`);
+    tokens)» (`auto: true`, también con OpenCode cuando su `opencode/compaction` trae `reason: 'auto'` o `'overflow'`);
     si no consta quién lo pidió, «Conversación resumida para seguir (tenía N tokens)». En Claude Code
     el motor deja fuera además el texto del resumen y su «Compacted», en vivo y al releer la
     transcripción, y al releerla también la línea «/compact», la pidiera Battuta o la persona. Su
