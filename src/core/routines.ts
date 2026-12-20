@@ -278,11 +278,11 @@ export class Routines {
     if (bad) throw new Error(bad);
   }
 
-  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow' | 'projectPath'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number }): Promise<void> {
+  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow' | 'projectPath'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number }, o: { approve?: boolean } = {}): Promise<void> {
     // Another project (spec 6): looked at before the version, which nothing awaited may come between.
+    // Only an accepted proposal (`approve`) binds its code there; a move by hand binds nothing (routine-code.ts).
     if (change.projectPath !== undefined) await mayMove(this.routines.find((r) => r.id === id), change.projectPath, this.d.placeForbidden);
-    const i = this.routines.findIndex((r) => r.id === id);
-    if (i < 0) throw new Error('not-found');
+    const i = this.routines.findIndex((r) => r.id === id); if (i < 0) throw new Error('not-found');
     // The version the caller read, checked here, synchronously and right before the write: no other
     // change can slip between the check and the save (a proposal's or a small setting's has none).
     if (change.rev !== undefined && change.rev !== (this.routines[i]!.rev ?? 0)) throw new Error('rev-changed');
@@ -300,7 +300,7 @@ export class Routines {
     // A new command, or a routine that becomes a script, is bound to its code as it is now; else it keeps its approval (routine-code.ts).
     const before = this.routines[i]!;
     const r = this.routines[i] = RoutineSchema.parse(next);
-    await rebound(this.d.codeOf, before, r, this.now());
+    await rebound(this.d.codeOf, before, r, this.now(), o.approve);
     await this.changed();
   }
 
@@ -415,7 +415,7 @@ export class Routines {
     if (next === 'ok' || next === 'failed') {
       const r = this.routines.find((x) => x.id === run.routineId);
       if (!r) return;
-      const p = this.look(r, run, run.worktree ?? r.projectPath, { message: s.lastText ?? undefined }).then((ok) => (ok ? this.changed() : undefined)).finally(() => this.looking.delete(sessionId));
+      const p = this.look(r, run, run.worktree ?? run.projectPath ?? r.projectPath, { message: s.lastText ?? undefined }).then((ok) => (ok ? this.changed() : undefined)).finally(() => this.looking.delete(sessionId));
       this.looking.set(sessionId, p);
       await p;
     }
@@ -574,7 +574,7 @@ export class Routines {
     if (d.kind === 'script' && !d.command?.length) return 'needs-command';
     // A flow: its folder, and nothing of the other kinds (it runs its stored copy, in main).
     if ((d.kind === 'flow') !== (d.flujo !== undefined)) return d.kind === 'flow' ? 'needs-flow' : 'invalid';
-    if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid';
+    if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid'; else if (d.projectPath && !d.replaces) return 'move-needs-routine';
     if (d.permissionMode === 'bypassPermissions' && !this.d.allowBypass?.()) return 'bypass-off';
     // A session changes only a routine of its own project.
     const target = d.replaces ? this.routines.find((r) => r.id === d.replaces && r.projectPath === projectPath) : undefined;
@@ -689,10 +689,11 @@ export class Routines {
     if (await Promise.resolve(this.d.placeForbidden?.(p.projectPath))) throw new Error('forbidden');
     const old = d.replaces ? this.routines.find((r) => r.id === d.replaces) : undefined;
     // The routine it changes was removed since it was proposed: refused, never a new one in its place.
-    if (d.replaces && !old) throw new Error('not-found');
+    // A move only as a change of a routine: one stored without `replaces` (an older version's) makes nothing.
+    if ((d.replaces || d.projectPath) && !old) throw new Error('not-found');
     if (old) {
       // What the new version does not say goes back to what routines ran with before (Manual, main).
-      await this.update(old.id, { ...(d.projectPath && d.projectPath !== old.projectPath ? { projectPath: d.projectPath } : {}), flow: flow?.flow, assistant: assistant ?? null, name: e.name, schedule: e.schedule, recipe, prompt: e.prompt, command: d.kind === 'script' ? d.command : undefined, notify: parsed.notify ?? d.notify ?? old.notify, missed: parsed.missed ?? d.missed ?? old.missed, kind: d.kind, level: run.level ?? null, model: run.model ?? null, effort: run.effort ?? null, ...(run.permissionMode ? { permissionMode: run.permissionMode } : {}), where: run.where ?? 'main', ...(rev !== undefined ? { rev } : {}) });
+      await this.update(old.id, { ...(d.projectPath && d.projectPath !== old.projectPath ? { projectPath: d.projectPath } : {}), flow: flow?.flow, assistant: assistant ?? null, name: e.name, schedule: e.schedule, recipe, prompt: e.prompt, command: d.kind === 'script' ? d.command : undefined, notify: parsed.notify ?? d.notify ?? old.notify, missed: parsed.missed ?? d.missed ?? old.missed, kind: d.kind, level: run.level ?? null, model: run.model ?? null, effort: run.effort ?? null, ...(run.permissionMode ? { permissionMode: run.permissionMode } : {}), where: run.where ?? 'main', ...(rev !== undefined ? { rev } : {}) }, { approve: true });
       if (d.kind === 'script') await this.update(old.id, { permissionMode: null, ...(rev !== undefined ? { rev: rev + 1 } : {}) });
       return this.routines.find((r) => r.id === old.id)!;
     }
@@ -801,7 +802,7 @@ export class Routines {
   private async start(r: Routine, recovered: boolean): Promise<Run> {
     // A new run: no skipped row of it says the one before still waits any longer.
     this.skipsSeen(r.id);
-    const run: Run = { id: randomUUID(), routineId: r.id, at: this.now(), status: 'running', recovered, seen: false };
+    const run: Run = { id: randomUUID(), routineId: r.id, at: this.now(), status: 'running', recovered, seen: false, projectPath: r.projectPath };
     this.runs.push(run);
     this.trimRuns(r.id);
     await this.changed();

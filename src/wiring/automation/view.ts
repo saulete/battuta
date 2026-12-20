@@ -150,6 +150,8 @@ export function createAutomationView(d: AutomationViewDeps) {
           name: form.name, schedule: form.schedule, projectPath,
           notify: choice.notify ?? routine!.notify, missed: choice.missed ?? routine!.missed,
           where: choice.where ?? routine!.where,
+          // The version this change opened with, as an AI routine's save: a tab from before a change elsewhere is refused.
+          ...(openedRev !== undefined ? { rev: openedRev } : {}),
         });
       } catch (e) {
         // A name or a schedule the routine cannot take: a refusal of this call, not a crash.

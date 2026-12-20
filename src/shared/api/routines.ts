@@ -11,7 +11,9 @@ export interface RunView {
   notify?: 'problems' | 'files' | 'always';
   /** The worktree it ran in (spec 6 «Dónde»). */
   worktree?: string;
-  /** «Lo que dejó»: relative to the folder it ran in (`worktree`, else the project), newest first. */
+  /** The project it ran in (the routine may have moved since); absent in runs from before. */
+  projectPath?: string;
+  /** «Lo que dejó»: relative to the folder it ran in (`worktree`, else its project), newest first. */
   files?: { path: string; at: number }[];
   /** The look stopped at its limits: the list may miss something. */
   filesPartial?: boolean;

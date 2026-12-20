@@ -252,7 +252,8 @@ export function createSessionTools(d: SessionToolsDeps) {
       const changed = target ?? routinesRef.view().routines.find((x) => x.id === changingId(buildersRef?.draftFor(sessionId)));
       const moved = await moveOf(withAssistant, changed);
       if ('error' in moved) return { text: PROPOSE_ERRORS[moved.error]!, isError: true as const };
-      withAssistant = moved.args;
+      // A move names the routine it moves (the core refuses one without it), the draft's own when the session gave none.
+      withAssistant = moved.args.projectPath !== undefined && moved.args.replaces === undefined && changed ? { ...moved.args, replaces: changed.id } : moved.args;
       const eligible = hasAutomation(summary) && summary?.status === 'open' && buildersRef
         && buildersRef.isSupported() && (replaces === undefined || !!target);
       if (eligible) {

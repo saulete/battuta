@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { KNOWN_ASSISTANTS } from '../../shared/assistants.ts';
+import { KNOWN_ASSISTANTS, type AssistantId } from '../../shared/assistants.ts';
 import { HttpError, sendEmpty, sendJson, type Route } from '../http.ts';
 import type { Effort } from '../../shared/events.ts';
-import { RunChoiceSchema, AcceptChoiceSchema, PageDraftSchema, PageChoiceSchema, ROUTINE_MODES, NOTIFY, RunGoing, type Routines, type Routine, type Scheduled } from '../../core/routines.ts';
+import { RunChoiceSchema, AcceptChoiceSchema, PageDraftSchema, PageChoiceSchema, ROUTINE_MODES, NOTIFY, RunGoing, routineRecipe, type Routines, type Routine, type Scheduled } from '../../core/routines.ts';
 import { parseCron, nextRun } from '../../shared/cron.ts';
 import { MAX_VALUE } from '../../shared/recipes.ts';
-import type { RepoTrustPendingView, RepoTrustStateView, RoutineCodeView, RoutinesView, RoutineTemplateView, RunGoingView } from '../../shared/api.ts';
+import type { RepoTrustPendingView, RepoTrustStateView, RoutineCodeView, RoutineRecipeRef, RoutinesView, RoutineTemplateView, RunGoingView } from '../../shared/api.ts';
 
 const Empty = z.object({}).passthrough();
 /** «Pedir un cambio»: `replace` after the person said yes to replacing an open draft; the folder's trust answer. */
@@ -106,9 +106,10 @@ export interface RoutineRouteDeps {
   checkWorktree?: (projectPath: string) => Promise<void>;
   /**
    * A routine moved to another project: one of the person's (`not-a-project`), not a forbidden place,
-   * and with git when it runs in a worktree, as «Nueva rutina» checks a project.
+   * with git when it runs in a worktree, and its recipe one that launches there (without its files),
+   * as «Nueva rutina» and the tab's form check a project.
    */
-  checkMove?: (projectPath: string, where: 'main' | 'worktree') => Promise<void>;
+  checkMove?: (projectPath: string, where: 'main' | 'worktree', r: { recipe?: RoutineRecipeRef | undefined; assistant?: AssistantId | undefined }) => Promise<void>;
   /** A routine was removed (and can be restored in this run): its builder's conversation, if any, closes. */
   onRemoved?: (id: string) => Promise<void>;
   /**
@@ -274,12 +275,15 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
           const fitted = await d.fitEffort(change.assistant !== undefined ? change.assistant : r.assistant, change.model !== undefined ? change.model : r.model, effort);
           if (effort && fitted !== effort) change.effort = fitted ?? null;
         }
-        if (change.projectPath !== undefined) await d.checkMove?.(change.projectPath, change.where ?? current.where ?? 'main');
+        // A recipe's files are the old project's: moved, it goes without them, as the tab's form does.
+        const held = routineRecipe(current) ?? undefined;
+        const recipe = change.projectPath !== undefined && held?.attachments?.length ? (({ attachments: _gone, ...kept }) => kept)(held) : undefined;
+        if (change.projectPath !== undefined) await d.checkMove?.(change.projectPath, change.where ?? current.where ?? 'main', { recipe: recipe ?? held, assistant: current.assistant ?? undefined });
         else if (change.where === 'worktree') await d.checkWorktree?.(current.projectPath);
         // The version it read goes with the change and is checked inside `update`, synchronously and
         // right before the write: nothing can slip between the check and the save. One over an older
         // routine is refused with the routine as it is, never written over a change made meanwhile.
-        await d.routines.update(params.id!, { ...change, ...(rev !== undefined ? { rev } : {}) }).catch((e: unknown) => {
+        await d.routines.update(params.id!, { ...change, ...(recipe ? { recipe } : {}), ...(rev !== undefined ? { rev } : {}) }).catch((e: unknown) => {
           if (e instanceof Error && e.message === 'rev-changed') throw new HttpError(409, 'changed', { routine: d.routines.view().routines.find((x) => x.id === params.id) });
           if (e instanceof Error && e.message === 'bypass-off') throw new HttpError(409, 'bypass-off');
           if (e instanceof Error && e.message === 'assistant-model') throw new HttpError(400, 'assistant-model');

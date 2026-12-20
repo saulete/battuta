@@ -11,8 +11,9 @@ import type { AutomationView, SessionSummary } from '../src/shared/api.ts';
 
 /**
  * A routine changes project (spec 6, «Rutinas»), over HTTP: from its Ajustes, and through a proposal
- * the person saves. The same routine moves, with its id and history; a script's code is bound again in
- * the new project. The destination is one of the person's projects, checked as «Nueva rutina» checks it.
+ * the person saves. The same routine moves, with its id and history. Moved from Ajustes, a script binds
+ * no code: its first run there asks for the card («Permitir»). The destination is one of the person's
+ * projects, checked as «Nueva rutina» checks it, its recipe included, without the old project's files.
  */
 
 async function start(dir: string) {
@@ -43,7 +44,7 @@ async function projects(dir: string, ...names: string[]): Promise<string[]> {
   return out;
 }
 
-test('a script routine whose file is in another project: it fails there, moved from its Ajustes it keeps its id and runs, and runs in the new project', async () => {
+test('a script routine whose file is in another project: it fails there, moved from its Ajustes it keeps its id and runs, asks for the card in the new project and runs after «Permitir»', async () => {
   const { dir, cleanup } = await tempDir();
   const [a, b, loose] = await projects(dir, 'a', 'b', 'loose');
   await mkdir(join(b!, 'tools'));
@@ -70,7 +71,11 @@ test('a script routine whose file is in another project: it fails there, moved f
     assert.equal(all.length, 1, 'never a second routine');
     assert.deepEqual([all[0]!.id, all[0]!.projectPath, all[0]!.runs.length], [r.id, b, 1], 'the same routine, with its history');
     assert.equal((await c.post(`/api/routines/${r.id}/run`)).status, 200);
-    assert.equal((await lastRun(2)).status, 'ok', 'bound to its code in B: it runs');
+    assert.deepEqual(await lastRun(2).then((x) => [x.status, x.error]), ['failed', 'code-unapproved'], 'a move by hand approves nothing');
+    const card = await c.get<{ print: string; files: string[] }>(`/api/routines/${r.id}/code`);
+    assert.equal((await c.post(`/api/routines/${r.id}/code`, { print: card.print })).status, 204);
+    assert.equal((await c.post(`/api/routines/${r.id}/run`)).status, 200);
+    assert.equal((await lastRun(3)).status, 'ok', 'after «Permitir» it runs in B');
   } finally { await c.app.close(); await cleanup(); }
 });
 
@@ -123,5 +128,60 @@ test('propose_routine with projectPath: a change in the tab carries it, saving m
     assert.equal(((await saved.json()) as { id: string }).id, mine.id, 'the same routine');
     const all = (await c.get<{ routines: R[] }>('/api/routines')).routines;
     assert.deepEqual(all.map((x) => [x.id, x.projectPath]), [[mine.id, b]]);
+  } finally { await c.app.close(); await cleanup(); }
+});
+
+test('moved from Ajustes, a recipe that does not launch in the new project is refused and it stays; a recipe\'s files are left behind', async () => {
+  const { dir, cleanup } = await tempDir();
+  const [a, b] = await projects(dir, 'a', 'b');
+  const folder = join(dir, 'home', 'library', 'user-local', 'skills', 'con-cliente');
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, 'SKILL.md'), '---\nname: con-cliente\ndescription: "Hace un presupuesto."\nmetadata:\n  battuta-kind: "recipe"\n  battuta-title: "Presupuesto"\n---\n\n# Presupuesto\n\nCon el cliente.\n');
+  await writeFile(join(a!, 'pedido.md'), 'pedido');
+  const c = await start(dir);
+  try {
+    await c.post('/api/projects', { path: a });
+    await c.post('/api/projects', { path: b });
+    const base = { kind: 'ai' as const, schedule: '0 9 * * *', projectPath: a!, notify: 'problems' as const, missed: 'once' as const };
+    // A recipe B cannot launch (as one of A's own that B does not have): refused with its reason, it stays in A.
+    const gone = await c.app.routines.add({ ...base, name: 'Rara', recipe: { name: 'no-existe', values: {} } });
+    const refused = await c.post(`/api/routines/${gone.id}`, { projectPath: b });
+    assert.equal(refused.status, 404);
+    assert.equal(await error(refused), 'recipe-unknown');
+    const all = async () => (await c.get<{ routines: (R & { recipe?: { name: string; values?: Record<string, string>; attachments?: unknown[]; indications?: string } })[] }>('/api/routines')).routines;
+    assert.equal((await all()).find((x) => x.id === gone.id)!.projectPath, a);
+    // One of «Tuya»: it moves, without the files of A it attached; its values and indications stay.
+    const mine = await c.app.routines.add({ ...base, name: 'Presupuesto', recipe: { name: 'con-cliente', values: {}, attachments: [{ path: 'pedido.md', folder: false }], indications: 'breve' } });
+    const moved = await c.post(`/api/routines/${mine.id}`, { projectPath: b });
+    assert.equal(moved.status, 204, await moved.clone().text());
+    const after = (await all()).find((x) => x.id === mine.id)!;
+    assert.equal(after.projectPath, b);
+    assert.equal(after.recipe?.attachments, undefined, 'A\'s files are not read in B');
+    assert.deepEqual([after.recipe?.name, after.recipe?.indications], ['con-cliente', 'breve']);
+  } finally { await c.app.close(); await cleanup(); }
+});
+
+test('«Arreglarla»: inside a change of a routine, a proposal with projectPath and no replaces names that routine, and saving moves it', async () => {
+  const { dir, cleanup } = await tempDir();
+  const [a, b] = await projects(dir, 'a', 'b');
+  const c = await start(dir);
+  try {
+    await c.post('/api/projects', { path: a });
+    await c.post('/api/projects', { path: b });
+    const mine = (await (await c.post('/api/routines', { draft: { projectPath: a, name: 'informe', schedule: '0 9 * * *', prompt: 'antes' }, choice: {} })).json()) as { id: string };
+    const opened = await c.post(`/api/routines/${mine.id}/change`);
+    assert.equal(opened.status, 200, await opened.clone().text());
+    const { sessionId: sid } = (await opened.json()) as { sessionId: string };
+    await c.post(`/api/sessions/${sid}/messages`, { text: 'arréglala', mode: 'now' });
+    await until(() => c.engine.sessions.some((s) => s.opts.sessionId === sid), 'launched');
+    await c.idle(sid);
+    const answer = await c.tool(sid).run({ name: 'informe', kind: 'ai', schedule: '0 9 * * *', prompt: 'antes', projectPath: b }) as string | { text?: string; isError?: boolean };
+    assert.notEqual(typeof answer === 'string' ? false : answer.isError, true, JSON.stringify(answer));
+    const view = await c.get<AutomationView>(`/api/sessions/${sid}/automation`);
+    assert.deepEqual([view.draft?.proposal?.draft.projectPath, view.draft?.proposal?.draft.replaces], [b, mine.id], 'the routine of the draft, named');
+    const form = { projectPath: b, name: 'informe', kind: 'text', prompt: 'antes', schedule: '0 9 * * *', notify: 'files', missed: 'once', where: 'main' };
+    const saved = await c.post(`/api/sessions/${sid}/automation/save`, { draft: form, choice: {}, proposalId: view.draft!.proposal!.id });
+    assert.equal(saved.status, 200, await saved.clone().text());
+    assert.deepEqual((await c.get<{ routines: R[] }>('/api/routines')).routines.map((x) => [x.id, x.projectPath]), [[mine.id, b]], 'the same routine, moved; never a new one');
   } finally { await c.app.close(); await cleanup(); }
 });

@@ -442,7 +442,7 @@
       "changedKept": "Ha cambiado mientras tanto (otra pestaña u otra persona). Tu texto sigue aquí sin guardar: si lo editas, se guarda encima.",
       "lockedKept": "Se ha abierto un cambio con IA de esta rutina. Tu texto sigue aquí sin guardar: cuando aceptes o descartes ese cambio, edítalo y se guarda.",
       "project": "Proyecto",
-      "projectHint": "Al cambiarla de proyecto, sus ejecuciones corren allí y su código se aprueba de nuevo.",
+      "projectHint": "Al cambiarla de proyecto, sus ejecuciones corren allí. Si es automática, la primera allí te pide permiso para su código, y una receta deja los ficheros que tenía del proyecto anterior.",
       "flowMoves": "Una rutina con pasos no cambia de proyecto."
     },
     "picker": {
@@ -616,8 +616,8 @@
       "conversationNoSteps": "Su conversación es la sesión {sessionId}.",
       "expectedLine": "Lo que se esperaba: {text}",
       "noExpected": "No dijo qué esperaba; el motivo del fallo es lo que hay.",
-      "outsideMove": "La rutina no arrancó porque su orden usa un fichero del proyecto «{project}», fuera del suyo. Si ese fichero es lo que tiene que correr, propón el cambio con projectPath \"{path}\": la rutina pasa a ese proyecto con su historial y su código se vuelve a aprobar al guardarla.",
-      "outsideCode": "La rutina no arrancó porque su orden usa un fichero de fuera de su proyecto. Si ese fichero está dentro de otro proyecto de Battuta, propón el cambio con projectPath igual a la ruta de ese proyecto: la rutina pasa allí con su historial y su código se vuelve a aprobar al guardarla. Si no, pon el fichero dentro del proyecto."
+      "outsideMove": "La rutina no arrancó porque su orden usa un fichero del proyecto «{project}», fuera del suyo. Si ese fichero es lo que tiene que correr, propón el cambio con projectPath \"{path}\": la rutina pasa a ese proyecto con su historial y, al aceptar esa tarjeta, su código queda aprobado allí.",
+      "outsideCode": "La rutina no arrancó porque su orden usa un fichero de fuera de su proyecto. Si ese fichero está dentro de otro proyecto de Battuta, propón el cambio con projectPath igual a la ruta de ese proyecto: la rutina pasa allí con su historial y, al aceptar esa tarjeta, su código queda aprobado allí. Si no, pon el fichero dentro del proyecto."
     }
   },
   "calendar": {

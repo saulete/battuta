@@ -234,15 +234,16 @@ export function createTrials(d: TrialsDeps) {
    * The order a script's trial runs, decided by the server alone and bound as «Guardar» is: the
    * proposal the form shows applied (`proposalId`, which must still be the draft's own, or the one the
    * form applied and the server kept when a newer one came: else 409 `proposal-gone`), or, without one, the saved routine's own order in a change. Never the server's
-   * last proposal by itself: one the person did not apply, or declined, is never tried. Where it runs
-   * is the routine's folder in a change, as a save keeps it; else the draft's.
+   * last proposal by itself: one the person did not apply, or declined, is never tried. Where it runs:
+   * in a change, the project its form says (its save moves the routine there); else the draft's folder.
    * `sends`: the order sends or publishes something, so it is never tried.
    */
-  const scriptOrderOf = (key: string, routine: Routine | undefined, proposalId: string | undefined): { command: string[] | null; sends: boolean; projectPath: string | null } => {
+  const scriptOrderOf = (key: string, routine: Routine | undefined, proposalId: string | undefined, formPath?: string): { command: string[] | null; sends: boolean; projectPath: string | null } => {
     const link = builders.get(key);
     const savedId = routine?.id ?? (link?.saved as { id?: unknown } | undefined)?.id;
     const saved = typeof savedId === 'string' ? routines.view().routines.find((r) => r.id === savedId) : undefined;
-    const projectPath = saved?.projectPath ?? link?.projectPath ?? null;
+    // A change goes where its form says, as its save moves it (spec 6); a new draft's script stays where its draft was.
+    const projectPath = saved ? formPath || saved.projectPath : link?.projectPath ?? null;
     if (proposalId !== undefined) {
       // Never one the person declined in the tab (kept with the form, E2), nor one that is not the draft's.
       // The draft's proposal, or the one the form applied and the server kept (a newer one came since).
@@ -265,12 +266,12 @@ export function createTrials(d: TrialsDeps) {
     const form = input.form;
     if (form.command !== undefined) throw new HttpError(400, 'command-by-proposal');
     if (key.startsWith('d-') && (savedDrafts.has(key) || !!builders.createdFromDraft(key))) throw new HttpError(409, 'already-saved');
-    const order = scriptOrderOf(key, routine, input.proposalId);
+    const order = scriptOrderOf(key, routine, input.proposalId, form.projectPath);
     if (order.sends) throw new HttpError(409, 'trial-sends');
     if (!order.command) throw new HttpError(409, 'trial-no-command');
     const cur = builders.get(key);
     if (!cur?.sessionId) throw new HttpError(404, 'not-found');
-    // A script is tried where its draft was (or its routine is): the page cannot point it anywhere else.
+    // Where its save would put it (scriptOrderOf), checked below as one of the person's projects.
     const projectPath = order.projectPath ?? cur.projectPath;
     const parsedChoice = PageChoiceSchema.safeParse(input.choice);
     if (!parsedChoice.success) throw new HttpError(400, 'invalid', { fields: invalidFields(parsedChoice.error.issues) });
@@ -346,7 +347,8 @@ export function createTrials(d: TrialsDeps) {
     if (form.command !== undefined) throw new HttpError(400, 'command-by-proposal');
     // A draft that already made its routine is not tried again: its routine is the one to try.
     if (key.startsWith('d-') && (savedDrafts.has(key) || !!builders.createdFromDraft(key))) throw new HttpError(409, 'already-saved');
-    const projectPath = routine?.projectPath ?? form.projectPath;
+    // Where its save would put it: a change moves to the project its form says (spec 6), as «Guardar» does.
+    const projectPath = routine ? form.projectPath || routine.projectPath : form.projectPath;
     const page = { projectPath, name: form.name, schedule: form.schedule, ...(form.kind === 'recipe' ? { recipe: form.recipe } : { prompt: form.prompt ?? '' }) };
     const parsedDraft = PageDraftSchema.safeParse(page);
     if (!parsedDraft.success) throw new HttpError(400, 'invalid', { fields: invalidFields(parsedDraft.error.issues) });

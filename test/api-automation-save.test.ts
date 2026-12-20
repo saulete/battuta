@@ -239,6 +239,41 @@ test('a script routine saves its name and schedule without a proposal, and keeps
   } finally { await t.cleanup(); }
 });
 
+test('a script moved from the tab without a proposal binds no code, and a tab from before a change elsewhere is refused', async () => {
+  const t = await tempDir();
+  try {
+    const c = await start(t.dir);
+    try {
+      const b = join(t.dir, 'b');
+      await mkdir(b);
+      await c.post('/api/projects', { path: t.dir });
+      await c.post('/api/projects', { path: b });
+      const made = await scriptRoutine(c, t.dir, ['node', 'x.mjs']);
+      // As kept on disk (the code is never in the page's view), once the save is written.
+      type Kept = { id: string; projectPath: string; code?: unknown };
+      const kept = async (where: string): Promise<Kept> => {
+        let r: Kept | undefined;
+        await until(async () => { r = (JSON.parse(await readFile(join(c.home, 'routines.json'), 'utf8').catch(() => '{"routines":[]}')) as { routines: Kept[] }).routines.find((x) => x.id === made.id); return r?.projectPath === where; }, `routine in ${where}`);
+        return r!;
+      };
+      assert.ok((await kept(t.dir)).code, 'bound when its proposal was saved');
+      const sid = await c.change(made.id);
+      const moved = await c.save(sid, { draft: form(b, { kind: 'script' }), choice: {} });
+      assert.equal(moved.status, 200, await moved.clone().text());
+      assert.equal((await kept(b)).code, undefined, 'moved, nothing approved: its first run there asks for the card');
+      // Changed elsewhere (a pause from Ajustes) after this tab opened: the tab's save is refused, never written back.
+      await c.change(made.id);
+      assert.equal((await c.post(`/api/routines/${made.id}`, { paused: true })).status, 204);
+      const stale = await c.save(sid, { draft: form(t.dir, { kind: 'script' }), choice: {} });
+      assert.equal(stale.status, 409);
+      assert.equal(await errorOf(stale), 'changed');
+      const after = (await c.routinesOf()).find((x) => x.id === made.id)!;
+      assert.deepEqual([after.projectPath, after.paused], [b, true], 'it stays where it was moved, as changed elsewhere');
+      assert.equal((await kept(b)).code, undefined);
+    } finally { await c.a.close(); }
+  } finally { await t.cleanup(); }
+});
+
 test('an AI routine is not turned into a script without a script proposal', async () => {
   const t = await tempDir();
   try {

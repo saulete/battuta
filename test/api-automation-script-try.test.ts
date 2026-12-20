@@ -281,6 +281,37 @@ test('a change tries the routine\'s saved order, also with a newer proposal not 
   } finally { await t.cleanup(); }
 });
 
+test('a change whose form says another project is tried there, where its save would move it; a folder not the person\'s is refused', { skip: !unix && 'sh' }, async () => {
+  const t = await tempDir();
+  try {
+    const dir = await realpath(t.dir);
+    const b = join(dir, 'b');
+    await mkdir(b);
+    const c = await start(t.dir);
+    try {
+      const sid = await session(c, dir);
+      await c.post('/api/projects', { path: b });
+      const p = await propose(c, sid, { command: ['sh', '-c', 'echo aqui >> donde.txt'], tested: 'ok' });
+      const saved = await c.post(`/api/sessions/${sid}/automation/save`, { draft: form(dir), choice: {}, proposalId: p });
+      assert.equal(saved.status, 200, await saved.clone().text());
+      const { id: routineId } = (await saved.json()) as { id: string };
+      assert.equal((await c.post(`/api/routines/${routineId}/change`)).status, 200);
+      const other = await tempDir();
+      try {
+        const loose = await tryIt(c, sid, form(await realpath(other.dir)));
+        assert.equal(loose.status, 400);
+        assert.equal(await errorOf(loose), 'not-a-project');
+      } finally { await other.cleanup(); }
+      await waitTrial(c, sid, await trialIdOf(await tryIt(c, sid, form(b))));
+      assert.equal(await exists(join(b, 'donde.txt')), true, 'tried in B, where the save would move it');
+      assert.equal(await exists(join(dir, 'donde.txt')), false, 'never in the project it leaves');
+      // The form back in A («Deshacer» of the field): tried in A again.
+      await waitTrial(c, sid, await trialIdOf(await tryIt(c, sid, form(dir))));
+      assert.equal(await exists(join(dir, 'donde.txt')), true);
+    } finally { await c.a.close(); }
+  } finally { await t.cleanup(); }
+});
+
 test('in a worktree: untrusted is refused and nothing runs; trusted, it runs there and its worktree is let go', { skip: !unix && 'Unix paths' }, async () => {
   const t = await tempDir();
   try {
