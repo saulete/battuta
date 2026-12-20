@@ -287,7 +287,7 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
         // routine is refused with the routine as it is, never written over a change made meanwhile.
         // A text that names the value it was written over is checked on that value, so a selector saved
         // just before (its answer not yet come) does not refuse it; only when it names every field.
-        const byValue = over !== undefined && Object.keys(change).length > 0 && Object.keys(change).every((k) => k in over);
+        const byValue = over !== undefined && Object.keys(change).length > 0 && Object.keys(change).every((k) => Object.hasOwn(over, k));
         await d.routines.update(params.id!, { ...change, ...(recipe ? { recipe } : {}), ...(rev !== undefined ? { rev } : {}), ...(byValue ? { over } : {}) }).catch((e: unknown) => {
           if (e instanceof Error && e.message === 'rev-changed') throw new HttpError(409, 'changed', { routine: d.routines.view().routines.find((x) => x.id === params.id) });
           if (e instanceof Error && e.message === 'bypass-off') throw new HttpError(409, 'bypass-off');

@@ -335,6 +335,27 @@ describe('saving a field by itself', () => {
     assert.equal(askedToLeave(false), false);
   });
 
+  it('a change with AI opened elsewhere before the pause: what was typed waits, leaving asks, and it is saved once the change closes', async () => {
+    const { state, sent } = serverAsReal(routine());
+    await draw(h(RoutineSettings, { r: routine() }));
+    await type('#rt-prompt', 'Lo que escribía antes de la pausa');
+    // Another tab or session opens the change with AI before the pause: the live event locks the field.
+    state.editing = { sessionId: 's-edit' };
+    sessions.value = [summaryOf({ id: 's-edit', name: 'Cambio' })];
+    await draw(h(RoutineSettings, { r: routine({ editing: { sessionId: 's-edit' } }) }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 800)); });
+    await flush();
+    assert.equal(sent.length, 0, 'nothing sent while the change is open');
+    assert.equal(leaving(), true, 'closing the tab asks first');
+    // Discarded: the text that waited goes by itself, over the text it was written over.
+    delete state.editing;
+    await draw(h(RoutineSettings, { r: routine() }));
+    await until(() => state.prompt === 'Lo que escribía antes de la pausa', 'saved by itself once the change is gone', 1_000);
+    assert.deepEqual(sent[0]?.over, { prompt: routine().prompt });
+    await flush();
+    assert.equal(leaving(), false);
+  });
+
   it('a change with AI accepted that rewrote the text: what was typed stays unsaved, never written over it, and leaving asks', async () => {
     const { state, sent } = serverAsReal(routine());
     state.editing = { sessionId: 's-edit' };

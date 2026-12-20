@@ -5023,7 +5023,7 @@ neutro: «el asistente», «la sesión».
   cambiado por otro, sí) y una receta o skill guarda con el etag del `GET /api/library/edit`. Un texto
   de Ajustes que no puede salir (rechazado porque ese texto cambió, o esperando a que se cierre un
   cambio con IA) se queda en su campo, y cerrar la pestaña o irse a otra pantalla pregunta antes;
-  cerrado el cambio con IA, se guarda solo si el cambio no reescribió ese texto
+  cerrado el cambio con IA, se guarda por sí solo si el cambio no reescribió ese texto
   (`web/src/routine-text-saves.ts`). La vista de una rutina y de una pieza dice `editing: { sessionId } | null` con
   la sesión que tiene su borrador abierto, solo para su dueño. En una rutina, Ajustes deja verlo todo
   y el aviso de arriba ofrece seguir con el cambio o descartarlo, mientras sus campos esperan; en una

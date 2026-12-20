@@ -151,9 +151,10 @@ export function useTextSetting(o: {
     return () => { off(); void commitRef.current(); };
   }, [o.routineId]);
   // The change with AI closed (accepted or discarded): the text it held back goes now, over the text
-  // it was written over, so the server refuses it if that change rewrote it.
+  // it was written over, so the server refuses it if that change rewrote it. Refused before or
+  // locked before its pause (the change opened elsewhere), the same.
   useEffect(() => {
-    if (!o.locked && waitsForAi.current) void commit();
+    if (!o.locked && dirty.current && !held.current) void commit();
   }, [o.locked]);
 
   const onInput = (value: string): void => {

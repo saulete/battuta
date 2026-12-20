@@ -13580,6 +13580,7 @@
    "saving a field by itself",
    "saving a field by itself › a change with AI accepted that rewrote the text: what was typed stays unsaved, never written over it, and leaving asks",
    "saving a field by itself › a change with AI discarded: what was typed while it was open is saved by itself; closing before asks first",
+   "saving a field by itself › a change with AI opened elsewhere before the pause: what was typed waits, leaving asks, and it is saved once the change closes",
    "saving a field by itself › a failed save puts the field back and says it",
    "saving a field by itself › a selector saves at once, and «Deshacer» puts the old value back with the new version",
    "saving a field by itself › an empty instruction is never saved; the field says what is missing",
