@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HttpError, sendEmpty, sendJson, type Route, type Ctx } from '../http.ts';
+import { attachmentHeaders, exportHeaders, exportStatusOf } from '../export-http.ts';
 import { Files, FilesError, MAX_READ, homeProject, type OpenFile } from '../../system/files.ts';
 import { TrashRefused } from '../../core/trash.ts';
 import { isDenied } from '../../system/fsinfo.ts';
@@ -19,7 +20,6 @@ import { BusyError, MAX_REPLACE_FILES, QueryError, isLinkIn, projectFiles, repla
 import { MAX_QUERY, MAX_REPLACEMENT } from '../../system/text-search.ts';
 import type { EventHub } from '../events.ts';
 import { ExportError } from '../../system/export/convert.ts';
-import { notesHeader } from '../../shared/export-formats.ts';
 import type { Exporter } from '../../system/export/exporter.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { INSTRUCTIONS_NAMES, fileOf, linkCopiable } from '../../shared/instructions.ts';
@@ -52,8 +52,6 @@ const InstructionsWriteSchema = z.object({
 const InstructionsCopySchema = z.object({ name: InstructionsName, etag: z.string().max(200).nullable() });
 const EntryAs = z.enum(['view', 'raw', 'text']);
 const ExportTo = z.enum(['docx', 'xlsx']);
-/** Why «Descargar como…» was refused, as an HTTP status: a cap (413), not that kind of file (415), too busy or slow (503). */
-const EXPORT_STATUS: Record<string, number> = { unsupported: 415, 'not-text': 415, 'too-big': 413, 'too-many-rows': 413, 'too-many-columns': 413, 'too-many-cells': 413, 'too-many-blocks': 413, busy: 503, timeout: 503 };
 
 const SpotSchema = z.object({ line: z.number().int().min(1).max(10_000_000), col: z.number().int().min(0).max(10_000_000), len: z.number().int().min(1).max(10_000_000) });
 /** «Reemplazar» in the project: the search as it was, and each file with the tag and the matches the page showed. */
@@ -145,8 +143,6 @@ const viewHeaders = (type: string) => ({
   'content-disposition': 'inline', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer',
   ...(type === 'image/svg+xml' ? { 'content-security-policy': SVG_CSP } : {}),
 });
-const attachmentHeaders = (name: string) => ({ 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
-
 /** Media for the page's viewer, with its own type (spec 6); an SVG with its own policy too. */
 export function sendView(res: ServerResponse, type: string, data: Buffer): void {
   res.writeHead(200, viewHeaders(type));
@@ -287,10 +283,10 @@ export function panelRoutes(deps: PanelDeps): Route[] {
         const to = ExportTo.safeParse(c.url.searchParams.get('to'));
         if (!to.success) throw new HttpError(400, 'invalid');
         const out = await deps.exporter.export(files(await scopeOf(c, false)), c.url.searchParams.get('path') ?? '', to.data).catch((e: unknown) => {
-          if (e instanceof ExportError) throw new HttpError(EXPORT_STATUS[e.message] ?? 500, e.message);
+          if (e instanceof ExportError) throw new HttpError(exportStatusOf(e), e.message);
           throw e;
         });
-        c.res.writeHead(200, { ...attachmentHeaders(out.name), 'content-length': String(out.data.byteLength), 'x-battuta-export-notes': notesHeader(out.notes) });
+        c.res.writeHead(200, exportHeaders(out));
         c.res.end(Buffer.from(out.data.buffer, out.data.byteOffset, out.data.byteLength));
       }),
     },

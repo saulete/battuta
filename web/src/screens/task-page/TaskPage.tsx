@@ -25,6 +25,7 @@ import { isOn } from '../../modules.ts';
 import { TaskForm, type TaskFields } from './TaskForm.tsx';
 import { beforeOf, editOf, fieldsOf, moveFields, STALE_LABEL } from './task-edit.ts';
 import { TaskHistory } from './TaskHistory.tsx';
+import { exportTaskFile } from '../../task-export.ts';
 
 type Tr = (key: Key, vars?: Record<string, string | number>) => string;
 
@@ -439,6 +440,21 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     try { await onRemove(); onClose(); } catch (e) { setError(detailOf(e, tr)); }
   };
 
+  /** «Exportar» / «Exportar a Word»: reads the task fresh (history and subtasks complete) and saves it. */
+  const exportTask = async (to: 'md' | 'docx') => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const fresh = await api.task(task.id);
+      setDetail(fresh);
+      await exportTaskFile(fresh, lang, tr, to);
+    } catch {
+      showToast(tr('tasks.exportFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const readClick = (e: Event, field: EditField) => {
     if (busy) return;
     if ((e.target as Element).closest('a, button')) return;
@@ -503,6 +519,7 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
             onCoordinated={() => refreshDetail()}
             onError={(message) => setError(message)}
             onNeedsProject={() => { edit('project'); setError(tr('tasks.startNeedsProject')); }}
+            onExport={(to) => void exportTask(to)}
           />
         ),
         foldLabel: tr('tasks.data'),

@@ -345,6 +345,17 @@
           "office": "Una receta es un trabajo que se lanza igual cada vez: resumir un documento, revisar un texto o traducir un contrato. Sirve para repetirlo con otros documentos sin explicarlo otra vez.\n\n**Ideas**\n\n- Resúmeme este documento: lo esencial, las cifras y las fechas.\n- Revisa este texto antes de mandarlo: ortografía, claridad y tono.\n- Traduce este contrato al inglés y entrégamelo en Word.\n\nCon «Lanzar sesión», la sesión te pregunta qué necesitas, con estas ideas como ejemplo. Pide el documento si hace falta (adjunto o una carpeta del proyecto), lo hace con lo que le des y te lo entrega; si el trabajo se puede repetir igual, te propone una receta para que la aceptes."
         }
       }
+    },
+    "export": "Exportar",
+    "exportWord": "Exportar a Word",
+    "exportWorking": "Preparando «{name}»…",
+    "exported": "«{name}» descargado.",
+    "exportFailed": "No se pudo exportar la tarea.",
+    "exportDoc": {
+      "stage": "Etapa",
+      "noDelivery": "Sin entrega.",
+      "noSubtasks": "Sin subtareas.",
+      "noHistory": "Sin historial."
     }
   }
 }

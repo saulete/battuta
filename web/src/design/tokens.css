@@ -3250,6 +3250,12 @@ button.ds-group-head-button:focus-visible {
     width: var(--s-control-touch);
     height: var(--s-control-touch);
   }
+  .ds-action-trigger {
+    min-width: var(--s-control-touch);
+  }
+  .ds-menu-item {
+    min-height: var(--s-control-touch);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

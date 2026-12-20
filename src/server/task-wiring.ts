@@ -14,6 +14,7 @@ import type { FirstStepsAdd, FirstStepsAddSlice } from '../core/first-steps/inde
 import { TASK_BRIEF_MAX } from '../shared/tasks.ts';
 import { taskRoutes } from './routes/tasks.ts';
 import type { Route } from './http.ts';
+import type { Exporter } from '../system/export/exporter.ts';
 
 /**
  * The tasks' way to the team: the same switch, brakes and «Responde a» a coordinator uses for any
@@ -72,6 +73,8 @@ export function taskWiring(o: {
   worktrees?: (projectPath: string) => Promise<WorktreeView[]>;
   /** The one merge path, shared with POST /api/worktrees/merge. */
   mergeWorktree?: (repo: string, path: string) => Promise<TaskMergeOutcome>;
+  /** The existing Word/Excel converter, for «Exportar a Word»; read lazily, after the assistants are wired. */
+  exporter?: () => Exporter | null;
 }): {
   /** The two doors «Primeros pasos» uses, never the whole service. */
   add: FirstStepsAdd | null;
@@ -144,7 +147,7 @@ export function taskWiring(o: {
   return {
     add,
     addSlice,
-    routes: () => taskRoutes({ tasks: () => service, proposals: () => proposals, changed }),
+    routes: () => taskRoutes({ tasks: () => service, proposals: () => proposals, changed, ...(o.exporter ? { exporter: o.exporter } : {}) }),
     tools: (sessionId) => {
       const wrap = (tool: BattutaTool): BattutaTool => ({
         ...tool,

@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { sendEmpty, sendJson, type Ctx, type Route } from '../http.ts';
 import { TaskError, TaskBeforeSchema, TaskProposalStoreError, type TaskService, type TaskProposals } from '../../core/tasks/index.ts';
 import { TASK_GROUPS, TASK_SUMMARY_MAX, TASKS_TABLE_STAGES, type TaskProposalField } from '../../shared/tasks.ts';
+import { taskExportFileName, taskExportMarkdown } from '../../shared/task-export.ts';
+import { makeT, type Lang } from '../../shared/i18n/t.ts';
+import { ExportError } from '../../system/export/convert.ts';
+import type { Exporter } from '../../system/export/exporter.ts';
+import { exportHeaders, exportStatusOf } from '../export-http.ts';
 
 /** Loose here: the store trims and says `too-long` past TASK_TEXT_MAX once the text is one line. */
 const Text = z.string().max(2_000);
@@ -62,6 +67,8 @@ const OldSearchQuery = z.object({
   project: z.string().max(4_096).optional(),
   when: z.enum(['all', ...TASK_GROUPS]).optional(),
 });
+/** «Exportar a Word» (spec 6): the task as a Word document, in the page's language and time zone. */
+const ExportQuery = z.object({ to: z.enum(['docx']), lang: z.enum(['es', 'en']).optional(), tz: z.string().optional() });
 
 const STATUS = {
   empty: 400, 'too-long': 400, 'not-found': 404, 'session-not-found': 404, 'too-many': 409, 'has-history': 409,
@@ -79,6 +86,8 @@ export interface TaskRouteDeps {
   proposals: () => TaskProposals;
   /** After a change, so the person's other tabs and devices read again. */
   changed: () => void;
+  /** The existing Word/Excel converter, for «Exportar a Word»; without it that export answers 404. */
+  exporter?: () => Exporter | null;
 }
 
 /** A loose `stage` is refused with its own code; the other unknown fields keep behaving as before. */
@@ -221,6 +230,29 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
           if (!c.res.destroyed) sendJson(c.res, 200, found);
         } finally {
           c.res.off('close', close);
+        }
+      }),
+    },
+    {
+      method: 'GET', path: '/api/tasks/:id/export', access: 'session',
+      handler: (c) => run(c, async (t) => {
+        const parsed = ExportQuery.safeParse(Object.fromEntries(c.url.searchParams));
+        if (!parsed.success) { sendJson(c.res, 400, { error: 'invalid' }); return; }
+        const exp = d.exporter?.();
+        if (!exp) { sendJson(c.res, 404, { error: 'not-found' }); return; }
+        const detail = await t.detail(c.params.id!, undefined, { reconcile: false });
+        const lang: Lang = parsed.data.lang ?? 'es';
+        const now = new Date();
+        const mdName = taskExportFileName(detail.task.text, 'md', now, lang);
+        const bytes = new TextEncoder().encode(taskExportMarkdown(detail, makeT(lang), parsed.data.tz ?? null));
+        try {
+          const out = await exp.exportBytes(mdName, bytes, 'docx');
+          const body = Buffer.from(out.data.buffer, out.data.byteOffset, out.data.byteLength);
+          c.res.writeHead(200, exportHeaders(out));
+          c.res.end(body);
+        } catch (e) {
+          if (e instanceof ExportError) { sendJson(c.res, exportStatusOf(e), { error: e.message }); return; }
+          throw e;
         }
       }),
     },
