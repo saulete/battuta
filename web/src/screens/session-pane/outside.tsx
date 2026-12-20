@@ -324,8 +324,11 @@ export function OutsidePane({
   };
 
   const menuEntries: MenuEntry[] = [
+    // Its header already holds «Seguir en Battuta»: the chat's search waits here, also on a phone.
+    { label: tr('session.find.open'), icon: 'search', run: () => openChatFind(v.id) },
     {
       label: tr('outside.follow'),
+      sep: true,
       run: follow,
       off: !!reason || closeHint,
       ...(reason ? { tip: tr(reason) } : {}),
@@ -391,15 +394,6 @@ export function OutsidePane({
             >
               {tr('outside.follow')}
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="search"
-              class="bt-session-find-btn"
-              ariaLabel={tr('session.find.open')}
-              tip={tr('session.find.open')}
-              onClick={() => openChatFind(v.id)}
-            />
             <Button
               variant="ghost"
               size="sm"

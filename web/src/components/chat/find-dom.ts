@@ -111,7 +111,10 @@ export function rowsInView(scroller: HTMLElement): { first: string | null; last:
 
 /** Moves the scroller so a box (or a range) sits at the height given, without moving the page around it. */
 export function scrollTo(scroller: HTMLElement, target: Element | Range, where: 'center' | 'start'): void {
-  const box = target.getBoundingClientRect();
+  // A range without its own box (jsdom's) is placed by the element it starts in.
+  const at = 'getBoundingClientRect' in target ? target : (target as Range).startContainer.parentElement;
+  if (!at) return;
+  const box = at.getBoundingClientRect();
   const view = scroller.getBoundingClientRect();
   const offset = where === 'center' ? (view.height - box.height) / 2 : 12;
   scroller.scrollTop += box.top - view.top - Math.max(0, offset);

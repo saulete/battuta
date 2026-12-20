@@ -28,5 +28,5 @@ export const copy = async (text: string) => { try { await navigator.clipboard.wr
 export const hidesData = (sessionId: string): boolean => {
   const s = sessionById(sessionId);
   const view = automationViews.value[sessionId];
-  return !!s?.automation || !!s?.battutaContext || !!view?.draft || (view?.creations.length ?? 0) > 0;
+  return !!s?.automation || !!s?.battutaContext || !!view?.draft || (view?.creations?.length ?? 0) > 0;
 };
