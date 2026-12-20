@@ -4345,8 +4345,8 @@ neutro: «el asistente», «la sesión».
   `ChatMap`, `find-text.ts`, `map-marks.ts`, `find-dom.ts`): solo en el chat de una sesión (también
   la de fuera de Battuta), no en el de una prueba ni en Actividad; igual con cualquier asistente,
   sobre lo que Battuta pinta. ⌘F/Ctrl+F con el chat a la vista (no con el foco en el editor o el
-  terminal, que tienen el suyo, ni con un menú o un diálogo encima) o la lupa de la cabecera abren
-  la barra (`role="search"`). La búsqueda va sobre los datos del chat, no sobre lo dibujado: las
+  terminal, que tienen el suyo, ni con un menú o un diálogo encima) o la lupa de la cabecera (en la
+  de fuera, que ya lleva «Seguir en Battuta», una entrada de su «···») abren la barra (`role="search"`). La búsqueda va sobre los datos del chat, no sobre lo dibujado: las
   filas de `rows()` con el texto que enseñan (`norm()`, sin acentos ni mayúsculas), lo plegado
   incluido (razonamiento; de una orden, su línea, la orden entera si el título la acorta y su
   resultado hasta lo que se despliega, o su entrada si aún no tiene) y las páginas anteriores a las
