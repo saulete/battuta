@@ -43,6 +43,8 @@ export interface Page {
   mouseClick(selector: string): Promise<void>;
   /** Moves the real mouse over the first visible element that matches `selector`, with no press. */
   mouseMove(selector: string): Promise<void>;
+  /** Taps the first visible element that matches `selector` with an emulated touch (a real finger). */
+  tap(selector: string): Promise<void>;
   /** Presses a key with the real keyboard (`Tab`, `ArrowRight`…), as a person does. */
   key(name: string): Promise<void>;
   /** Types into the first visible input or textarea whose label (or aria-label/placeholder) contains `label`. */
@@ -229,6 +231,11 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
       mouseMove: async (selector) => {
         const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to move the mouse over`);
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+      },
+      tap: async (selector) => {
+        const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to tap`);
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, radiusX: 1, radiusY: 1, force: 1, id: 1 }] });
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
       key: async (name) => {
         const codes: Record<string, number> = { Tab: 9, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };

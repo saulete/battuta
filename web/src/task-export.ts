@@ -11,7 +11,7 @@ import type { TaskDetailView } from '../../src/shared/tasks.ts';
  * and saves the result. The file name carries the short title and the day.
  */
 export async function exportTaskFile(detail: TaskDetailView, lang: Lang, tr: T, to: 'md' | 'docx' = 'md'): Promise<boolean> {
-  const name = taskExportFileName(detail.task.text, to);
+  const name = taskExportFileName(detail.task.text, to, new Date(), lang);
   const working = showToast(tr('tasks.exportWorking', { name }));
   try {
     if (to === 'md') {

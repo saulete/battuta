@@ -243,7 +243,7 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
         const detail = await t.detail(c.params.id!, undefined, { reconcile: false });
         const lang: Lang = parsed.data.lang ?? 'es';
         const now = new Date();
-        const mdName = taskExportFileName(detail.task.text, 'md', now);
+        const mdName = taskExportFileName(detail.task.text, 'md', now, lang);
         const bytes = new TextEncoder().encode(taskExportMarkdown(detail, makeT(lang)));
         try {
           const out = await exp.exportBytes(mdName, bytes, 'docx');

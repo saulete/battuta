@@ -5,6 +5,9 @@ import { until } from './until.ts';
 import { readFile } from 'node:fs/promises';
 import type { TaskDetailView, TaskEventView, TaskGroup, TaskView } from '../src/shared/tasks.ts';
 
+// The history and the dated file name use the page's local day: this file runs in its own process.
+process.env.TZ = 'Europe/Madrid';
+
 let rows: TaskView[] = [];
 let events: TaskEventView[] = [];
 let slices: TaskView[] = [];
@@ -153,10 +156,12 @@ test('Oficina, es: «Exportar» in «···» downloads the task as Markdown wit
     for (const bit of [
       '# ¿Revisar "contrato" / año?', '- **Etapa:** En revisión', '- **Proyecto:** /proyecto',
       '## Encargo', 'El **encargo** con detalle', '## Criterio de aceptación', '- [ ] Cifra firmada',
-      '## Entrega', 'Listo para revisar', 'informe.md', '/proyecto/informe.md', 'El informe',
+      '## Entrega', 'Listo para revisar', '- informe.md — El informe',
       '## Subtareas (2)', '- **Hecha** — Primer paso', '- **En marcha** — Segundo paso',
-      '## Historial', '2026-12-20 07:15 UTC · Entregada · la sesión · Con las cifras',
+      '## Historial', '2026-12-20 08:15 · Entregada · la sesión · Con las cifras',
     ]) assert.ok(md.includes(bit), `Markdown includes ${JSON.stringify(bit)}:\n${md}`);
+    assert.equal(md.includes('/proyecto/informe.md'), false, 'the delivered file never shows its path');
+    assert.equal(md.includes('UTC'), false, 'the history is local time, never UTC');
     assert.equal(toastText(), `«${name}» descargado.`);
   } finally {
     await unmount();
@@ -164,7 +169,7 @@ test('Oficina, es: «Exportar» in «···» downloads the task as Markdown wit
 });
 
 test('es and en: a Word task download asks the server for docx in the page language and saves the Word file name', async () => {
-  for (const [lang, labels] of [['es', ['Exportar', 'Exportar a Word']], ['en', ['Export', 'Export to Word']]] as const) {
+  for (const [lang, labels, file] of [['es', ['Exportar', 'Exportar a Word'], 'tarea-prepara-el-informe'], ['en', ['Export', 'Export to Word'], 'task-prepara-el-informe']] as const) {
     const id = `task-word-${lang}`;
     rows = [aTask({ id, text: 'Prepara el informe', over: { project: '/proyecto', brief: 'El encargo', criteria: 'Uno' } })];
     slices = [];
@@ -181,7 +186,7 @@ test('es and en: a Word task download asks the server for docx in the page langu
       const call = server.to(`GET /api/tasks/${id}/export`).at(-1)!;
       assert.equal(call.query.get('to'), 'docx');
       assert.equal(call.query.get('lang'), lang);
-      assert.equal(saved[0], `tarea-prepara-el-informe-${today()}.docx`);
+      assert.equal(saved[0], `${file}-${today()}.docx`, 'the file name speaks the page language');
       assert.equal(toastText(), lang === 'es' ? `«${saved[0]!}» descargado.` : `“${saved[0]!}” downloaded.`);
     } finally {
       await unmount();
@@ -192,7 +197,7 @@ test('es and en: a Word task download asks the server for docx in the page langu
 test('es and en: a discarded task without brief still has the export menu; no brief and stage read in the downloaded Markdown', async () => {
   for (const [lang, title, labels, expected] of [
     ['es', 'Una tarea descartada', ['Exportar', 'Exportar a Word'], { stage: 'Descartada', file: 'tarea-una-tarea-descartada', msg: 'descargado' }],
-    ['en', 'A discarded task', ['Export', 'Export to Word'], { stage: 'Discarded', file: 'tarea-a-discarded-task', msg: 'downloaded' }],
+    ['en', 'A discarded task', ['Export', 'Export to Word'], { stage: 'Discarded', file: 'task-a-discarded-task', msg: 'downloaded' }],
   ] as const) {
     const id = `task-discarded-${lang}`;
     rows = [aTask({ id, text: title, over: { stage: 'discarded', done: false, project: null, brief: null } })];
@@ -244,7 +249,12 @@ test('by keyboard: the menu opens on its first action, arrows reach the export o
   }
 });
 
-test('on a phone a finger reaches «···» and its export options with 44 px targets', async () => {
-  const css = await readFile(new URL('../web/src/screens/tasks.css', import.meta.url), 'utf8');
-  assert.match(css, /@media \(max-width: 899\.98px\) and \(pointer: coarse\) \{\s*\.bt-task-page \.bt-task-more \.ds-action-trigger \{\s*min-width: var\(--s-control-touch\);\s*\}\s*\.bt-task-page \.bt-task-more \.ds-menu-item \{\s*min-height: var\(--s-control-touch\);\s*\}\s*\}/);
+test('the menu piece gives every touch menu 44 px options, not a screen stylesheet', async () => {
+  const css = await readFile(new URL('../web/src/design/tokens.css', import.meta.url), 'utf8');
+  const block = [...css.matchAll(/@media \(max-width: 899\.98px\) and \(pointer: coarse\) \{([\s\S]*?)\n\}/g)]
+    .map((m) => m[1] ?? '').find((b) => b.includes('.ds-btn:not(.ds-btn--link)')) ?? '';
+  assert.match(block, /\.ds-action-trigger \{\s*min-width: var\(--s-control-touch\);\s*\}/);
+  assert.match(block, /\.ds-menu-item \{\s*min-height: var\(--s-control-touch\);\s*\}/);
+  const screen = await readFile(new URL('../web/src/screens/tasks.css', import.meta.url), 'utf8');
+  assert.equal(/\.bt-task-more/.test(screen), false, 'the screen does not resize the menu itself');
 });
