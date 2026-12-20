@@ -5048,7 +5048,23 @@ neutro: «el asistente», «la sesión».
   `node_modules` o de un entorno de Python y lo que el programa cargue de fuera de esa carpeta
   (`../otro`) no se vigila, y los datos que lee, si no los nombra la orden, tampoco.
   «Probar un script» no pasa por aquí: lo lanza la persona mirando. Un flujo no lo necesita: corre su
-  versión guardada, cuya huella ya cubre cada fichero del flujo. «Aviso en Te toca» tiene tres valores: solo si falla o pregunta (`problems`, el
+  versión guardada, cuya huella ya cubre cada fichero del flujo. **Una ejecución con hora que
+  falla, avisa** (`src/core/routine-notices.ts`): la que arrancó el reloj, a su hora o recuperada
+  (`byClock: true` en la ejecución; «Lanzar ahora» no lo lleva, porque la persona está delante), que
+  acaba `failed` o se rechaza antes de arrancar (`code-changed`, `code-unapproved` y los demás
+  motivos) y no está vista, se cuenta una vez por la misma puerta que un permiso
+  (`src/wiring/person-notice.ts`): con una pestaña escuchando, un evento `notify` (`askId`
+  `routine-<id de la ejecución>`, `routineId`, `runId`); sin ninguna, el aviso del sistema si
+  `notifications` está encendido. Título, el nombre de la rutina; cuerpo, `notify.failed`, o
+  `notify.routineCode` cuando espera «Permitir». Una ejecución de IA cuyo turno falló en su sesión no
+  lleva motivo propio (`error`) y no se cuenta aquí: ese turno ya avisó «Ha fallado»
+  (`askId` `turn-<sesión>`); la de IA que falla sin turno (`ended`, `model-gone`, rechazada antes de
+  arrancar) sí. El servidor lo decide al publicar la lista de rutinas y recuerda las que contó aunque
+  salgan de la lista (un «Eliminar» con «Deshacer» no la repite), hasta las 2.000 últimas; tras un reinicio solo cuentan las que
+  arrancaron después, así que nada se repite. La página lo guarda en `battuta.notified`, así que otra
+  pestaña o una reconexión no lo repiten; con la rutina delante no sale, y al pulsarlo abre esa
+  ejecución (`#/routines/r-<id>?tab=runs&run=<id>`). Las ejecuciones de antes del campo no avisan.
+  Cada persona tiene sus rutinas y su núcleo, así que el aviso sale solo por el suyo. «Aviso en Te toca» tiene tres valores: solo si falla o pregunta (`problems`, el
   de las rutinas creadas antes de existir el tercero), si falla, pregunta o deja algo nuevo (`files`,
   el de las rutinas nuevas: una ejecución que fue bien entra si dejó algún fichero) y siempre
   (`always`). Cada ejecución guarda el valor con el que terminó, así que cambiarlo vale para las que

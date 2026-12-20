@@ -20,7 +20,8 @@
     "failed": "Ha fallado",
     "refused": "El modelo no quiso responder",
     "outside": "Pide permiso en el IDE",
-    "outsideOffice": "Pide permiso en tu editor"
+    "outsideOffice": "Pide permiso en tu editor",
+    "routineCode": "Espera tu permiso para su código"
   },
   "common": {
     "cancel": "Cancelar",

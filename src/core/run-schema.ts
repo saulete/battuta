@@ -27,6 +27,8 @@ export const RunSchema = z.object({
   /** `skipped`: due while the run before was still going; one row per streak. */
   status: z.enum(['running', 'ok', 'failed', 'asked', 'skipped']),
   recovered: z.boolean().default(false),
+  /** The clock started it, on time or recovered; absent for «Lanzar ahora» and runs from before. Its failure is told once (spec 6). */
+  byClock: z.boolean().optional(),
   sessionId: z.string().optional(),
   logPath: z.string().optional(),
   exitCode: z.number().nullable().optional(),

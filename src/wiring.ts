@@ -88,6 +88,7 @@ import type { SelfUpdateWait } from './shared/api.ts';
 import { resolveClaude, type ResolvedClaude } from './system/claude-cli.ts';
 import { GitShim } from './system/git-shim.ts';
 import { makeT, type Key } from './shared/i18n/t.ts';
+import { personNotice } from './wiring/person-notice.ts';
 import { firstReadyAssistant } from './shared/assistants.ts';
 import { History, DEFAULT_DAYS } from './system/history.ts';
 import { FileHistory } from './core/history.ts';
@@ -437,6 +438,8 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     // A script's code that changed, through the one door of trust: its command where it runs, in its project.
     codeTrusted: (r, cwd) => access.trusted({ kind: 'routine', id: r.id, for: access.actor().id }, { kind: 'program', command: shellLine(r.command ?? []), cwd, roots: [...new Set([cwd, r.projectPath])], said: `${r.name} · ${shellLine(r.command ?? [])}`.slice(0, 300) }),
     getLang: () => lang.get(),
+    notice: personNotice({ hub, settings, opts, notifyPerson }),
+    noticeTexts: () => { const tr = makeT(lang.get()); return { failed: tr('notify.failed'), code: tr('notify.routineCode') }; },
   });
   const { routinesFit, routineScriptEnv, routinesForEvent, routines, routinePlaceForbidden, baseFolder, baseById, personsFolder, python, setPageRefresh } = routinesPhase;
   personsFolderRef = personsFolder;

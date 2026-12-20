@@ -13,6 +13,8 @@ export interface RunView {
   worktree?: string;
   /** The project it ran in (the routine may have moved since); absent in runs from before. */
   projectPath?: string;
+  /** The clock started it (on time or recovered), not «Lanzar ahora». */
+  byClock?: boolean;
   /** «Lo que dejó»: relative to the folder it ran in (`worktree`, else its project), newest first. */
   files?: { path: string; at: number }[];
   /** The look stopped at its limits: the list may miss something. */

@@ -1,4 +1,5 @@
 import { sessionKeptEraser } from '../core/project-erase/index.ts';
+import { personNotice } from './person-notice.ts';
 import { randomUUID } from 'node:crypto';
 import pkg from '../../package.json' with { type: 'json' };
 import { join } from 'node:path';
@@ -280,10 +281,7 @@ export function sessionManagerOptions(wire: SessionsWiring): SessionManagerDeps 
     rules: wire.rules,
     // With a tab open, the page shows the notification (and keeps quiet if that session is in front);
     // with none, the operating system does, if the user turned notifications on (spec 6).
-    notify: (n) => {
-      if (wire.hub.subscribers > 0) wire.hub.publish('notify', n);
-      else if (wire.settings.notifications === 'on' && (!wire.opts.engine || wire.opts.nativeNotifications)) wire.notifyPerson(`${n.title}`, n.body);
-    },
+    notify: personNotice(wire),
     home: wire.paths.battutaHome,
     env: wire.env,
     ...(wire.personGit.multiUser ? { gitEnv: () => wire.personGit.env } : {}),

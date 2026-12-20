@@ -5,7 +5,7 @@ import { parseSse, type SseMessage } from './sse.ts';
 import { cloneProgress } from './clone.ts';
 import { backoffSeconds } from '../../src/shared/backoff.ts';
 import { battutaClosed } from './closed-flag.ts';
-import { appState, connection, route, routeId, openSession, t, receiveState, repoCreated } from './store.ts';
+import { appState, connection, go, route, routeId, openSession, t, receiveState, repoCreated } from './store.ts';
 import { effect } from '@preact/signals';
 import type { UiPrefs, CheckView, AppsView, SessionSummary, ProjectView, AppState, ExternalLive, RestartPrepView, RestartResumedView, CloseResumeView } from '../../src/shared/api.ts';
 import type { ChatInput } from '../../src/shared/chat.ts';
@@ -83,9 +83,10 @@ export const TRIAL_SIGHT_MS = 700;
  * A browser notification for something that waits (spec 6): never for the session in front,
  * one per wait (tag), and clicking it opens that session. Nothing is approved from it.
  */
-function notify(n: { sessionId: string; askId: string; title: string; body: string }, waited = false): void {
+function notify(n: { sessionId: string; askId: string; title: string; body: string; routineId?: string; runId?: string }, waited = false): void {
   const s = appState.value;
   if (!s || s.notifications !== 'on' || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (n.routineId && n.runId) { notifyRun({ ...n, routineId: n.routineId, runId: n.runId }); return; }
   const outside = n.askId.startsWith('outside-');
   const turn = n.askId.startsWith('turn-');
   const ses = sessionById(n.sessionId);
@@ -111,6 +112,19 @@ function notify(n: { sessionId: string; askId: string; title: string; body: stri
   const note = new Notification(n.title, { body: n.body, tag: n.askId });
   // A trial opens the session whose draft it runs, on its tab (E7).
   note.onclick = () => { window.focus(); if (draftOf) openTrialSession(ses!); else openSession(n.sessionId, { outside }); note.close(); };
+}
+
+/**
+ * A routine's run the clock started that failed (core/routine-notices.ts): once per run in this
+ * browser, whatever tab or replay brings it again (markNotified); not while its routine is in front.
+ * Clicking it opens that run on its routine's runs.
+ */
+function notifyRun(n: { askId: string; title: string; body: string; routineId: string; runId: string }): void {
+  if (notifiedList().includes(n.askId)) return;
+  markNotified(n.askId);
+  if (!document.hidden && route.value === 'routines' && routeId.value === `r-${n.routineId}`) return;
+  const note = new Notification(n.title, { body: n.body, tag: n.askId });
+  note.onclick = () => { window.focus(); go('routines', `r-${n.routineId}`, undefined, { tab: 'runs', run: n.runId }); note.close(); };
 }
 
 /**
@@ -168,7 +182,7 @@ function notifyMail(b: MailNoticeBatch): void {
 function apply(type: string, data: unknown, seq = 0, live = false): void {
   const s = appState.value;
   if (!s) return;
-  if (type === 'notify') notify(data as { sessionId: string; askId: string; title: string; body: string });
+  if (type === 'notify') notify(data as { sessionId: string; askId: string; title: string; body: string; routineId?: string; runId?: string });
   else if (type === 'settings') {
     appState.value = { ...s, ...(data as Partial<AppState>) };
     // OpenCode turned on or off: the providers that serve it come again.

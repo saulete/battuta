@@ -31,6 +31,7 @@ import { repoTrusted } from '../system/repo-runners.ts';
 import { runScript, withPythonCache } from '../system/run-script.ts';
 import { commandPrint } from '../core/program-code.ts';
 import { readTail } from '../system/tail.ts';
+import { runFailureNotices, type RunNotice, type RunNoticeTexts } from '../core/routine-notices.ts';
 import type { createAccess } from './access.ts';
 import type { AssistantDoors } from './assistant-registry.ts';
 import type { createBackground } from './background.ts';
@@ -82,6 +83,10 @@ export type RoutinesDeps = Pick<Boot, 'env' | 'paths' | 'serverHome' | 'extensio
     codeTrusted?: (r: Routine, cwd: string) => boolean;
     /** The interface's language, for the line a run's log gets. */
     getLang: () => Lang;
+    /** A notice for this person (wiring/person-notice.ts): a scheduled run that failed is told by it. */
+    notice: (n: RunNotice) => void;
+    /** Its two bodies, in the person's language now. */
+    noticeTexts: () => RunNoticeTexts;
   };
 
 /**
@@ -137,9 +142,15 @@ export async function mountRoutines(d: RoutinesDeps) {
     const c = await routineCode(r.command ?? [], cwd);
     return c.ok ? { print: c.print, files: c.files, ...('parts' in c && c.parts ? { parts: c.parts } : {}), ...('code' in c && c.code ? { code: c.code } : {}) } : { error: c.error };
   };
+  /** Since this start: what failed before it was told then, or Battuta was not there to tell it. */
+  const failures = runFailureNotices({ since: Date.now(), notice: d.notice, texts: d.noticeTexts });
   const routines = new Routines({
     home: paths.battutaHome,
-    publish: (type, data) => hub.publish(type, type === 'routines' ? routinesForEvent(data as RoutinesView) : data),
+    publish: (type, data) => {
+      hub.publish(type, type === 'routines' ? routinesForEvent(data as RoutinesView) : data);
+      // A run the clock started that failed or was refused: told once (spec 6), after the list shows it.
+      if (type === 'routines') failures(data as RoutinesView);
+    },
     // As chosen on the card (spec 6); an older routine runs as it did: Manual, Claude Code's model.
     // A routine with a recipe sends /battuta:<recipe> with its values instead of a prompt.
     // With the assistant chosen for it; its runs never fall back to Claude Code.

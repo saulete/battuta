@@ -769,7 +769,7 @@ export class Routines {
         // Not waited for here: a slow start (a big worktree) never holds the clock, so the routines due
         // after it start at their time, not late («recuperada») nor skipped. Its run is written before
         // `start` first waits, so a tick meanwhile finds it going and does not start it again.
-        starts.push(this.start(r, outcome === 'recovered').catch((e: unknown) => console.error('routine start:', e)));
+        starts.push(this.start(r, outcome === 'recovered', true).catch((e: unknown) => console.error('routine start:', e)));
       }
       await this.changed();
     } finally {
@@ -784,10 +784,11 @@ export class Routines {
     for (const x of this.runs) if (x.routineId === routineId && x.status === 'skipped' && !x.seen && (forRun === undefined || x.skippedFor === forRun)) x.seen = true;
   }
 
-  private async start(r: Routine, recovered: boolean): Promise<Run> {
+  /** `byClock`: the clock started it (on time or recovered), not «Lanzar ahora»: its failure is told (routine-notices.ts). */
+  private async start(r: Routine, recovered: boolean, byClock = false): Promise<Run> {
     // A new run: no skipped row of it says the one before still waits any longer.
     this.skipsSeen(r.id);
-    const run: Run = { id: randomUUID(), routineId: r.id, at: this.now(), status: 'running', recovered, seen: false, projectPath: r.projectPath };
+    const run: Run = { id: randomUUID(), routineId: r.id, at: this.now(), status: 'running', recovered, seen: false, projectPath: r.projectPath, ...(byClock ? { byClock } : {}) };
     this.runs.push(run);
     this.trimRuns(r.id);
     await this.changed();

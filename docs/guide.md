@@ -2452,7 +2452,13 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   «Permitir». Las de antes de este cambio lo piden una vez, en su primera ejecución. Con «Confiar en
   lo que hago en mi ordenador» encendido (Ajustes › Permisos) no se para: corre con el código nuevo y
   su registro lo dice en la primera línea; lo que esa opción sigue preguntando (borrar fuera, enviar,
-  publicar, o correr en una carpeta del sistema o en tu carpeta personal entera) se para igual. Lo que cambie
+  publicar, o correr en una carpeta del sistema o en tu carpeta personal entera) se para igual. Una ejecución
+  a su hora (o recuperada al volver) que falla o no puede arrancar te avisa una vez, como cuando una
+  sesión pide permiso: con Battuta abierto en el navegador, un aviso del navegador; sin ninguna pestaña,
+  uno del sistema si tienes los avisos encendidos. Dice el nombre de la rutina y «Ha fallado», o
+  «Espera tu permiso para su código» si cambió su código; al pulsarlo se abre esa ejecución. Si es
+  de IA y falla su conversación, el aviso es el de esa conversación, uno solo. Lo que
+  lanzas tú con «Lanzar ahora» no avisa: ya estás mirando. Lo que cambie
   dentro de `node_modules` o de un entorno de Python, y lo que cargue de fuera de su carpeta, no se vigila. Si su asistente está
   apagado, no está listo (Claude Code sin instalar o sin sesión, OpenCode sin su programa) o su
   modelo ya no sirve, la fila lo dice como texto visible y Ajustes lo repite con la salida; Estado
