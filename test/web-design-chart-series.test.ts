@@ -257,6 +257,34 @@ describe('lines and areas', () => {
   });
 });
 
+describe('marks across the categories', () => {
+  const hours = Array.from({ length: 10 }, (_, i) => `${String(i + 8).padStart(2, '0')}:00`);
+  const series = [{ name: 'Sesiones', values: hours.map((_, i) => 10 + i), color: 1 as const }];
+  const flags = () => Array.from(root.querySelectorAll('.ds-chart-flag')).map((g) => ({ x: Number(g.querySelector('line')!.getAttribute('x1')), text: text(g.querySelector('text')) }));
+
+  for (const [name, chart] of [['lines', 'LineChart'], ['columns', 'ColumnChart']] as const) {
+    it(`${name}: a dashed line at its place with its label above, said to a screen reader, the tip still walking`, async () => {
+      await mount(h(P[chart], { label: 'Por hora', categories: hours, format: fmt, series, marks: [{ at: 4.5, label: '12:30' }, { at: 12, label: 'fuera' }, { at: -1, label: 'antes' }] }));
+      const drawn = flags();
+      assert.deepEqual(drawn.map((f) => f.text), ['12:30'], 'only the one inside the categories');
+      const hits = Array.from(root.querySelectorAll('rect.ds-chart-hit')).map((r) => Number(r.getAttribute('x')) + Number(r.getAttribute('width')) / 2);
+      assert.ok(near(drawn[0]!.x, (hits[4]! + hits[5]!) / 2), `halfway between the 5th and 6th centres: ${drawn[0]!.x}`);
+      const line = root.querySelector('.ds-chart-flag line')!;
+      assert.ok(line.classList.contains('ds-chart-partial-line'), 'dashed in the quiet grey, as the running period');
+      assert.match(root.querySelector('.ds-chart')!.getAttribute('aria-label')!, /^Por hora · 12:30$/);
+      if (chart === 'LineChart') assert.equal(root.querySelectorAll('line.ds-chart-line--dashed').length, 0, 'the line itself is not dashed');
+      await key('ArrowRight');
+      assert.equal(text(root.querySelector('.ds-chart-tip-title')), '08:00');
+    });
+  }
+
+  it('with no marks, nothing is drawn and the label is as given', async () => {
+    await mount(h(P.LineChart, { label: 'Por hora', categories: hours, format: fmt, series }));
+    assert.equal(flags().length, 0);
+    assert.equal(root.querySelector('.ds-chart')!.getAttribute('aria-label'), 'Por hora');
+  });
+});
+
 describe('horizontal bars of several series', () => {
   const regions = ['Norte', 'Centro', 'Sur'];
 

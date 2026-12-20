@@ -1,7 +1,8 @@
 import type { VNode } from 'preact';
-import { CategoryLabels, PartialMark, ValueGrid } from './axes.tsx';
+import { CategoryLabels, FlagMark, PartialMark, ValueGrid } from './axes.tsx';
 import { RightGrid, categoryAxis, pilePx, seriesFrame, seriesTip, type RightAxis, type SeriesFrame, type TimeAxis } from './cartesian.tsx';
 import type { ChartSeries } from './columns.tsx';
+import { marksAcross, marksIn, type ChartMark } from './series-layout.ts';
 import { ChartSurface, useActiveMark, useBoxWidth } from './surface.tsx';
 import { CHART_HEIGHTS, colorClass, type ChartColor, type ChartHeight } from './scale.ts';
 
@@ -14,6 +15,8 @@ export interface LineChartProps {
   formatAxis?: (n: number) => string;
   /** The period still running, from this category on: its stretch of line is dashed. */
   partial?: { index: number; label: string; short?: string };
+  /** Named places across the categories (a time, a distance): a dashed line and its label above; one outside them is not drawn. */
+  marks?: readonly ChartMark[];
   /** A ranking (a position, 1 is best): 1 on top and the axis does not start at zero. */
   inverted?: boolean;
   /** `false` for a value that never comes near zero (a rate, an average): the axis fits the data. */
@@ -80,12 +83,12 @@ function Areas({ fr, x, stacked, inverted }: { fr: SeriesFrame; x: (i: number) =
 interface Drawn extends LineChartProps { area: boolean; stacked: boolean }
 
 /** Lines over categories, with or without their area: each point a mark the tip walks. */
-function SeriesLines({ label, categories, series, format, formatAxis = format, partial, inverted = false, zero, right, time, height = 'md', class: cls, area, stacked }: Drawn): VNode {
+function SeriesLines({ label, categories, series, format, formatAxis = format, partial, marks, inverted = false, zero, right, time, height = 'md', class: cls, area, stacked }: Drawn): VNode {
   const [boxRef, width] = useBoxWidth();
   const n = categories.length;
   const { active, setActive, onKeyDown } = useActiveMark(n);
   const h = CHART_HEIGHTS[height];
-  const fr = seriesFrame({ width, height: h, series, formatAxis, right, topNote: !!partial, stacked, inverted, standing: area, zero: area ? undefined : zero });
+  const fr = seriesFrame({ width, height: h, series, formatAxis, right, topNote: !!partial || marksIn(marks, n).length > 0, stacked, inverted, standing: area, zero: area ? undefined : zero });
   const { plot } = fr;
   const slot = (plot.right - plot.left) / Math.max(1, n);
   const x = (i: number) => plot.left + slot * (i + 0.5);
@@ -97,8 +100,9 @@ function SeriesLines({ label, categories, series, format, formatAxis = format, p
   const cats = categoryAxis(categories, time, plot.right - plot.left);
   const tip = active === null ? null : seriesTip(cats.titles[active] ?? '', series, active, format, right, x(active), plot.top);
   const dots = slot >= 14;
+  const flags = marksAcross(marks, n, plot.left, slot);
   return (
-    <ChartSurface label={label} boxRef={boxRef} onKeyDown={onKeyDown} onLeave={() => setActive(null)} tip={tip} width={width} class={cls}>
+    <ChartSurface label={[label, ...flags.map((f) => f.label)].join(' · ')} boxRef={boxRef} onKeyDown={onKeyDown} onLeave={() => setActive(null)} tip={tip} width={width} class={cls}>
       <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true" class="ds-chart-svg">
         <ValueGrid axis={fr.left} plot={plot} formatAxis={formatAxis} inverted={inverted} />
         {right ? <RightGrid fr={fr} series={series} right={right} inverted={inverted} /> : null}
@@ -119,6 +123,7 @@ function SeriesLines({ label, categories, series, format, formatAxis = format, p
           </g>
         ))}
         {partial && partial.index < n ? <PartialMark x={x(partial.index)} plot={plot} label={partial.label} short={partial.short} /> : null}
+        {flags.map((f, i) => <FlagMark key={i} x={f.x} plot={plot} label={f.label} />)}
         <CategoryLabels labels={cats.labels} plot={plot} active={active} keep={partial?.index} at={cats.at} />
         {categories.map((_, i) => (
           <rect key={i} x={plot.left + slot * i} y={plot.top} width={slot} height={plot.bottom - plot.top + 24} class="ds-chart-hit" onMouseEnter={() => setActive(i)} />

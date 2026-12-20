@@ -343,6 +343,7 @@
       "stackedBars": "Clients by region",
       "stackedBarsSub": "The line is the total of the period before.",
       "quarters": "Orders by quarter",
+      "newSite": "new site",
       "hours": "Sessions by hour, yesterday"
     },
     "story": {

@@ -1,8 +1,8 @@
 import { useId } from 'preact/hooks';
 import type { VNode } from 'preact';
-import { CategoryLabels, Hatch, PartialMark, ValueGrid } from './axes.tsx';
+import { CategoryLabels, FlagMark, Hatch, PartialMark, ValueGrid } from './axes.tsx';
 import { RightGrid, categoryAxis, outerPart, pilePx, seriesFrame, seriesTip, type RightAxis, type SeriesFrame, type TimeAxis } from './cartesian.tsx';
-import { columnGeometry } from './series-layout.ts';
+import { columnGeometry, marksAcross, marksIn, type ChartMark } from './series-layout.ts';
 import { MARKS_MAX } from './series-legend.ts';
 import { ChartSurface, useActiveMark, useBoxWidth } from './surface.tsx';
 import { CHART_HEIGHTS, barPath, colorClass, type ChartColor, type ChartHeight } from './scale.ts';
@@ -32,6 +32,8 @@ export interface ColumnChartProps {
   formatAxis?: (n: number) => string;
   /** The period still running, from this category on: hatched, with its note («dic.: en curso»). */
   partial?: { index: number; label: string; short?: string };
+  /** Named places across the categories (a time, a distance): a dashed line and its label above; one outside them is not drawn. */
+  marks?: readonly ChartMark[];
   /** The main series piled in one column per category, read on the left axis; a comparison is the pile's total. */
   stacked?: boolean;
   /**
@@ -58,21 +60,19 @@ function compareMarks(fr: SeriesFrame, compares: readonly ChartSeries[], stacked
   });
 }
 
-
-
 /**
  * Columns by category, standing on a value axis that starts at zero: one per series side by side, or
  * piled. A comparison is a short line across its column, on a halo of the sheet so it shows over a
  * column of its own hue, or a dashed line through the columns when they are many; with two axes,
  * each side is drawn in the hue of its series.
  */
-export function ColumnChart({ label, categories, series, format, formatAxis = format, partial, stacked = false, inverted = false, right, time, height = 'md', class: cls }: ColumnChartProps): VNode {
+export function ColumnChart({ label, categories, series, format, formatAxis = format, partial, marks, stacked = false, inverted = false, right, time, height = 'md', class: cls }: ColumnChartProps): VNode {
   const [boxRef, width] = useBoxWidth();
   const uid = useId();
   const n = categories.length;
   const { active, setActive, onKeyDown } = useActiveMark(n);
   const h = CHART_HEIGHTS[height];
-  const fr = seriesFrame({ width, height: h, series, formatAxis, right, topNote: !!partial, stacked, inverted, standing: true });
+  const fr = seriesFrame({ width, height: h, series, formatAxis, right, topNote: !!partial || marksIn(marks, n).length > 0, stacked, inverted, standing: true });
   const { plot, mains } = fr;
   const compares = series.filter((s) => s.compare);
   const slot = (plot.right - plot.left) / Math.max(1, n);
@@ -83,8 +83,9 @@ export function ColumnChart({ label, categories, series, format, formatAxis = fo
   const tip = active === null ? null : seriesTip(cats.titles[active] ?? '', series, active, format, right, plot.left + slot * (active + 0.5), plot.top);
   const markClass = (s: ChartSeries, i: number, piled: boolean) => (isPartial(i) ? 'ds-chart-mark ds-chart-mark--partial' : `ds-chart-mark ${colorClass(s.color, 'fill')}`) + (piled ? ' ds-chart-mark--piled' : '');
   const hatches = [...mains, ...compares.filter((c) => !mains.some((m) => m.color === c.color))];
+  const flags = marksAcross(marks, n, plot.left, slot);
   return (
-    <ChartSurface label={label} boxRef={boxRef} onKeyDown={onKeyDown} onLeave={() => setActive(null)} tip={tip} width={width} class={cls}>
+    <ChartSurface label={[label, ...flags.map((f) => f.label)].join(' · ')} boxRef={boxRef} onKeyDown={onKeyDown} onLeave={() => setActive(null)} tip={tip} width={width} class={cls}>
       <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true" class="ds-chart-svg">
         <defs>{hatches.map((s) => <Hatch key={s.name} id={`${uid}-h${s.color}`} color={String(s.color)} />)}</defs>
         <ValueGrid axis={fr.left} plot={plot} formatAxis={formatAxis} inverted={inverted} />
@@ -131,6 +132,7 @@ export function ColumnChart({ label, categories, series, format, formatAxis = fo
           );
         })))}
         {partial && partial.index < n ? <PartialMark x={plot.left + slot * partial.index} plot={plot} label={partial.label} short={partial.short} /> : null}
+        {flags.map((f, i) => <FlagMark key={i} x={f.x} plot={plot} label={f.label} />)}
         <CategoryLabels labels={cats.labels} plot={plot} active={active} keep={partial?.index} at={cats.at} />
         {categories.map((_, i) => (
           <rect key={i} x={plot.left + slot * i} y={plot.top} width={slot} height={plot.bottom - plot.top + 24} class="ds-chart-hit" onMouseEnter={() => setActive(i)} />

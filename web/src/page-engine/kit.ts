@@ -15,8 +15,8 @@ export { Problems } from './problems.tsx';
 export { warningsAt } from '../../../src/shared/pages/validate.ts';
 export { DesignIcon } from '../design/Icon.tsx';
 export {
-  BannerBar, ChartFrame, ChartGrid, EmptyNotice, Indicator, IndicatorRow, NetworkChart, PageTabs, PeriodChart, SegmentedControl, StatusBadge,
-  TimelineChart, networkTable, nthColor, periodTable, timelineTable, type PeriodSelection,
+  BannerBar, BarTable, ChartFrame, ChartGrid, ColumnChart, ColumnSearch, EmptyNotice, Indicator, IndicatorRow, LineChart, NetworkChart, PageTabs, PeriodChart,
+  SegmentedControl, StatusBadge, TimelineChart, networkTable, nthColor, periodTable, timelineTable, type ChartSeries, type PeriodSelection,
 } from '../design/primitives.tsx';
 
 /** One of the app's own words for its pages (`<id>.pages.*` in its messages), in the reader's language. */

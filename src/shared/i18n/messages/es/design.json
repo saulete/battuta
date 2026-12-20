@@ -343,6 +343,7 @@
       "stackedBars": "Clientes por zona",
       "stackedBarsSub": "La raya es el total del periodo anterior.",
       "quarters": "Pedidos por trimestre",
+      "newSite": "web nueva",
       "hours": "Sesiones por hora, ayer"
     },
     "story": {
