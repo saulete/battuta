@@ -79,6 +79,17 @@ test('trust gaps (hidden lines): what `$(…)` and backticks hide is read apart,
       assert.equal(ask(line), false, line);
     }
   }
+  for (const ask of [read(false), read(true)]) {
+    // From `--` on, `-b` is a file and what follows it a path: never the name of a new branch.
+    for (const line of ['git checkout -- -b ../fuera', 'git checkout HEAD -- -b ../fuera', 'git checkout main -- -B ../fuera', 'git restore -- -b ../fuera', 'git restore -b ../fuera']) {
+      assert.equal(ask(line), true, line);
+    }
+    // A here-document whose tag is not quoted runs the commands in its text; with a quoted tag, its text is text.
+    for (const line of ['cat <<EOF\n$(find ../fuera -delete)\nEOF', 'cat <<EOF\n`find ../fuera -delete`\nEOF', 'cat <<-EOF\n\t$(find ../fuera -delete)\n\tEOF',
+      'mitool <<EOF\n$(find ../fuera -delete)\nEOF']) assert.equal(ask(line), true, line);
+    for (const line of ["cat <<'EOF' > notas.md\n$(find ../fuera -delete)\nEOF", 'cat <<"EOF" > notas.md\n`find ../fuera -delete`\nEOF',
+      'cat <<EOF > notas.md\nHola, $USER: notas del día.\nEOF', 'cat <<EOF > notas.md\nTexto normal.\nEOF']) assert.equal(ask(line), false, line);
+  }
   // cmd joins a line ending in `^` with the next one: `cp a.txt src\..\..\x`.
   assert.equal(read(true)('cp a.txt src^\n\\..\\..\\x'), true);
   assert.equal(read(true)('cp a.txt src^\r\n\\..\\..\\x'), true);

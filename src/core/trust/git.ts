@@ -120,9 +120,15 @@ function gitOptions(args: Word[], at: At): { repo: string | null; i: number } | 
 
 /**
  * `checkout` and `restore`: every path they write from another commit (`checkout REF -- .claude/x`),
- * inside and never an assistant's configuration; the name a new branch takes (`-b`, `-B`, `--orphan`) is not a path.
+ * inside and never an assistant's configuration; the name a new branch takes in a checkout, before
+ * `--` (`-b`, `-B`, `--orphan`), is not a path.
  */
-const checksOut = (rest: Word[], at: At) => rest.some((w, k) => !isOption(w) && !['-b', '-B', '--orphan'].includes(rest[k - 1]?.text ?? '') && !inside(w, at, 'write'));
+function checksOut(rest: Word[], at: At, branches: boolean): boolean {
+  // From `--` on every word is a path, `-b` too.
+  const paths = rest.findIndex((w) => w.text === '--');
+  const named = (k: number) => branches && (paths < 0 || k < paths) && ['-b', '-B', '--orphan'].includes(rest[k - 1]?.text ?? '');
+  return rest.some((w, k) => ((paths >= 0 && k > paths) || !isOption(w)) && !named(k) && !inside(w, at, 'write'));
+}
 
 export function gitAsks(args: Word[], at: At): boolean {
   const o = gitOptions(args, at);
@@ -140,7 +146,7 @@ export function gitAsks(args: Word[], at: At): boolean {
   if (sub === 'remote') return ['add', 'set-url', 'rename', 'remove', 'rm'].includes(verb ?? '');
   if (sub === 'branch') return rest.some((w) => /^(-u|--set-upstream-to(=.*)?|--set-upstream)$/.test(w.text));
   if (sub === 'apply') return !t.some((x) => ['--check', '--stat', '--numstat', '--summary'].includes(x)) || t.includes('--apply');
-  if (sub === 'checkout' || sub === 'restore') return checksOut(rest, at);
+  if (sub === 'checkout' || sub === 'restore') return checksOut(rest, at, sub === 'checkout');
   // Without the index, grep and diff read any file they are given.
   if ((sub === 'grep' || sub === 'diff') && t.includes('--no-index')) return readsOutside(sub, rest.filter((w) => w.text !== '--no-index'), at);
   return false;
