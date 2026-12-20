@@ -40,13 +40,24 @@ test('never a run by hand, one that went well or still goes, one seen, skipped, 
   assert.deepEqual(failedRunNotices(view, new Set(), 500, texts), []);
 });
 
-test('the watcher tells each failure once, and forgets the runs that left the list', () => {
+test('the watcher tells each failure once, also after its routine left the list and came back («Eliminar», «Deshacer»)', () => {
   const sent: string[] = [];
   const watch = runFailureNotices({ since: 500, notice: (n) => sent.push(n.askId), texts: () => texts });
   watch({ routines: [routine([run({ id: 'a' })])] });
   watch({ routines: [routine([run({ id: 'a' }), run({ id: 'b' })])] });
-  watch({ routines: [routine([run({ id: 'b' })])] });
-  assert.deepEqual(sent, ['routine-a', 'routine-b']);
+  watch({ routines: [] });
+  watch({ routines: [routine([run({ id: 'a' }), run({ id: 'b' })])] });
+  assert.deepEqual(sent, ['routine-a', 'routine-b'], 'removed and brought back: nothing told again');
+});
+
+test('an AI run whose session\'s turn failed is not told again here; one that failed without a turn is', () => {
+  const view = { routines: [routine([
+    run({ id: 'turn', sessionId: 's1' }),
+    run({ id: 'ended', sessionId: 's2', error: 'ended' }),
+    run({ id: 'gone', sessionId: 's3', error: 'model-gone' }),
+    run({ id: 'refused', error: 'assistant-off' }),
+  ])] };
+  assert.deepEqual(failedRunNotices(view, new Set(), 500, texts).map((n) => n.runId), ['ended', 'gone', 'refused']);
 });
 
 test('a run the clock starts is marked so; «Lanzar ahora» is not', async () => {

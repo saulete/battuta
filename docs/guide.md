@@ -2450,7 +2450,8 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   a su hora (o recuperada al volver) que falla o no puede arrancar te avisa una vez, como cuando una
   sesión pide permiso: con Battuta abierto en el navegador, un aviso del navegador; sin ninguna pestaña,
   uno del sistema si tienes los avisos encendidos. Dice el nombre de la rutina y «Ha fallado», o
-  «Espera tu permiso para su código» si cambió su código; al pulsarlo se abre esa ejecución. Lo que
+  «Espera tu permiso para su código» si cambió su código; al pulsarlo se abre esa ejecución. Si es
+  de IA y falla su conversación, el aviso es el de esa conversación, uno solo. Lo que
   lanzas tú con «Lanzar ahora» no avisa: ya estás mirando. Lo que cambie
   dentro de `node_modules` o de un entorno de Python, y lo que cargue de fuera de su carpeta, no se vigila. Si su asistente está
   apagado, no está listo (Claude Code sin instalar o sin sesión, OpenCode sin su programa) o su

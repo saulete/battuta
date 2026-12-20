@@ -76,3 +76,25 @@ test('a scheduled run refused for its changed code is told once on the stream; �
     assert.equal(c.notices().length, 1);
   } finally { c.close(); await c.app.close(); await cleanup(); }
 });
+
+test('a scheduled AI run whose turn fails is told once: by its session\'s «Ha fallado», never a second time by the routine', async () => {
+  const { dir, cleanup } = await tempDir();
+  const project = await realpath(await mkdir(join(dir, 'p'), { recursive: true }).then(() => join(dir, 'p')));
+  const c = await start(dir);
+  try {
+    await c.post('/api/projects', { path: project });
+    const r = await c.app.routines.add({ name: 'Resumen', kind: 'ai', prompt: 'fail', schedule: '* * * * *', projectPath: project, notify: 'problems', missed: 'skip' });
+    const runs = () => c.app.routines.view().routines.find((x) => x.id === r.id)!.runs;
+    (c.app.routines as unknown as { routines: { id: string; lastCheck: number }[] }).routines.find((x) => x.id === r.id)!.lastCheck = Date.now() - 61_000;
+    await c.app.routines.tick();
+    await until(() => runs().length >= 1 && runs().at(-1)!.status === 'failed', 'the run failed');
+    const failed = runs().at(-1)!;
+    assert.deepEqual([failed.byClock, failed.error ?? null, !!failed.sessionId], [true, null, true], 'its turn failed in its session');
+    await until(() => c.notices().length > 0, 'the notice');
+    // More events of the routines: a notice the routine would send has had every chance to go.
+    await c.post(`/api/routines/${r.id}`, { paused: true });
+    await c.post(`/api/routines/${r.id}`, { paused: false });
+    await until(async () => (await c.app.routines.view()).routines.find((x) => x.id === r.id)?.paused === false, 'resumed');
+    assert.deepEqual(c.notices().map((n) => n.askId), [`turn-${failed.sessionId}`], 'one notice, the session\'s');
+  } finally { c.close(); await c.app.close(); await cleanup(); }
+});
