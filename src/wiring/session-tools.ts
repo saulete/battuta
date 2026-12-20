@@ -31,7 +31,7 @@ import { readPlainBytes } from '../system/deliverable-files.ts';
 import { MAX_FILE } from '../system/history.ts';
 import { readDocumentTool } from '../core/read-document.ts';
 import { flowErrorsText, flowGuideTool, loadFlow } from '../core/flows/index.ts';
-import { mailDraftTool } from '../core/mail/index.ts';
+import { mailDraftTool, mailDraftAuthorFor } from '../core/mail/index.ts';
 import type { MailService } from '../core/mail/index.ts';
 import { HELD_TEXT, heldPageCalls, holdTools, recipeBeyond, routineBeyond, type HeldCheck, type HeldNow } from '../core/session-limits/index.ts';
 import type { HeldLimits } from '../shared/session-limits.ts';
@@ -331,7 +331,9 @@ export function createSessionTools(d: SessionToolsDeps) {
     leave: (order) => {
       const s = getSessions()?.view(sessionId)?.summary;
       const routine = s?.routineId ? getRoutines()?.view().routines.find((r) => r.id === s.routineId)?.name : undefined;
-      return d.mail.leaveDraft(order, { by: 'session', actor: { kind: 'session', id: sessionId, for: d.personId }, name: routine ?? s?.name ?? sessionId });
+      return d.mail.leaveDraft(order, mailDraftAuthorFor({
+        sessionId, personId: d.personId, routineId: s?.routineId, routineName: routine, sessionName: s?.name,
+      }));
     },
     trial: () => isTrialSummary(getSessions()?.view(sessionId)?.summary),
   });

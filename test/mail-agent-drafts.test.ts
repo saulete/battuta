@@ -6,7 +6,7 @@ import { Access } from '../src/core/access.ts';
 import { guardDataStore, type DataStore, type StoreContext } from '../src/core/data-store.ts';
 import { MailDrafts, MAIL_DRAFTS_SPACE } from '../src/core/mail/drafts.ts';
 import { MailService } from '../src/core/mail/service.ts';
-import { AGENT_DRAFTS_PER_HOUR, MailAgentDraftError, type MailAgentDraftCode, type MailDraftAuthor, type MailDraftOrder } from '../src/core/mail/service/agent-drafts.ts';
+import { AGENT_DRAFTS_PER_HOUR, MailAgentDraftError, mailDraftAuthorFor, type MailAgentDraftCode, type MailDraftAuthor, type MailDraftOrder } from '../src/core/mail/service/agent-drafts.ts';
 import { mailDraftTool } from '../src/core/mail/tools.ts';
 import { connectorStep, NEEDS_CONFIRMATION } from '../src/core/flows/index.ts';
 import { flowTools } from '../src/wiring/flow-tools.ts';
@@ -52,6 +52,7 @@ interface Harness {
   access: Access;
   drafts: MailDrafts;
   dataStore: DataStore;
+  audits: Array<{ at: number; principal: string; action: string; detail?: string }>;
   accountId: string;
   box(): ImapMessage[];
   rows(): Promise<number>;
@@ -79,8 +80,10 @@ async function setup(o: { second?: 'mine' | 'other'; noAccount?: boolean } = {})
   const access = new Access(join(dir, 'access.json'), 'p1');
   await access.load();
   let moduleOn = true;
+  const audits: Harness['audits'] = [];
   const make = (): MailService => new MailService({
     home: dir, secrets, principalId: 'p1', principalName: 'Ana', store: dataStore, access, moduleOn: () => moduleOn,
+    audit: (event) => { audits.push(event); },
   });
   const first = make();
   await first.start();
@@ -109,7 +112,7 @@ async function setup(o: { second?: 'mine' | 'other'; noAccount?: boolean } = {})
     await writeFile(file, JSON.stringify(data));
   }
   const h: Harness = {
-    imap, imapOptions, smtp, access, drafts, dataStore, accountId,
+    imap, imapOptions, smtp, access, drafts, dataStore, audits, accountId,
     service: make(),
     box: () => imap.mailboxes.get('Drafts')?.messages ?? [],
     rows: () => dataStore.count(ctx, MAIL_DRAFTS_SPACE, {}),
@@ -389,6 +392,49 @@ test('a conector step with battuta__dejar_borrador: leaves the draft, waits for 
     assert.ok(!bad.ok && /address is not valid/.test(bad.error));
     assert.equal(await h.rows(), 2);
     assert.equal(h.smtp.messages.length, 0);
+  } finally { await h.close(); }
+});
+
+test('a draft left by a routine run is marked as the routine\'s, never as a chat session\'s', async () => {
+  const h = await setup();
+  try {
+    const routine = mailDraftAuthorFor({
+      sessionId: 's-run', personId: 'p1', routineId: 'r1', routineName: 'Informe diario', sessionName: 'Informe diario · ejecución',
+    });
+    assert.deepEqual(routine, {
+      by: 'flow', actor: { kind: 'session', id: 's-run', for: 'p1' }, name: 'Informe diario',
+    });
+    const left = await h.service.leaveDraft(order(), routine);
+    const view = (await h.service.drafts()).drafts.find((d) => d.id === left.id)!;
+    assert.equal(view.by, 'flow', 'the card says «la rutina»');
+    assert.equal(view.byName, 'Informe diario');
+
+    const chat = mailDraftAuthorFor({ sessionId: 's-chat', personId: 'p1', routineId: null, sessionName: 'Preparar facturas' });
+    assert.deepEqual(chat, {
+      by: 'session', actor: { kind: 'session', id: 's-chat', for: 'p1' }, name: 'Preparar facturas',
+    });
+    const fallback = mailDraftAuthorFor({ sessionId: 's-run2', personId: 'p1', routineId: 'r2', sessionName: 'Rutina borrada' });
+    assert.equal(fallback.by, 'flow', 'a run whose routine is gone is still a routine\'s');
+    assert.equal(fallback.name, 'Rutina borrada');
+  } finally { await h.close(); }
+});
+
+test('dejar un borrador deja una línea de auditoría, como enviar; un rechazo no deja ninguna', async () => {
+  const h = await setup();
+  try {
+    const left = await h.service.leaveDraft(order({ subject: 'Asunto privado', text: 'Cuerpo privado' }), SESSION);
+    const lines = h.audits.filter((e) => e.action === 'mail.draft');
+    assert.equal(lines.length, 1, 'one audit line for the draft');
+    assert.equal(lines[0]!.principal, 'p1', 'the person it works for');
+    assert.ok(lines[0]!.detail?.includes(h.accountId), 'the account is named');
+    assert.ok(!lines[0]!.detail!.includes('carla@example.com'), 'no address in the audit');
+    assert.ok(!lines[0]!.detail!.includes('Cuerpo privado'), 'no body in the audit');
+    assert.ok(!lines[0]!.detail!.includes('Asunto privado'), 'no subject in the audit');
+
+    const before = h.audits.length;
+    await refused(h.service.leaveDraft(order({ text: '   ' }), SESSION), 'empty');
+    assert.equal(h.audits.length, before, 'a refused draft leaves no line');
+    void left;
   } finally { await h.close(); }
 });
 

@@ -17,7 +17,7 @@ export { MailMoveError } from './moves.ts';
 export { MailSummaryError } from './summary.ts';
 export { MailSearchError } from './search/index.ts';
 export type { MailAttachmentSink, MailAttachmentIo } from './attachments/index.ts';
-export { MailAgentDraftError } from './service/agent-drafts.ts';
+export { MailAgentDraftError, mailDraftAuthorFor } from './service/agent-drafts.ts';
 export type { MailDraftOrder } from './service/agent-drafts.ts';
 export {
   MAIL_ACTION_FLOW_TOOL, MAIL_DRAFT_FLOW_TOOL, MAIL_SEND_FLOW_TOOL, MAIL_DRAFT_NOTE, draftOrderOf,
