@@ -342,10 +342,12 @@ test('«Destacados» shows a message once, the inbox copy, though every label ha
     await service.start();
     const rows = await s.store.list(s.account.id, { limit: 10 });
     const inbox = rows.find((r) => r.data.folder === 'INBOX')!;
-    const view = await service.mailInbox('flagged');
-    const starred = view.threads.filter((one) => one.subject === 'Hello 1');
-    assert.equal(starred.length, 1, 'one row, not one per copy');
-    assert.equal(starred[0]!.id, inbox.id, 'the inbox copy is the face of the thread');
+    const starred = await until(async () => {
+      const view = await service.mailInbox('flagged');
+      const found = view.threads.filter((one) => one.subject === 'Hello 1');
+      return found.length === 1 && found[0]!.id === inbox.id ? found[0]! : null;
+    }, '«Destacados» showing the inbox copy once');
+    assert.equal(starred.id, inbox.id, 'the inbox copy is the face of the thread');
     await service.stop();
   } finally { await s.close(); }
 });

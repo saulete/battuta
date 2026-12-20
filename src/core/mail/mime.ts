@@ -23,7 +23,7 @@ export interface ParseMailOptions {
   maxHtmlBytes?: number;
   /** How long the worker may take (10 s by default). */
   timeoutMs?: number;
-  /** The files' own bytes for a forward; the worker never asks for them. */
+  /** The files' own bytes for a forward or a received attachment; the worker returns them transferred. */
   contents?: boolean;
 }
 export const MAX_MAIL_BYTES = 10 * 1024 * 1024;
@@ -118,13 +118,14 @@ export async function parseMailHere(raw: string | Uint8Array, o: ParseMailOption
 }
 
 /**
- * The files of one message, bytes included, for a forward: the same parser and the same caps as
- * `parseMailHere`. The raw was already limited by the caller, so this runs in process; the worker is
- * for mail Battuta only reads, not for the bytes it must keep.
+ * The files of one message, bytes included, for a forward or a received attachment: the same
+ * parser, caps and worker deadline as `parseMail`, with each file's bytes transferred back to this
+ * thread. The raw was already limited by the caller; the worker still keeps a hostile message from
+ * holding the server.
  */
 export async function parseMailContents(raw: string | Uint8Array, o: ParseMailOptions = {}): Promise<MailAttachmentContent[]> {
-  const parsed = await parseMailHere(raw, { ...o, contents: true });
-  return parsed.contents ?? [];
+  const mail = await parseInWorker(raw, { ...o, contents: true });
+  return mail.contents ?? [];
 }
 
 /**
@@ -132,11 +133,17 @@ export async function parseMailContents(raw: string | Uint8Array, o: ParseMailOp
  * the size, or one that takes too long, is a `MailMimeError` and never holds the server.
  */
 export async function parseMail(raw: string | Uint8Array, o: ParseMailOptions = {}): Promise<ParsedMail> {
+  return await parseInWorker(raw, { ...o, contents: false });
+}
+
+type WorkerMail = ParsedMail & { contents?: MailAttachmentContent[] };
+
+async function parseInWorker(raw: string | Uint8Array, o: ParseMailOptions): Promise<WorkerMail> {
   if (typeof raw !== 'string' && !(raw instanceof Uint8Array)) throw new MailMimeError('bad-mime', 'not text or bytes');
   const bytes = typeof raw === 'string' ? Buffer.byteLength(raw) : raw.byteLength;
   if (bytes > (o.maxBytes ?? MAX_BYTES)) throw new MailMimeError('too-big', `${bytes}`);
   const body = typeof raw === 'string' ? Buffer.from(raw) : Buffer.from(raw);
-  return await new Promise<ParsedMail>((resolve, reject) => {
+  return await new Promise<WorkerMail>((resolve, reject) => {
     let done = false;
     let worker: Worker | null = null;
     const finish = (fn: () => void): void => {
@@ -150,7 +157,13 @@ export async function parseMail(raw: string | Uint8Array, o: ParseMailOptions = 
     timer.unref?.();
     try {
       worker = new Worker(new URL('./mime-worker.ts', import.meta.url), {
-        workerData: { raw: body, options: { maxBytes: o.maxBytes, maxTextBytes: o.maxTextBytes, maxHtmlBytes: o.maxHtmlBytes } },
+        workerData: {
+          raw: body,
+          options: {
+            maxBytes: o.maxBytes, maxTextBytes: o.maxTextBytes, maxHtmlBytes: o.maxHtmlBytes,
+            ...(o.contents ? { contents: true } : {}),
+          },
+        },
         resourceLimits: { maxOldGenerationSizeMb: MIME_WORKER_MAX_MB },
       });
     } catch (e) {
@@ -158,13 +171,27 @@ export async function parseMail(raw: string | Uint8Array, o: ParseMailOptions = 
       return;
     }
     worker.once('message', (m: unknown) => {
-      const r = m as { ok?: boolean; mail?: ParsedMail; code?: string; detail?: string } | null;
-      if (r?.ok && r.mail) finish(() => resolve(r.mail!));
+      const r = m as { ok?: boolean; mail?: WorkerMail; code?: string; detail?: string } | null;
+      if (r?.ok && r.mail) finish(() => resolve(withContentsBuffers(r.mail!)));
       else finish(() => reject(new MailMimeError(codeOf(r?.code), r?.detail)));
     });
     worker.once('error', (e: Error) => finish(() => reject(new MailMimeError('worker', e.message))));
     worker.once('exit', (code) => { if (!done) finish(() => reject(new MailMimeError('worker', `worker exit ${code}`))); });
   });
+}
+
+/** The transferred bytes arrive as views; wrap them as Buffers without copying them again. */
+function withContentsBuffers(mail: WorkerMail): WorkerMail {
+  if (!mail.contents) return mail;
+  return {
+    ...mail,
+    contents: mail.contents.map((part) => {
+      const content = part.content as unknown;
+      if (Buffer.isBuffer(content)) return part;
+      const view = content as Uint8Array;
+      return { ...part, content: Buffer.from(view.buffer, view.byteOffset, view.byteLength) };
+    }),
+  };
 }
 
 function codeOf(v: unknown): MailMimeErrorCode {
@@ -269,9 +296,12 @@ function contentOf(a: {
   filename: string | null; mimeType: string; related?: boolean; content: ArrayBuffer | Uint8Array | string; encoding?: 'base64' | 'utf8';
 }): MailAttachmentContent {
   const filename = a.filename ? cleanText(a.filename, MAX_NAME) || null : null;
-  const content = typeof a.content === 'string'
+  const source = typeof a.content === 'string'
     ? (a.encoding === 'base64' ? Buffer.from(a.content, 'base64') : Buffer.from(a.content, 'utf8'))
-    : a.content instanceof ArrayBuffer ? Buffer.from(new Uint8Array(a.content)) : Buffer.from(a.content);
+    : a.content instanceof ArrayBuffer ? new Uint8Array(a.content) : a.content;
+  // A Buffer of its own, not from the shared pool: the worker transfers its ArrayBuffer to the parent.
+  const content = Buffer.allocUnsafeSlow(source.byteLength);
+  content.set(source);
   return {
     filename,
     safeName: safeFilename(filename),

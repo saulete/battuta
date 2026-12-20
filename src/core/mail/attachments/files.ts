@@ -201,20 +201,32 @@ export class MailAttachmentFiles {
 
   /**
    * At a start and once a day: a file with no open draft after the keep time goes, with its row. A
-   * draft that is no longer open (sent, dropped, trimmed) does not keep its files alive.
+   * draft that is no longer open (sent, dropped, trimmed) does not keep its files alive. Every old
+   * file goes in the same pass, in batches; rows an open draft still keeps are skipped.
    */
   async sweep(before: number, open: (draft: string) => Promise<boolean>): Promise<number> {
     this.ensureOpen();
-    const rows = await this.store.find(this.ctx, MAIL_ATTACHMENTS_SPACE, {
-      where: [{ field: 'at', op: 'lt', value: before }], order: [{ field: 'at' }, { field: 'id' }], limit: 500,
-    });
-    const gone: MailAttachmentRecord[] = [];
-    for (const row of rows.map(recordOf)) {
-      if (row.draft && await open(row.draft).catch(() => true)) continue;
-      gone.push(row);
+    let removed = 0;
+    let offset = 0;
+    for (;;) {
+      const rows = await this.store.find(this.ctx, MAIL_ATTACHMENTS_SPACE, {
+        where: [{ field: 'at', op: 'lt', value: before }], order: [{ field: 'at' }, { field: 'id' }], limit: 500, offset,
+      });
+      if (!rows.length) break;
+      const gone: MailAttachmentRecord[] = [];
+      let kept = 0;
+      for (const row of rows.map(recordOf)) {
+        if (row.draft && await open(row.draft).catch(() => true)) { kept++; continue; }
+        gone.push(row);
+      }
+      if (gone.length) {
+        await this.deleteRows(gone);
+        removed += gone.length;
+      }
+      offset += kept;
+      if (rows.length < 500) break;
     }
-    await this.deleteRows(gone);
-    return gone.length + await this.io.sweepParts(before).catch(() => 0);
+    return removed + await this.io.sweepParts(before).catch(() => 0);
   }
 
   /** Removing an account takes its files and their bytes with it. */

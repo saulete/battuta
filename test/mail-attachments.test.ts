@@ -159,6 +159,31 @@ test('the folder: a file is written in pieces (0600 in a 0700 folder), a cut one
   } finally { await cleanup(); }
 });
 
+test('a sweep takes more than 500 old files in one pass', async () => {
+  const { dir, cleanup } = await tempDir();
+  const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 5_000 });
+  const store = guardDataStore(raw, { id: 'p1', name: 'Ana' });
+  let clock = Date.now();
+  const io: MailAttachmentIo = {
+    begin: (account, maxBytes) => beginMailAttachment(dir, account, maxBytes),
+    read: (account, id) => readMailAttachment(dir, account, id),
+    remove: (account, id) => removeMailAttachment(dir, account, id),
+    removeAccount: (account) => removeMailAccount(dir, account),
+    sweepParts: (before) => sweepMailParts(dir, before),
+  };
+  const files = new MailAttachmentFiles({ store, person: { id: 'p1', name: 'Ana' }, io, now: () => clock });
+  await files.open();
+  try {
+    for (let i = 0; i < 505; i++) await files.save('a1', `viejo-${i}.txt`, chunksOf(Buffer.from('x')), 1024 * 1024);
+    clock += 25 * 60 * 60_000;
+    assert.equal(await files.sweep(clock - 24 * 60 * 60_000, async () => false), 505, 'all old files go in one sweep');
+    assert.deepEqual((await readdir(join(dir, 'mail-attachments', 'a1'))).filter((n) => !n.endsWith('.part')), []);
+  } finally {
+    await raw.close().catch(() => {});
+    await cleanup();
+  }
+});
+
 test('a decided draft that a trim takes out leaves its files, through the draft store', async () => {
   const { dir, cleanup } = await tempDir();
   const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 5_000 });
