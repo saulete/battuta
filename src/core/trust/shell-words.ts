@@ -3,7 +3,7 @@
  * (command.ts): words with their quotes taken away, the files written by `>` and read by `<`, and the line cut at
  * `;`, `&&`, `||`, `|`, `&`, `(`, `)` and line breaks. A here-document's text (and a `<<<` string)
  * is never read as commands: it is kept as the input of the command it feeds (`stdin`), so code given
- * to `python3 -` or `bash` that way can be read too. A word with a variable or an expansion Battuta cannot see (`$HOME`, `~`, `{a,b}`) is
+ * to `python3 -` or `bash` that way can be read too. A word with a variable or an expansion Battuta cannot see (`$HOME`, `~`, `{a,b}`), or a backslash before what a POSIX shell needs no escape for (`C:\Users`), is
  * marked unknown. What runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`) makes the
  * whole line hidden, except `$(cat <<'EOF' … EOF)` with a quoted tag, the way a commit message is
  * given: its text is the word. Each command says how deep in `( … )` it runs and the cuts around it
@@ -20,6 +20,12 @@ const SPACE = new Set([' ', '\t']);
 const CUTS = new Set([';', '&', '|', '(', ')']);
 /** What a backslash escapes inside double quotes; before anything else it stays. */
 const QUOTED_ESCAPES = new Set(['$', '`', '"', '\\', '\n']);
+/**
+ * What a backslash outside quotes is there to escape in a POSIX shell. Before anything else (`C:\Users`,
+ * `..\fuera`) the word is unknown: bash drops the backslash, but cmd and PowerShell read it as a
+ * folder's separator, so where it goes cannot be told.
+ */
+const ESCAPABLE = new Set([...' \t\'"`$\\|&;()<>*?[]{}#~!=%^,']);
 
 /** `$(cat <<'TAG' … TAG)` at `at`, with a quoted tag (nothing in it expands): its text and where it ends. */
 function catHeredoc(line: string, at: number): { text: string; end: number } | null {
@@ -84,7 +90,7 @@ export function shellSegments(line: string): Parsed {
     if ((c === '<' || c === '>') && n === '(') return { hidden: true };
     if (c === '\\') {
       if (n === '\n') { i += 2; continue; }
-      if (n !== undefined) { text += n; started = true; }
+      if (n !== undefined) { text += n; started = true; if (!ESCAPABLE.has(n)) unknown = true; }
       i += 2; continue;
     }
     if (c === "'") {

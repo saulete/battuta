@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { Access } from '../src/core/access.ts';
 import { commandAsks, stillAsks } from '../src/core/trust/index.ts';
@@ -296,6 +296,21 @@ test('trust: a program of a project Battuta runs by itself (a routine\'s script)
   assert.equal(program('node scripts/informe.mjs', HOME), true, 'a whole home is never a place it works in');
   assert.equal(program('node informe.mjs', join(HOME, 'Documents')), true, 'nor Documents');
   assert.equal(program('node informe.mjs', '/'), true, 'nor the disk\'s root');
+  // The root of the disk the project is on (`C:\` on Windows) and another account's whole home there.
+  assert.equal(program('node informe.mjs', parse(base).root), true, 'nor the root of the project\'s disk');
+  assert.equal(program('node informe.mjs', join(parse(base).root, 'Users', 'luis')), true, 'nor another account\'s home');
   assert.equal(program(`rm -rf ${OUT}`, W), true, 'what a session\'s line would ask still asks');
+  assert.equal(program(`rm -rf '${OUT}'`, W), true, 'quoted too');
   assert.equal(program(`node ${join(HOME, '.battuta', 'x.mjs')}`, W), true, 'Battuta\'s data, named');
+});
+
+test('trust: a backslash a POSIX shell would drop is a place Battuta cannot tell, as cmd and PowerShell read it as a folder\'s separator', () => {
+  // bash reads `C:\Users\ana` as `C:Usersana` and `..\fuera` as `..fuera`, names inside the project;
+  // cmd and PowerShell (a session on Windows without Git Bash) read the folders and go outside.
+  for (const line of ['rm -rf C:\\Users\\ana\\fuera', 'rm -rf ..\\fuera', 'rm -rf \\Users\\ana', 'rm -rf src\\..\\..\\fuera', 'rm -rf .\\..\\fuera', 'cp a.txt ..\\fuera\\a.txt']) {
+    assert.equal(asks(line), true, line);
+    assert.equal(stillAsks({ kind: 'program', command: line, cwd: W, roots: [W] }, [HOME], FORBIDDEN), true, `program: ${line}`);
+  }
+  // What a POSIX shell needs escaped stays a plain word: a space, a quote, a `$`.
+  for (const line of ['rm -rf src/viejo\\ copia', 'rm -rf src/it\\\'s', 'rm -rf src/a\\$b']) assert.equal(asks(line), false, line);
 });
