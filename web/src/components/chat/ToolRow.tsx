@@ -10,11 +10,8 @@ import { commandTitle, fileOf, viewOf } from '../../../../src/shared/tool-view.t
 import { Button, IconButton, StatusBadge, badgeTone } from '../../design/primitives.tsx';
 import { commandState, taskWords, type TaskItem } from '../../command-tasks.ts';
 import type { Tool } from './chat-types.ts';
-import { TASK_STATUS, copy, openPath, openRef } from './chat-shared.ts';
+import { TASK_STATUS, TOOL_OUT_SHOWN, copy, openPath, openRef } from './chat-shared.ts';
 import { Plus, changeOf } from './EditCard.tsx';
-
-/** The most of a tool's result its row unfolds; past it (or cut at the source), «Recortado». */
-const TOOL_OUT_SHOWN = 20_000;
 
 /** Whether the status line asked to show this call. */
 const revealed = (r: { sessionId: string; id: string } | null, sessionId: string, id: string): boolean => r?.sessionId === sessionId && r.id === id;

@@ -6,6 +6,9 @@ import { sessionById } from '../../sessions.ts';
 import { automationViews } from '../../automation.ts';
 import type { Key } from '../../../../src/shared/i18n/t.ts';
 
+/** The most of a tool's result its row unfolds; past it (or cut at the source), «Recortado». */
+export const TOOL_OUT_SHOWN = 20_000;
+
 export const TASK_STATUS: Record<string, Key> = { running: 'task.running', completed: 'task.completed', failed: 'task.failed', stopped: 'task.stopped' };
 
 /** A file in the chat opens where it lives: see `openChatPath`. */
