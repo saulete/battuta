@@ -6,7 +6,7 @@ import { CLAUDE } from '../../../../src/shared/models.ts';
 import { resumeCommand } from '../../../../src/shared/session-name.ts';
 import { api, ApiError } from '../../api.ts';
 import { AskInput, WaitBody, WaitCard, askPhrase } from '../../components/AskCard.tsx';
-import { ChatView } from '../../components/chat/index.ts';
+import { ChatView, openChatFind } from '../../components/chat/index.ts';
 import { ComposerOff } from '../../components/composer/Composer.tsx';
 import { MenuItems, type MenuEntry } from '../../components/Menu.tsx';
 import { OriginBackMark } from '../../components/OriginBackMark.tsx';
@@ -324,8 +324,11 @@ export function OutsidePane({
   };
 
   const menuEntries: MenuEntry[] = [
+    // Its header already holds «Seguir en Battuta»: the chat's search waits here, also on a phone.
+    { label: tr('session.find.open'), icon: 'search', run: () => openChatFind(v.id) },
     {
       label: tr('outside.follow'),
+      sep: true,
       run: follow,
       off: !!reason || closeHint,
       ...(reason ? { tip: tr(reason) } : {}),
@@ -481,6 +484,7 @@ export function OutsidePane({
       <div class="bt-session-chat-body">
         <ChatView
           key={v.id}
+          find
           items={shownItems}
           cwd={v.cwd}
           projectPath={v.projectPath}

@@ -3842,6 +3842,11 @@
    "«Editar» of a routine with no session opens a session that waits: nothing starts, the form is loaded"
   ]
  },
+ "test/e2e-chat-find.test.ts": {
+  "tests": [
+   "the search over a long chat: painted, counted, unfolded, and the map goes to a turn"
+  ]
+ },
  "test/e2e-chat-type.test.ts": {
   "tests": [
    "the chat reads at 14.5, and its code and each turn’s data at 12",
@@ -11144,6 +11149,19 @@
    "a refused edit, or one the turn cut short, is not counted; a made one is, with its own lines",
    "an edit waiting for permission is not counted as a change",
    "the rule, alone: only a call that answered without an error made its change"
+  ]
+ },
+ "test/web-chat-find.test.ts": {
+  "tests": [
+   "Esc closes the bar alone: the turn is not stopped, and the focus goes back",
+   "a chat drawn elsewhere (a trial, Activity) has neither the bar nor the map",
+   "a search that finds too much stops counting at the cap",
+   "landing on folded reasoning or a call inside a run unfolds it",
+   "the header’s button opens the bar of its own session only",
+   "the map is one keyboard stop that goes from turn to turn",
+   "the map marks the person, the answers, the cards and the errors, and nothing else",
+   "the text searched ignores accents and capitals, and says what must unfold for each occurrence",
+   "⌘F / Ctrl+F opens the bar; the search reaches an older page, counts and steps"
   ]
  },
  "test/web-chat-form-mark.test.ts": {

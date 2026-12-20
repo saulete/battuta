@@ -9,6 +9,7 @@ import { commandState, type TaskItem } from '../../command-tasks.ts';
 import type { Thinking, Tool } from './chat-types.ts';
 import { ThinkingRow } from './ThinkingRow.tsx';
 import { ToolItem } from './ToolItem.tsx';
+import { findReveal } from './find-state.ts';
 
 /** Several calls in a row, folded with what they did (spec 6: «una fila con la suma»). */
 export function ToolGroup({ tools, members, cwd, sessionId, byParent, tasks, plain = false }: { tools: Tool[]; /** The calls and the reasoning between them, in order. */ members: (Tool | Thinking)[]; cwd: string; sessionId: string; byParent: Map<string, ChatItem[]>; tasks: Map<string, TaskItem>; /** No development tools (Office): see `rows`. */ plain?: boolean }) {
@@ -38,6 +39,10 @@ export function ToolGroup({ tools, members, cwd, sessionId, byParent, tasks, pla
   useEffect(() => revealTool.subscribe((r) => {
     if (r?.sessionId === sessionId && tools.some((x) => x.id === r.id)) setOpen(true);
   }), [sessionId, tools]);
+  // The chat's search landed on one of its calls or on the reasoning between them.
+  useEffect(() => findReveal.subscribe((r) => {
+    if (r?.sessionId === sessionId && members.some((x) => x.id === r.id)) setOpen(true);
+  }), [sessionId, members]);
   const failures = tools.filter((x) => commandState(x, tasks.get(x.id)) === 'failed').length;
   const failed = failures > 0;
   const shown = open;

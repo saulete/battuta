@@ -381,6 +381,7 @@
     "assistant": "Open the Guide",
     "nextWaiting": "Go to the next session waiting for you",
     "pin": "Pin the session in front of you to the top, or unpin it",
+    "chatFind": "Search inside the chat of the session in front of you",
     "escape": "Close what is open, or go back",
     "yourTurn": "Your turn",
     "nextPrev": "Next and previous",
