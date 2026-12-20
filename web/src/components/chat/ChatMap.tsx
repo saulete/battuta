@@ -141,9 +141,12 @@ export function ChatMap({ rows, how, scroller, reach, hits, leaveBottom }: {
       onClick={(e) => jump(markAt(e.clientY))}
       onKeyDown={onKey}
     >
-      {view ? <span class="chat-map-view" aria-hidden="true" style={{ top: `${(view.first / n) * 100}%`, height: `${((view.last - view.first + 1) / n) * 100}%` }} /> : null}
-      {drawn}
-      {hitMarks}
+      {/* What is seen: a narrow track in the middle of a wider strip that takes the press (24 px or more). */}
+      <span class="chat-map-track" aria-hidden="true">
+        {view ? <span class="chat-map-view" aria-hidden="true" style={{ top: `${(view.first / n) * 100}%`, height: `${((view.last - view.first + 1) / n) * 100}%` }} /> : null}
+        {drawn}
+        {hitMarks}
+      </span>
       {shownTip && box ? (
         <div class="ds-tooltip chat-map-tip" aria-hidden="true" style={{ top: `${box.top + ((shownTip.row + 0.5) / n) * box.height}px`, left: `${box.left}px` }}>
           {labelOf(shownTip)}

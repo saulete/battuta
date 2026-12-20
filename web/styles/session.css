@@ -170,9 +170,11 @@
 ::highlight(chat-find) { background-color: var(--s-amber-soft); }
 ::highlight(chat-find-current) { background-color: var(--s-amber-border); color: var(--brand-ink); }
 /* The map: a mark per turn (right), the rows the search found (left), the stretch on screen behind. */
-.chat-map { flex: none; position: relative; width: 14px; margin: 6px 2px; border-radius: var(--s-radius-sm); cursor: pointer; }
-.chat-map:hover { background: var(--s-hover); }
-.chat-map:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+/* The strip takes the press at a small control's width (a target of 24 px or more); the track drawn in its middle stays 14 px. */
+.chat-map { flex: none; position: relative; width: var(--s-control-sm); margin-block: 6px; border-radius: var(--s-radius-sm); cursor: pointer; }
+.chat-map-track { position: absolute; inset-block: 0; left: 50%; width: 14px; transform: translateX(-50%); border-radius: var(--s-radius-sm); }
+.chat-map:hover .chat-map-track { background: var(--s-hover); }
+.chat-map:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: -2px; }
 .chat-map-view { position: absolute; left: 0; right: 0; min-height: 4px; border-radius: var(--s-radius-sm); background: var(--s-accent-soft); }
 .chat-map-mark { position: absolute; left: 5px; right: 1px; height: 2px; margin-top: -1px; border-radius: var(--s-radius-round); background: var(--s-muted); }
 .chat-map-mark.is-person { background: var(--brand-accent); }

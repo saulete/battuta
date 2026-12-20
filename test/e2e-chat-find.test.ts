@@ -72,6 +72,9 @@ test('the search over a long chat: painted, counted, unfolded, and the map goes 
     await page.waitFor(`!document.querySelector('.chat-find') && !CSS.highlights.has('chat-find')`, 'the bar and its marks gone');
 
     // The map: a click on its last mark goes to the last answer.
+    const widths = await page.eval<{ strip: number; track: number }>(`({ strip: document.querySelector('.chat-map').getBoundingClientRect().width, track: document.querySelector('.chat-map-track').getBoundingClientRect().width })`);
+    assert.ok(widths.strip >= 24, `the strip takes a press of 24 px or more (${widths.strip})`);
+    assert.equal(widths.track, 14, 'what is drawn stays a narrow track');
     const marks = await page.eval<number>(`document.querySelectorAll('.chat-map .chat-map-mark').length`);
     assert.equal(marks, answers.length + 2, 'a mark for the message and for each answer');
     await page.eval(`document.querySelector('.chat').scrollTop = 0`);
