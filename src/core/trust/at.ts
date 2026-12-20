@@ -19,6 +19,8 @@ import { ownedBelow, underForbidden, type Forbidden } from './places.ts';
 export interface At {
   cwd: string | null; roots: readonly string[]; forbidden: Forbidden; homes: readonly string[];
   cdpath?: boolean; gitEnv?: boolean; cdSure?: boolean; cdMoved?: boolean; vars: Set<string>;
+  /** Read the line as a Windows shell may run it (shell-words.ts). */
+  windows?: boolean;
 }
 
 /** How a path is used: read (the place itself counts), changed (strictly below it), or written (and never an assistant's configuration or git's folder). */

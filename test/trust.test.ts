@@ -310,13 +310,39 @@ test('trust: a program of a project Battuta runs by itself (a routine\'s script)
   assert.equal(program(`node ${join(HOME, '.battuta', 'x.mjs')}`, W), true, 'Battuta\'s data, named');
 });
 
-test('trust: a backslash a POSIX shell would drop is a place Battuta cannot tell, as cmd and PowerShell read it as a folder\'s separator', () => {
-  // bash reads `C:\Users\ana` as `C:Usersana` and `..\fuera` as `..fuera`, names inside the project;
-  // cmd and PowerShell (a session on Windows without Git Bash) read the folders and go outside.
-  for (const line of ['rm -rf C:\\Users\\ana\\fuera', 'rm -rf ..\\fuera', 'rm -rf \\Users\\ana', 'rm -rf src\\..\\..\\fuera', 'rm -rf .\\..\\fuera', 'cp a.txt ..\\fuera\\a.txt']) {
-    assert.equal(asks(line), true, line);
-    assert.equal(stillAsks({ kind: 'program', command: line, cwd: W, roots: [W] }, [HOME], FORBIDDEN), true, `program: ${line}`);
+test('trust (backslash): read as Windows may run it, a backslash bash takes as an escape hides the line; bash\'s reading is as before', () => {
+  const read = (windows: boolean) => (line: string) => commandAsks(line, W, roots, [HOME], FORBIDDEN, { windows });
+  const win = read(true);
+  const bash = read(false);
+  // Each reaches outside the project in cmd or PowerShell (a session on Windows without Git Bash),
+  // where a backslash is a folder's separator and `$x` expands; bash reads names inside it.
+  const outside = [
+    'rm -rf C:\\Users\\ana\\fuera', 'rm -rf ..\\fuera', 'rm -rf \\Users\\ana', 'rm -rf src\\..\\..\\fuera', 'rm -rf .\\..\\fuera', 'cp a.txt ..\\fuera\\a.txt',
+    'echo hola > ..\\$x.txt', 'rm -rf ..\\$x', 'cp a.txt ..\\=x', 'cp a.txt ..\\#x', 'cp a.txt ..\\~x', 'cp a.txt ..\\%x', 'cp a.txt ..\\^x', 'cp a.txt ..\\,x',
+    'rm -rf ..\\ x', 'rm -rf "..\\$x"', 'cp a.txt "..\\"x', 'rm -rf ..\\', 'rm -rf ..\\\nrm -rf x',
+    // Where a command ends changes too: PowerShell runs `rm` after `;`; cmd drops its own escape, `^`.
+    'echo a\\;rm -rf ..', 'rm -rf .^.',
+  ];
+  for (const line of outside) {
+    assert.equal(shellSegments(line, { windows: true }).hidden, true, `hidden in Windows' reading: ${line}`);
+    assert.equal(win(line), true, `Windows' reading: ${line}`);
   }
-  // What a POSIX shell needs escaped stays a plain word: a space, a quote, a `$`.
-  for (const line of ['rm -rf src/viejo\\ copia', 'rm -rf src/it\\\'s', 'rm -rf src/a\\$b']) assert.equal(asks(line), false, line);
+  // On Windows the line may also run in Git Bash: hidden, it still asks when bash's reading asks.
+  assert.equal(win('mitool ~/.a\\ws/credentials'), true, 'a key, as Git Bash reads it');
+  assert.equal(win('echo hola\\ mundo'), false, 'hidden, but harmless in every shell');
+  // What bash runs, read as before: an escaped dot, space, quote or `$` is a plain word.
+  for (const line of ['sed -i s/a\\.b/c/ src/a.ts', 'grep foo\\.bar', 'rm -rf src/viejo\\ copia', 'rm -rf src/it\\\'s', 'rm -rf src/a\\$b']) {
+    assert.equal(bash(line), false, `bash's reading: ${line}`);
+  }
+  // A backslash every shell keeps: inside single quotes, or before a letter inside double quotes.
+  assert.equal(shellSegments("cat 'src\\a.ts'", { windows: true }).hidden, false);
+  assert.equal(shellSegments('cat "src\\a.ts"', { windows: true }).hidden, false);
+  // Each platform its reading, for a session's command and for a routine's program.
+  const own = process.platform === 'win32' ? win : bash;
+  for (const line of [...outside, 'sed -i s/a\\.b/c/ src/a.ts']) {
+    assert.equal(asks(line), own(line), `this platform's reading: ${line}`);
+    assert.equal(stillAsks({ kind: 'program', command: line, cwd: W, roots: [W] }, [HOME], FORBIDDEN), own(line), `program: ${line}`);
+  }
+  // On Windows a backslash inside double quotes is a separator: `"..\fuera"` is the parent's.
+  if (process.platform === 'win32') assert.equal(asks('rm -rf "..\\fuera"'), true);
 });

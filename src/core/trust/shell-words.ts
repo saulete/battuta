@@ -3,12 +3,21 @@
  * (command.ts): words with their quotes taken away, the files written by `>` and read by `<`, and the line cut at
  * `;`, `&&`, `||`, `|`, `&`, `(`, `)` and line breaks. A here-document's text (and a `<<<` string)
  * is never read as commands: it is kept as the input of the command it feeds (`stdin`), so code given
- * to `python3 -` or `bash` that way can be read too. A word with a variable or an expansion Battuta cannot see (`$HOME`, `~`, `{a,b}`), or a backslash before what a POSIX shell needs no escape for (`C:\Users`), is
+ * to `python3 -` or `bash` that way can be read too. A word with a variable or an expansion Battuta cannot see (`$HOME`, `~`, `{a,b}`) is
  * marked unknown. What runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`) makes the
  * whole line hidden, except `$(cat <<'EOF' … EOF)` with a quoted tag, the way a commit message is
  * given: its text is the word. Each command says how deep in `( … )` it runs and the cuts around it
  * (`&&`, `|`…), so a `cd` that may not happen is not believed. A heuristic, not a shell parser: what
  * it cannot read is said, never guessed.
+ *
+ * Two readings (`windows`). Bash's, the default: a backslash escapes. Windows': the same line may run
+ * in Git Bash, cmd or PowerShell, and only bash takes a backslash as an escape (`..\$x`, `..\ x`,
+ * `a\;b`, `"..\$x"`, a backslash at a line's end): where its words go and where its commands end
+ * cannot be told, so a backslash bash would take as an escape makes the whole line hidden, and so
+ * does cmd's own escape, a `^` outside quotes (`.^.` is `..` there; PowerShell's backtick is hidden
+ * in both readings). A
+ * backslash bash keeps (inside single quotes, or before a letter inside double quotes) is the same
+ * in every shell.
  */
 
 export interface Word { text: string; unknown: boolean }
@@ -20,12 +29,6 @@ const SPACE = new Set([' ', '\t']);
 const CUTS = new Set([';', '&', '|', '(', ')']);
 /** What a backslash escapes inside double quotes; before anything else it stays. */
 const QUOTED_ESCAPES = new Set(['$', '`', '"', '\\', '\n']);
-/**
- * What a backslash outside quotes is there to escape in a POSIX shell. Before anything else (`C:\Users`,
- * `..\fuera`) the word is unknown: bash drops the backslash, but cmd and PowerShell read it as a
- * folder's separator, so where it goes cannot be told.
- */
-const ESCAPABLE = new Set([...' \t\'"`$\\|&;()<>*?[]{}#~!=%^,']);
 
 /** `$(cat <<'TAG' … TAG)` at `at`, with a quoted tag (nothing in it expands): its text and where it ends. */
 function catHeredoc(line: string, at: number): { text: string; end: number } | null {
@@ -46,7 +49,10 @@ function catHeredoc(line: string, at: number): { text: string; end: number } | n
   }
 }
 
-export function shellSegments(line: string): Parsed {
+/** `windows`: read the line as a Windows shell may run it (above); bash's reading otherwise. */
+export interface Reading { windows?: boolean }
+
+export function shellSegments(line: string, o: Reading = {}): Parsed {
   const segments: Segment[] = [];
   const fresh = (): Segment => ({ words: [], writes: [], reads: [], stdin: [], depth: 0, before: '', after: '' });
   let seg = fresh();
@@ -88,9 +94,11 @@ export function shellSegments(line: string): Parsed {
       i = given.end; continue;
     }
     if ((c === '<' || c === '>') && n === '(') return { hidden: true };
+    if (c === '^' && o.windows) return { hidden: true };
     if (c === '\\') {
+      if (o.windows) return { hidden: true };
       if (n === '\n') { i += 2; continue; }
-      if (n !== undefined) { text += n; started = true; if (!ESCAPABLE.has(n)) unknown = true; }
+      if (n !== undefined) { text += n; started = true; }
       i += 2; continue;
     }
     if (c === "'") {
@@ -112,7 +120,11 @@ export function shellSegments(line: string): Parsed {
         }
         if (d === '`') return { hidden: true };
         if (d === '$') unknown = true;
-        if (d === '\\' && QUOTED_ESCAPES.has(line[j + 1] ?? '')) { if (line[j + 1] !== '\n') text += line[j + 1]; j++; continue; }
+        if (d === '\\' && QUOTED_ESCAPES.has(line[j + 1] ?? '')) {
+          if (o.windows) return { hidden: true };
+          if (line[j + 1] !== '\n') text += line[j + 1];
+          j++; continue;
+        }
         text += d;
       }
       if (j >= line.length) return { hidden: true };

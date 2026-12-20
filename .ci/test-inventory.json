@@ -10467,13 +10467,13 @@
  },
  "test/trust.test.ts": {
   "tests": [
+   "trust (backslash): read as Windows may run it, a backslash bash takes as an escape hides the line; bash's reading is as before",
    "trust (push): only to the branch's own remote; a URL, a path, another remote or a change of remotes asks",
    "trust (reads): a program that reads files reads only inside the folders; Battuta's data and the credential stores ask from any program",
    "trust (review): a session opened in a home, Documents or the disk's root works nowhere without asking",
    "trust (review): the shell's own words, a function's body, code by a here-document, `--`, links, the web and the net",
    "trust (second review): stdin to shells and interpreters, wrappers, git -c, tar, sed e, builtin cd, curl -H @, inline writes, python -m",
    "trust (writes): an assistant's own configuration, git's folder and environment files ask, as the file rule does",
-   "trust: a backslash a POSIX shell would drop is a place Battuta cannot tell, as cmd and PowerShell read it as a folder's separator",
    "trust: a connector's read tool the person set to ask passes; a no and a company's ceiling stay",
    "trust: a program of a project Battuta runs by itself (a routine's script) passes in its project, never in a folder of the system or a whole home",
    "trust: each kind of question, by what the caller knows",
