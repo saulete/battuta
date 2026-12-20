@@ -186,7 +186,7 @@ test('after a restart, «Lanzar» and «Guardar» refuse what no longer holds, a
   }
 });
 
-test('«Lanzar» waits for the proposal to be off the disk; when it cannot be written, 500, nothing launched, it still waits', { skip: process.platform === 'win32' || process.getuid?.() === 0 ? 'folder modes' : false }, async () => {
+test('«Lanzar» waits for the proposal to be off the disk; when it cannot be written, 500, nothing launched, it still waits', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make the data folder refuse a write there' : process.getuid?.() === 0 ? 'root writes everywhere' : false }, async () => {
   const w = await world();
   const work = join(w.dir, 'work');
   await mkdir(work);
