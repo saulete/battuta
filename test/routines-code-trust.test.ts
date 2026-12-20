@@ -116,6 +116,21 @@ test('on: code that cannot be watched is never let through, and its door is neve
   } finally { await s.cleanup(); }
 });
 
+test('on: moved by hand to a project whose code cannot be watched, trust is not asked (nothing written down) and nothing is bound', async () => {
+  const s = await setup();
+  try {
+    const made = await s.r.add(script);
+    s.code['/b'] = { error: 'outside-code' };
+    s.trust(true);
+    await s.r.update(made.id, { projectPath: '/b' });
+    assert.equal(s.asked.length, 0, 'its door, which writes down what it lets pass, is not asked');
+    assert.equal(s.inner().code, undefined, 'the approval of A is forgotten');
+    assert.deepEqual(await s.runOnce(), ['failed', 'outside-code']);
+    assert.deepEqual(s.ran, []);
+    assert.equal(s.asked.length, 0);
+  } finally { await s.cleanup(); }
+});
+
 test('on: the approval happens before any refusal: a changed code never shows, even for a moment, as a run waiting for its permission', async () => {
   const s = await setup();
   try {
