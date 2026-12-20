@@ -617,6 +617,46 @@ test('a mail notice says the sender and the subject, never the body; the mail sc
   appState.value = { ...appState.value!, notifications: 'off' };
 });
 
+test('a scheduled run that failed: one notice per run, whatever tabs or replays bring it again; the routine in front gets none; its click opens the run', async () => {
+  const shown: Array<{ title: string; body?: string; tag?: string; onclick?: () => void }> = [];
+  class FakeNotification {
+    static permission = 'granted';
+    onclick?: () => void;
+    title: string; body?: string; tag?: string;
+    constructor(title: string, o: { body?: string; tag?: string }) { this.title = title; this.body = o.body; this.tag = o.tag; shown.push(this); }
+    close() {}
+  }
+  Object.assign(window, { Notification: FakeNotification });
+  Object.assign(globalThis, { Notification: FakeNotification });
+  window.focus = () => {};
+  appState.value = { ...appState.value!, notifications: 'on' };
+  const failed = { sessionId: '', askId: 'routine-run-1', title: 'Informe', body: 'Ha fallado', routineId: 'r1', runId: 'run-1' };
+  // Its routine's runs on screen: nothing covers it, and it counts as told.
+  location.hash = '#/routines/r-r1?tab=runs';
+  await settle();
+  stream().send('notify', failed, 950);
+  await settle();
+  assert.equal(shown.length, 0, 'the routine is in front');
+  location.hash = '#/your-turn';
+  await settle();
+  stream().send('notify', failed, 951);
+  await settle();
+  assert.equal(shown.length, 0, 'told once already: a replay or another tab does not repeat it');
+  const other = { ...failed, askId: 'routine-run-2', runId: 'run-2', body: 'Espera tu permiso para su código' };
+  stream().send('notify', other, 952);
+  stream().send('notify', other, 953);
+  await settle();
+  assert.deepEqual(shown.map((n) => [n.title, n.body, n.tag]), [['Informe', 'Espera tu permiso para su código', 'routine-run-2']], 'one notice for the run');
+  shown[0]!.onclick!();
+  await settle();
+  assert.equal(location.hash, '#/routines/r-r1?tab=runs&run=run-2', 'its click opens the run on the routine\'s runs');
+  // Turned off: nothing.
+  appState.value = { ...appState.value!, notifications: 'off' };
+  stream().send('notify', { ...failed, askId: 'routine-run-3', runId: 'run-3' }, 954);
+  await settle();
+  assert.equal(shown.length, 1);
+});
+
 test('signed out on the stream: no retry loop, the locked view takes over', async () => {
   server.routes['GET /api/events'] = () => failure(401, 'signed-out');
   stream().end();
