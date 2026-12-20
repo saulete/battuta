@@ -1290,7 +1290,11 @@ con su propio chat, sus permisos y su coste.
   proyecto de esa tarea haya cambiado; nunca sobre las de otro proyecto.
   Abre una tarea con el título de su fila en la tabla o con el de su tarjeta en el tablero. El panel
   abre en lectura: proyecto, asistente, modelo, Cuándo, etapa, sesión, el encargo y el criterio completos
-  (en Markdown, con sus enlaces) e historial con la acción, quién y cuándo. **Editar**, o pulsar un
+  (en Markdown, con sus enlaces) e historial con la acción, quién y cuándo. Una edición del título,
+  el encargo o el criterio guarda el texto de antes y el de después: en el historial completo,
+  **Ver cambios** los enseña lado a lado y **Recuperar el anterior** vuelve a poner el de antes, como
+  cualquier otra edición (si alguien lo cambió mientras tanto, se avisa y no se pisa). Las ediciones
+  de antes de esto no guardaron el texto y se ven como siempre. **Editar**, o pulsar un
   campo, muestra los formularios, con **Guardar** y **Cancelar**. El proyecto, el asistente, el modelo,
   el encargo y el criterio se cambian en Por empezar; Cuándo, en cualquier etapa abierta. El **título**
   también se edita en el formulario, con su etiqueta y su foco; si lo dejas vacío o pasa del máximo,

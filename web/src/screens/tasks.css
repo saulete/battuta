@@ -222,6 +222,8 @@
 .bt-task-page .bt-task-event { font-size: var(--s-text-meta); }
 .bt-task-page .bt-task-event--red .bt-task-event-action { color: var(--s-red); }
 .bt-task-page .bt-task-event--green .bt-task-event-action { color: var(--s-green); }
+/* An edit that kept its texts: its before and after, opened under its line (TaskEditChange). */
+.bt-task-page .bt-task-change-body { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
 
 /* The review detail of Te toca (TaskReviewDetail): the same words and links as before. */
 .bt-task-review {

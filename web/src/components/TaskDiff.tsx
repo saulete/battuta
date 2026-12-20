@@ -34,22 +34,25 @@ export function TaskDiff<F extends TaskProposalField>({ changes, action }: {
   const tr = t.value;
   return (
     <dl class="bt-task-diff" aria-label={tr('tasks.proposal.diffLabel')}>
-      {changes.map((c) => (
-        <div class="bt-task-diff-row" key={c.field}>
-          <dt class="bt-task-label">{tr(FIELD_KEY[c.field])}</dt>
-          <dd>
-            <div class="bt-task-diff-side">
-              <span class="ds-meta">{tr('tasks.proposal.before')}</span>
-              <DiffValue field={c.field} value={c.before} />
-            </div>
-            <div class="bt-task-diff-side">
-              <span class="ds-meta">{tr('tasks.proposal.after')}</span>
-              <DiffValue field={c.field} value={c.after} />
-            </div>
-          </dd>
-          {action?.(c)}
-        </div>
-      ))}
+      {changes.map((c) => {
+        const extra = action?.(c) ?? null;
+        return (
+          <div class="bt-task-diff-row" key={c.field}>
+            <dt class="bt-task-label">{tr(FIELD_KEY[c.field])}</dt>
+            <dd>
+              <div class="bt-task-diff-side">
+                <span class="ds-meta">{tr('tasks.proposal.before')}</span>
+                <DiffValue field={c.field} value={c.before} />
+              </div>
+              <div class="bt-task-diff-side">
+                <span class="ds-meta">{tr('tasks.proposal.after')}</span>
+                <DiffValue field={c.field} value={c.after} />
+              </div>
+            </dd>
+            {extra ? <dd class="bt-task-diff-action">{extra}</dd> : null}
+          </div>
+        );
+      })}
     </dl>
   );
 }

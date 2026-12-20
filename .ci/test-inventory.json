@@ -1574,6 +1574,7 @@
  },
  "test/api-tasks.test.ts": {
   "tests": [
+   "GET /api/tasks/:id/events/:eventId: what an edit kept of the brief; another task or an old event is 404",
    "POST /api/tasks/:id with before: a field that changed meanwhile is 409 stale with the field, nothing written",
    "Tareas comes on in both starting points",
    "Tareas off: its routes answer as a module that is off, and nothing is lost when it comes back",
@@ -9885,6 +9886,19 @@
    "without before, as always: the last write wins"
   ]
  },
+ "test/tasks-edit-history.test.ts": {
+  "tests": [
+   "a history saved before this change (no `change` column) reads as it did, with nothing to read apart",
+   "an accepted proposal and a main task giving its project keep the change too (one place: the store)",
+   "an edit keeps the brief it replaced and the one it wrote; the history line only names the field",
+   "putting the old text back is a normal edit: same before rule, and it keeps its own change",
+   "reading a change: another task's event, a missing one, or a session of another person get nothing",
+   "the cap: a whole brief rewritten fits; a field past what is left is cut, never kept by halves",
+   "the history keeps its cap of events with kept texts: the oldest edits go with what they kept",
+   "title, brief and criteria in one edit: only what really changed is kept, an emptied field is null",
+   "«Quitar» takes the task and its whole history, the kept texts with it"
+  ]
+ },
  "test/tasks-free.test.ts": {
   "tests": [
    "a session cannot rename, move or project a personal task; only add a step to a main one",
@@ -14130,6 +14144,12 @@
   "tests": [
    "the session’s ··· opens the task panel with its name and last message, its project and agent",
    "without Tareas, the session’s ··· does not offer it"
+  ]
+ },
+ "test/web-task-history-change.test.ts": {
+  "tests": [
+   "a task past Backlog: no brief to recover, the title still; a cut field says so; a failed read says so and retries",
+   "«Ver cambios» reads the before and after on demand; «Recuperar el anterior» writes it back with what was read"
   ]
  },
  "test/web-task-page-remove.test.ts": {

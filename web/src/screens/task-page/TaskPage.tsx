@@ -25,6 +25,7 @@ import { isOn } from '../../modules.ts';
 import { TaskForm, type TaskFields } from './TaskForm.tsx';
 import { beforeOf, editOf, fieldsOf, moveFields, STALE_LABEL } from './task-edit.ts';
 import { TaskHistory } from './TaskHistory.tsx';
+import type { TaskRecover } from './TaskEditChange.tsx';
 import { exportTaskFile } from '../../task-export.ts';
 
 type Tr = (key: Key, vars?: Record<string, string | number>) => string;
@@ -205,7 +206,7 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     let alive = true;
     void api.task(task.id).then((d) => { if (alive) setDetail(d); }, () => {});
     return () => { alive = false; };
-  }, [task.id, task.stage, task.delivery?.at, task.placedAt, task.sliceCount, task.slicesDone, detailEpoch]);
+  }, [task.id, task.stage, task.delivery?.at, task.placedAt, task.sliceCount, task.slicesDone, task.text, task.brief, task.criteria, detailEpoch]);
 
   useEffect(() => { if (changesOpen) changesBox.current?.focus(); }, [changesOpen]);
 
@@ -323,7 +324,7 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
    * is what the field read, when it is not what the column shows (a field the person writes in).
    * It answers with the task it now reads, if it read one.
    */
-  const saveField = async (change: TaskMetaChange, before?: TaskEditBefore): Promise<TaskView | null> => {
+  const saveField = async (change: TaskMetaChange | TaskRecover, before?: TaskEditBefore): Promise<TaskView | null> => {
     if (busy) return null;
     const keys = Object.keys(change) as (keyof TaskFields)[];
     setBusy(true);
@@ -610,7 +611,13 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
       ) : null}
 
       <Sheet id="tp-history" title={tr('tasks.history')}>
-        <TaskHistory events={events} />
+        <TaskHistory
+          events={events}
+          edits={{
+            task, busy, may: { text: canEdit, brief: canEditFields, criteria: canEditFields },
+            onRecover: async (change) => { await saveField(change); refreshDetail(); },
+          }}
+        />
       </Sheet>
     </Page>
   );

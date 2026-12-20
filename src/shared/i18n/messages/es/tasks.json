@@ -154,6 +154,16 @@
     "changesHint": "Escribe qué hay que cambiar y se activa «Pedir cambios».",
     "history": "Historial",
     "historyEmpty": "Todavía no hay historial.",
+    "historyChange": {
+      "show": "Ver cambios",
+      "hide": "Ocultar cambios",
+      "loading": "Leyendo el cambio…",
+      "failed": "No se pudo leer el cambio.",
+      "recover": "Recuperar el anterior",
+      "recoverLabel": "Recuperar el anterior: {field}",
+      "current": "Es el valor actual.",
+      "cut": "{field}: era demasiado largo para guardarlo en el historial."
+    },
     "save": "Guardar",
     "noDeliverables": "Sin ficheros entregados.",
     "openTask": "Abrir la tarea «{text}»",

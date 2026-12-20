@@ -34,6 +34,10 @@
   font-size: var(--s-text-ui);
   color: var(--brand-ink);
 }
+.bt-task-diff-row .bt-task-diff-action {
+  display: flex;
+  align-items: center;
+}
 @media (max-width: 640px) {
   .bt-task-diff-row dd { grid-template-columns: 1fr; }
 }

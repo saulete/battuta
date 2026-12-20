@@ -261,6 +261,11 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
       handler: (c) => run(c, async (t) => sendJson(c.res, 200, await t.detail(c.params.id!))),
     },
     {
+      // What one `edited` event kept of the title, brief and criteria: read apart, not with the history.
+      method: 'GET', path: '/api/tasks/:id/events/:eventId', access: 'session',
+      handler: (c) => run(c, async (t) => sendJson(c.res, 200, await t.editChange(c.params.id!, c.params.eventId!))),
+    },
+    {
       method: 'POST', path: '/api/tasks/:id/slices', access: 'session',
       handler: (c) => run(c, async (t) => {
         const b = await c.body(SliceSchema);

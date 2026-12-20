@@ -558,3 +558,25 @@ test('POST /api/tasks/:id with before: a field that changed meanwhile is 409 sta
     assert.equal((await c.post(`/api/tasks/${t.id}`, { brief: 'Sin before' })).status, 200, 'without before, as always');
   } finally { await c.app.close(); await cleanup(); }
 });
+
+test('GET /api/tasks/:id/events/:eventId: what an edit kept of the brief; another task or an old event is 404', async () => {
+  const { dir, cleanup } = await tempDir();
+  const c = await open(dir);
+  try {
+    const t = (await (await c.post('/api/tasks', { text: 'Informe', brief: 'Uno' })).json()) as TaskView;
+    const other = (await (await c.post('/api/tasks', { text: 'Otra' })).json()) as TaskView;
+    assert.equal((await c.post(`/api/tasks/${t.id}`, { brief: 'Dos', before: { brief: 'Uno' } })).status, 200);
+    const { events } = (await (await c.get(`/api/tasks/${t.id}`)).json()) as TaskDetailView;
+    const edited = events.find((e) => e.action === 'edited')!;
+    assert.deepEqual(edited.kept, ['brief']);
+    const r = await c.get(`/api/tasks/${t.id}/events/${edited.id}`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { changes: [{ field: 'brief', before: 'Uno', after: 'Dos' }], cut: [] });
+    assert.equal((await c.get(`/api/tasks/${other.id}/events/${edited.id}`)).status, 404);
+    const created = events.find((e) => e.action === 'created')!;
+    assert.equal((await c.get(`/api/tasks/${t.id}/events/${created.id}`)).status, 404);
+    // Recovering is the same edit as any other: the old text goes back with what the panel read.
+    const back = await c.post(`/api/tasks/${t.id}`, { brief: 'Uno', before: { brief: 'Dos' } });
+    assert.equal(((await back.json()) as TaskView).brief, 'Uno');
+  } finally { await c.app.close(); await cleanup(); }
+});

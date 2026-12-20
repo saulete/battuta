@@ -62,6 +62,15 @@ export const TASKS_DONE_SHOWN = 200;
 export const TASK_OLD_MATCHES_SHOWN = 50;
 /** The history one task keeps: the oldest go when it passes (a task is worked on for days, not years). */
 export const TASK_EVENTS_MAX = 500;
+/** The long fields an `edited` event keeps as they were and as they became, to compare and to recover. */
+export const TASK_KEPT_FIELDS = ['text', 'brief', 'criteria'] as const;
+export type TaskKeptField = (typeof TASK_KEPT_FIELDS)[number];
+/**
+ * What one `edited` event keeps of those fields, before and after added up, in characters: a whole
+ * brief rewritten (twice TASK_BRIEF_MAX) fits. A field that does not fit in what is left is not kept
+ * (`cut`): never half a text. With TASK_EVENTS_MAX it bounds a task's history on disk.
+ */
+export const TASK_EDIT_KEPT_MAX = 40_000;
 /** Slices a feature holds: one level, and no more than this (a work plan, not a backlog). */
 export const TASK_CHILDREN_MAX = 20;
 /** Slices of one feature that may hold a session at once, for cost; the team's own caps also apply. */
@@ -118,6 +127,23 @@ export interface TaskEventView {
   actor: { kind: string; id: string; for?: string };
   /** A `created` event whose text a session wrote (also a proposal the person accepted). */
   bySession?: boolean;
+  /** An `edited` event: the long fields whose before and after it keeps (read apart), when any. */
+  kept?: TaskKeptField[];
+  /** An `edited` event: the long fields it changed but were too long to keep, when any. */
+  cut?: TaskKeptField[];
+}
+
+/** One long field as an edit found it and left it. */
+export interface TaskEditChange {
+  field: TaskKeptField;
+  before: string | null;
+  after: string | null;
+}
+
+/** What an `edited` event keeps, read on demand: the fields kept whole and the ones left out. */
+export interface TaskEditChangeView {
+  changes: TaskEditChange[];
+  cut: TaskKeptField[];
 }
 
 export interface TaskView {

@@ -154,6 +154,16 @@
     "changesHint": "Write what must change and “Ask for changes” turns on.",
     "history": "History",
     "historyEmpty": "No history yet.",
+    "historyChange": {
+      "show": "Show changes",
+      "hide": "Hide changes",
+      "loading": "Reading the change…",
+      "failed": "The change could not be read.",
+      "recover": "Restore previous",
+      "recoverLabel": "Restore previous: {field}",
+      "current": "It is the current value.",
+      "cut": "{field}: too long to keep in the history."
+    },
     "save": "Save",
     "noDeliverables": "No delivered files.",
     "openTask": "Open task “{text}”",
