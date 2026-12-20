@@ -60,8 +60,6 @@ function compareMarks(fr: SeriesFrame, compares: readonly ChartSeries[], stacked
   });
 }
 
-
-
 /**
  * Columns by category, standing on a value axis that starts at zero: one per series side by side, or
  * piled. A comparison is a short line across its column, on a halo of the sheet so it shows over a
