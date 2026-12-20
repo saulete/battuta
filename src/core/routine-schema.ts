@@ -173,6 +173,11 @@ export const DraftSchema = z.object({
   /** «Pedir un cambio»: the routine this proposal replaces. */
   replaces: z.string().max(80).optional(),
   /**
+   * A change that moves its routine to another of the person's projects (spec 6): the same routine, its
+   * id and runs, there. Who takes the proposal checks the folder is one of theirs; never on a flow.
+   */
+  projectPath: z.string().min(1).max(4096).optional(),
+  /**
    * A flow that takes the place of an AI routine («Pasarla a pasos»): that routine is left as it is
    * until the person accepts, and is paused then (never removed), so «Deshacer» brings it back.
    */

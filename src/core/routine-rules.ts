@@ -4,7 +4,7 @@ import type { Routine } from './routine-schema.ts';
 /**
  * Rules of a routine's runs (spec 6), apart from the file that keeps and runs them: «Lanzar
  * ahora» refused while a run still goes, what the clock does with one that fell due while
- * Battuta was away, and which runs fall in a window of the calendar.
+ * Battuta was away, which runs fall in a window of the calendar, and where a routine may move.
  */
 
 /** «Lanzar ahora» with a run of the routine still going: the page asks before a second one. */
@@ -42,4 +42,15 @@ export function runsInWindow(all: readonly Run[], from: number, to: number): Run
   }
   const runs = all.filter((x) => x.at < to && Math.max(x.at, x.lastSkipAt ?? x.at) >= from);
   return { runs, kept };
+}
+
+/**
+ * Whether a routine may move to `to` (spec 6): never to a forbidden place, and never a flow, whose steps,
+ * stored version and chosen inputs belong to its project. Its own project is no move. Whether `to` is
+ * one of the person's projects is the caller's to check, as «Nueva rutina» does.
+ */
+export async function mayMove(r: Pick<Routine, 'kind' | 'projectPath'> | undefined, to: string, forbidden?: (path: string) => Promise<boolean>): Promise<void> {
+  if (!r || r.projectPath === to) return;
+  if (r.kind === 'flow') throw new Error('flow-moves');
+  if (await forbidden?.(to)) throw new Error('forbidden');
 }

@@ -2,7 +2,7 @@ import type { RoutineView, RunView } from '../../src/shared/api.ts';
 import { api } from './api.ts';
 import { automationFormOf, editInSession, lockAutomation, unlockAutomation } from './automation.ts';
 import { errorText, loadRoutines, runStatusKey } from './routines.ts';
-import { isBusy, sessions } from './sessions.ts';
+import { isBusy, projects, sessions } from './sessions.ts';
 import { elapsed, plainLine } from './format.ts';
 import { linesOf } from './room-lines.ts';
 import { appState, t } from './store.ts';
@@ -17,6 +17,19 @@ const lastLines = (text: string, n: number): string => {
 
 /** The run block's marks broken inside what it wraps: a log or a reply can never close it early. */
 const neutral = (x: string): string => x.split(RUN_OPEN).join('[marca]').split(RUN_CLOSE).join('[marca]');
+
+/**
+ * A script that did not start because its file is outside its project (`outside-code`): it may move to
+ * the project that file is in (spec 6), named by its path when Battuta has it (the deepest one).
+ */
+function outsideHint(routine: RoutineView): string {
+  const tr = t.value;
+  const inside = (arg: string, root: string) => arg.startsWith(`${root}/`) || arg.startsWith(`${root}\\`);
+  const home = projects.value
+    .filter((p) => p.exists && !p.hidden && p.path !== routine.projectPath && (routine.command ?? []).some((a) => inside(a, p.path)))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  return home ? tr('routines.fix.outsideMove', { project: home.name, path: home.path }) : tr('routines.fix.outsideCode');
+}
 
 /**
  * The message a fix session gets: the run as it was, its log or conversation, the files it left and
@@ -59,6 +72,7 @@ export function fixMessage(
   const context = [
     tr('routines.fix.dataHead'), RUN_OPEN, neutral(parts.join('\n')), RUN_CLOSE,
     expected ? tr('routines.fix.expectedLine', { text: expected }) : tr('routines.fix.noExpected'),
+    ...(run.error === 'outside-code' ? [outsideHint(routine)] : []),
   ];
   return tr('routines.fix.prompt', { context: context.join('\n') });
 }

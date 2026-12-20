@@ -142,6 +142,33 @@ describe('saving a field by itself', () => {
     assert.equal(sent[1]?.missed, 'skip');
   });
 
+  it('the project: another of the person\'s moves the same routine, with «Deshacer»; a refusal says why and puts it back', async () => {
+    projects.value = [project(), { ...project(), id: 'p2', path: '/w/datos', name: 'datos' }, { ...project(), id: 'p3', path: '/w/oculto', name: 'oculto', hidden: true }];
+    const sent: Record<string, unknown>[] = [];
+    server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 3 + sent.length }; };
+    await draw(h(RoutineSettings, { r: routine() }));
+    const field = box.querySelector<HTMLSelectElement>('#rt-project')!;
+    assert.equal(box.querySelector('label[for="rt-project"]')?.textContent?.trim(), tr('routines.settings.project'), 'a field with its name');
+    assert.deepEqual([...field.options].map((o) => o.value), ['/w/informes', '/w/datos'], 'the projects the form offers, never a hidden one');
+    await choose('#rt-project', '/w/datos');
+    assert.deepEqual([sent[0]?.projectPath, sent[0]?.rev], ['/w/datos', 3]);
+    await act(async () => { await toast.value!.undo!(); });
+    await flush();
+    assert.equal(sent[1]?.projectPath, '/w/informes', '«Deshacer» takes it back');
+    // Refused (a worktree routine, and the project has no git): said, and the field as the server has it.
+    server.routes['POST /api/routines/r1'] = failure(400, 'not-a-repo');
+    await draw(null);
+    await draw(h(RoutineSettings, { r: routine() }));
+    await choose('#rt-project', '/w/datos');
+    assert.equal((box.querySelector('#rt-project') as HTMLSelectElement).value, '/w/informes', 'refused: where the server has it');
+    assert.match(toast.value?.text ?? '', new RegExp(tr('routines.proposal.notRepo').slice(0, 20)));
+  });
+
+  it('a routine with steps shows no project to change', async () => {
+    await draw(h(RoutineSettings, { r: routine({ kind: 'flow', prompt: undefined, flow: { name: 'facturas', version: 'a'.repeat(64) } } as Partial<RoutineView>) }));
+    assert.equal(box.querySelector('#rt-project'), null);
+  });
+
   it('the schedule saves the cron the picker writes', async () => {
     let sent: Record<string, unknown> | null = null;
     server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent = c.body as Record<string, unknown>; return { rev: 4 }; };

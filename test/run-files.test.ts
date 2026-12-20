@@ -23,3 +23,20 @@ test('a file that cannot be reached from the project opens nowhere: a monorepo\'
   assert.equal(runFileTarget(run(), routine('/w/otro'), 'a.md', [], projects), null);
   assert.equal(runFileTarget(run(), undefined, 'a.md', [], projects), null);
 });
+
+test('a run from before the routine moved opens its file in the project it ran in, never the same path in the new one', () => {
+  const both = [{ id: 'pa', path: '/w/a' }, { id: 'pb', path: '/w/b' }];
+  // Ran in A, the routine now in B: A's file.
+  assert.deepEqual(runFileTarget(run({ projectPath: '/w/a' }), routine('/w/b'), 'informes/i.md', [], both), { kind: 'project', id: 'pa', path: 'informes/i.md' });
+  // A run made after the move: in B.
+  assert.deepEqual(runFileTarget(run({ projectPath: '/w/b' }), routine('/w/b'), 'informes/i.md', [], both), { kind: 'project', id: 'pb', path: 'informes/i.md' });
+  // A no longer among the person's projects: it opens nowhere, never in B.
+  assert.equal(runFileTarget(run({ projectPath: '/w/a' }), routine('/w/b'), 'informes/i.md', [], [{ id: 'pb', path: '/w/b' }]), null);
+  // Its worktree, from A's folder.
+  assert.deepEqual(runFileTarget(run({ projectPath: '/w/a', worktree: '/w/a/.battuta-worktrees/i-1' }), routine('/w/b'), 'salida.txt', [], both), { kind: 'project', id: 'pa', path: '.battuta-worktrees/i-1/salida.txt' });
+  // Windows paths.
+  const win = [{ id: 'pw', path: 'C:\\w\\a' }, { id: 'pv', path: 'C:\\w\\b' }];
+  assert.deepEqual(runFileTarget(run({ projectPath: 'C:\\w\\a', worktree: 'C:\\w\\a\\.battuta-worktrees\\i-1' }), routine('C:\\w\\b'), 'salida.txt', [], win)?.id, 'pw');
+  // A run from before the field: as before, the routine's project.
+  assert.deepEqual(runFileTarget(run(), routine('/w/b'), 'informes/i.md', [], both), { kind: 'project', id: 'pb', path: 'informes/i.md' });
+});

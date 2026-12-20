@@ -92,8 +92,9 @@ test('a routine is never saved in a forbidden place: «Crear», propose_routine,
     assert.equal(homeMade.status, 200, JSON.stringify(homeMade.body));
     assert.equal(homeMade.body!.projectPath, home);
 
-    // Editing never moves a routine: the project is not a field of the edit, so ~/.ssh is not taken.
-    assert.equal((await post(`/api/routines/${made.body!.id as string}`, { name: 'Renombrada', projectPath: join(home, '.ssh') })).status, 204);
+    // An edit that moves a routine to a forbidden place is refused whole: ~/.ssh is not taken, nor the name with it.
+    assert.equal((await post(`/api/routines/${made.body!.id as string}`, { name: 'Renombrada', projectPath: join(home, '.ssh') })).status, 400);
+    assert.equal((await post(`/api/routines/${made.body!.id as string}`, { name: 'Renombrada' })).status, 204);
     const edited = (await view()).routines.find((r) => r.id === made.body!.id)!;
     assert.equal(edited.name, 'Renombrada');
     assert.equal(edited.projectPath, work);

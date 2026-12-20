@@ -81,6 +81,10 @@ export function ProposalCard({ item, sessionId }: { item: Extract<ChatItem, { ki
   const replaces = d.replaces ? routinesView.value.routines.find((r) => r.id === d.replaces) : undefined;
   const projectPath = proposal?.projectPath ?? replaces?.projectPath ?? sessions.value.find((s) => s.id === proposal?.sessionId)?.projectPath;
   const project = projects.value.find((p) => p.path === projectPath);
+  // A change that moves its routine to another project (spec 6): said on the card, never silently.
+  // The routine changed may be the one this session's tab is changing (no `replaces`, «Arreglar»).
+  const changed = replaces ?? (inTab && tabView?.draft?.routineId ? routinesView.value.routines.find((r) => r.id === tabView.draft!.routineId) : undefined);
+  const moveTo = d.projectPath && d.projectPath !== (changed?.projectPath ?? projectPath) ? d.projectPath : undefined;
   // Worked out by the server, on the clock the routine will run by (the page's may be another zone's).
   const first = proposal?.first ?? null;
   const run = useRunChoice(d);
@@ -231,6 +235,7 @@ export function ProposalCard({ item, sessionId }: { item: Extract<ChatItem, { ki
         <span class="cat">{tr(d.kind === 'ai' ? 'routines.cls.ai' : 'routines.cls.script')}</span>
         {project && <span class="meta">{project.name}</span>}
         {d.replaces && <StatusBadge tone="accent">{tr('routines.proposal.replaces', { name: replaces?.name ?? d.replaces.slice(0, 8) })}</StatusBadge>}
+        {moveTo && <StatusBadge tone="accent">{tr('routines.proposal.moves', { project: projects.value.find((p) => p.path === moveTo)?.name ?? moveTo })}</StatusBadge>}
         {stale?.state === 'exists' && <StatusBadge tone="amber">{tr(stale.existing?.by === 'work' ? 'routines.proposal.existsShortWork' : 'routines.proposal.existsShortName')}</StatusBadge>}
         {stale?.state === 'applied' && <StatusBadge tone="green">{tr('routines.proposal.applied')}</StatusBadge>}
       </div>

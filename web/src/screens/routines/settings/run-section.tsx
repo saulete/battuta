@@ -9,6 +9,7 @@ import { shownModelText } from '../../../model-names.ts';
 import { ASSISTANT_NAMES, savedAssistant } from '../../../../../src/shared/assistants.ts';
 import type { Key } from '../../../../../src/shared/i18n/t.ts';
 import type { RoutineView } from '../../../../../src/shared/api.ts';
+import { formProjects } from '../../../builder/ProjectPick.tsx';
 import { RoutineModelPill, RoutineModePill, RoutineWherePill } from './run.tsx';
 import { useSetting, useTextSetting } from './use-setting.ts';
 import type { RoutineChange, SaveOptions, SaveResult } from './save.ts';
@@ -32,6 +33,11 @@ export function RunSection({ r, save, locked }: { r: RoutineView; save: Save; lo
   const mode = r.permissionMode ?? 'default';
   const [notify, pickNotify] = useSetting<RoutineView['notify']>(r.notify,
     (next, before) => save({ notify: next }, { notify: before }).then((x) => x.ok));
+  // Another of the person's projects moves the same routine there (spec 6); its own stays listed even
+  // when the list does not show it (a folder outside every project).
+  const [projectPath, pickProject] = useSetting<string>(r.projectPath,
+    (next, before) => save({ projectPath: next }, { projectPath: before }).then((x) => x.ok));
+  const offered = formProjects();
   const name = useTextSetting({
     routineId: r.id,
     value: r.name,
@@ -73,6 +79,15 @@ export function RunSection({ r, save, locked }: { r: RoutineView; save: Save; lo
             </div>
           </Field>
         </>
+      )}
+      {/* A flow's steps and inputs belong to its project: it does not move. */}
+      {r.kind !== 'flow' && (
+        <Field layout="row" id="rt-project" label={tr('routines.settings.project')} hint={tr('routines.settings.projectHint')}>
+          <Select size="sm" value={projectPath} disabled={locked} onChange={(e) => pickProject((e.target as HTMLSelectElement).value)}>
+            {offered.map((p) => <option key={p.path} value={p.path}>{p.name}</option>)}
+            {!offered.some((p) => p.path === projectPath) && <option value={projectPath}>{projectPath}</option>}
+          </Select>
+        </Field>
       )}
       {/* A flow always runs in its project's folder: nothing to choose, so nothing said. */}
       {r.kind !== 'flow' && (

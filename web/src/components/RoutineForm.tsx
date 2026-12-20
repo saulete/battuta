@@ -17,7 +17,7 @@ import { notifyKey, commandLine } from '../routines.ts';
 import { optionLabel } from '../../../src/shared/recipes.ts';
 import { FieldNote, fieldA11y } from '../builder/form-note.tsx';
 import { formProjects } from '../builder/ProjectPick.tsx';
-import type { RoutineMode } from '../../../src/shared/api.ts';
+import type { ProjectView, RoutineMode } from '../../../src/shared/api.ts';
 import { DEFAULT_ASSISTANT, type AssistantId } from '../../../src/shared/assistants.ts';
 
 /**
@@ -33,7 +33,7 @@ function VistaValueList({ values }: { values: string[] }) {
   return <ul class="rn-hand-values">{values.map((v, i) => <li key={i}>{v}</li>)}</ul>;
 }
 
-export function RoutineForm({ draft, onChange, locked = false, lockedNote, changed = [], git = null, tried = false, errors, label, compact = false, hand, changes }: {
+export function RoutineForm({ draft, onChange, locked = false, lockedNote, changed = [], git = null, tried = false, errors, label, compact = false, hand, changes, projects }: {
   draft: RoutineFormDraft;
   onChange: (patch: RoutineFormChange) => void;
   locked?: boolean;
@@ -59,7 +59,12 @@ export function RoutineForm({ draft, onChange, locked = false, lockedNote, chang
    */
   hand?: { onAi: () => void };
   /** The saved routine this form changes: its own assistant, not the first ready, when none is chosen. */
-  changes?: { assistant?: AssistantId | undefined } | undefined;
+  changes?: { assistant?: AssistantId | undefined; projectPath?: string } | undefined;
+  /**
+   * The projects a saved routine may move to (spec 6), in the session's panel: its «Proyecto» field.
+   * A new routine has none here: it is made in the session's project.
+   */
+  projects?: ProjectView[] | undefined;
 }) {
   const tr = t.value;
   const [menu, setMenu] = useState<'assistant' | 'model' | 'mode' | null>(null);
@@ -155,6 +160,16 @@ export function RoutineForm({ draft, onChange, locked = false, lockedNote, chang
           <Field id="rn-name" class={mark('name', '')} label={<>{tr('routines.editForm.name')}{said('name')}</>} error={errors?.name}>
             <Input required maxLength={200} value={draft.name} placeholder={tr('routines.new.namePlaceholder')} onInput={(e) => onChange({ name: (e.target as HTMLInputElement).value })} />
           </Field>
+          {projects && (
+            // Another project moves the same routine there; its attachments were the old project's.
+            <Field id="rn-project" class={mark('projectPath', '')} label={<>{tr('routines.settings.project')}{said('projectPath')}</>} error={errors?.projectPath}
+              hint={changes?.projectPath && draft.projectPath !== changes.projectPath ? tr('routines.proposal.moves', { project: projects.find((p) => p.path === draft.projectPath)?.name ?? draft.projectPath }) : undefined}>
+              <Select value={draft.projectPath} onChange={(e) => onChange({ projectPath: (e.target as HTMLSelectElement).value, attachments: [] })}>
+                {projects.map((p) => <option key={p.path} value={p.path}>{p.name}</option>)}
+                {!projects.some((p) => p.path === draft.projectPath) && <option value={draft.projectPath}>{draft.projectPath}</option>}
+              </Select>
+            </Field>
+          )}
           {kind === 'script' ? (
             <div class="rn-script">
               <span class="rc-label">{tr('builder.command')}</span>

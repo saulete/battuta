@@ -37,6 +37,8 @@ export interface RoutineDraft {
   flujo?: string;
   /** A flow that takes the place of this AI routine («Pasarla a pasos»): paused when the flow is created. */
   converts?: string;
+  /** A change that moves its routine to this other project of the person's (the card says «Pasa al proyecto…»). */
+  projectPath?: string;
   /** A flow: who wrote its examples' answers, the user or the session. */
   answers?: 'user' | 'session';
   /** How each run works, as the session suggests it; `why`, its reason. */

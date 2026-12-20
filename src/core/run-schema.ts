@@ -48,6 +48,8 @@ export const RunSchema = z.object({
   later: z.boolean().optional(),
   /** The worktree it ran in, when the routine runs in a new one each time (spec 6 «Dónde»). */
   worktree: z.string().optional(),
+  /** The project it ran in: the routine may move to another afterwards (spec 6), its runs' files stay there. Absent in runs from before. */
+  projectPath: z.string().max(4096).optional(),
   /**
    * «Lo que dejó»: the files it left, relative to the folder it ran in (the project, or
    * its worktree), newest first. Absent in runs from before, or not looked at yet: nothing.

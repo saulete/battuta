@@ -202,9 +202,13 @@ test('a script routine saves its name and schedule without a proposal, and keeps
       const sid = await c.change(made.id);
       assert.equal(sid, made.sessionId, 'the change reuses the session that made it');
       assert.equal((await c.view(sid)).draft?.proposal, null, 'the proposal is used up');
+      // The form's project moves the routine (spec 6): a folder that is not one of the person's is refused.
+      const elsewhere = await c.save(sid, { draft: form(join(t.dir, 'otro'), { kind: 'script' }), choice: {} });
+      assert.equal(elsewhere.status, 400);
+      assert.equal(await errorOf(elsewhere), 'not-a-project');
       // No proposal and no command: only the fields the card picks; the order stays as it was.
       const saved = await c.save(sid, {
-        draft: form(join(t.dir, 'otro'), { kind: 'script', name: 'otro nombre', schedule: '0 8 * * *', model: 'claude/opus', permissionMode: 'acceptEdits', assistant: 'opencode' }),
+        draft: form(t.dir, { kind: 'script', name: 'otro nombre', schedule: '0 8 * * *', model: 'claude/opus', permissionMode: 'acceptEdits', assistant: 'opencode' }),
         choice: { notify: 'always', missed: 'skip', where: 'main' },
       });
       assert.equal(saved.status, 200, await saved.clone().text());
@@ -231,6 +235,41 @@ test('a script routine saves its name and schedule without a proposal, and keeps
       assert.equal(await errorOf(bad), 'command-by-proposal');
       const after = (await c.routinesOf()).find((x) => x.id === made.id)!;
       assert.deepEqual([after.kind, after.name, after.command], ['script', 'otro nombre', ['node', 'x.mjs']], 'none of the refusals touched it');
+    } finally { await c.a.close(); }
+  } finally { await t.cleanup(); }
+});
+
+test('a script moved from the tab without a proposal binds no code, and a tab from before a change elsewhere is refused', async () => {
+  const t = await tempDir();
+  try {
+    const c = await start(t.dir);
+    try {
+      const b = join(t.dir, 'b');
+      await mkdir(b);
+      await c.post('/api/projects', { path: t.dir });
+      await c.post('/api/projects', { path: b });
+      const made = await scriptRoutine(c, t.dir, ['node', 'x.mjs']);
+      // As kept on disk (the code is never in the page's view), once the save is written.
+      type Kept = { id: string; projectPath: string; code?: unknown };
+      const kept = async (where: string): Promise<Kept> => {
+        let r: Kept | undefined;
+        await until(async () => { r = (JSON.parse(await readFile(join(c.home, 'routines.json'), 'utf8').catch(() => '{"routines":[]}')) as { routines: Kept[] }).routines.find((x) => x.id === made.id); return r?.projectPath === where; }, `routine in ${where}`);
+        return r!;
+      };
+      assert.ok((await kept(t.dir)).code, 'bound when its proposal was saved');
+      const sid = await c.change(made.id);
+      const moved = await c.save(sid, { draft: form(b, { kind: 'script' }), choice: {} });
+      assert.equal(moved.status, 200, await moved.clone().text());
+      assert.equal((await kept(b)).code, undefined, 'moved, nothing approved: its first run there asks for the card');
+      // Changed elsewhere (a pause from Ajustes) after this tab opened: the tab's save is refused, never written back.
+      await c.change(made.id);
+      assert.equal((await c.post(`/api/routines/${made.id}`, { paused: true })).status, 204);
+      const stale = await c.save(sid, { draft: form(t.dir, { kind: 'script' }), choice: {} });
+      assert.equal(stale.status, 409);
+      assert.equal(await errorOf(stale), 'changed');
+      const after = (await c.routinesOf()).find((x) => x.id === made.id)!;
+      assert.deepEqual([after.projectPath, after.paused], [b, true], 'it stays where it was moved, as changed elsewhere');
+      assert.equal((await kept(b)).code, undefined);
     } finally { await c.a.close(); }
   } finally { await t.cleanup(); }
 });
@@ -415,6 +454,43 @@ test('a change\'s save and accepting an equivalent proposal leave the same routi
       const b = all.find((r) => r.id === src)!;
       const pick = (r: typeof a) => [r.name, r.schedule, r.prompt, r.assistant ?? null, r.model ?? null, r.permissionMode ?? null, r.recipe ?? null, r.notify, r.missed, r.where ?? null];
       assert.deepEqual(pick(b), pick(a), 'the same routine either way');
+    } finally { await c.a.close(); }
+  } finally { await t.cleanup(); }
+});
+
+test('a script\'s change saved from the tab with its proposal: the code is approved where the proposal said it goes, never in a project picked by hand on the form', async () => {
+  const t = await tempDir();
+  try {
+    const c = await start(t.dir);
+    try {
+      const b = join(t.dir, 'b');
+      const other = join(t.dir, 'c');
+      await mkdir(b);
+      await mkdir(other);
+      for (const p of [t.dir, b, other]) await c.post('/api/projects', { path: p });
+      type Kept = { id: string; projectPath: string; code?: { print: string } };
+      const kept = async (id: string, where: string): Promise<Kept> => {
+        let r: Kept | undefined;
+        await until(async () => { r = (JSON.parse(await readFile(join(c.home, 'routines.json'), 'utf8').catch(() => '{"routines":[]}')) as { routines: Kept[] }).routines.find((x) => x.id === id); return r?.projectPath === where; }, `routine in ${where}`);
+        return r!;
+      };
+      const moved = async (proposed: string | undefined, onForm: string) => {
+        const made = await scriptRoutine(c, t.dir, ['node', 'x.mjs']);
+        const sid = await c.change(made.id);
+        await c.tool(sid).run(script(['node', 'x.mjs'], { schedule: '0 7 * * *', ...(proposed ? { projectPath: proposed } : {}) }));
+        const proposalId = await c.proposalOf(sid);
+        const saved = await c.save(sid, { draft: form(onForm, { kind: 'script' }), choice: {}, proposalId });
+        assert.equal(saved.status, 200, await saved.clone().text());
+        const r = await kept(made.id, onForm);
+        // The tab keeps the routine as it is now: saving again from it is not refused as an old version.
+        await c.change(made.id);
+        const again = await c.save(sid, { draft: form(onForm, { kind: 'script', name: 'otra vez' }), choice: {} });
+        assert.equal(again.status, 200, await again.clone().text());
+        return r;
+      };
+      assert.ok((await moved(b, b)).code, 'the proposal said B and the form says B: its card is the approval');
+      assert.equal((await moved(b, other)).code, undefined, 'the proposal said B, the form was changed to C by hand: nothing approved in C');
+      assert.equal((await moved(undefined, b)).code, undefined, 'no move proposed, B picked on the form: nothing approved in B');
     } finally { await c.a.close(); }
   } finally { await t.cleanup(); }
 });

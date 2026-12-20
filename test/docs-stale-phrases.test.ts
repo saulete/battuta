@@ -33,6 +33,8 @@ const STALE: { phrase: RegExp; now: string }[] = [
   { phrase: /(herramienta independiente|independent tool) para Claude Code|independent tool for Claude Code/i, now: 'an independent tool, Claude Code optional' },
   { phrase: /No guarda credenciales en ficheros|stores no credentials in files/i, now: 'keys encrypted where there is no secret store' },
   { phrase: /especificación pública \(monousuario\)|public specification \(single-user\)/i, now: 'the core, one person per core' },
+  // A routine changes project from its Ajustes and through a proposal (spec 6).
+  { phrase: /cómo corren sus ejecuciones; el proyecto, la\s+receta/i, now: 'Ajustes changes its project too' },
   // A routine is also made from the page, «Nueva rutina» (spec 6).
   { phrase: /nace hablando con una sesión \(o de una plantilla\)|no hay «Nueva rutina»/i, now: 'talking to a session, from a template or in «Nueva rutina»' },
   // Piece 3 of «Automatizar en la sesión»: the old builder's screens and routes are gone.
