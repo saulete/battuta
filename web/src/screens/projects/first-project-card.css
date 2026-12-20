@@ -3,18 +3,27 @@
   max-width: var(--s-page-narrow);
 }
 
+/* A long path with no spaces wraps inside Mi Espacio's card, never past its edge. */
+.space-card .mono {
+  overflow-wrap: anywhere;
+}
+
 /* Mi Espacio keeps its card and the first-project card takes the rest of the row, as in the sketch. */
-.bt-projects-page .space-row.with-first {
+.bt-projects-page .space-row.with-first,
+.bt-projects-page .first-project-row {
   grid-template-columns: var(--s-page-aside) minmax(0, 1fr);
   align-items: start;
 }
 
-.first-project-slot {
-  display: block;
+/* Alone, with neither Mi Espacio nor its offer, the card takes the whole row. */
+.bt-projects-page .space-row.with-first > .first-project-card:only-child,
+.bt-projects-page .first-project-row > .first-project-card:only-child {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 899.98px) {
-  .bt-projects-page .space-row.with-first {
+  .bt-projects-page .space-row.with-first,
+  .bt-projects-page .first-project-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }

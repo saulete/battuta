@@ -311,6 +311,8 @@
   "tests": [
    "a recorded OpenCode summary gives one compact, with the context it had before, and no measure until the next turn",
    "a recorded OpenCode turn: three cards filled in, their results, the answer and the usage",
+   "a summary OpenCode does on its own is marked automatic, as Claude Code’s auto compaction",
+   "a summary OpenCode started as automatic stays automatic even if its completed line omits the reason",
    "a summary told again while the loaded conversation is replayed says nothing",
    "a summary with no measure before it gives no preTokens, never a zero",
    "an answer and a diff have a memory limit, and the deltas never go past it",
@@ -3899,8 +3901,10 @@
  },
  "test/e2e-project-page.test.ts": {
   "tests": [
+   "a long path with no hyphens wraps inside the Space offer card",
    "the project page: Page, its views and the summary grid; the side column after the main one on a phone",
-   "under a finger «Probar el proyecto de ejemplo» is a 44 px target"
+   "under a finger «Probar el proyecto de ejemplo» is a 44 px target",
+   "without Mi Space the offer and the first-project card sit beside each other on a computer and in one column on a phone"
   ]
  },
  "test/e2e-routines-row.test.ts": {
@@ -6953,6 +6957,8 @@
    "a session from before the record says so and does not fail; resumed, its replay is kept from then on",
    "a sleeping OpenCode session shows its chat, tools too, without starting anything; resumed, nothing twice",
    "a stale record is not dropped by a mere look: only when the conversation is asked for again",
+   "a summary Battuta asked for keeps who asked when the chat is read again from the record",
+   "a summary OpenCode did on its own keeps its automatic notice when read again from the record",
    "a summary's notice is kept in its record: once, after a restart, another tab and reopening the session",
    "an entry that reaches a sleeping session before its record is read neither makes a stale record pass nor shows twice",
    "resumed without having been looked at: its record is read, and nothing is told twice",
@@ -11860,11 +11866,13 @@
    "in English, the card and its actions",
    "it goes as soon as a project arrives, even from another tab",
    "keyboard: the three actions are buttons and closing the box returns the focus to the one that opened it",
-   "nothing, without Mi Space: the card takes the empty notice place",
+   "nothing, without Mi Space: the offer and the card share one row and take the empty notice place",
    "only Mi Space: the card shows the three advantages and the three actions",
    "the card's spacing and its column come from the scheme tokens, and its demo action has a finger's height",
    "the demo is offered only while it is available, and its action makes it and opens it",
-   "with only removed projects, the card still takes the empty notice place",
+   "with only removed projects, the card still takes the empty notice place beside the restore offer",
+   "without Mi Space and without the Space offer, the first-project card is alone and takes the whole row",
+   "without Mi Space but with another project, the Space offer still shows on its own",
    "«Create a project» opens the box in New; «Use a folder» opens it in Folder"
   ]
  },
@@ -13861,16 +13869,18 @@
    "a coordinator whose child is closed is not a team: it stays out with the old ones",
    "a project with no session is not drawn; one with sessions is drawn with all its rows and its count",
    "a project's avatar carries two letters here too, as in the rail",
-   "a quiet coordinator with a quiet child is an open team: both in sight, active, and not a recent one",
+   "a quiet coordinator with a quiet child is an open team: both in sight, not active, and not a recent one",
    "a routine run that is not in sight does not keep a coordinator in the column",
    "a routine's run shows while it works or waits; finished, or with Rutinas off, it does not",
+   "an idle session to see or pinned does not count as active; what waits for the person does",
    "an open team keeps its whole open branch: a grandchild older than the window is in sight too",
    "an open team that moved lately is always shown, after the pinned ones and before the recent, and takes no recent slot",
    "an open team where nothing moved within the recent hours stays out with the old ones",
-   "live outside sessions keep their row in their project, never Battuta's own processes",
+   "live outside sessions keep their row in their project, never Battuta's own processes; an idle one is not active",
    "nothing is folded or saved: the project of the open session shows its rows too",
    "the head of a project whose only session waits says it, as before",
-   "waits · pinned in their order · works · recent ones, 5 at most, and «N más» to the project's Sesiones"
+   "waits · pinned in their order · works · recent ones, 5 at most, and «N más» to the project's Sesiones",
+   "«N activas» counts the ones working for their team or waiting for the person, never the idle head or idle helpers"
   ]
  },
  "test/web-sessions-workspace.test.ts": {

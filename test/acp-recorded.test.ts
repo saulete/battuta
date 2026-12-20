@@ -105,6 +105,29 @@ test('the measure moving before the summary is completed keeps the context from 
   assert.deepEqual(events.filter((e) => e.type === 'compact'), [{ type: 'compact', preTokens: 400_000 }]);
 });
 
+test('a summary OpenCode does on its own is marked automatic, as Claude Code’s auto compaction', () => {
+  for (const reason of ['auto', 'overflow']) {
+    const events: EngineEvent[] = [];
+    const t = new AcpTranslator((e) => events.push(e), () => 0, `cmp-${reason}`, undefined, undefined, OPENCODE_DESCRIPTOR.compactionOf);
+    t.update({ sessionUpdate: 'usage_update', used: 400_000, size: 500_000 });
+    const summary = (status: string, why: string) => ({ sessionUpdate: 'session_info_update', _meta: { 'opencode/compaction': { status, reason: why } } }) as never;
+    t.update(summary('started', reason));
+    t.update(summary('completed', reason));
+    assert.deepEqual(events.filter((e) => e.type === 'compact'), [{ type: 'compact', preTokens: 400_000, auto: true }], reason);
+  }
+});
+
+test('a summary OpenCode started as automatic stays automatic even if its completed line omits the reason', () => {
+  for (const reason of ['auto', 'overflow']) {
+    const events: EngineEvent[] = [];
+    const t = new AcpTranslator((e) => events.push(e), () => 0, `cmp-${reason}2`, undefined, undefined, OPENCODE_DESCRIPTOR.compactionOf);
+    t.update({ sessionUpdate: 'usage_update', used: 400_000, size: 500_000 });
+    t.update({ sessionUpdate: 'session_info_update', _meta: { 'opencode/compaction': { status: 'started', reason } } } as never);
+    t.update({ sessionUpdate: 'session_info_update', _meta: { 'opencode/compaction': { status: 'completed' } } } as never);
+    assert.deepEqual(events.filter((e) => e.type === 'compact'), [{ type: 'compact', preTokens: 400_000, auto: true }], reason);
+  }
+});
+
 test('a summary with no measure before it gives no preTokens, never a zero', () => {
   const events: EngineEvent[] = [];
   const t = new AcpTranslator((e) => events.push(e), () => 0, 'cmp0', undefined, undefined, OPENCODE_DESCRIPTOR.compactionOf);
@@ -142,9 +165,14 @@ test('a summary told again while the loaded conversation is replayed says nothin
 });
 
 test('only started and completed are a summary; a status OpenCode does not tell changes nothing', () => {
-  const of = (status: string) => OPENCODE_DESCRIPTOR.compactionOf!({ 'opencode/compaction': { status } });
-  assert.equal(of('started'), 'started');
-  assert.equal(of('completed'), 'completed');
+  const of = (status: string, reason?: string) => OPENCODE_DESCRIPTOR.compactionOf!({ 'opencode/compaction': { status, ...(reason ? { reason } : {}) } });
+  assert.deepEqual(of('started'), { status: 'started' });
+  assert.deepEqual(of('completed'), { status: 'completed' });
+  assert.deepEqual(of('started', 'manual'), { status: 'started' });
+  assert.deepEqual(of('started', 'auto'), { status: 'started', auto: true });
+  assert.deepEqual(of('completed', 'auto'), { status: 'completed', auto: true });
+  assert.deepEqual(of('started', 'overflow'), { status: 'started', auto: true });
+  assert.deepEqual(of('completed', 'overflow'), { status: 'completed', auto: true });
   for (const other of ['failed', 'cancelled', 'in_progress', '']) assert.equal(of(other), undefined, other);
   assert.equal(OPENCODE_DESCRIPTOR.compactionOf!({}), undefined, 'no meta key');
   assert.equal(OPENCODE_DESCRIPTOR.compactionOf!(undefined), undefined, 'no meta at all');

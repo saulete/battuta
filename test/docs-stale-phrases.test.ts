@@ -159,6 +159,8 @@ const STALE: { phrase: RegExp; now: string }[] = [
   // Ajustes, phase 10: the summary setting says what it does, and the coordination's depth is a yes or no.
   { phrase: /Tamaño máximo de conversación|Maximum conversation size|Niveles de la coordinación|Niveles del equipo/, now: '«Resumir la conversación al llegar a…» and «Ayudantes de ayudantes: sí / no»' },
   { phrase: /Entrega\/revisión|filtro \*\*Etapa = Hecha|primer selector \(Etapa\)/, now: '«Entrega», «Estado = Hecha», the «Filtros» button' },
+  // Summary notices now say who asked: Battuta, the assistant on its own, or the plain notice when unknown.
+  { phrase: /(?:solo queda|solo se ve) el aviso «Conversación resumida para seguir|keeps only the notice “Conversation summarised to go on/i, now: '«Battuta resumió…» when Battuta asks, «La conversación se resumió sola…» when the assistant does, plain otherwise' },
   // No app comes with Battuta any more: the investigation app is installed like any other.
   { phrase: /Las que vienen con Battuta \(`src\/apps\/`|builtInApps|Es una aplicación que viene con Battuta|`src\/apps\/inteligencia\//, now: 'no app comes with Battuta; an installed one by BATTUTA_APP_PATHS' },
   { phrase: /`case-unknown`|Los límites del caso\*\*/, now: '«Los límites de un proyecto», `app-unknown` with its why' },
@@ -194,6 +196,8 @@ test('the stale phrases are found, also across a line break, and today\'s wordin
   assert.equal(stale('El menú dice «Puede crear sesiones y llevar su equipo» y «Parar equipo».').length, 2);
   assert.equal(stale('La protección de Claude Code y los procesos de Claude Code.').length, 2);
   assert.equal(stale('Pulsa «Buscar ahora» o «Intentar de nuevo».').length, 2);
+  assert.equal(stale('En el chat solo se ve el aviso «Conversación resumida para seguir (tenía N tokens)».').length, 1);
+  assert.equal(stale('El aviso es «Battuta resumió la conversación al llegar al 80 % del tamaño máximo (tenía N tokens)» y, si no consta quién lo pidió, «Conversación resumida para seguir (tenía N tokens)».').length, 0);
   assert.equal(stale('Una sesión libre y una parada; «Ficheros adjuntos, léelos»; «Comprobar» y «Reintentar».').length, 0);
   assert.deepEqual(stale([
     'Claude Code or OpenCode; neither is required. Licencia: AGPL 3.0.',

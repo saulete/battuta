@@ -79,6 +79,7 @@ async function show(list: ProjectView[], over: {
 test('only Mi Space: the card shows the three advantages and the three actions', async () => {
   await show([space()]);
   assert.ok(card(), 'the card is there beside Mi Espacio');
+  assert.ok(box.querySelector('.space-row.with-first > .pcard'), 'in the same row as Mi Espacio');
   assert.equal(text(card()!.querySelector('.ds-sheet-title')), tr('projects.first.title'));
   assert.equal(text(card()!.querySelector('.ds-meta')), tr('projects.first.lead'));
   assert.deepEqual(
@@ -89,11 +90,31 @@ test('only Mi Space: the card shows the three advantages and the three actions',
   assert.equal(box.querySelector('.ds-empty-notice'), null, 'no empty notice under the card');
 });
 
-test('nothing, without Mi Space: the card takes the empty notice place', async () => {
+test('nothing, without Mi Space: the offer and the card share one row and take the empty notice place', async () => {
   await show([]);
   assert.ok(card(), 'the card, with no projects at all');
   assert.equal(box.querySelector('.ds-empty-notice'), null, 'the empty notice is not also there');
+  const row = box.querySelector('.first-project-row');
+  assert.ok(row, 'the first-project row');
+  assert.deepEqual([...row.children].map((el) => el.className), ['panel pcard space-card', 'ds-sheet first-project-card'], 'the Space offer and the card sit together');
   assert.deepEqual(labels(), [tr('projects.first.create'), tr('projects.first.useFolder'), tr('projects.first.tryDemo')]);
+});
+
+test('without Mi Space and without the Space offer, the first-project card is alone and takes the whole row', async () => {
+  await show([], { app: { firstTime: { ask: true, parent: '/h/Battuta', parentHasContent: false } } });
+  const row = box.querySelector('.first-project-row');
+  assert.ok(row);
+  assert.equal(row.children.length, 1);
+  assert.ok(row.querySelector(':scope > .first-project-card:only-child'), 'alone in the row');
+  const css = readFileSync(new URL('../web/src/screens/projects/first-project-card.css', import.meta.url), 'utf8');
+  assert.match(css, /\.first-project-row\s*>\s*\.first-project-card:only-child\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1/);
+});
+
+test('without Mi Space but with another project, the Space offer still shows on its own', async () => {
+  await show([view({ id: 'p1', name: 'tienda', lastActivity: Date.now() })]);
+  assert.equal(card(), null, 'there is already a project of the person\'s own');
+  assert.ok(box.querySelector('.pcard.space-card'), 'Mi Espacio is still offered');
+  assert.equal(box.querySelector('.first-project-row'), null);
 });
 
 test('Mi Space and the demo: the card stays, without the demo button', async () => {
@@ -128,13 +149,15 @@ test('a typed search hides it, even when only Mi Space is left', async () => {
   assert.ok(card(), 'clearing the search brings it back');
 });
 
-test('with only removed projects, the card still takes the empty notice place', async () => {
+test('with only removed projects, the card still takes the empty notice place beside the restore offer', async () => {
   await show([
     { ...space(), hidden: true },
     view({ id: 'gone', name: 'borrado', hidden: true, exists: false, deleted: { to: 'system-trash', trashId: null } }),
   ]);
   assert.ok(card(), 'nothing visible, but the card');
   assert.equal(box.querySelector('.ds-empty-notice'), null);
+  const row = box.querySelector('.first-project-row');
+  assert.deepEqual([...row!.children].map((el) => el.className), ['panel pcard space-card', 'ds-sheet first-project-card'], 'the restore offer and the card sit together');
 });
 
 test('«Create a project» opens the box in New; «Use a folder» opens it in Folder', async () => {
@@ -246,6 +269,7 @@ test('the card\'s spacing and its column come from the scheme tokens, and its de
   assert.match(css, /--s-col-gap/);
   assert.match(css, /--s-page-aside/);
   assert.match(css, /--s-lh-ui/);
+  assert.match(css, /\.space-card\s+\.mono\s*\{[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /@media \(max-width: 899\.98px\) and \(pointer: coarse\)\s*\{[\s\S]*\.first-project-demo\s*\{\s*min-height:\s*var\(--s-control-touch\)/);
 });
 

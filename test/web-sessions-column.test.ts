@@ -191,7 +191,7 @@ test('a project\'s head is named by what it shows, starting with the project, an
   assert.equal(head.getAttribute('aria-label'), null, 'no name of its own that could start elsewhere');
   const ear = earText(head);
   assert.match(ear, /^tienda en Sesiones /, 'the avatar\'s letter stays out; then what it does');
-  assert.match(ear, /4 activas · 1 te espera$/, 'and its count');
+  assert.match(ear, /3 activas · 1 te espera$/, 'its count: the two working helpers and the one waiting, not the idle head');
   const seen = words(text(head).replace(/en Sesiones/, ''));
   assert.deepEqual(words(ear.replace(/en Sesiones/, '')), seen[0] === 'ti' ? seen.slice(1) : seen, 'the avatar\'s two letters stay out of the ear');
 });

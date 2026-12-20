@@ -17,7 +17,7 @@ export type ChatItem =
    */
   | { kind: 'task'; id: string; toolUseId?: string; description: string; startedAs?: string; status: string }
   | { kind: 'turn'; id: string; ok: boolean; subtype: string; costUsd: number | null; durationMs: number; costSource?: 'provider' | 'claude' | 'plan' | 'none'; tokens?: number | null; end?: TurnEnd }
-  | { kind: 'notice'; id: string; notice: 'compact' | 'limit' | 'limit-warning' | 'error' | 'info' | 'startup' | 'folder-trust'; text?: string; at?: number; code?: import('./api.ts').StartupCode; vars?: Record<string, string>; detail?: string; /** A compact notice: who asked, and whether the assistant did it by itself. */ by?: 'battuta' | 'person'; auto?: true }
+  | { kind: 'notice'; id: string; notice: 'compact' | 'limit' | 'limit-warning' | 'error' | 'info' | 'startup' | 'folder-trust'; text?: string; at?: number; code?: import('./api.ts').StartupCode; vars?: Record<string, string>; detail?: string; /** A compact notice: whether Battuta asked for it, and whether the assistant did it by itself. */ by?: 'battuta'; auto?: true }
   /**
    * The proposal cards: `restored` when Battuta drew it again from the transcript after a restart:
    * «transcript» with its proposal's id, «old» from a call that did not carry one.

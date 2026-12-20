@@ -79,8 +79,8 @@ export type EngineEvent =
   /** `toolUseId`: the call that started it, when the assistant names it (the chat draws the task on that call's row). */
   | { type: 'task'; phase: 'started' | 'progress' | 'done'; taskId: string; toolUseId?: string; description: string; status?: string }
   | { type: 'rate-limit'; status: 'allowed' | 'allowed_warning' | 'rejected'; resetsAt?: number; limitType?: string; utilization?: number; overageInUse?: boolean; overageStatus?: 'allowed' | 'allowed_warning' | 'rejected'; overageDisabledReason?: string }
-  /** `by`: who asked for it when the stream says (Battuta's own limit, or the person); `auto`: the assistant did it by itself. */
-  | { type: 'compact'; preTokens?: number; by?: 'battuta' | 'person'; auto?: true }
+  /** `by`: `battuta` when Battuta's own limit asked; `auto`: the assistant did it by itself. */
+  | { type: 'compact'; preTokens?: number; by?: 'battuta'; auto?: true }
   | { type: 'model'; model: string }
   /**
    * An ACP agent's effort for the model chosen now: `model` as the agent names it; `levels`, that
