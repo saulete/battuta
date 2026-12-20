@@ -268,6 +268,28 @@ test('which project a folder belongs to', async () => {
   } finally { await f.cleanup(); }
 });
 
+test('a folder added inside another added one is its own project, whichever was added first', async () => {
+  const f = await fixture();
+  try {
+    const outer = join(f.dir, 'Projects');
+    const inner = join(outer, 'Inteligencia', 'caso');
+    await mkdir(inner, { recursive: true });
+    const p = new Projects({ reader: localConversationReader(f.claude), home: f.home });
+    await p.load();
+    await p.add(outer);
+    await p.add(inner);
+    await p.flush();
+    const again = new Projects({ reader: localConversationReader(f.claude), home: f.home });
+    await again.load();
+    for (const q of [p, again]) {
+      assert.equal(await q.projectOf(inner), inner);
+      assert.equal(await q.projectOf(join(inner, 'informes')), inner);
+      assert.equal(await q.projectOf(join(outer, 'otro')), outer);
+      assert.equal(await q.projectOf(outer), outer);
+    }
+  } finally { await f.cleanup(); }
+});
+
 test('the project list is sent again only when what the rail shows changes', () => {
   const now = 100 * 864e5;
   const base = { exists: true, hidden: false, starred: false, worktrees: [], transcripts: 1 };
