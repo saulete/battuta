@@ -213,14 +213,16 @@ export class MailAccountDrafts {
   /** Takes a sent or dropped draft out of the folder; a failure leaves it `cleanup` for later. */
   private async clean(row: MailDraftRecord): Promise<void> {
     if (row.sync !== 'cleanup') await this.d.drafts.update(row.id, { sync: 'cleanup' });
+    // A draft written in another program that the person discards goes to the Trash, not to UID EXPUNGE.
+    const toTrash = row.state === 'discarded' && row.by === 'account';
     await this.d.actions.withDrafts(row.account, this.person(), 'change', async (client, trash) => {
       if (row.uid > 0 && row.folder && row.remoteId) {
-        await removeOwnDraft(client, { folder: row.folder, uidValidity: row.uidValidity, uid: row.uid }, row.remoteId, trash);
+        await removeOwnDraft(client, { folder: row.folder, uidValidity: row.uidValidity, uid: row.uid }, row.remoteId, trash, toTrash);
       }
       if (row.intentId) {
         const box = await draftsFolder(client, false);
         const place = box ? await adopt(client, box.folder, row.intentId, row.intentAt) : null;
-        if (place) await removeOwnDraft(client, place, row.intentId, trash);
+        if (place) await removeOwnDraft(client, place, row.intentId, trash, toTrash);
       }
     });
     await this.d.drafts.update(row.id, { sync: null, uid: 0, intentId: null, intentAt: 0, intentSaved: 0 });

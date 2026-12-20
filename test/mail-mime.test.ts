@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseMail } from '../src/core/mail/mime.ts';
+import { parseMail, parseMailContents } from '../src/core/mail/mime.ts';
 import { MailMimeError } from '../src/shared/mail.ts';
 
 /**
@@ -60,6 +60,45 @@ test('a multipart message: encoded headers, text and HTML, and an attachment', a
   assert.equal(m.hasAttachments, true);
   assert.equal(m.size, Buffer.byteLength(raw));
   assert.equal(m.headers['message-id']?.[0], '<m1@example.com>');
+});
+
+test('parseMailContents parses in the worker, returns exact bytes and honours the deadline', async () => {
+  const pdf = Buffer.from([0, 1, 2, 10, 13, 255, 128, 64]);
+  const raw = message([
+    'From: ana@example.com',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="b"',
+  ], [
+    '--b',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Va adjunto.',
+    '--b',
+    'Content-Type: application/pdf; name="factura.pdf"',
+    'Content-Disposition: attachment; filename="factura.pdf"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    pdf.toString('base64'),
+    '--b',
+    'Content-Type: text/plain; name="vacio.txt"',
+    'Content-Disposition: attachment; filename="vacio.txt"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    '',
+    '--b--',
+    '',
+  ].join('\r\n'));
+  const parts = await parseMailContents(raw, { timeoutMs: 5_000 });
+  assert.equal(parts.length, 2);
+  assert.equal(parts[0]!.filename, 'factura.pdf');
+  assert.equal(parts[0]!.safeName, 'factura.pdf');
+  assert.equal(parts[0]!.mimeType, 'application/pdf');
+  assert.ok(Buffer.isBuffer(parts[0]!.content));
+  assert.deepEqual(parts[0]!.content, pdf);
+  assert.equal(parts[1]!.safeName, 'vacio.txt');
+  assert.equal(parts[1]!.content.byteLength, 0);
+  await assert.rejects(parseMailContents(raw, { maxBytes: 10, timeoutMs: 5_000 }), (e: unknown) => e instanceof MailMimeError && e.code === 'too-big');
+  await assert.rejects(parseMailContents(raw, { timeoutMs: 1 }), (e: unknown) => e instanceof MailMimeError && e.code === 'timeout');
 });
 
 test('an HTML-only message gives a text for the model and keeps the HTML as sent', async () => {

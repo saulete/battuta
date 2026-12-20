@@ -87,10 +87,12 @@ export type DraftRemoval = 'removed' | 'gone' | 'other' | 'stale' | 'elsewhere';
  * folder (`elsewhere`) is not even opened; another epoch (`stale`), a UID no longer there (`gone`)
  * or one with another Message-ID (`other`) get no command that writes. Then the folder is opened
  * read-write and its epoch checked again. With UIDPLUS: `\Deleted` and `UID EXPUNGE` of that UID;
- * without it, a move to the Trash; with neither MOVE nor a Trash, only `\Deleted`. Never a bare
- * EXPUNGE, which would take whatever else is marked. Commands from checked integers only.
+ * without it, a move to the Trash; with neither MOVE nor a Trash, only `\Deleted`. A draft written
+ * in another program that the person discards goes to the Trash when it can (`toTrash`), even with
+ * UIDPLUS: it was theirs, so it is not expunged for good. Never a bare EXPUNGE, which would take
+ * whatever else is marked. Commands from checked integers only.
  */
-export async function removeOwnDraft(client: ImapClient, place: DraftPlace, messageId: string, trash: () => Promise<string | null>): Promise<DraftRemoval> {
+export async function removeOwnDraft(client: ImapClient, place: DraftPlace, messageId: string, trash: () => Promise<string | null>, toTrash = false): Promise<DraftRemoval> {
   const uid = checkedUid(place.uid);
   if (draftsFolderOf(await client.list()) !== place.folder) return 'elsewhere';
   if ((await client.examine(place.folder)).uidValidity !== place.uidValidity) return 'stale';
@@ -104,14 +106,17 @@ export async function removeOwnDraft(client: ImapClient, place: DraftPlace, mess
   }
   if (!same(messageIdIn(header), messageId)) return 'other';
   if ((await client.select(place.folder)).uidValidity !== place.uidValidity) return 'stale';
-  if (client.capabilities().includes('UIDPLUS')) {
+  const uidplus = client.capabilities().includes('UIDPLUS');
+  if (toTrash || !uidplus) {
+    const to = client.capabilities().includes('MOVE') ? await trash() : null;
+    if (to && to !== place.folder) {
+      await client.move(uid, to);
+      return 'removed';
+    }
+  }
+  if (uidplus) {
     await client.command(`UID STORE ${uid} +FLAGS (\\Deleted)`);
     await client.command(`UID EXPUNGE ${uid}`);
-    return 'removed';
-  }
-  const to = client.capabilities().includes('MOVE') ? await trash() : null;
-  if (to && to !== place.folder) {
-    await client.move(uid, to);
     return 'removed';
   }
   await client.command(`UID STORE ${uid} +FLAGS (\\Deleted)`);

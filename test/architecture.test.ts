@@ -34,7 +34,6 @@ export const FROZEN: Readonly<Record<string, number>> = {
   'src/core/connectors.ts': 1244,
   'src/core/deliverables.ts': 1580,
   'src/core/library.ts': 620,
-  'src/core/mail/imap.ts': 608,
   'src/system/files.ts': 647,
   'src/system/history.ts': 601,
   'web/src/inbox/YourTurnDetail.tsx': 671,

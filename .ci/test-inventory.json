@@ -5783,6 +5783,7 @@
    "a draft written in another program with attachments is never saved over nor uploaded: its version stays until the person discards it",
    "a restart with drafts not yet in the account sends them up, once",
    "a server without a Drafts folder gets «Drafts», said once; one that refuses keeps the draft in Battuta",
+   "a trim keeps a row whose copy is still in the account: reading it back does not duplicate it",
    "adopting by Message-ID only takes one copy dated from the attempt on; removing only takes the exact UID",
    "an automatic draft edited (in another program or here) and left behind by its thread stays in the account; «Ignorar» takes it out",
    "edited in another program and then in Battuta: the other version stays on the server, as a draft of its own",
@@ -5792,7 +5793,8 @@
    "the automatic draft is in the account too; «Lo contesto yo», «Ignorar» and a newer message take it out",
    "with UIDPLUS: saving, changing, sending and discarding leave the Drafts folder as they should",
    "without UIDPLUS nor MOVE: the old version is only marked \\Deleted, never expunged",
-   "without UIDPLUS: the old version goes to the Trash, and nothing but that version is ever touched"
+   "without UIDPLUS: the old version goes to the Trash, and nothing but that version is ever touched",
+   "«Descartar» a draft written in another program moves it to the Trash, even with UIDPLUS"
   ]
  },
  "test/mail-accounts.test.ts": {
@@ -5834,12 +5836,14 @@
    "Correo off, or no account: said, and nothing is kept",
    "a bad address, an attachment, an empty text or too many recipients: refused, and no row at all",
    "a conector step with battuta__dejar_borrador: leaves the draft, waits for the click under ask, and a trial leaves nothing",
+   "a draft left by a routine run is marked as the routine's, never as a chat session's",
    "a flow step: no visto bueno by default; with ask set by the person, only after the click",
    "a reply by Message-ID or by Battuta's id takes «Re:», the sender and the thread",
    "a restart with a draft not yet in the account: it is still there and goes up",
    "a routine leaving 50 drafts in a row stops at the cap per hour, and a restart does not reset it",
    "a session leaves a new draft: in the account's Drafts folder and in Battuta, with who prepared it, never sent",
    "a session that is a trial: mail_draft says no draft is left in a trial, and nothing is saved",
+   "dejar un borrador deja una línea de auditoría, como enviar; un rechazo no deja ninguna",
    "mail_draft, the tool: its answer says where the draft is and nothing of it; a refusal says why",
    "no header comes from the subject or the addresses, and the text is kept as data",
    "several accounts: it asks to choose (only this person's), and a reply uses the thread's",
@@ -5857,6 +5861,7 @@
   "tests": [
    "a decided draft that a trim takes out leaves its files, through the draft store",
    "a file name is made safe, typed by its extension and encoded as RFC 2231",
+   "a sweep takes more than 500 old files in one pass",
    "the body: one part without files, multipart/mixed with them, every file an attachment",
    "the folder: a file is written in pieces (0600 in a 0700 folder), a cut one leaves nothing, and a sweep takes stale halves",
    "the registry: an id of another account opens nothing, a claim ties a file, and a sweep takes what no draft keeps"
@@ -6134,6 +6139,7 @@
    "attachment names are cleaned; the safe name is only the last path part",
    "each MailMimeError code is reachable",
    "every header is kept, duplicates included; a group in Cc is unwrapped",
+   "parseMailContents parses in the worker, returns exact bytes and honours the deadline",
    "the caps are by UTF-8 bytes; a message over its size is refused before parsing",
    "the hostile corpus always gives a result, never a throw"
   ]

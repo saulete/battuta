@@ -3,8 +3,13 @@ import { connect as netConnect, isIP, type LookupFunction, type Socket } from 'n
 import { safeMailLookup } from './lookup.ts';
 import { connect as tlsConnect, type ConnectionOptions, type TLSSocket } from 'node:tls';
 import { Reader } from './imap-reader.ts';
-import { ImapError, type ImapErrorCode } from './imap-error.ts';
+import { ImapError } from './imap-error.ts';
 export { ImapError, type ImapErrorCode } from './imap-error.ts';
+import {
+  capabilitiesFromReply, capabilityFromGreeting, parseExamine, parseFetchHeader, parseFetchMeta, parseFetchRaw, parseFolders,
+  quote, searchUids, waitFor, type Response, type Status,
+} from './imap-parse.ts';
+export { quote };
 
 /**
  * A small IMAP4rev1 client of Battuta's own: TLS or STARTTLS, LOGIN, EXAMINE, UID SEARCH, UID FETCH
@@ -74,9 +79,6 @@ const COMMAND_MS = 30_000;
 const MAX_UIDS = 5_000;
 const MAX_RESPONSE_LINES = 1_000;
 const MAX_RESPONSE_TEXT = 256 * 1024;
-
-interface Response { text: string; literal?: Buffer; tail?: string }
-interface Status { status: 'OK' | 'NO' | 'BAD'; text: string; untagged: Response[] }
 
 export class ImapClient {
   private socket: Socket;
@@ -148,8 +150,8 @@ export class ImapClient {
     return await this.serial(async () => {
       const r = await this.send('CAPABILITY');
       for (const line of r.untagged) {
-        const m = /^\* CAPABILITY (.*)$/.exec(line.text);
-        if (m) this.caps = m[1]!.trim().split(/\s+/).filter(Boolean);
+        const caps = capabilitiesFromReply(line.text);
+        if (caps) this.caps = caps;
       }
       this.ok(r, 'CAPABILITY');
       return this.caps;
@@ -186,7 +188,9 @@ export class ImapClient {
     });
   }
 
-  async examine(mailbox: string): Promise<ImapExamine> { return await this.openBox('EXAMINE', mailbox); }
+  async examine(mailbox: string): Promise<ImapExamine> {
+    return await this.openBox('EXAMINE', mailbox);
+  }
 
   /** Select read-write, for a write; only the actions and the flags writer call it. */
   async select(mailbox: string): Promise<ImapExamine> { return await this.openBox('SELECT', mailbox); }
@@ -195,28 +199,11 @@ export class ImapClient {
     return await this.serial(async () => {
       this.selected = null;
       const r = await this.send(`${command} ${quote(mailbox)}`);
-      let exists = 0;
-      let uidValidity = 0;
-      let uidNext = 0;
-      let flags: string[] = [];
-      let highestModSeq: string | undefined, permanentFlags: string[] | undefined;
-      for (const line of r.untagged) {
-        const h = /\[(?:HIGHESTMODSEQ (\d+)|NOMODSEQ|PERMANENTFLAGS \(([^)]*)\))\]/.exec(line.text);
-        if (h?.[2] !== undefined) permanentFlags = h[2].trim().split(/\s+/).filter(Boolean);
-        else if (h) highestModSeq = h[1] ?? '';
-        const e = /^\* (\d+) EXISTS$/.exec(line.text);
-        if (e) exists = Number(e[1]);
-        const u = /\[UIDVALIDITY (\d+)\]/.exec(line.text);
-        if (u) uidValidity = Number(u[1]);
-        const n = /\[UIDNEXT (\d+)\]/.exec(line.text);
-        if (n) uidNext = Number(n[1]);
-        const f = /^\* FLAGS \(([^)]*)\)/.exec(line.text);
-        if (f) flags = f[1]!.trim().split(/\s+/).filter(Boolean);
-      }
       this.ok(r, command);
+      const box = parseExamine(r.untagged);
       // A mailbox without UIDVALIDITY cannot be followed safely across a UID epoch.
-      if (uidValidity < 1) throw new ImapError('bad-response', 'no UIDVALIDITY');
-      this.selected = { exists, flags, uidValidity, uidNext, ...(highestModSeq !== undefined ? { highestModSeq } : {}), ...(permanentFlags ? { permanentFlags } : {}) };
+      if (box.uidValidity < 1) throw new ImapError('bad-response', 'no UIDVALIDITY');
+      this.selected = box;
       return this.selected;
     });
   }
@@ -227,17 +214,7 @@ export class ImapClient {
     return await this.serial(async () => {
       const r = await this.send('LIST "" "*"');
       this.ok(r, 'LIST');
-      const folders: MailFolder[] = [];
-      for (const line of r.untagged) {
-        const m = /^\* LIST \(([^)]*)\) (?:"((?:[^"\\]|\\.)*)"|NIL) (.+)$/.exec(line.text);
-        if (!m) continue;
-        const flags = m[1]!.trim().split(/\s+/).filter(Boolean).map((f) => f.toUpperCase());
-        const delimiter = m[2] === undefined ? null : m[2].replace(/\\(.)/g, '$1');
-        const raw = m[3]!.trim();
-        const name = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1).replace(/\\(.)/g, '$1') : raw;
-        if (name) folders.push({ name, flags, delimiter });
-      }
-      return folders;
+      return parseFolders(r.untagged);
     });
   }
 
@@ -271,7 +248,10 @@ export class ImapClient {
    */
   async append(mailbox: string, raw: Buffer | string, draft = false): Promise<{ uidValidity: number; uid: number } | null> {
     return await this.serial(async () => {
-      const r = await this.sendLiteral(`APPEND ${quote(mailbox)} (\\Seen${draft ? ' \\Draft' : ''})`, typeof raw === 'string' ? Buffer.from(raw, 'utf8') : raw);
+      const r = await this.sendLiteral(
+        `APPEND ${quote(mailbox)} (\\Seen${draft ? ' \\Draft' : ''})`,
+        typeof raw === 'string' ? Buffer.from(raw, 'utf8') : raw,
+      );
       this.ok(r, 'APPEND');
       const m = /\[APPENDUID (\d+) (\d+)\]/i.exec(r.text);
       return m ? { uidValidity: Number(m[1]), uid: Number(m[2]) } : null;
@@ -315,24 +295,9 @@ export class ImapClient {
     return await this.serial(async () => {
       const r = await this.send(`UID FETCH ${uid} (UID RFC822.SIZE FLAGS INTERNALDATE)`, undefined, uid);
       this.ok(r, 'UID FETCH');
-      let size = 0;
-      let flags: string[] = [];
-      let internalDate: number | null = null;
-      let found = false;
-      for (const line of r.untagged) {
-        const text = `${line.text}${line.tail ?? ''}`;
-        if (!/^\* \d+ FETCH \(/.test(text)) continue;
-        const m = /\bUID (\d+)\b/.exec(text);
-        if (!m || Number(m[1]) !== uid) continue;
-        found = true;
-        const s = /\bRFC822\.SIZE (\d+)\b/.exec(text);
-        if (s) size = Number(s[1]);
-        const f = /\bFLAGS \(([^)]*)\)/.exec(text);
-        if (f) flags = f[1]!.trim().split(/\s+/).filter(Boolean);
-        internalDate = internalDateOf(text);
-      }
-      if (!found) throw new ImapError('bad-response', 'no metadata');
-      return { uid, size, flags, internalDate };
+      const meta = parseFetchMeta(r.untagged, uid);
+      if (!meta) throw new ImapError('bad-response', 'no metadata');
+      return meta;
     });
   }
 
@@ -342,14 +307,7 @@ export class ImapClient {
     return await this.serial(async () => {
       const r = await this.send(`UID FETCH ${uid} (UID BODY.PEEK[HEADER])`, undefined, uid);
       this.ok(r, 'UID FETCH');
-      let header: string | null = null;
-      for (const line of r.untagged) {
-        const text = `${line.text}${line.tail ?? ''}`;
-        if (!/^\* \d+ FETCH \(/.test(text)) continue;
-        const m = /\bUID (\d+)\b/.exec(text);
-        if (!m || Number(m[1]) !== uid) continue;
-        if (line.literal !== undefined) header = line.literal.toString('utf8');
-      }
+      const header = parseFetchHeader(r.untagged, uid);
       if (header === null) throw new ImapError('bad-response', 'no header');
       return header;
     });
@@ -361,27 +319,9 @@ export class ImapClient {
     return await this.serial(async () => {
       const r = await this.send(`UID FETCH ${uid} (UID RFC822.SIZE FLAGS INTERNALDATE BODY.PEEK[])`, undefined, uid);
       this.ok(r, 'UID FETCH');
-      let raw: Buffer | null = null;
-      let size = 0;
-      let flags: string[] = [];
-      let internalDate: number | null = null;
-      for (const line of r.untagged) {
-        // Items come in any order: UID, FLAGS and SIZE may be before or after the literal. A tail
-        // that opens another literal is a malformed response, not more of this message.
-        if (line.tail !== undefined && /\{[0-9]+\+?\}\s*$/.test(line.tail)) throw new ImapError('bad-response', 'another literal');
-        const text = `${line.text}${line.tail ?? ''}`;
-        if (!/^\* \d+ FETCH \(/.test(text)) continue;
-        const m = /\bUID (\d+)\b/.exec(text);
-        if (!m || Number(m[1]) !== uid) continue;
-        if (line.literal !== undefined) raw = line.literal;
-        const s = /\bRFC822\.SIZE (\d+)\b/.exec(text);
-        if (s) size = Number(s[1]);
-        const f = /\bFLAGS \(([^)]*)\)/.exec(text);
-        if (f) flags = f[1]!.trim().split(/\s+/).filter(Boolean);
-        internalDate = internalDateOf(text);
-      }
-      if (raw === null) throw new ImapError('bad-response', 'no body');
-      return { raw, size: size || raw.byteLength, flags, internalDate };
+      const fetched = parseFetchRaw(r.untagged, uid);
+      if (!fetched) throw new ImapError('bad-response', 'no body');
+      return fetched;
     });
   }
 
@@ -464,8 +404,8 @@ export class ImapClient {
   private async greet(timeout: number): Promise<void> {
     const line = await this.reader.line(timeout);
     if (!line.startsWith('* OK')) throw new ImapError('connect', line);
-    const cap = /\[CAPABILITY ([^\]]+)\]/.exec(line);
-    if (cap) this.caps = cap[1]!.trim().split(/\s+/).filter(Boolean);
+    const caps = capabilityFromGreeting(line);
+    if (caps) this.caps = caps;
   }
 
   private async login(): Promise<void> {
@@ -701,39 +641,4 @@ export class ImapClient {
   }
 
   private nextTag(): string { return `${this.tagPrefix}${String(++this.tag).padStart(4, '0')}`; }
-}
-
-/** Quotes an IMAP string and refuses what would break the command into another line. */
-export function quote(value: string): string {
-  if (/[\r\n\u0000]/.test(value)) throw new ImapError('injection');
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
-function internalDateOf(text: string): number | null {
-  const m = /\bINTERNALDATE "([^"]+)"/.exec(text);
-  if (!m) return null;
-  const at = Date.parse(m[1]!);
-  return Number.isFinite(at) ? at : null;
-}
-
-function searchUids(r: Status): number[] {
-  const out: number[] = [];
-  for (const line of r.untagged) {
-    const m = /^\* SEARCH(?: (.*))?$/.exec(line.text);
-    if (!m) continue;
-    for (const n of (m[1] ?? '').trim().split(/\s+/)) if (/^\d+$/.test(n)) out.push(Number(n));
-  }
-  return out;
-}
-
-async function waitFor<T>(p: Promise<T>, ms: number, code: ImapErrorCode): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    return await Promise.race([p, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new ImapError(code)), ms);
-      timer.unref?.();
-    })]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
 }

@@ -51,6 +51,25 @@ export interface MailDraftOrder {
  */
 export interface MailDraftAuthor { by: 'session' | 'flow'; actor: Actor; name: string; confirmed?: boolean }
 
+/**
+ * Who left a session's draft: a run of a routine is the routine's (`flow`, so the card says «la
+ * rutina»), never a chat session's. The name is the routine's when it exists, else the session's.
+ */
+export function mailDraftAuthorFor(o: {
+  sessionId: string;
+  personId: string;
+  routineId?: string | null;
+  routineName?: string | null;
+  sessionName?: string | null;
+}): MailDraftAuthor {
+  const routine = o.routineId ? o.routineName ?? undefined : undefined;
+  return {
+    by: o.routineId ? 'flow' : 'session',
+    actor: { kind: 'session', id: o.sessionId, for: o.personId },
+    name: routine ?? o.sessionName ?? o.sessionId,
+  };
+}
+
 /** An order checked whole: the account, the message it answers and its sender, and what it says. */
 export interface MailDraftPrepared {
   account: MailAccountView;
@@ -179,8 +198,20 @@ export class MailAgentDrafts {
       kind: source ? 'reply' : 'new', by: author.by, byName: author.name.slice(0, 200),
       toAll: to, cc, bcc,
     });
+    await this.audit(author, account.id, to.length + cc.length + bcc.length, draft.id);
     this.d.written(draft.id);
     return { id: draft.id, account: account.id };
+  }
+
+  /** One line per draft left: the account, how many recipients and its id; never an address or the text. */
+  private async audit(author: MailDraftAuthor, account: string, recipients: number, draft: string): Promise<void> {
+    try {
+      const actor = author.actor;
+      const principal = actor.kind === 'person' ? actor.id : (actor.for ?? actor.id);
+      await this.io.d.audit?.({
+        at: (this.io.d.now ?? Date.now)(), principal, action: 'mail.draft', detail: `${account} ${recipients} ${draft}`,
+      });
+    } catch { /* the sink says it in its own log */ }
   }
 
   /**

@@ -386,9 +386,10 @@ export class MailDrafts {
   }
 
   /**
-   * Keeps the newest `keep` decided drafts of an account. An open draft, one being sent and one still
-   * to be taken out of the account are never trimmed: the first two are the person's, and the third
-   * would be left in the folder with nothing to remove it.
+   * Keeps the newest `keep` decided drafts of an account. An open draft, one being sent, one still
+   * to be taken out of the account and one whose copy is still in the account are never trimmed: the
+   * first two are the person's, the third would be left in the folder with nothing to remove it, and
+   * the fourth would come back in the next read as a draft written elsewhere.
    */
   async trim(account: string, keep: number): Promise<number> {
     this.ensureOpen();
@@ -403,7 +404,10 @@ export class MailDrafts {
         where, order: [{ field: 'madeAt' }, { field: 'id' }], limit: 500, offset,
       });
       if (!rows.length) break;
-      const gone = rows.filter((r) => !OPEN.includes(r.data.state as MailDraftState) && r.data.state !== 'sending' && r.data.sync !== 'cleanup').slice(0, remove);
+      const gone = rows.filter((r) =>
+        !OPEN.includes(r.data.state as MailDraftState) && r.data.state !== 'sending' && r.data.sync !== 'cleanup'
+        && !hasAccountCopy(r),
+      ).slice(0, remove);
       offset += rows.length - gone.length;
       if (gone.length) {
         await this.store.delete(this.ctx, MAIL_DRAFTS_SPACE, gone.map((r) => r.id));
@@ -561,6 +565,11 @@ function addressList(value: unknown): MailAddress[] {
       return [{ name: typeof a.name === 'string' ? a.name : null, address: a.address }];
     });
   } catch { return []; }
+}
+
+/** Whether a stored draft still has a copy in the account, or one on its way there. */
+function hasAccountCopy(r: StoreRecord): boolean {
+  return r.data.sync === 'saved' || Number(r.data.uid ?? 0) > 0 || !!r.data.intentId;
 }
 
 /** The uuids of a draft's files, as stored; anything that is not one is not a file. */

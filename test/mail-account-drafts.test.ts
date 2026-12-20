@@ -246,6 +246,42 @@ test('a draft written in another program with attachments is never saved over no
   } finally { await h.close(); }
 });
 
+test('«Descartar» a draft written in another program moves it to the Trash, even with UIDPLUS', async () => {
+  const h = await setup({ imap: { uidplus: true } });
+  try {
+    await h.inboxId();
+    h.imap.add('Drafts', outside({ id: '<gmail-descartar@example.com>', text: 'Lo escribí en Gmail', inReplyTo: '<m1@example.com>' }), ['\\Seen', '\\Draft']);
+    await h.service.readDrafts(h.accountId);
+    const draft = (await h.service.drafts()).drafts.find((d) => d.by === 'account')!;
+    assert.ok(draft, 'the draft written elsewhere is read in');
+    await h.service.discardDraft(draft.id);
+    await until(() => h.box().length === 0, 'discarded: out of the Drafts folder');
+    await until(() => h.box('Trash').length === 1, 'kept in the Trash');
+    assert.equal(header(h.box('Trash')[0]!, 'Message-ID'), '<gmail-descartar@example.com>');
+    assert.match(h.box('Trash')[0]!.raw, /Lo escribí en Gmail/);
+    assert.ok(h.imap.lines.some((l) => /^UID MOVE /i.test(l)), 'moved to the Trash');
+    assert.ok(!h.imap.lines.some((l) => /^UID EXPUNGE /i.test(l)), 'not expunged for good');
+    noBareExpunge(h);
+    assert.equal(h.smtp.messages.length, 0, 'nothing went out');
+  } finally { await h.close(); }
+});
+
+test('a trim keeps a row whose copy is still in the account: reading it back does not duplicate it', async () => {
+  const h = await setup({ imap: { uidplus: true } });
+  try {
+    const draft = await h.service.saveDraft({ key: KEY, message: await h.inboxId(), text: 'Sigue en la cuenta' });
+    await saved(h, draft.id, 'saved in the account');
+    // A decided row whose copy is still in the account (for example before its cleanup runs).
+    await h.drafts.update(draft.id, { state: 'discarded' });
+    assert.equal(await h.drafts.trim(h.accountId, 0), 0, 'the row with a copy is not trimmed');
+    assert.ok(await h.row(draft.id), 'the row stays');
+    await h.service.readDrafts(h.accountId);
+    const drafts = (await h.service.drafts()).drafts;
+    assert.equal(drafts.filter((d) => d.by === 'account').length, 0, 'not brought back as a draft of the account');
+    assert.equal(h.box().length, 1, 'the copy stays where it was');
+  } finally { await h.close(); }
+});
+
 test('an automatic draft edited (in another program or here) and left behind by its thread stays in the account; «Ignorar» takes it out', async () => {
   const h = await setup({ imap: { uidplus: true } });
   try {
