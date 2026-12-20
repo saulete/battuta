@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { SqliteDataStore } from '../src/system/data-store-sqlite.ts';
-import { guardDataStore, type DataStore, type StoreNewRecord } from '../src/core/data-store.ts';
+import { guardDataStore, type DataStore, type StoreNewRecord, type StoreQuery } from '../src/core/data-store.ts';
 import { TaskError, TaskService, TaskStore, TASKS_EVENTS_SPEC, TASKS_EVENTS_SPACE, TASKS_SPEC, TASKS_SPACE } from '../src/core/tasks/service.ts';
 import { TASK_OLD_MATCHES_SHOWN, TASKS_DONE_SHOWN, type TaskView } from '../src/shared/tasks.ts';
 import { FakeRunner } from './tasks-helpers.ts';
@@ -184,10 +184,11 @@ test('the service searches through the same person\'s store and refuses another 
   }
 });
 
-test('5,000 done tasks with full texts and discarded rows: the old search stays under a second in hot', async (t) => {
+test('5,000 done tasks with full texts and discarded rows: the old search reads fixed pages and nothing per row', async (t) => {
   const { dir, cleanup } = await tempDir();
-  const { raw, store, tasks, close } = await openStore(join(dir, 'store.sqlite'));
+  const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 0 });
   try {
+    const base = guardDataStore(raw, ANA);
     const brief = 'Contexto del encargo con detalle suficiente para una tarea real '.repeat(45).slice(0, 3 * 1024);
     const criteria = 'Criterio de aceptación comprobable y concreto '.repeat(24).slice(0, 1 * 1024);
     const summary = 'Resumen de entrega con lo hecho y lo pendiente '.repeat(40).slice(0, 2 * 1024);
@@ -210,24 +211,62 @@ test('5,000 done tasks with full texts and discarded rows: the old search stays 
       doneAt: 10_000 + i,
       placedAt: 10_000 + i,
     })));
-    await seed(store, ANA, rows);
+    await seed(base, ANA, rows);
+    const calls: StoreQuery[] = [];
+    const counting: DataStore = {
+      kind: base.kind,
+      backups: base.backups,
+      open: (spec) => base.open(spec),
+      insert: (ctx, space, records, opts) => base.insert(ctx, space, records, opts),
+      find: (ctx, space, query) => {
+        calls.push(query ?? {});
+        return base.find(ctx, space, query);
+      },
+      count: (ctx, space, count) => base.count(ctx, space, count),
+      update: (ctx, space, id, data) => base.update(ctx, space, id, data),
+      delete: (ctx, space, ids) => base.delete(ctx, space, ids),
+      trim: (ctx, space, trim) => base.trim(ctx, space, trim),
+      batch: (ctx, ops) => base.batch(ctx, ops),
+      close: () => base.close(),
+      ...(base.snapshot ? { snapshot: (to: string) => base.snapshot!(to) } : {}),
+      ...(base.checkpoint ? { checkpoint: () => base.checkpoint!() } : {}),
+    };
+    const tasks = new TaskStore({ store: counting, person: ANA });
     // Hot: the store workers and page caches already read the rows once.
     await tasks.searchOlder('calentamiento');
+    const scanKind = (q: StoreQuery): 'done' | 'discarded' | null => {
+      if (q.where?.length !== 1) return null;
+      const f = q.where[0]!;
+      if (f.field === 'done' && f.op === 'eq' && f.value === true) return 'done';
+      if (f.field === 'stage' && f.op === 'eq' && f.value === 'discarded') return 'discarded';
+      return null;
+    };
+    const checkWork = (label: string, qs: StoreQuery[]): void => {
+      const donePages = qs.filter((q) => scanKind(q) === 'done');
+      const discardedPages = qs.filter((q) => scanKind(q) === 'discarded');
+      assert.deepEqual(donePages.map((q) => [q.offset, q.limit]), [[200, 1_000], [1_200, 1_000], [2_200, 1_000], [3_200, 1_000], [4_200, 1_000]], `${label}: five 1,000-row pages past the 200 loaded done rows`);
+      assert.deepEqual(discardedPages.map((q) => [q.offset, q.limit]), [[200, 1_000]], `${label}: one 1,000-row page past the 200 loaded discarded rows`);
+      assert.equal(qs.filter((q) => q.where?.some((f) => f.field === 'id')).length, 0, `${label}: no query per row`);
+      assert.ok(qs.length <= 8, `${label}: ${qs.length} queries for 5,300 rows, not one per row`);
+    };
+    calls.length = 0;
     const t0 = performance.now();
     const narrow = await tasks.searchOlder('aguja');
     const narrowMs = performance.now() - t0;
+    const narrowCalls = calls.splice(0);
     const t1 = performance.now();
     const broad = await tasks.searchOlder('archivo');
     const broadMs = performance.now() - t1;
+    const broadCalls = calls.splice(0);
     t.diagnostic(`old search with 5000 done + 300 discarded full-size tasks: narrow ${narrowMs.toFixed(1)} ms, broad ${broadMs.toFixed(1)} ms`);
     assert.deepEqual(narrow.items.map((i) => i.id), ['muchas-00003'], 'done and delivered old task found');
     assert.equal(narrow.total, 1);
     assert.equal(broad.total, 4_899, '4,799 old done plus 100 old discarded with «archivo»');
     assert.equal(broad.items.length, TASK_OLD_MATCHES_SHOWN);
-    assert.ok(narrowMs < 1_000, `narrow search took ${narrowMs.toFixed(0)} ms`);
-    assert.ok(broadMs < 1_000, `broad search took ${broadMs.toFixed(0)} ms`);
+    checkWork('narrow', narrowCalls);
+    checkWork('broad', broadCalls);
   } finally {
-    await close();
+    await raw.close();
     await cleanup();
   }
 });

@@ -1,5 +1,3 @@
-import { norm } from './text-match.ts';
-
 /**
  * Tareas (spec 6): what a person writes down so as not to forget it, and the commission of a
  * session when it is started. Pure types and limits, for the server and the page.
@@ -307,6 +305,9 @@ export interface TaskOldSearchFilters {
   when?: TasksTableWhen;
 }
 
+/** Tasks scan long briefs: lower-case and the combining marks of Latin accents, without the broad diacritic regex of `norm`. */
+const taskSearchNorm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 /**
  * The text a task is searched in: title, brief, criteria and delivery, without capitals or accents.
  * Every word of the search has to appear, as in the task's loaded table.
@@ -315,12 +316,12 @@ export function taskSearchText(task: Pick<TaskView, 'text' | 'brief' | 'criteria
   const delivery = task.delivery
     ? [task.delivery.summary, ...task.delivery.files.flatMap((f) => [f.path, f.name ?? '', f.caption ?? ''])]
     : [];
-  return norm([task.text, task.brief ?? '', task.criteria ?? '', ...delivery].join('\n'));
+  return taskSearchNorm([task.text, task.brief ?? '', task.criteria ?? '', ...delivery].join('\n'));
 }
 
 /** Whether a task matches the search: every word, in its title, brief, criteria or delivery. */
 export function taskMatchesQuery(task: Pick<TaskView, 'text' | 'brief' | 'criteria' | 'delivery'>, query: string): boolean {
-  const terms = norm(query).split(/\s+/).filter(Boolean);
+  const terms = taskSearchNorm(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return true;
   const text = taskSearchText(task);
   return terms.every((term) => text.includes(term));
