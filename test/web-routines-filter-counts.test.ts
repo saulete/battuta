@@ -63,7 +63,7 @@ afterEach(async () => {
   routeQuery.value = new URLSearchParams();
   routeId.value = null;
   sessions.value = [];
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   routinesView.value = { routines: [], scheduled: [], proposals: [], attention: [] };
 });
 

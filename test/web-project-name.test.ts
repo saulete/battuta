@@ -66,6 +66,6 @@ test('Ajustes names the project of a «Permitir siempre» rule when its path end
   assert.match(text(box), new RegExp(tr('settings.permissionsDefault')), 'the section is drawn');
   await act(async () => { render(null, box); });
   routinesView.value = { routines: [], scheduled: [], proposals: [], attention: [] };
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   server.calls.length = 0;
 });
