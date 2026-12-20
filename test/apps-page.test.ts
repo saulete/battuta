@@ -41,7 +41,7 @@ test('the build: an installed app\'s screen with the page\'s own preact; one wit
     const badIcon = await exampleOutside(dir, 'otra', (m) => ({ ...m, id: 'otra-app', icon: 'unicorn', projectsFolder: 'Otras' }));
     const out = join(dir, 'web');
     await mkdir(out);
-    const r = await buildWeb({ root: ROOT, outdir: out, env: { ...process.env, BATTUTA_APP_PATHS: [good, badIcon, 'relativa'].join(delimiter), BATTUTA_EXTENSION: undefined } });
+    const r = await buildWeb({ root: ROOT, outdir: out, env: { ...process.env, BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon, 'relativa'].join(delimiter), BATTUTA_EXTENSION: undefined } });
     const app = await readFile(join(out, 'app.js'), 'utf8');
     assert.match(app, /example-screen/, 'its screen is in the page');
     const chunks = await Promise.all((await readdir(out)).filter((f) => f.endsWith('.js')).map((f) => readFile(join(out, f), 'utf8')));
@@ -65,7 +65,7 @@ test('the build: an installed app\'s screen with the page\'s own preact; one wit
     // The stamp alone (the test kit's) says the same as the build.
     const alone = join(dir, 'solo');
     await mkdir(alone);
-    await writeAppsStamp(ROOT, alone, { BATTUTA_APP_PATHS: [good, badIcon].join(delimiter) });
+    await writeAppsStamp(ROOT, alone, { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon].join(delimiter) });
     assert.deepEqual((await readBuildStamp(alone))?.apps, r.built);
   } finally { await cleanup(); }
 });
@@ -78,14 +78,14 @@ test('the page served and an app\'s screens: built, not built, changed since, le
     await mkdir(web);
     const want = [{ id: 'example', folder: app }];
     assert.deepEqual([...(await pageApps(web, want)).problems], [['example', NOT_IN_PAGE]], 'no stamp: a page built without it');
-    await writeAppsStamp(ROOT, web, { BATTUTA_APP_PATHS: app });
+    await writeAppsStamp(ROOT, web, { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: app });
     assert.deepEqual(await pageApps(web, want), { problems: new Map(), rebuild: false });
     assert.deepEqual(await pageApps(web, []), { problems: new Map(), rebuild: true }, 'the page has an app no longer installed');
     await writeFile(join(app, 'page', 'index.tsx'), `${await readFile(join(app, 'page', 'index.tsx'), 'utf8')}\n// changed\n`);
     assert.deepEqual(await pageApps(web, want), { problems: new Map([['example', CHANGED_SINCE]]), rebuild: true });
     const manifest = join(app, 'battuta-app.json');
     await writeFile(manifest, (await readFile(manifest, 'utf8')).replace('"dashboards"', '"unicorn"'));
-    await writeAppsStamp(ROOT, web, { BATTUTA_APP_PATHS: app });
+    await writeAppsStamp(ROOT, web, { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: app });
     const left = await pageApps(web, want);
     assert.match(left.problems.get('example')!, /built without it: its icon «unicorn»/);
     assert.equal(left.rebuild, false, 'left out, the same: building again would leave it out again');
@@ -203,9 +203,9 @@ test('at start: Battuta that builds its own page builds it first with the app; o
       `import { writeAppsStamp } from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts', 'web-build.ts')).href)};`,
       `await mkdir(${JSON.stringify(web)}, { recursive: true });`,
       `await writeFile(${JSON.stringify(join(dir, 'given.json'))}, JSON.stringify([process.env.BATTUTA_APP_PATHS, process.env.BATTUTA_EXTENSION]));`,
-      `await writeAppsStamp(${JSON.stringify(ROOT)}, ${JSON.stringify(web)}, { BATTUTA_APP_PATHS: process.env.BATTUTA_APP_PATHS });`,
+      `await writeAppsStamp(${JSON.stringify(ROOT)}, ${JSON.stringify(web)}, { BATTUTA_HOME: ${JSON.stringify(join(dir, 'datos'))}, BATTUTA_APP_PATHS: process.env.BATTUTA_APP_PATHS });`,
     ].join('\n'));
-    const prepare = (mayBuild: boolean) => prepareApps({ env: { BATTUTA_APP_PATHS: [app, refused].join(delimiter) }, extensionApps: [], outside: [join(dir, 'data')], extensionRoutes: [], page: { webRoot: web, selfRoot: self, mayBuild } });
+    const prepare = (mayBuild: boolean) => prepareApps({ env: { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [app, refused].join(delimiter) }, extensionApps: [], outside: [join(dir, 'data')], extensionRoutes: [], page: { webRoot: web, selfRoot: self, mayBuild } });
     assert.equal((await prepare(false)).found[0]?.pageProblem, NOT_IN_PAGE, 'not its own page: never built at start');
     assert.equal(await readBuildStamp(web), null);
     assert.equal((await prepare(true)).found[0]?.pageProblem, undefined, 'its own page: built first');
