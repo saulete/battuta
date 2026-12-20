@@ -47,8 +47,9 @@ do; that way the approach is decided before any code is written.
 - **The checks each change needs, and the whole check once a day:** a pull request carries the quick
   check, the tests of what it touches and, on screen, the accessibility case of that screen; it does
   not wait for the whole check. The whole check (10 to 25 minutes) runs once a day on `main` by a
-  routine (`npm run check:daily`), and a failure it finds is fixed the next day in its own pull
-  request. While building, run only the tests of what you touch (`node scripts/test.ts --only …`);
+  routine (`npm run check:daily`; the routine's command is `node scripts/daily/daily-check.ts`, a
+  file alone in its folder, so its approved code is that file and the manifests, not all of
+  `scripts/`), and a failure it finds is fixed the next day in its own pull request. While building, run only the tests of what you touch (`node scripts/test.ts --only …`);
   the accessibility check (axe) only for what changes on screen, in one style, and in every style
   and mode only when a colour or a token changes. A test the change did not touch that fails on the
   load or the machine is said with its cause, run alone again and fixed apart: never the whole check
