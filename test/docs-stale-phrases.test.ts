@@ -25,6 +25,8 @@ const STALE: { phrase: RegExp; now: string }[] = [
   { phrase: /elegir una pone el selector en su cuenta/i, now: 'choosing a tag keeps the account selector' },
   // Flows, batch 2: Windows runs code steps loose with the box, and several people are warned, not blocked.
   { phrase: /encierro en Windows llegará más adelante|aquí no pueden correr flujos|`409 shared-unenclosed`|Battuta no les da tus claves/i, now: 'loose with the box, warned with several people; without an enclosure a step can read the keys kept on this computer' },
+  // Windows is tested and git works there (gitNowhere in src/system/git-head.ts).
+  { phrase: /Windows is in beta|Windows está en\s+pruebas \(beta\)|funciones de git no funcionan( aún)?\s+ahí|git features \(Version control, fetch and push\) do not work/i, now: 'Windows is tested, git works there' },
   // «(today, Claude Code)» as the only assistant; «today, Claude Code and OpenCode» is fine.
   { phrase: /\((hoy|today), Claude Code\)/i, now: 'Claude Code and OpenCode' },
   { phrase: /OpenCode (llega después|comes later)/i, now: 'OpenCode is an assistant' },
