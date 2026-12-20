@@ -2691,6 +2691,11 @@ neutro: «el asistente», «la sesión».
 - **Lo que solo existe con Claude Code, con él apagado:** se oculta sin borrar nada. Las rutinas
   en la nube no se piden ni se listan (cada petición es una sesión de servicio de Claude Code: sus rutas
   responden 409 `assistant-unavailable` y la página deja de refrescarlas), tampoco en el calendario.
+  Con él listo, Rutinas refresca sola una lista de más de una hora (`POST
+  /api/cloud-routines/refresh` con `auto`); tras un fallo, el servidor hace esperar a la siguiente
+  automática 15 minutos, el doble tras cada fallo seguido y como mucho un día (429 `backoff`, en
+  memoria: un reinicio vuelve a probar una vez), y un éxito lo borra. Un fallo automático no se
+  dice; solo uno de «Actualizar» a mano pone la línea, que se olvida al salir de Rutinas.
   Encendido pero sin poder trabajar (sin instalar o sin con qué entrar, fuera de `ready`), Rutinas no
   las refresca sola: solo «Actualizar» las pide, y si falla la cabecera lo dice en una línea, con la
   salida a Ajustes › Asistentes y proveedores y «Reintentar», sin la tarjeta entera del arranque. Las
@@ -5493,7 +5498,13 @@ neutro: «el asistente», «la sesión».
   automática (sin IA) se leen, y solo
   cambian con «✦ Mejorarla con IA» o «✦ Cambiarlo con IA», que abre la sesión. Un cambio con IA a
   medias es un aviso arriba, con «Seguir con él» y «Descartarlo»; el resto sigue a la vista y sus
-  campos esperan. El selector de horario
+  campos esperan. Mientras está abierto, `POST /api/routines/:id` responde 409 `editing` a lo que
+  cambia a mano, con `rev` o sin él; solo pasan la pausa y «Usar OpenCode» (asistente, modelo y
+  esfuerzo, y su «Deshacer»). Un texto rechazado así se queda en su campo sin guardar y lo dice;
+  se guarda cuando la persona lo vuelve a editar, como el de un 409 `changed`. Lo que espera la pausa
+  cuando la página se va (`pagehide`) sale en una sola petición con `keepalive` y todos los campos
+  (una segunda que esperase a la primera ya no saldría); por encima de los 64 KB que el navegador
+  admite con `keepalive`, sale sin él. El selector de horario
   (`src/shared/schedule.ts`) lee un cron como uno de sus modos (cada día, de lunes a viernes, algunos
   días, cada mes del 1 al 28, cada 1, 2, 3, 4, 6, 8 o 12 horas) o como «Avanzado», y un horario que no
   se toca se devuelve tal cual, también uno que solo «Avanzado» enseña. «Avanzado» (escribir el cron)
