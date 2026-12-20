@@ -1192,9 +1192,15 @@ con su propio chat, sus permisos y su coste.
   proyecto, Cuándo y «Búsqueda: …»—, cada uno con su ×, y **Quitar todos** quita los que tienen
   chip (el foco vuelve a **Filtros**); quitar uno es cambiar ese filtro, y quitar el de la búsqueda solo vacía el campo. La
   búsqueda y los pliegues no se guardan, ni abrir el filtro al añadir una tarea. Una **búsqueda**
-  encima de la tabla filtra mientras escribes por el título y el encargo, sin importar mayúsculas ni
-  acentos, y se combina con esos filtros; el contador dice cuántas
-  quedan. Pulsa **/** para ir al campo (con los atajos de una letra encendidos), **Esc** para
+  encima de la tabla filtra mientras escribes por el título, el encargo, el criterio y la entrega,
+  sin importar mayúsculas ni acentos, y se combina con esos filtros; el contador dice cuántas
+  quedan. Tras una pausa al escribir, el servidor busca también entre las hechas y descartadas
+  antiguas que no están cargadas (título, encargo, criterio y entrega, mismas palabras y filtros,
+  una sola búsqueda por persona) y al final de la tabla sale un pliegue «N más en hechas y
+  descartadas antiguas» —«N más en hechas antiguas» con Estado = Hecha—, cerrado de serie, que al
+  abrirse enseña como mucho 50 de las más recientes y dice cuántas hay; una tarea que ya está
+  cargada no sale dos veces, y al volver de una tarea el pliegue sigue abierto como lo dejaste.
+  Pulsa **/** para ir al campo (con los atajos de una letra encendidos), **Esc** para
   limpiarlo y volver a la tabla, o usa su botón de limpiar. Las tareas **hechas** no se mezclan con
   la tabla: al final, un pliegue **Hechas (n)** las cuenta todas (`doneCount`; con filtro o búsqueda,
   las que coinciden) y, abierto, enseña la

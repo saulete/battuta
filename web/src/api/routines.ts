@@ -1,5 +1,5 @@
 import type { AcceptChoice, CalendarSubscriptionView, CalendarView, DeleteDoneView, DeletePlanView, DemoProjectView, FolderListingView, ForbiddenProjectsView, LooseFolderView, PageRoutineChoice, PageRoutineDraft, ProjectView, PythonRuntimeView, RecipesView, RoutineCodeView, RoutineView, RunView, ScheduledView, SessionProposalView } from '../../../src/shared/api.ts';
-import type { TaskGroup, TaskProposalView, TaskRestoreView, TaskSliceAddedView, TaskView, TasksView } from '../../../src/shared/tasks.ts';
+import type { TaskGroup, TaskOldMatchesView, TaskOldSearchFilters, TaskProposalView, TaskRestoreView, TaskSliceAddedView, TaskView, TasksView } from '../../../src/shared/tasks.ts';
 import { post, request } from './http.ts';
 import type { RecipeLaunch } from './recipes.ts';
 
@@ -30,6 +30,14 @@ export const routinesApi = {
   runRoutine: (id: string, force = false) => post<RunView>(`/api/routines/${id}/run`, force ? { force: true } : {}),
   /** Tareas (spec 6): the list, a new task (or one written again by Deshacer), a move or a mark, «Quitar». */
   async tasks(): Promise<TasksView> { return (await request('/api/tasks')).json(); },
+  /** The done and discarded tasks the list did not load that match the search; `total` says how many. */
+  async searchOldTasks(q: string, filters: TaskOldSearchFilters = {}, signal?: AbortSignal): Promise<TaskOldMatchesView> {
+    const p = new URLSearchParams({ q });
+    if (filters.stage && filters.stage !== 'all') p.set('stage', filters.stage);
+    if (filters.project && filters.project !== 'all') p.set('project', filters.project);
+    if (filters.when && filters.when !== 'all') p.set('when', filters.when);
+    return (await request(`/api/tasks/search?${p.toString()}`, { signal })).json();
+  },
   async task(id: string): Promise<import('../../../src/shared/tasks.ts').TaskDetailView> { return (await request(`/api/tasks/${encodeURIComponent(id)}`)).json(); },
   addTask: (text: string, again?: { group?: TaskGroup; done?: boolean; project?: string | null; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null }) => post<TaskView>('/api/tasks', { text, ...again }),
   addSlice: (id: string, slice: { text: string; group?: TaskGroup; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null }) => post<TaskSliceAddedView>(`/api/tasks/${encodeURIComponent(id)}/slices`, slice),

@@ -58,6 +58,8 @@ export const TASK_DELIVERY_FILES_MAX = 50;
 export const TASKS_OPEN_MAX = 1000;
 /** Hecho shows the last ones done; the count says how many there are. */
 export const TASKS_DONE_SHOWN = 200;
+/** The old done and discarded matches a search's fold shows; `total` says how many there are. */
+export const TASK_OLD_MATCHES_SHOWN = 50;
 /** The history one task keeps: the oldest go when it passes (a task is worked on for days, not years). */
 export const TASK_EVENTS_MAX = 500;
 /** Slices a feature holds: one level, and no more than this (a work plan, not a backlog). */
@@ -285,6 +287,44 @@ export interface TasksView {
   doneCount: number;
   /** The last discarded, for the board's fold; never counted as work. */
   discarded: TaskView[];
+}
+
+/** What a search finds among the done and discarded tasks the list did not load. */
+export interface TaskOldMatchesView {
+  /** The newest matches, up to TASK_OLD_MATCHES_SHOWN. */
+  items: TaskView[];
+  /** How many old matches there are in all, also past the ones shown. */
+  total: number;
+}
+
+/** The table's filters a search of the old tasks also applies. */
+export interface TaskOldSearchFilters {
+  stage?: TasksTableStage;
+  /** A project path, or `none` for personal tasks; absent: every project. */
+  project?: string;
+  when?: TasksTableWhen;
+}
+
+/** Tasks scan long briefs: lower-case and the combining marks of Latin accents, without the broad diacritic regex of `norm`. */
+const taskSearchNorm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * The text a task is searched in: title, brief, criteria and delivery, without capitals or accents.
+ * Every word of the search has to appear, as in the task's loaded table.
+ */
+export function taskSearchText(task: Pick<TaskView, 'text' | 'brief' | 'criteria' | 'delivery'>): string {
+  const delivery = task.delivery
+    ? [task.delivery.summary, ...task.delivery.files.flatMap((f) => [f.path, f.name ?? '', f.caption ?? ''])]
+    : [];
+  return taskSearchNorm([task.text, task.brief ?? '', task.criteria ?? '', ...delivery].join('\n'));
+}
+
+/** Whether a task matches the search: every word, in its title, brief, criteria or delivery. */
+export function taskMatchesQuery(task: Pick<TaskView, 'text' | 'brief' | 'criteria' | 'delivery'>, query: string): boolean {
+  const terms = taskSearchNorm(query).split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const text = taskSearchText(task);
+  return terms.every((term) => text.includes(term));
 }
 
 /** One task with its history and the tasks around it, for the panel. */
