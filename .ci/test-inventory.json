@@ -2525,9 +2525,9 @@
  "test/ci-scope.test.ts": {
   "tests": [
    "documentation only (docs/ and Markdown) needs no code check; anything else does",
-   "the whole matrix for a change to code that depends on the system; the quick check for the rest",
+   "the files of a change that depend on the system, and none for the rest",
    "the workflow runs what it names by its commit or digest: each action at a SHA with its tag beside it, the service image by digest",
-   "the workflow: «quick» in parts on every pull request, passed by documentation only; the matrix weekly, by hand, by the scope job or the full-ci label"
+   "the workflow: «quick» in parts on every pull request, passed by documentation only; nothing on a merge to main; the matrix nightly, by hand or by the full-ci label"
   ]
  },
  "test/claude-cli.test.ts": {
