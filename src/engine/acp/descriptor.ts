@@ -2,9 +2,13 @@ import type { AcpSteering } from './extensions.ts';
 
 /**
  * How far a summary of a conversation has gone, as its agent tells it: `completed` is the only one
- * that left the conversation summarised.
+ * that left the conversation summarised. `auto`: the agent did it on its own, not because the person
+ * or Battuta asked.
  */
-export type AcpCompaction = 'started' | 'completed' | 'failed' | 'cancelled';
+export interface AcpCompaction {
+  status: 'started' | 'completed' | 'failed' | 'cancelled';
+  auto?: true;
+}
 
 /**
  * What Battuta knows of one ACP assistant (spec 5): how to start it, and what its configuration

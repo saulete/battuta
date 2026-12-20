@@ -197,6 +197,8 @@ export class AcpTranslator {
    * undefined when no summary is under way, null when the measure was already unknown.
    */
   private compactPre: number | null | undefined = undefined;
+  /** The summary under way was started by the agent itself. */
+  private compactAuto = false;
 
   constructor(emit: (e: EngineEvent) => void, now: () => number = Date.now, launch = '0', cards?: AcpDescriptor['battutaCards'], subagentOf?: AcpDescriptor['subagentOf'], compactionOf?: AcpDescriptor['compactionOf']) { this.emit = (e) => { if (!this.muted) emit(e); }; this.now = now; this.launch = launch; this.cards = cards; this.subagentOf = subagentOf; this.compactionOf = compactionOf; }
 
@@ -336,18 +338,24 @@ export class AcpTranslator {
         // it is done, with the context it had before — the same `compact` Claude Code gives. The measure
         // may already be the smaller one by then, so it is kept from the start.
         const how = this.compactionOf?.(u._meta);
-        if (how === 'started') {
+        if (how?.status === 'started') {
           // Only a measure that is known: after another summary it is unknown until the agent reports
           // the new one, and the old number would be a lie (a second summary in a row says none).
           this.compactPre = this.measureKnown ? this.usage?.used ?? null : null;
-        } else if (how === 'completed') {
+          this.compactAuto = how.auto === true;
+        } else if (how?.status === 'completed') {
           const pre = this.compactPre === undefined ? (this.measureKnown ? this.usage?.used ?? null : null) : this.compactPre;
-          this.emit({ type: 'compact', ...(typeof pre === 'number' ? { preTokens: pre } : {}) });
+          const auto = this.compactAuto || how.auto === true;
+          this.emit({ type: 'compact', ...(typeof pre === 'number' ? { preTokens: pre } : {}), ...(auto ? { auto: true as const } : {}) });
           this.compactPre = undefined;
+          this.compactAuto = false;
           // The measure that came last is the one from before the summary: unknown until the agent
           // reports the new one (the turn after, in OpenCode 2.3), never shown as the measure of now.
           this.measureKnown = false;
-        } else if (how === 'failed' || how === 'cancelled') this.compactPre = undefined;
+        } else if (how?.status === 'failed' || how?.status === 'cancelled') {
+          this.compactPre = undefined;
+          this.compactAuto = false;
+        }
         break;
       }
       default:

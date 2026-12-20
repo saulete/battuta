@@ -49,10 +49,13 @@ export function opencodeSubagent(meta: unknown): string | undefined {
  * Its summaries, as OpenCode 2.3 tells them (recorded in test/fixtures/opencode-2.3-compact.jsonl):
  * a `session/update` that is no message, `session_info_update`, with `opencode/compaction` — `started`
  * then `completed` — whether the person wrote «/compact», Battuta asked or OpenCode did it itself.
+ * `reason: 'auto'` is OpenCode summarising on its own, as Claude Code's `trigger: 'auto'`.
  */
 export function opencodeCompaction(meta: unknown): AcpCompaction | undefined {
-  const status = record(record(meta)?.['opencode/compaction'])?.status;
-  return status === 'started' || status === 'completed' ? status : undefined;
+  const c = record(record(meta)?.['opencode/compaction']);
+  const status = c?.status;
+  if (status !== 'started' && status !== 'completed') return undefined;
+  return { status, ...(c?.reason === 'auto' ? { auto: true as const } : {}) };
 }
 
 /**
