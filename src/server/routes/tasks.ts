@@ -67,8 +67,8 @@ const OldSearchQuery = z.object({
   project: z.string().max(4_096).optional(),
   when: z.enum(['all', ...TASK_GROUPS]).optional(),
 });
-/** «Exportar a Word» (spec 6): the task as a Word document, in the page's language. */
-const ExportQuery = z.object({ to: z.enum(['docx']), lang: z.enum(['es', 'en']).optional() });
+/** «Exportar a Word» (spec 6): the task as a Word document, in the page's language and time zone. */
+const ExportQuery = z.object({ to: z.enum(['docx']), lang: z.enum(['es', 'en']).optional(), tz: z.string().optional() });
 
 const STATUS = {
   empty: 400, 'too-long': 400, 'not-found': 404, 'session-not-found': 404, 'too-many': 409, 'has-history': 409,
@@ -244,7 +244,7 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
         const lang: Lang = parsed.data.lang ?? 'es';
         const now = new Date();
         const mdName = taskExportFileName(detail.task.text, 'md', now, lang);
-        const bytes = new TextEncoder().encode(taskExportMarkdown(detail, makeT(lang)));
+        const bytes = new TextEncoder().encode(taskExportMarkdown(detail, makeT(lang), parsed.data.tz ?? null));
         try {
           const out = await exp.exportBytes(mdName, bytes, 'docx');
           const body = Buffer.from(out.data.buffer, out.data.byteOffset, out.data.byteLength);

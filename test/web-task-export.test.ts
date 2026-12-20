@@ -186,6 +186,7 @@ test('es and en: a Word task download asks the server for docx in the page langu
       const call = server.to(`GET /api/tasks/${id}/export`).at(-1)!;
       assert.equal(call.query.get('to'), 'docx');
       assert.equal(call.query.get('lang'), lang);
+      assert.equal(call.query.get('tz'), Intl.DateTimeFormat().resolvedOptions().timeZone, 'the page sends its time zone for the Word history');
       assert.equal(saved[0], `${file}-${today()}.docx`, 'the file name speaks the page language');
       assert.equal(toastText(), lang === 'es' ? `«${saved[0]!}» descargado.` : `“${saved[0]!}” downloaded.`);
     } finally {

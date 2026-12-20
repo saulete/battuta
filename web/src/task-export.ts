@@ -17,7 +17,7 @@ export async function exportTaskFile(detail: TaskDetailView, lang: Lang, tr: T, 
     if (to === 'md') {
       saveAs(new Blob([taskExportMarkdown(detail, tr)], { type: 'text/markdown;charset=utf-8' }), name);
     } else {
-      saveAs(await api.exportTaskWord(detail.task.id, lang), name);
+      saveAs(await api.exportTaskWord(detail.task.id, lang, Intl.DateTimeFormat().resolvedOptions().timeZone), name);
     }
     hideToast(working);
     showToast(tr('tasks.exported', { name }));

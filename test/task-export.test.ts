@@ -97,6 +97,17 @@ test('the full history of 500 events is written in full', () => {
   assert.ok(historyLines[499]!.includes('2026-01-01 09:19'));
 });
 
+test('the history uses the zone the page sent, and missing or invalid zones fall back to a labelled UTC', () => {
+  const line = (timeZone?: string | null): string | undefined => taskExportMarkdown(detail({
+    events: [event(0, 'created', { at: Date.UTC(2026, 11, 20, 7, 15) })],
+  }), makeT('es'), timeZone).split('\n').find((x) => x.startsWith('- 2026-'));
+  assert.equal(line('Europe/Madrid'), '- 2026-12-20 08:15 · Creada · la persona');
+  assert.equal(line('America/New_York'), '- 2026-12-20 02:15 · Creada · la persona');
+  assert.equal(line(undefined), '- 2026-12-20 08:15 · Creada · la persona', 'the page Markdown keeps its own local time');
+  assert.equal(line(null), '- 2026-12-20 07:15 UTC · Creada · la persona', 'a missing zone says UTC');
+  assert.equal(line('Mars/Olympus'), '- 2026-12-20 07:15 UTC · Creada · la persona', 'an invalid zone says UTC');
+});
+
 test('the export document speaks English in the English page', () => {
   const md = taskExportMarkdown(detail({
     task: task({ text: 'Review the contract', stage: 'review', done: false, project: null, brief: null, criteria: null }),

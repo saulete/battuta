@@ -51,6 +51,15 @@ async function snapshot(root: string, rel = ''): Promise<Record<string, string>>
   return out;
 }
 
+const inZone = (at: number, timeZone: string): string => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(at));
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+};
+const inUtc = (at: number): string => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
 test('GET /api/tasks/:id/export?to=docx: the existing Word converter returns the task document, in Spanish or English, and never writes files', async () => {
   const { dir, cleanup } = await tempDir();
   const c = await open(dir);
@@ -58,6 +67,8 @@ test('GET /api/tasks/:id/export?to=docx: the existing Word converter returns the
     const added = await c.post('/api/tasks', { text: 'Revisar "contrato" / año', brief: 'El **encargo** con detalle', criteria: '- [ ] Cifra firmada' });
     assert.equal(added.status, 200);
     const task = (await added.json()) as TaskView;
+    const detail = (await (await c.get(`/api/tasks/${task.id}`)).json()) as { events: { action: string; at: number }[] };
+    const created = detail.events.find((e) => e.action === 'created')!.at;
     const slice = await c.post(`/api/tasks/${task.id}/slices`, { text: 'Primer paso' });
     assert.equal(slice.status, 200);
     const before = await snapshot(dir);
@@ -72,9 +83,16 @@ test('GET /api/tasks/:id/export?to=docx: the existing Word converter returns the
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(bytes[0], 0x50, 'a zip/docx package');
     const text = await textOfDoc(bytes);
-    for (const bit of ['Revisar "contrato" / año', 'Etapa:', 'Por empezar', 'Encargo', 'El encargo con detalle', 'Criterio de aceptación', 'Cifra firmada', 'Entrega', 'Sin entrega.', 'Subtareas (1)', 'Primer paso', 'Historial', 'Creada', 'la persona']) {
+    for (const bit of ['Revisar "contrato" / año', 'Etapa:', 'Por empezar', 'Encargo', 'El encargo con detalle', 'Criterio de aceptación', 'Cifra firmada', 'Entrega', 'Sin entrega.', 'Subtareas (1)', 'Primer paso', 'Historial', 'Creada', 'la persona', `${inUtc(created)} · Creada`]) {
       assert.ok(text.includes(bit), `the Word document includes ${JSON.stringify(bit)}:\n${text}`);
     }
+
+    const madrid = await c.get(`/api/tasks/${task.id}/export?to=docx&lang=es&tz=${encodeURIComponent('Europe/Madrid')}`);
+    assert.equal(madrid.status, 200);
+    assert.ok((await textOfDoc(new Uint8Array(await madrid.arrayBuffer()))).includes(`${inZone(created, 'Europe/Madrid')} · Creada`), 'the Word history uses the page time zone');
+    const invalidZone = await c.get(`/api/tasks/${task.id}/export?to=docx&lang=es&tz=Not%2FAZone`);
+    assert.equal(invalidZone.status, 200, 'an invalid time zone still exports');
+    assert.ok((await textOfDoc(new Uint8Array(await invalidZone.arrayBuffer()))).includes(`${inUtc(created)} · Creada`), 'an invalid time zone falls back to labelled UTC');
 
     const english = await c.get(`/api/tasks/${task.id}/export?to=docx&lang=en`);
     assert.equal(english.status, 200);
