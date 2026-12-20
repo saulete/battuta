@@ -2949,8 +2949,9 @@ neutro: «el asistente», «la sesión».
   (`subagentOf`, leído del `_meta` de la llamada: OpenCode, `opencode/child-session`); sin ellos, el
   motor solo toma el valor que el agente ofrece con ese nombre y no lee ese `_meta`. La ficha dice
   también cómo va un resumen de la conversación (`compactionOf`, leído del `_meta` de
-  `session_info_update`: OpenCode, `opencode/compaction`, `started` y luego `completed`), que el motor
-  da como el evento `compact` de Claude Code, con el contexto que había antes. Un permiso
+  `session_info_update`: OpenCode, `opencode/compaction`, `started` y luego `completed`, con
+  `reason: 'auto'` cuando lo hace solo), que el motor da como el evento `compact` de Claude Code,
+  con el contexto que había antes y `auto: true` si el asistente lo hizo por su cuenta. Un permiso
   denegado hace que OpenCode termine el turno (`cancelled`): si Battuta respondió «rechazar» en ese
   turno y no lo paró ella, el
   turno queda como `denied`. El chat dice que se paró porque se denegó un permiso y que espera
@@ -4116,7 +4117,10 @@ neutro: «el asistente», «la sesión».
      la pestaña Sesiones del proyecto.
 
   Una sesión sale una vez, en el primer grupo que le toca. El tope solo corta las recientes. Las
-  cerradas, las archivadas y las ejecuciones de rutina no se fijan.
+  cerradas, las archivadas y las ejecuciones de rutina no se fijan. La cabecera del proyecto cuenta
+  como activas («N activas») solo las sesiones que trabajan, acaban fuera o esperan a la persona, y
+  las de fuera que trabajan o esperan; las libres de un equipo abierto, las fijadas libres y las
+  que solo están «para ver» no suman.
 
   **Una fila por sesión** (pestaña Sesiones de un proyecto, `ProjectSessionsList`; la columna de
   Sesiones tiene la suya, arriba): el punto de estado (ámbar si espera a la persona; gris con «para ver» si acabó bien y no la has mirado; del acento y latiendo si
@@ -4481,10 +4485,16 @@ neutro: «el asistente», «la sesión».
     chat. La sesión se ve trabajando, como en cualquier turno. Su resultado no es una respuesta: no
     cambia el último texto, «Para ver» (`lastTurnAt`), la fecha de la sesión ni «último turno bien/mal»,
     no se manda a la coordinadora ni gasta su tope, y no da «Te toca», «Ha fallado» ni notificación. Su
-    gasto sí cuenta en Uso. En el chat solo se ve el aviso «Conversación resumida para seguir (tenía N
-    tokens)», que sale del evento `compact` del motor; el eco de la orden y la fila de su turno no salen.
-    En Claude Code el motor deja fuera además el texto del resumen y su «Compacted», en vivo y al
-    releer la transcripción, y al releerla también la línea «/compact», la pidiera Battuta o la persona.
+    gasto sí cuenta en Uso. En el chat solo se ve el aviso «Battuta resumió la conversación al llegar al
+    80 % del tamaño máximo (tenía N tokens)» (`compact` con `by: 'battuta'`), que sale del evento
+    `compact` del motor; el eco de la orden y la fila de su turno no salen. Si el asistente resume por
+    su cuenta, el aviso es «La conversación se resumió sola al llegar al tamaño máximo (tenía N
+    tokens)» (`auto: true`, también con OpenCode cuando su `opencode/compaction` trae `reason: 'auto'`);
+    si no consta quién lo pidió, «Conversación resumida para seguir (tenía N tokens)». En Claude Code
+    el motor deja fuera además el texto del resumen y su «Compacted», en vivo y al releer la
+    transcripción, y al releerla también la línea «/compact», la pidiera Battuta o la persona. Su
+    transcripción solo guarda si el resumen fue manual o automático, no quién lo pidió: al releerla,
+    un resumen manual se ve con el aviso neutro.
   - **Después:** «Parar» lo para y la cola queda retenida, como tras un turno parado. Si falla, el
     chat lo dice («No se pudo resumir la conversación; sigue como estaba») y no se reintenta. Si va
     bien, se mide otra vez: solo si llega un número distinto del de antes y sigue en el 80 % o más, el

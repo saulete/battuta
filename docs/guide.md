@@ -1453,7 +1453,8 @@ con su propio chat, sus permisos y su coste.
 - **Plegar un proyecto:** la flecha de su cabecera lo pliega y lo despliega. Un proyecto sin nada vivo sale
   plegado en una línea («2 recientes»). Lo que pliegas o despliegas a mano se recuerda para ti. La
   cabecera dice siempre lo que te espera («6 activas · 1 te espera»), también plegado, así que no se te
-  escapa. «Te toca» y «te espera» son solo para lo que te pide algo (un permiso, una pregunta, un plan,
+  escapa. En «N activas» solo cuentan las sesiones que trabajan o esperan a la persona; las demás de
+  un equipo abierto no suman. «Te toca» y «te espera» son solo para lo que te pide algo (un permiso, una pregunta, un plan,
   un turno que falló o se cortó, una coordinadora en su tope): una sesión que acabó bien y no has
   mirado dice «para ver», en gris, y no cuenta, como en Te toca. La página del proyecto cuenta igual.
 - **Filtrar sesiones:** el campo de arriba de la columna deja solo las sesiones cuyo nombre contiene
@@ -2572,8 +2573,11 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   después, en orden. Ahorra tokens en cada «sigue», y lo más antiguo se recuerda peor. Vale para
   todas las sesiones por igual (coordinadoras, ayudantes y rutinas) y solo para los asistentes que miden
   el contexto y saben resumirlo: si uno encendido no lo hace, el ajuste lo dice debajo. En el chat el
-  resumen se ve solo como el aviso «Conversación resumida para seguir (tenía N tokens)»: no salen ni
-  la orden ni el texto del resumen. Si tras resumir la conversación sigue en el 80 % o más, el chat lo
+  resumen se ve solo como el aviso «Battuta resumió la conversación al llegar al 80 % del tamaño
+  máximo (tenía N tokens)» cuando lo pide Battuta; si lo hace el asistente por su cuenta, «La
+  conversación se resumió sola al llegar al tamaño máximo (tenía N tokens)», y si no consta quién lo
+  pidió, «Conversación resumida para seguir (tenía N tokens)». No salen ni la orden ni el texto del
+  resumen. Si tras resumir la conversación sigue en el 80 % o más, el chat lo
   dice y no se vuelve a resumir hasta el siguiente mensaje. Un modelo que no da la medida lo dice una
   vez en el chat («No se puede medir el contexto de esta sesión…») y esa vez no se resume; si el
   resumen falla, el chat lo dice («No se pudo resumir la conversación; sigue como estaba») y no se
