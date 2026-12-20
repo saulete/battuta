@@ -182,6 +182,7 @@ const ROUTES = [
   'GET /api/state session',
   'GET /api/tasks session',
   'GET /api/tasks/:id session',
+  'GET /api/tasks/:id/events/:eventId session',
   'GET /api/tasks/:id/export session',
   'GET /api/tasks/proposals session',
   'GET /api/tasks/search session',

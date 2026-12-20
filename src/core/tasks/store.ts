@@ -4,10 +4,11 @@ import type { Actor } from '../access.ts';
 import { personActor } from './access.ts';
 import {
   TASK_CHILDREN_MAX, TASK_DELIVERY_FILES_MAX, TASK_EVENT_ACTIONS, TASK_GROUPS, TASK_STAGES, TASK_TEXT_MAX, TASKS_DONE_SHOWN, TASKS_OPEN_MAX, TASK_EVENTS_MAX,
-  type TaskDeliveryFile, type TaskDeliveryView, type TaskEventAction, type TaskEventView, type TaskGroup, type TaskOldMatchesView, type TaskOldSearchFilters, type TaskStage, type TaskView, type TasksView,
+  type TaskDeliveryFile, type TaskDeliveryView, type TaskEditChangeView, type TaskEventAction, type TaskEventView, type TaskGroup, type TaskOldMatchesView, type TaskOldSearchFilters, type TaskStage, type TaskView, type TasksView,
   taskEventNote,
 } from '../../shared/tasks.ts';
 import { oldSearchMatches, oldSearchScansDiscarded, oldSearchScansDone } from './old-search.ts';
+import { editChangeMarks, editChangeOf, editChangeView } from './edit-history.ts';
 
 /**
  * Tareas (spec 6) in the data store, the same on SQLite and Postgres. A task is of whoever writes
@@ -64,6 +65,8 @@ export const TASKS_EVENTS_SPEC: StoreSpaceSpec = {
     // A `created` event whose text a session wrote: with its tool, or a proposal the person
     // accepted. Old rows have none; the actor says it for the ones a session created.
     bySession: { type: 'boolean' },
+    // An `edited` event: the long fields as they were and as they became (edit-history.ts). Old rows have none.
+    change: { type: 'text' },
   },
 };
 
@@ -349,6 +352,16 @@ export class TaskStore {
     return rows.map(eventOf);
   }
 
+  /** What one `edited` event of this task keeps (edit-history.ts); null for any other, or one from before. */
+  async editChange(taskId: string, eventId: string, actor: Actor): Promise<TaskEditChangeView | null> {
+    await this.open();
+    const rows = await this.store.find(this.ctx(actor), TASKS_EVENTS_SPACE, {
+      where: [{ field: 'id', op: 'eq', value: eventId }, { field: 'taskId', op: 'eq', value: taskId }, { field: 'action', op: 'eq', value: 'edited' }],
+      limit: 1,
+    });
+    return rows[0] ? editChangeView(rows[0].data.change) : null;
+  }
+
   /**
    * The last start of a task — `started`, `taken` or `changes` — read with its own query, so a
    * history trimmed to its last events does not hide it; null when there is none (an old row).
@@ -481,7 +494,8 @@ export class TaskStore {
     // Stage and its derived flag always travel together, so a page from before stages reads the same.
     if (data.stage !== undefined) data.done = data.stage === 'done';
     if (data.stage === 'done' && data.doneAt === undefined) data.doneAt = at;
-    const event = o.action ? this.eventOp(id, o.action, o.note ?? null, o.eventActor ?? o.actor, at) : null;
+    const change = o.action === 'edited' ? editChangeOf(row.data, data) : null;
+    const event = o.action ? this.eventOp(id, o.action, o.note ?? null, o.eventActor ?? o.actor, at, false, change) : null;
     const trim = event ? await this.trimOp(id) : null;
     try {
       await this.store.batch(this.ctx(o.actor), [
@@ -521,7 +535,8 @@ export class TaskStore {
     if (data.stage === 'done' && data.doneAt === undefined) data.doneAt = at;
     const ops: StoreOp[] = [{ op: 'update', space: TASKS_SPACE, id: parentId, data }];
     if (parentEvent) {
-      ops.push(this.eventOp(parentId, parentEvent.action, parentEvent.note, actor, at));
+      const change = parentEvent.action === 'edited' ? editChangeOf(row.data, data) : null;
+      ops.push(this.eventOp(parentId, parentEvent.action, parentEvent.note, actor, at, false, change));
       ops.push(await this.trimOp(parentId));
     }
     for (const sliceId of sliceIds) {
@@ -594,11 +609,11 @@ export class TaskStore {
     };
   }
 
-  private eventOp(id: string, action: TaskEventAction, note: string | null, actor: Actor, at: number, bySession = false) {
-    return { op: 'insert' as const, space: TASKS_EVENTS_SPACE, records: [this.eventRecord(id, action, note, actor, at, bySession)] };
+  private eventOp(id: string, action: TaskEventAction, note: string | null, actor: Actor, at: number, bySession = false, change: string | null = null) {
+    return { op: 'insert' as const, space: TASKS_EVENTS_SPACE, records: [this.eventRecord(id, action, note, actor, at, bySession, change)] };
   }
 
-  private eventRecord(id: string, action: TaskEventAction, note: string | null, actor: Actor, at: number, bySession = false) {
+  private eventRecord(id: string, action: TaskEventAction, note: string | null, actor: Actor, at: number, bySession = false, change: string | null = null) {
     return {
       id: this.newId(),
       scope: { kind: 'all' as const },
@@ -607,7 +622,7 @@ export class TaskStore {
         note: note ? taskEventNote(note) : null,
         actorKind: actor.kind, actorId: actor.id,
         actorFor: actor.for ?? null,
-        bySession,
+        bySession, change,
       } as Record<string, string | number | boolean | null>,
     };
   }
@@ -703,5 +718,6 @@ function eventOf(r: StoreRecord): TaskEventView {
       ...(typeof d.actorFor === 'string' && d.actorFor ? { for: d.actorFor } : {}),
     },
     ...(d.bySession === true ? { bySession: true as const } : {}),
+    ...(d.action === 'edited' ? editChangeMarks(d.change) : {}),
   };
 }

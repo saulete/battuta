@@ -39,6 +39,8 @@ export const routinesApi = {
     return (await request(`/api/tasks/search?${p.toString()}`, { signal })).json();
   },
   async task(id: string): Promise<import('../../../src/shared/tasks.ts').TaskDetailView> { return (await request(`/api/tasks/${encodeURIComponent(id)}`)).json(); },
+  /** What one `edited` event kept of the title, brief and criteria, read when the person opens it. */
+  async taskEditChange(id: string, eventId: string): Promise<import('../../../src/shared/tasks.ts').TaskEditChangeView> { return (await request(`/api/tasks/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`)).json(); },
   /** «Exportar a Word»: the task as Markdown converted by Battuta's existing Word writer, in the page's time zone. */
   async exportTaskWord(id: string, lang: 'es' | 'en', timeZone: string): Promise<Blob> {
     const tz = timeZone ? `&tz=${encodeURIComponent(timeZone)}` : '';

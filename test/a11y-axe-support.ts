@@ -134,6 +134,7 @@ SHOWS['routines/r-r-facturas?tab=what > $[data-flow-step="comparar"] .fv-step-bt
 SHOWS['settings/connectors?name=archivos > Quitar conector'] = '^div.ds-dialog';
 SHOWS['settings/connectors?name=servicio > Cambiar cabecera'] = 'div.cn-key-header';
 SHOWS['tasks > $[data-task]:not(.tk-row--parent) .ds-action-trigger > Borrar'] = '^div.toast';
+SHOWS['tasks/:id > $#tp-history .bt-task-change-toggle'] = 'dl.bt-task-diff';
 
 /**
  * A session opened from a routine and from a deliverable (4C): no Bandeja list, «‹ ...» back. The
@@ -202,6 +203,8 @@ export function screenGroups(ids: ScreenIds, mode: 'light' | 'dark' | 'phone' = 
       `tasks/${ids.taskId}`,
       // Its «Editar»: the form with the title, the project and the rest (one style: the light pass).
       ...(mode === 'light' ? [`tasks/${ids.taskId} > $#tp-edit-${ids.taskId}`] : []),
+      // Its history: an edit that kept its texts, opened with its before and after (one style: light).
+      ...(mode === 'light' ? [`tasks/${ids.taskId} > $#tp-history .bt-task-change-toggle`] : []),
       // «Convertir esta sesión en tarea»: the session's ··· and its task panel, with the brief.
       `session/${ids.sessionId} > $.bt-session-head .bt-session-more-btn > Convertir esta sesión en tarea`,
     ],
@@ -513,7 +516,9 @@ export async function openA11y(opts: { firstSteps?: boolean; opencodeOn?: boolea
     const { id: projectId } = (await (await post('/api/projects', { path: shop })).json()) as { id: string };
     // One task in review: its card in Te toca and its panel, in every style. It goes through Empezar
     // and the delivery, never by writing a stage the public door does not offer.
-    const reviewed = (await (await post('/api/tasks', { text: 'Revisar el carrito', project: shop })).json()) as { id: string };
+    const reviewed = (await (await post('/api/tasks', { text: 'Revisar carrito', project: shop, brief: 'Mirar el carrito' })).json()) as { id: string };
+    // An edit that keeps the title and brief it replaced: the history of its panel opens them.
+    await post(`/api/tasks/${reviewed.id}`, { text: 'Revisar el carrito', brief: 'Mirar el carrito y los pagos' });
     await post(`/api/tasks/${reviewed.id}/start`, { project: shop });
     await post(`/api/tasks/${reviewed.id}/deliver`, { summary: 'Revisado' });
     // A feature with a slice: its panel says the progress and adds slices; the slice's panel says its

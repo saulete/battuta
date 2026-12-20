@@ -13,15 +13,8 @@ import { openTask, taskProposals } from '../tasks.ts';
 import { projectName, projects, sessions } from '../sessions.ts';
 import { appState, now, t } from '../store.ts';
 import { showToast } from '../toast.ts';
+import { FIELD_KEY, TaskDiff } from './TaskDiff.tsx';
 import './task-proposal.css';
-
-const FIELD_KEY: Record<TaskProposalField, Key> = {
-  text: 'tasks.proposal.field.text',
-  brief: 'tasks.proposal.field.brief',
-  criteria: 'tasks.proposal.field.criteria',
-  project: 'tasks.proposal.field.project',
-  group: 'tasks.proposal.field.group',
-};
 
 /** What a `stale` answer names: a changed field, the stage, or the task no longer being removable. */
 const STALE_FIELD: Record<string, Key> = {
@@ -41,12 +34,6 @@ function initialValues(p: TaskProposalView): Values {
     return out;
   }
   return {};
-}
-
-function valueText(field: TaskProposalField, value: string | null | undefined, tr: (key: Key, vars?: Record<string, string | number>) => string): string {
-  if (value === null || value === undefined || value === '') return tr('tasks.proposal.empty');
-  if (field === 'group') return tr(`tasks.group.${value as TaskGroup}` as Key);
-  return value;
 }
 
 /**
@@ -240,7 +227,7 @@ function TaskProposalSheet({ p, onDone }: { p: TaskProposalView; onDone?: () => 
             {p.changes.map((c) => <ProposalField key={c.field} p={p} change={c} value={values[c.field] ?? ''} onChange={(v) => edit(c.field, v)} />)}
           </div>
         ) : (
-          <TaskProposalDiff p={p} />
+          <TaskDiff changes={p.changes} />
         )
       ) : (
         <>
@@ -333,33 +320,3 @@ function ProposalField({ p, change, value, onChange }: {
 }
 
 /** The before/after of every field an update proposal names, one row per field. */
-function TaskProposalDiff({ p }: { p: Extract<TaskProposalView, { mode: 'update' }> }): VNode {
-  const tr = t.value;
-  return (
-    <dl class="bt-task-diff" aria-label={tr('tasks.proposal.diffLabel')}>
-      {p.changes.map((c) => (
-        <div class="bt-task-diff-row" key={c.field}>
-          <dt class="bt-task-label">{tr(FIELD_KEY[c.field])}</dt>
-          <dd>
-            <div class="bt-task-diff-side">
-              <span class="ds-meta">{tr('tasks.proposal.before')}</span>
-              <DiffValue field={c.field} value={c.before} />
-            </div>
-            <div class="bt-task-diff-side">
-              <span class="ds-meta">{tr('tasks.proposal.after')}</span>
-              <DiffValue field={c.field} value={c.after} />
-            </div>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function DiffValue({ field, value }: { field: TaskProposalField; value: string | null }): VNode {
-  const tr = t.value;
-  const text = valueText(field, value, tr);
-  return field === 'brief' || field === 'criteria'
-    ? <pre class="bt-task-diff-text">{text}</pre>
-    : <span class={field === 'project' ? 'bt-task-diff-text ds-mono' : 'bt-task-diff-text'}>{text}</span>;
-}

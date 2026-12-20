@@ -21,7 +21,7 @@ import {
 import {
   stageAfter, TASK_BRIEF_MAX,
   TASK_CRITERIA_MAX, TASK_MODEL_MAX,
-  type TaskDeliveryFile, type TaskDetailView, type TaskOldMatchesView, type TaskOldSearchFilters, type TaskSliceAddedView, type TaskStage, type TaskView, type TasksView,
+  type TaskDeliveryFile, type TaskDetailView, type TaskEditChangeView, type TaskOldMatchesView, type TaskOldSearchFilters, type TaskSliceAddedView, type TaskStage, type TaskView, type TasksView,
   type TaskCoordinateView, type TaskRestoreView,
 } from '../../shared/tasks.ts';
 
@@ -366,6 +366,14 @@ export class TaskService {
       }
     }
     return { ...d, task: this.withSession(d.task) };
+  }
+
+  /** What one `edited` event of the task keeps, read apart from its history: whoever may see the task. */
+  async editChange(id: string, eventId: string, actor: Actor = this.personActor()): Promise<TaskEditChangeView> {
+    await this.assert(id, actor, 'see');
+    const change = await this.store.editChange(id, eventId, this.personActor());
+    if (!change) throw new TaskError('not-found');
+    return change;
   }
 
   /** The task a session works on, for `deliver_task`; null when it works on none. */

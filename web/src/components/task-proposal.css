@@ -1,51 +1,13 @@
-/* A task proposal in Te toca: the before/after of an update, and a removal's mode. */
+/* A task proposal in Te toca: its actions and a removal's mode (the before/after is task-diff.css). */
 .bt-task-proposal-actions .ds-btn,
 .bt-task-proposal-actions a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
-.bt-task-diff {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.bt-task-diff-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid var(--s-border);
-  border-radius: var(--brand-radius);
-  background: var(--s-soft);
-}
-.bt-task-diff-row dd {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.bt-task-diff-side {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.bt-task-diff-text {
-  margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  font: inherit;
-  font-size: var(--s-text-ui);
-  color: var(--brand-ink);
-}
 .bt-task-removal-title {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
   color: var(--brand-ink);
-}
-@media (max-width: 640px) {
-  .bt-task-diff-row dd { grid-template-columns: 1fr; }
 }
