@@ -458,6 +458,43 @@ test('a change\'s save and accepting an equivalent proposal leave the same routi
   } finally { await t.cleanup(); }
 });
 
+test('a script\'s change saved from the tab with its proposal: the code is approved where the proposal said it goes, never in a project picked by hand on the form', async () => {
+  const t = await tempDir();
+  try {
+    const c = await start(t.dir);
+    try {
+      const b = join(t.dir, 'b');
+      const other = join(t.dir, 'c');
+      await mkdir(b);
+      await mkdir(other);
+      for (const p of [t.dir, b, other]) await c.post('/api/projects', { path: p });
+      type Kept = { id: string; projectPath: string; code?: { print: string } };
+      const kept = async (id: string, where: string): Promise<Kept> => {
+        let r: Kept | undefined;
+        await until(async () => { r = (JSON.parse(await readFile(join(c.home, 'routines.json'), 'utf8').catch(() => '{"routines":[]}')) as { routines: Kept[] }).routines.find((x) => x.id === id); return r?.projectPath === where; }, `routine in ${where}`);
+        return r!;
+      };
+      const moved = async (proposed: string | undefined, onForm: string) => {
+        const made = await scriptRoutine(c, t.dir, ['node', 'x.mjs']);
+        const sid = await c.change(made.id);
+        await c.tool(sid).run(script(['node', 'x.mjs'], { schedule: '0 7 * * *', ...(proposed ? { projectPath: proposed } : {}) }));
+        const proposalId = await c.proposalOf(sid);
+        const saved = await c.save(sid, { draft: form(onForm, { kind: 'script' }), choice: {}, proposalId });
+        assert.equal(saved.status, 200, await saved.clone().text());
+        const r = await kept(made.id, onForm);
+        // The tab keeps the routine as it is now: saving again from it is not refused as an old version.
+        await c.change(made.id);
+        const again = await c.save(sid, { draft: form(onForm, { kind: 'script', name: 'otra vez' }), choice: {} });
+        assert.equal(again.status, 200, await again.clone().text());
+        return r;
+      };
+      assert.ok((await moved(b, b)).code, 'the proposal said B and the form says B: its card is the approval');
+      assert.equal((await moved(b, other)).code, undefined, 'the proposal said B, the form was changed to C by hand: nothing approved in C');
+      assert.equal((await moved(undefined, b)).code, undefined, 'no move proposed, B picked on the form: nothing approved in B');
+    } finally { await c.a.close(); }
+  } finally { await t.cleanup(); }
+});
+
 test('a change to a script keeps the routine\'s id and the order of its proposal; the page model is not written', async () => {
   const t = await tempDir();
   try {

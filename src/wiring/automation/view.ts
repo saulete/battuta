@@ -177,11 +177,18 @@ export function createAutomationView(d: AutomationViewDeps) {
       assertBypassAllowed(choice.permissionMode);
       // The page only picks the name, the schedule, the notice, «si se pierde» and the place.
       const scriptChoice = { name: form.name, schedule: form.schedule, notify: choice.notify, missed: choice.missed, where: choice.where };
+      // Its proposal approves its code where its card said it goes; a project picked by hand on the form
+      // is a move by hand, made after it, which approves nothing (spec 6).
+      const { projectPath: proposed, ...heldDraft } = held!.draft;
+      const byHand = isRoutine && projectPath !== routine!.projectPath && proposed !== projectPath;
       const proposal = {
         id: 'page', sessionId: '', projectPath, createdAt: Date.now(),
-        draft: { ...held!.draft, name: form.name, schedule: form.schedule, ...(isRoutine ? { replaces: routine!.id, projectPath } : {}) },
+        draft: { ...heldDraft, name: form.name, schedule: form.schedule, ...(isRoutine ? { replaces: routine!.id, ...(byHand ? {} : { projectPath }) } : {}) },
       };
-      const saved = await routines.acceptDraft(proposal, scriptChoice, openedRev).catch(routineRefusal);
+      const accepted = await routines.acceptDraft(proposal, scriptChoice, openedRev).catch(routineRefusal);
+      if (byHand) await routines.update(routine!.id, { projectPath }).catch(routineRefusal);
+      // What the tab keeps is the routine as it is now, moved and with its version.
+      const saved = byHand ? routines.view().routines.find((x) => x.id === accepted.id) ?? accepted : accepted;
       if (isRoutine) {
         if (saved.id !== routine!.id) throw new HttpError(409, 'unknown-routine');
         await builders.patch(key, { saved: routineSnapshot(saved), savedAt: Date.now(), ...consumed });
