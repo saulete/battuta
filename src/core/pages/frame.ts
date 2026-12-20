@@ -31,6 +31,12 @@ export interface PageFrame {
   csp: string;
 }
 
+/** The box from the page's built files, as the route serves it and an app's kit makes files with it; null when the page was never built. */
+export async function builtFrame(assets: (name: string) => Promise<{ body: Buffer } | null | undefined>): Promise<PageFrame | null> {
+  const [js, css] = await Promise.all([assets('page-engine.js'), assets('page-engine.css')]);
+  return js && css ? pageFrame(js.body.toString('utf8'), css.body.toString('utf8')) : null;
+}
+
 /** The box, from the engine's built script and styles (`web/dist/page-engine.*`). */
 export function pageFrame(js: string, css: string): PageFrame {
   const script = inline(js, 'script');

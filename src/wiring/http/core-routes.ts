@@ -18,7 +18,7 @@ import { coordinationRoutes } from '../../server/routes/coordination.ts';
 import { generatedRoutes } from '../../server/routes/generated.ts';
 import { deliverableRoutes } from '../../server/routes/deliverables.ts';
 import { pageRoutes } from '../../server/routes/pages.ts';
-import { pageFrame } from '../../core/pages/index.ts';
+import { builtFrame } from '../../core/pages/index.ts';
 import { folderRoutes } from '../../server/routes/folders.ts';
 import { libraryRoutes } from '../../server/routes/library.ts';
 import { recipeRoutes } from '../../server/routes/recipes.ts';
@@ -200,10 +200,7 @@ export function coreRoutes(s: AppServices): Route[] {
     // «Páginas»: the box, from the engine the page build left next to the page (read at each request,
     // so «Actualizar» serves the new one), and a page's data brought up to date when it is opened.
     ...pageRoutes({
-      frame: async () => {
-        const [js, css] = await Promise.all([s.updates.assets('page-engine.js'), s.updates.assets('page-engine.css')]);
-        return js && css ? pageFrame(js.body.toString('utf8'), css.body.toString('utf8')) : null;
-      },
+      frame: () => builtFrame(s.updates.assets),
       refresh: refreshPageRow,
       owns: ownsRequest,
       refreshNamed: refreshPageNamed,

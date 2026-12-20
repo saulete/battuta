@@ -33,14 +33,14 @@ test('an app\'s tool never takes the name of a core tool, to say how far it reac
 });
 
 test('the kit an app gets and the door of core/apps: their names are fixed (a removed or renamed one needs a new contract)', async () => {
-  const services = Object.fromEntries(['session', 'startSession', 'projectsChanged', 'keep', 'versions', 'eraseVersions', 'eraser', 'documentText', 'convert', 'fetch', 'mail', 'http'].map((k) => [k, k === 'mail' ? { accounts: () => [], leaveDraft: async () => ({}) } : () => null])) as unknown as KitServices;
+  const services = Object.fromEntries(['session', 'startSession', 'projectsChanged', 'keep', 'versions', 'eraseVersions', 'eraser', 'documentText', 'convert', 'pageFrame', 'fetch', 'mail', 'http'].map((k) => [k, k === 'mail' ? { accounts: () => [], leaveDraft: async () => ({}) } : () => null])) as unknown as KitServices;
   const kit = makeKit({
     manifest: (await manifest()) as never, person: { id: 'p', name: 'P' }, dataRoot: '/d', store: null, record: new AppRecord('/d', () => '/p'), projectsFolder: () => '/p',
     makeProject: async () => ({ path: '/p/x', id: 'x' }), publish: () => {}, on: () => true, limitsChanged: () => {}, services: { ...services, http: { HttpError, sendJson, sendEmpty, octetStream } },
   });
   assert.deepEqual(Object.keys(kit).sort(), [
-    'checkPage', 'contract', 'convert', 'dataFolder', 'deliverables', 'documentText', 'erase', 'fetch', 'http', 'id', 'langOf', 'limitsChanged', 'mail', 'now', 'on', 'person', 'projects', 'publish',
-    'sessions', 'store', 't', 'z',
+    'checkPage', 'contract', 'convert', 'dataFolder', 'deliverables', 'documentText', 'erase', 'fetch', 'http', 'id', 'langOf', 'limitsChanged', 'mail', 'now', 'on', 'pageFile', 'pdf', 'person',
+    'projects', 'publish', 'sessions', 'store', 't', 'z',
   ]);
   assert.deepEqual(Object.keys(kit.projects).sort(), ['changed', 'create', 'owned']);
   assert.deepEqual(Object.keys(kit.sessions).sort(), ['start', 'view']);

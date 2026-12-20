@@ -21,6 +21,8 @@ export type { PageWarning } from '../../shared/pages/types.ts';
 export type { AppPageTemplate, TemplateTexts } from '../../shared/pages/template.ts';
 export type { Checker as PageChecker, Obj as PageObj } from '../../shared/pages/check.ts';
 export type { PageData, PageRecipe } from '../../shared/pages/types.ts';
+// What an app's PDF is written from (its kit's `pdf`): types only.
+export type { PdfBlock, PdfDocument, PdfResult, PdfRun, PdfShape, PdfText } from '../pdf/index.ts';
 export { toolActivity } from './activity.ts';
 export { APP_CONTRACT_OLDEST, APP_ID, PROJECTS_FOLDER, checkManifest } from './manifest.ts';
 export { API_SEGMENTS, PAGE_SCREENS, reservedIds } from './reserved.ts';

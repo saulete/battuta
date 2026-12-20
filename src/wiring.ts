@@ -63,6 +63,7 @@ import { parseRef, validModelRef } from './shared/models.ts';
 import { createSessionTools } from './wiring/session-tools.ts';
 import { createDeliverables } from './wiring/deliverables.ts';
 import { createUpdates } from './wiring/updates.ts';
+import { builtFrame } from './core/pages/index.ts';
 import { createTrust } from './wiring/trust.ts';
 import { mountRoutines } from './wiring/routines.ts';
 import { mountWorktrees } from './wiring/worktrees.ts';
@@ -179,7 +180,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   // The reader door is made here, once: every read of Claude Code's conversations and registry goes
   // through it, and nothing else builds one.
   const { reader, activity, transcriptOf, projects, historyRead, history, historyTail, transcriptSince } = await createProjects(withGitEnv(personGit, { reader: localConversationReader(paths.claudeHome), paths, settings, forbidden, firstTimeParent, getLang: () => lang.get(), teamActivity: (id) => teamRef?.activity(id) ?? [], ...(container || listen.publicOrigin || extension || opts.tenancy ? { systemFolders: { homes: [paths.userHome] } } : {}) }));
-  const apps = await mountApps(preparedApps, appsDeps({ paths, dataStore, principal, projects, settings, modules, hub, sessions: () => sessionsRef, later: () => ({ deliverables, trash, exporter, mail, langOf: langFor, restartKind: () => restartKindOf(container, selfUpdate) }) }));
+  const apps = await mountApps(preparedApps, appsDeps({ paths, dataStore, principal, projects, settings, modules, hub, sessions: () => sessionsRef, later: () => ({ deliverables, trash, exporter, mail, langOf: langFor, restartKind: () => restartKindOf(container, selfUpdate), pageFrame: async () => (await builtFrame(assets))?.html ?? null }) }));
   /** The limits a project holds its sessions to: its app's, when an app owns it. */
   const heldLimits = heldLimitsOf(apps);
   /** The user took part in `id` (spec 6): see sessionRoutes' UserTookPart. */

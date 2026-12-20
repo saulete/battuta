@@ -702,7 +702,16 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   el núcleo y nunca la aplicación, y disponible desde su arranque (provisional: su forma sigue el
   diario de la primera aplicación que lo usó; cuando otra aplicación lo necesite, la puerta general será una sola llamada,
   `eraseProject(path)`); el texto de un PDF o un documento
-  de oficina; un Markdown o un CSV como Word o Excel; la red, sin este ordenador ni su red (una
+  de oficina; un Markdown o un CSV como Word o Excel; un documento hecho PDF por Battuta (`pdf`, de
+  `src/core/pdf/`: bloques de texto, listas, datos, tablas que repiten su cabecera en cada página,
+  imágenes JPEG o PNG, dibujos, un índice con la página de cada parte y marcadores, repartidos en
+  páginas con su cabecera y su pie; sin navegador ni librerías, igual en el escritorio, un servidor o
+  un contenedor sin Chrome; con las fuentes estándar del PDF, sin incrustar, que escriben las lenguas
+  de Europa occidental: un carácter que no tienen sale como el más parecido o `?`, y un bloque lleno
+  `█` como una caja negra; el mismo documento da los mismos bytes; hasta 3000 páginas y 200 MB, y no
+  lleva etiquetas de accesibilidad); una página como un solo fichero HTML que se abre sin red, igual
+  que la descarga de Entregables (`pageFile`: su receta comprobada por las mismas reglas, con el motor
+  de páginas dentro; sin la página compilada, `503 no-page-engine`); la red, sin este ordenador ni su red (una
   dirección así se rechaza ya escrita, con el código `address`, y por la red al resolver su nombre); dejar un
   borrador en el correo de la persona, nunca enviarlo; y con qué responden sus rutas (`HttpError`,
   `sendJson`). La carpeta de una sesión que abre y el fichero que guarda se miran también por su ruta
