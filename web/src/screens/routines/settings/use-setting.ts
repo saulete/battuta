@@ -60,7 +60,8 @@ export interface TextSetting {
  * server's own rule): the field says what is missing and keeps what the person wrote. A refusal
  * puts back what the server has and says why under the field; one because the routine changed
  * meanwhile (another tab or person) keeps what was typed, unsaved, and saves it only once the person
- * types again, so neither change is lost in silence.
+ * types again, so neither change is lost in silence; one because a change with AI was opened
+ * meanwhile keeps it the same way.
  */
 export function useTextSetting(o: {
   routineId: string;
@@ -115,9 +116,9 @@ export function useTextSetting(o: {
           setText(next);
           setError(null);
         }
-      } else if (out.changed) {
+      } else if (out.changed || out.editing) {
         held.current = true;
-        setError('routines.settings.changedKept');
+        setError(out.editing ? 'routines.settings.lockedKept' : 'routines.settings.changedKept');
       } else if (seq.current === at) {
         dirty.current = false;
         textRef.current = latest.current;

@@ -41,13 +41,18 @@ export function signOut(): void {
   forgetSession();
   onSignedOut();
 }
+/** The most a browser sends with `keepalive` (all such requests at once; one at a time here). */
+const KEEPALIVE_BYTES = 64 * 1024;
 /**
  * Battuta was closed: whatever answers on this port now may not be Battuta, so nothing goes
  * out with the session until the page reloads (the closed page looks with whoami, without it).
  */
 export async function request(path: string, init: RequestInit = {}): Promise<Response> {
   if (battutaClosed.value) throw new ApiError(0, 'closed', null);
-  const res = await fetch(path, { ...init, headers: { ...(init.headers as Record<string, string>), 'x-battuta-session': session } });
+  // A browser refuses a `keepalive` body over 64 KB: a longer one goes without it, and may still
+  // arrive (another screen, a page kept in memory) rather than surely not at all.
+  const tooBig = init.keepalive === true && typeof init.body === 'string' && new TextEncoder().encode(init.body).length > KEEPALIVE_BYTES;
+  const res = await fetch(path, { ...init, ...(tooBig ? { keepalive: false } : {}), headers: { ...(init.headers as Record<string, string>), 'x-battuta-session': session } });
   if (res.status === 401) {
     forgetSession();
     onSignedOut();
