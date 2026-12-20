@@ -118,12 +118,17 @@ function gitOptions(args: Word[], at: At): { repo: string | null; i: number } | 
   return { repo, i };
 }
 
-/** `checkout` and `restore`: every path they write from another commit (`checkout REF -- .claude/x`), inside and never an assistant's configuration. */
-const checksOut = (rest: Word[], at: At) => rest.some((w) => !isOption(w) && !inside(w, at, 'write'));
+/**
+ * `checkout` and `restore`: every path they write from another commit (`checkout REF -- .claude/x`),
+ * inside and never an assistant's configuration; the name a new branch takes (`-b`, `-B`, `--orphan`) is not a path.
+ */
+const checksOut = (rest: Word[], at: At) => rest.some((w, k) => !isOption(w) && !['-b', '-B', '--orphan'].includes(rest[k - 1]?.text ?? '') && !inside(w, at, 'write'));
 
 export function gitAsks(args: Word[], at: At): boolean {
   const o = gitOptions(args, at);
   if (o === 'asks') return true;
+  // A subcommand Battuta cannot see (`git $(printf pu)sh`) may be any.
+  if (args[o.i]?.unknown) return true;
   const sub = args[o.i]?.text;
   const rest = args.slice(o.i + 1);
   const verb = rest.find((w) => !isOption(w))?.text;
@@ -153,6 +158,7 @@ const GH: Record<string, Set<string>> = {
 
 export function ghAsks(args: Word[]): boolean {
   const words = args.filter((w, i) => !isOption(w) && !['-R', '--repo'].includes(args[i - 1]?.text ?? ''));
+  if (words.slice(0, 2).some((w) => w.unknown)) return true;
   const [group, verb] = words.map((w) => w.text);
   if (group === 'api') {
     return args.some((w, i) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w.text) || /^--(raw-)?field=/.test(w.text)

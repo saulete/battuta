@@ -10483,6 +10483,7 @@
    "trust gaps (cd): a cd that may not happen leaves the folder unknown",
    "trust gaps (git): global options with a value, unknown ones, and the other ways out",
    "trust gaps (hidden lines): one that names a reader, a writer or a redirect asks; a commit message by a here-document is read",
+   "trust gaps (hidden lines): what `$(…)` and backticks hide is read apart, and the line around them too, in both readings",
    "trust gaps (home): Battuta's data and the credential stores by any spelling of the home, from a program the rule does not know",
    "trust gaps (links): `..` after a link goes up from where the link points",
    "trust gaps (places): a write into a forbidden place inside the folders asks, by the redirect alone",

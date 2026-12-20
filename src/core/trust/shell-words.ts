@@ -191,3 +191,59 @@ export function shellSegments(line: string, o: Reading = {}): Parsed {
   endSegment('');
   return { hidden: false, segments };
 }
+
+/** What stands for a hidden command's output in the line around it: a word with a variable, so unknown. */
+const HIDDEN_OUTPUT = '$__battuta_hidden_output';
+
+/** Where the `(` opened just before `from` closes, quotes and nested parentheses followed; -1 if it never does. */
+function closing(line: string, from: number): number {
+  let depth = 1;
+  let quote = '';
+  for (let i = from; i < line.length; i++) {
+    const c = line[i]!;
+    if (quote === "'") { if (c === "'") quote = ''; continue; }
+    if (c === '\\') { i++; continue; }
+    if (c === '"') { quote = quote ? '' : '"'; continue; }
+    if (quote) continue;
+    if (c === "'") { quote = "'"; continue; }
+    if (c === '(') depth++;
+    if (c === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * A line hidden by what runs a command inside another (`$(…)`, backticks, `<(…)`, `>(…)`), taken
+ * apart: each of those commands as a line of its own (`inner`), and the line around them with an
+ * unknown word in each one's place (`outer`). Null when one never closes, a quote is left open, or
+ * there is none (the line is hidden for another reason). Single quotes hide nothing.
+ */
+export function hiddenCommands(line: string): { outer: string; inner: string[] } | null {
+  let outer = '';
+  const inner: string[] = [];
+  let quote = '';
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (quote === "'") { outer += c; if (c === "'") quote = ''; continue; }
+    if (c === '\\') { outer += line.slice(i, i + 2); i++; continue; }
+    if (c === "'" && !quote) { quote = "'"; outer += c; continue; }
+    if (c === '"') { quote = quote ? '' : '"'; outer += c; continue; }
+    if ((c === '$' || (!quote && (c === '<' || c === '>'))) && line[i + 1] === '(') {
+      const end = closing(line, i + 2);
+      if (end < 0) return null;
+      inner.push(line.slice(i + 2, end));
+      outer += c === '$' ? HIDDEN_OUTPUT : ` ${HIDDEN_OUTPUT} `;
+      i = end; continue;
+    }
+    if (c === '`') {
+      let end = i + 1;
+      while (end < line.length && line[end] !== '`') end += line[end] === '\\' ? 2 : 1;
+      if (end >= line.length) return null;
+      inner.push(line.slice(i + 1, end).replace(/\\([`$\\])/g, '$1'));
+      outer += HIDDEN_OUTPUT;
+      i = end; continue;
+    }
+    outer += c;
+  }
+  return quote || !inner.length ? null : { outer, inner };
+}

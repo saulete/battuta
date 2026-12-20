@@ -65,6 +65,25 @@ test('trust gaps (hidden lines): one that names a reader, a writer or a redirect
   each(['echo "$(date)"', "echo $(cat <<'EOF'\nMerge and push\nEOF\n)", `git commit -m "$(cat <<'EOF'\nMerge the push and the release\n\nCo-Authored-By: x <noreply@example.com>\nEOF\n)"`], false);
 });
 
+test('trust gaps (hidden lines): what `$(…)` and backticks hide is read apart, and the line around them too, in both readings', () => {
+  const read = (windows: boolean) => (line: string) => commandAsks(line, W, [W], [HOME], FORBIDDEN, { windows });
+  for (const ask of [read(false), read(true)]) {
+    // A program whose places the rule checks, beside or around a hidden command; and what hides inside one.
+    for (const line of ['find ../fuera -delete; echo $(date)', 'sed -i s/x/y/ ../fuera $(true)', 'git -C ../fuera status $(true)', 'find $(echo ..) -delete',
+      'echo `date`; find ../fuera -delete', 'echo "$(find ../fuera -delete)"', 'diff <(sed -i s/x/y/ ../fuera) src/a', 'node -e "$(printf x)"',
+      // A subcommand Battuta cannot see may be any: `push`, `merge`.
+      'git $(printf pu)sh origin main', 'gh $(printf p)r merge 1']) assert.equal(ask(line), true, line);
+    // What is read whole and asks nothing still passes: dates, counts, a branch's name, a commit message.
+    for (const line of ['echo $(date)', 'echo "Hoy es $(date +%F)"', 'git checkout -b feat/$(date +%s)', 'git log --since="$(date -v-1d)"',
+      'npm test -- --seed=$(date +%s)', 'export N=$(nproc)', 'git commit -m "Fix $(date)"', 'echo $((1+2))', 'cd $(git rev-parse --show-toplevel) && npm test']) {
+      assert.equal(ask(line), false, line);
+    }
+  }
+  // cmd joins a line ending in `^` with the next one: `cp a.txt src\..\..\x`.
+  assert.equal(read(true)('cp a.txt src^\n\\..\\..\\x'), true);
+  assert.equal(read(true)('cp a.txt src^\r\n\\..\\..\\x'), true);
+});
+
 test('trust gaps (home): Battuta\'s data and the credential stores by any spelling of the home, from a program the rule does not know', () => {
   each([
     'mitool ~/./.battuta/token', 'mitool $HOME//.aws/credentials', 'mitool ~/.a\\ws/credentials', 'mitool "${HOME}/.ssh/../.ssh/id_ed25519"',
