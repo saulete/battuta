@@ -25,7 +25,9 @@ export async function checkDraft(c: DraftChecks, projectPath: string, input: unk
   if (d.kind === 'script' && !d.command?.length) return 'needs-command';
   // A flow: its folder, and nothing of the other kinds (it runs its stored copy, in main).
   if ((d.kind === 'flow') !== (d.flujo !== undefined)) return d.kind === 'flow' ? 'needs-flow' : 'invalid';
-  if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid'; else if (d.projectPath && !d.replaces) return 'move-needs-routine';
+  if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid';
+  // Only a change moves a routine: a move names the routine it moves.
+  if (d.projectPath && !d.replaces) return 'move-needs-routine';
   if (d.permissionMode === 'bypassPermissions' && !c.allowBypass?.()) return 'bypass-off';
   // A session changes only a routine of its own project.
   const target = d.replaces ? c.routines.find((r) => r.id === d.replaces && r.projectPath === projectPath) : undefined;

@@ -283,7 +283,8 @@ export class Routines {
     // Another project (spec 6): looked at before the version, which nothing awaited may come between.
     // Only an accepted proposal (`approve`) binds its code there; a move by hand binds nothing (routine-code.ts).
     if (change.projectPath !== undefined) await mayMove(this.routines.find((r) => r.id === id), change.projectPath, this.d.placeForbidden);
-    const i = this.routines.findIndex((r) => r.id === id); if (i < 0) throw new Error('not-found');
+    const i = this.routines.findIndex((r) => r.id === id);
+    if (i < 0) throw new Error('not-found');
     // The version the caller read, checked here, synchronously and right before the write: no other
     // change can slip between the check and the save (a proposal's or a small setting's has none).
     if (change.rev !== undefined && change.rev !== (this.routines[i]!.rev ?? 0)) throw new Error('rev-changed');
