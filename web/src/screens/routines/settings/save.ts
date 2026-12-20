@@ -17,6 +17,9 @@ export interface SaveResult {
   editing?: boolean;
 }
 
+/** The fields the server can check by the value they were written over instead of the version. */
+const TEXTS = new Set(['name', 'prompt']);
+
 /** `keepalive`: the page is going away and the save has to outlive it (pagehide). */
 export interface SaveOptions { keepalive?: boolean }
 
@@ -26,7 +29,9 @@ export interface SaveOptions { keepalive?: boolean }
  * tab is never written over. Saves go one after another: the second takes the version the first left.
  * A refusal says why and the field is left as the server has it. The saves of a page going away
  * (`keepalive`) go together in one request: after pagehide, a second one that waited for the first's
- * answer would never leave.
+ * answer would never leave. So they do not wait for the queue either, and a text names the value it
+ * was written over (`over`): the server checks that field instead of the version, which a save still
+ * on its way (a selector) may have moved meanwhile.
  */
 export function useRoutineSave(r: RoutineView): (change: RoutineChange, before: RoutineChange, o?: SaveOptions) => Promise<SaveResult> {
   const rev = useRef(r.rev ?? 0);
@@ -42,6 +47,8 @@ export function useRoutineSave(r: RoutineView): (change: RoutineChange, before: 
     return run;
   };
 
+  /** A change of texts only goes with the values they were written over (`before`). */
+  const overOf = (change: RoutineChange, before: RoutineChange): { over?: RoutineChange } => (Object.keys(change).every((k) => TEXTS.has(k)) ? { over: before } : {});
   const detailOf = (e: unknown): string => (e instanceof Error ? e.message : '');
   const takeServerRev = (e: unknown): void => {
     if (!(e instanceof ApiError) || e.status !== 409 || e.message !== 'changed') return;
@@ -69,7 +76,7 @@ export function useRoutineSave(r: RoutineView): (change: RoutineChange, before: 
   const send = async (change: RoutineChange, before: RoutineChange, keepalive: boolean): Promise<SaveResult> => {
     const tr = t.value;
     try {
-      const out = await api.updateRoutine(r.id, { ...change, rev: rev.current }, keepalive);
+      const out = await api.updateRoutine(r.id, { ...change, rev: rev.current, ...overOf(change, before) }, keepalive);
       if (out && typeof out === 'object' && 'rev' in out) rev.current = Math.max(rev.current, out.rev);
       else rev.current += 1;
       showToast(tr('routines.editForm.saved'), async () => { await undo(before); });

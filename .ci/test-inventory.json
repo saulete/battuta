@@ -1410,6 +1410,7 @@
  "test/api-routine-edit.test.ts": {
   "tests": [
    "a routine written before versions reads as 0, and says which session is editing it",
+   "a text saved over the value it was written over: another field changed meanwhile does not refuse it, the same field does",
    "routine edits over HTTP: preview, what may change and what may not"
   ]
  },
@@ -13577,11 +13578,14 @@
  "test/web-routine-settings.test.ts": {
   "tests": [
    "saving a field by itself",
+   "saving a field by itself › a change with AI accepted that rewrote the text: what was typed stays unsaved, never written over it, and leaving asks",
+   "saving a field by itself › a change with AI discarded: what was typed while it was open is saved by itself; closing before asks first",
    "saving a field by itself › a failed save puts the field back and says it",
    "saving a field by itself › a selector saves at once, and «Deshacer» puts the old value back with the new version",
    "saving a field by itself › an empty instruction is never saved; the field says what is missing",
    "saving a field by itself › an empty instruction left behind is not saved on the way out either",
    "saving a field by itself › another tab: the version goes with the change; a 409 keeps what was typed and does not save it over the other tab",
+   "saving a field by itself › closed while a selector's save still waits for its answer: the text is saved, not refused for the older version",
    "saving a field by itself › reloaded or closed before the pause: what was typed goes with keepalive, not lost",
    "saving a field by itself › the instruction, after the typing stops, without leaving the field",
    "saving a field by itself › the instruction, when the field loses the focus, with the version it read",

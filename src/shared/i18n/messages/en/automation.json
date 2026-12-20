@@ -440,7 +440,8 @@
       "undone": "Undone",
       "locked": "The routine is being changed with AI in a session: until you accept or discard that change, nothing is saved by hand.",
       "changedKept": "It changed meanwhile (another tab or person). Your text is still here, not saved: edit it and it is saved over that change.",
-      "lockedKept": "A change with AI of this routine was opened. Your text is still here, not saved: once you accept or discard that change, edit it and it is saved.",
+      "lockedKept": "A change with AI of this routine was opened. Your text is still here, not saved: it is saved by itself once you accept or discard that change, unless the change rewrites this field.",
+      "leaveKept": "Some text of this routine is not saved (it says why under the field). Leave without saving it?",
       "project": "Project",
       "projectHint": "Moved to another project, its runs work there. If it is automatic, the first run there asks you to allow its code, and a recipe leaves behind the files it had from the old project.",
       "flowMoves": "A routine with steps does not change project."

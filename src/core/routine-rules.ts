@@ -54,3 +54,17 @@ export async function mayMove(r: Pick<Routine, 'kind' | 'projectPath'> | undefin
   if (r.kind === 'flow') throw new Error('flow-moves');
   if (await forbidden?.(to)) throw new Error('forbidden');
 }
+
+/** The text fields a save by hand may check by value instead of by version. */
+export type TextOver = Partial<Pick<Routine, 'name' | 'prompt'>>;
+
+/**
+ * Whether a save by hand comes too late to be written. One that names the value each text it
+ * changes was written over (`over`) is checked on those fields only: another field changed meanwhile
+ * (a selector whose answer had not come, another tab) does not refuse it, the same text changed by
+ * anyone does, whatever version goes with it. Any other save is checked on the version it read.
+ */
+export function staleSave(now: Routine, change: { rev?: number; over?: TextOver }): boolean {
+  if (change.over) return Object.entries(change.over).some(([k, v]) => now[k as keyof TextOver] !== v);
+  return change.rev !== undefined && change.rev !== (now.rev ?? 0);
+}

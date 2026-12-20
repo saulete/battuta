@@ -57,11 +57,13 @@ export interface TextSetting {
  * A text field saved by itself: when the field loses the focus or the typing stops, and when the
  * field goes away before the pause (another routine, another tab). The page going away sends what
  * waits with `keepalive`, so a reload or a closed tab loses nothing. Empty is never sent (the
- * server's own rule): the field says what is missing and keeps what the person wrote. A refusal
- * puts back what the server has and says why under the field; one because the routine changed
- * meanwhile (another tab or person) keeps what was typed, unsaved, and saves it only once the person
- * types again, so neither change is lost in silence; one because a change with AI was opened
- * meanwhile keeps it the same way.
+ * server's own rule): the field says what is missing and keeps what the person wrote. Each save
+ * names the text it was written over (`from`), and the server refuses it only if that text changed
+ * meanwhile. A refusal puts back what the server has and says why under the field; one because the
+ * text changed meanwhile (another tab or person) keeps what was typed, unsaved, and saves it only
+ * once the person types again, so neither change is lost in silence; one because a change with AI
+ * was opened meanwhile keeps it and saves it by itself once that change is closed, if it did not
+ * rewrite this text. While a text is kept that way, leaving asks first (`routine-text-saves.ts`).
  */
 export function useTextSetting(o: {
   routineId: string;
@@ -74,9 +76,14 @@ export function useTextSetting(o: {
   const [text, setText] = useState(o.value);
   const [error, setError] = useState<Key | null>(null);
   const latest = useRef(o.value);
+  /** The server's text this typing was written over: what the save names, so it never goes over another's. */
+  const from = useRef(o.value);
   const textRef = useRef(o.value);
   const dirty = useRef(false);
+  /** Refused because the text changed meanwhile: not sent again until the person types. */
   const held = useRef(false);
+  /** Refused because a change with AI was open: sent again once it closes. */
+  const waitsForAi = useRef(false);
   const seq = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const locked = useRef(o.locked);
@@ -105,20 +112,24 @@ export function useTextSetting(o: {
       if (problem) { setError(problem); return; }
       const next = textRef.current.trim();
       if (next === latest.current) { dirty.current = false; setError(null); return; }
-      const before = latest.current;
+      const before = from.current;
       const at = seq.current;
       const out = await o.save({ [o.field]: next } as RoutineChange, { [o.field]: before } as RoutineChange, { keepalive });
+      waitsForAi.current = !!out.editing;
       if (out.ok) {
         latest.current = next;
+        from.current = next;
         if (seq.current === at) {
           dirty.current = false;
           textRef.current = next;
           setText(next);
           setError(null);
         }
-      } else if (out.changed || out.editing) {
+      } else if (out.editing) {
+        setError('routines.settings.lockedKept');
+      } else if (out.changed) {
         held.current = true;
-        setError(out.editing ? 'routines.settings.lockedKept' : 'routines.settings.changedKept');
+        setError('routines.settings.changedKept');
       } else if (seq.current === at) {
         dirty.current = false;
         textRef.current = latest.current;
@@ -135,12 +146,20 @@ export function useTextSetting(o: {
   const commitRef = useRef(commit);
   commitRef.current = commit;
   useEffect(() => {
-    const off = registerRoutineTextSave(o.routineId, (keepalive) => commitRef.current(keepalive));
+    const unsent = (): boolean => dirty.current && (held.current || waitsForAi.current || locked.current);
+    const off = registerRoutineTextSave(o.routineId, (keepalive) => commitRef.current(keepalive), unsent);
     return () => { off(); void commitRef.current(); };
   }, [o.routineId]);
+  // The change with AI closed (accepted or discarded): the text it held back goes now, over the text
+  // it was written over, so the server refuses it if that change rewrote it.
+  useEffect(() => {
+    if (!o.locked && waitsForAi.current) void commit();
+  }, [o.locked]);
 
   const onInput = (value: string): void => {
     seq.current += 1;
+    // Typed again after a refusal: the person's choice, over the text the server has now.
+    if (held.current || !dirty.current) from.current = latest.current;
     held.current = false;
     textRef.current = value;
     dirty.current = true;

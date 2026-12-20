@@ -9,7 +9,7 @@ import { isClaudeRef } from '../shared/models.ts';
 import { RUN_FILES_MAX, type RunFile } from './run-results.ts';
 import { NOTIFY, RunSchema, notifyFromDisk, notifyToDisk, proposalFromDisk, type Run } from './run-schema.ts';
 export { NOTIFY, type Notify, type Run } from './run-schema.ts';
-import { RunGoing, dueOutcome, mayMove, runsInWindow, type RunsWindow } from './routine-rules.ts';
+import { RunGoing, dueOutcome, mayMove, runsInWindow, staleSave, type RunsWindow, type TextOver } from './routine-rules.ts';
 export { RunGoing, dueOutcome } from './routine-rules.ts';
 import { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, PageDraftSchema, ProposalSchema, RoutineSchema, RunChoiceSchema, type PageDraft, type Proposal, type Routine, type RoutineMode, type RunChoice } from './routine-schema.ts';
 export { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, PageDraftSchema, ROUTINE_MODES, ROUTINE_NOTIFY_NOTE, RunChoiceSchema, routineRecipe, type PageDraft, type Proposal, type Routine, type RoutineMode, type RunChoice } from './routine-schema.ts';
@@ -281,16 +281,16 @@ export class Routines {
     if (bad) throw new Error(bad);
   }
 
-  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow' | 'projectPath'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number }, o: { approve?: boolean } = {}): Promise<void> {
+  async update(id: string, change: Partial<Pick<Routine, 'name' | 'kind' | 'prompt' | 'command' | 'schedule' | 'missed' | 'notify' | 'paused' | 'recipe' | 'flow' | 'projectPath'>> & { level?: Routine['level'] | null; model?: string | null; effort?: Routine['effort'] | null; permissionMode?: RoutineMode | null; where?: 'main' | 'worktree'; assistant?: AssistantId | null; rev?: number; over?: TextOver }, o: { approve?: boolean } = {}): Promise<void> {
     // Another project (spec 6): looked at before the version, which nothing awaited may come between.
     // Only an accepted proposal (`approve`) binds its code there; a move by hand binds nothing (routine-code.ts).
     if (change.projectPath !== undefined) await mayMove(this.routines.find((r) => r.id === id), change.projectPath, this.d.placeForbidden);
     const i = this.routines.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('not-found');
-    // The version the caller read, checked here, synchronously and right before the write: no other
-    // change can slip between the check and the save (a proposal's or a small setting's has none).
-    if (change.rev !== undefined && change.rev !== (this.routines[i]!.rev ?? 0)) throw new Error('rev-changed');
-    const { rev: _rev, ...patch } = change;
+    // The version the caller read (or the texts' own values), checked here, synchronously and right
+    // before the write: no other change can slip between the check and the save (routine-rules.ts).
+    if (staleSave(this.routines[i]!, change)) throw new Error('rev-changed');
+    const { rev: _rev, over: _over, ...patch } = change;
     if (patch.permissionMode === 'bypassPermissions' && this.routines[i]!.permissionMode !== 'bypassPermissions' && !this.d.allowBypass?.()) throw new Error('bypass-off');
     // Resuming does not run what was missed while paused.
     const resumed = this.routines[i]!.paused && patch.paused === false;

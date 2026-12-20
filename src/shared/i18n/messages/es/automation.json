@@ -440,7 +440,8 @@
       "undone": "Deshecho",
       "locked": "La rutina se está cambiando con IA en una sesión: hasta que aceptes o descartes ese cambio, no se guarda a mano.",
       "changedKept": "Ha cambiado mientras tanto (otra pestaña u otra persona). Tu texto sigue aquí sin guardar: si lo editas, se guarda encima.",
-      "lockedKept": "Se ha abierto un cambio con IA de esta rutina. Tu texto sigue aquí sin guardar: cuando aceptes o descartes ese cambio, edítalo y se guarda.",
+      "lockedKept": "Se ha abierto un cambio con IA de esta rutina. Tu texto sigue aquí sin guardar: se guarda solo cuando aceptes o descartes ese cambio, si el cambio no reescribe este campo.",
+      "leaveKept": "Hay texto de esta rutina sin guardar (debajo del campo pone por qué). ¿Salir sin guardarlo?",
       "project": "Proyecto",
       "projectHint": "Al cambiarla de proyecto, sus ejecuciones corren allí. Si es automática, la primera allí te pide permiso para su código, y una receta deja los ficheros que tenía del proyecto anterior.",
       "flowMoves": "Una rutina con pasos no cambia de proyecto."

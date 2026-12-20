@@ -166,3 +166,52 @@ test('a routine written before versions reads as 0, and says which session is ed
     await cleanup();
   }
 });
+
+test('a text saved over the value it was written over: another field changed meanwhile does not refuse it, the same field does', async () => {
+  const { dir, cleanup } = await tempDir();
+  const work = join(dir, 'work');
+  await mkdir(work);
+  const app = await createApp({ env: { BATTUTA_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH }, port: 0, webRoot: dir, engine: new FakeEngine() });
+  const base = `http://127.0.0.1:${app.port}`;
+  try {
+    const { code } = (await (await fetch(`${base}/api/open-code`, { method: 'POST', headers: { 'x-battuta-token': app.token, 'content-type': 'application/json' }, body: '{}' })).json()) as { code: string };
+    const { session } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })).json()) as { session: string };
+    const h = { 'x-battuta-session': session, 'content-type': 'application/json' };
+    const post = (path: string, body: unknown = {}) => fetch(`${base}${path}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    type R = { id: string; name: string; prompt?: string; notify: string; rev?: number };
+    const routine = async (id: string) => ((await (await fetch(`${base}/api/routines`, { headers: h })).json()) as { routines: R[] }).routines.find((r) => r.id === id)!;
+    const ai = await app.routines.add({ name: 'Informe', kind: 'ai', prompt: 'haz el informe', schedule: '0 9 * * *', projectPath: work, notify: 'files', missed: 'once' });
+    const rev = (await routine(ai.id)).rev ?? 0;
+
+    // A selector saved first (the page's save still waiting for its answer), then the text, sent as
+    // the page goes away with the version read before the selector: the text is kept, not refused.
+    assert.equal((await post(`/api/routines/${ai.id}`, { rev, notify: 'always' })).status, 200);
+    const text = await post(`/api/routines/${ai.id}`, { rev, prompt: 'haz el informe largo', over: { prompt: 'haz el informe' } });
+    assert.equal(text.status, 200);
+    assert.deepEqual(await text.json(), { rev: rev + 2 });
+    assert.deepEqual(await routine(ai.id).then((r) => [r.prompt, r.notify]), ['haz el informe largo', 'always'], 'both changes kept');
+
+    // The same field changed meanwhile (another tab): refused with the routine as it is, never
+    // written over, whatever version goes with it, the newest one included.
+    assert.equal((await post(`/api/routines/${ai.id}`, { name: 'La otra pestaña' })).status, 204);
+    const now = (await routine(ai.id)).rev ?? 0;
+    for (const v of [rev, now]) {
+      const clash = await post(`/api/routines/${ai.id}`, { rev: v, name: 'Lo que escribí', over: { name: 'Informe' } });
+      assert.equal(clash.status, 409);
+      const body = (await clash.json()) as { error: string; routine: R };
+      assert.equal(body.error, 'changed');
+      assert.equal(body.routine.name, 'La otra pestaña');
+    }
+    assert.equal((await routine(ai.id)).name, 'La otra pestaña', 'the other change stays');
+
+    // A value for only some of the fields it changes: the version decides, as before.
+    const partly = await post(`/api/routines/${ai.id}`, { rev, name: 'Otro', notify: 'files', over: { name: 'La otra pestaña' } });
+    assert.equal(partly.status, 409);
+    assert.equal((await routine(ai.id)).notify, 'always');
+    // Only the text fields take it.
+    assert.equal((await post(`/api/routines/${ai.id}`, { rev: now, notify: 'files', over: { notify: 'always' } })).status, 400);
+  } finally {
+    await app.close();
+    await cleanup();
+  }
+});

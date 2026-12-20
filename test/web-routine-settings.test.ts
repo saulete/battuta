@@ -1,7 +1,7 @@
 import './web-dom.ts';
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeServer, settle, stateOf, summaryOf, text, EMPTY_STATE_ROUTES, failure } from './web-dom.ts';
+import { fakeServer, settle, stateOf, summaryOf, text, EMPTY_STATE_ROUTES, failure, later } from './web-dom.ts';
 import { until } from './until.ts';
 import type { ProjectView, RoutineView } from '../src/shared/api.ts';
 
@@ -18,7 +18,7 @@ const server = fakeServer({
   'GET /api/library': { layers: [], proposals: [], bridge: { state: 'ok', claude: { version: '2.0.0', min: '1.0.0', tooOld: false, usingBundled: false } } },
   'GET /api/projects/p1/placement': { busyBy: null, existing: [], git: true },
 });
-const { appState, t, routeQuery, route, routeId } = await import('../web/src/store.ts');
+const { appState, t, routeQuery, route, routeId, leaveGuard } = await import('../web/src/store.ts');
 const { projects, sessions } = await import('../web/src/sessions.ts');
 const { routinesView } = await import('../web/src/routines.ts');
 const { toast } = await import('../web/src/toast.ts');
@@ -56,6 +56,46 @@ const choose = async (selector: string, value: string) => {
   const el = box.querySelector<HTMLSelectElement>(selector)!;
   await act(async () => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); });
   await flush();
+};
+
+/**
+ * The server's rule for a save by hand (src/server/routes/routines.ts): one more version at every
+ * change; a text that names the value it was written over (`over`) is checked on that field, the
+ * rest on the version. `slow` holds a selector's answer after its change is written.
+ */
+const serverAsReal = (start: RoutineView, slow?: Promise<void>) => {
+  const state = { ...start } as RoutineView & Record<string, unknown> & { rev: number };
+  const sent: Record<string, unknown>[] = [];
+  server.routes['POST /api/routines/r1'] = async (c: { body: unknown }) => {
+    sent.push(c.body as Record<string, unknown>);
+    const { rev, over, ...change } = c.body as Record<string, unknown> & { rev?: number; over?: Record<string, unknown> };
+    if (state.editing) return failure(409, 'editing');
+    const byValue = over !== undefined && Object.keys(change).every((k) => k in over);
+    const clash = byValue ? Object.entries(over).some(([k, v]) => state[k] !== v) : rev !== undefined && rev !== state.rev;
+    if (clash) return failure(409, 'changed', { routine: { ...state } });
+    Object.assign(state, change);
+    state.rev += 1;
+    const left = state.rev;
+    if ('notify' in change && slow) await slow;
+    return { rev: left };
+  };
+  server.routes['GET /api/routines'] = () => ({ routines: [{ ...state }], scheduled: [], proposals: [], attention: [] });
+  return { state, sent };
+};
+/** Whether closing the tab now asks first (the browser's own question, after `beforeunload`). */
+const leaving = (): boolean => {
+  const e = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+/** Whether moving elsewhere in Battuta asks first; `answer` is the person's yes or no. */
+const askedToLeave = (answer: boolean): boolean => {
+  if (!leaveGuard.current) return false;
+  const real = window.confirm;
+  let asked = false;
+  window.confirm = () => { asked = true; return answer; };
+  try { leaveGuard.current(); } finally { window.confirm = real; }
+  return asked;
 };
 
 beforeEach(async () => {
@@ -249,14 +289,77 @@ describe('saving a field by itself', () => {
     sessions.value = [summaryOf({ id: 's-edit', name: 'Cambio' })];
     await draw(h(RoutineSettings, { r: routine({ editing: { sessionId: 's-edit' } }) }));
     assert.equal((box.querySelector('#rt-prompt') as HTMLTextAreaElement).value, 'Lo que escribía');
-    // Discarded: nothing is sent by itself; typing again saves it.
+    // Discarded: what was typed is saved by itself, over the text it was written over.
     server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 4 }; };
     await draw(h(RoutineSettings, { r: routine() }));
+    await until(() => sent.length === 2, 'sent once the change with AI is gone', 1_000);
+    assert.equal(sent[1]?.prompt, 'Lo que escribía');
+    assert.deepEqual(sent[1]?.over, { prompt: routine().prompt });
+  });
+
+  it('closed while a selector\'s save still waits for its answer: the text is saved, not refused for the older version', async () => {
+    const slow = later<void>();
+    const { state, sent } = serverAsReal(routine(), slow.promise);
+    await draw(h(RoutineSettings, { r: routine() }));
+    await choose('#rt-notify', 'always');
+    await type('#rt-prompt', 'Orden escrita antes de cerrar');
+    assert.equal(sent.length, 1, 'the selector\'s save went; its answer has not come');
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    await until(() => sent.length === 2, 'the text sent as the page goes away', 500);
+    await act(async () => { await settle(8); });
+    assert.equal(state.prompt, 'Orden escrita antes de cerrar', 'what was typed is kept');
+    assert.equal(state.notify, 'always', 'and the selector too');
+    slow.resolve();
+    await flush();
+  });
+
+  it('a change with AI discarded: what was typed while it was open is saved by itself; closing before asks first', async () => {
+    const { state, sent } = serverAsReal(routine());
+    state.editing = { sessionId: 's-edit' };
+    await draw(h(RoutineSettings, { r: routine() }));
+    await type('#rt-prompt', 'Lo que escribía');
     await blur('#rt-prompt');
-    assert.equal(sent.length, 1, 'not sent by itself');
-    await type('#rt-prompt', 'Lo que escribía, ya');
+    assert.equal(sent.length, 1, 'refused: the change with AI is open');
+    sessions.value = [summaryOf({ id: 's-edit', name: 'Cambio' })];
+    await draw(h(RoutineSettings, { r: routine({ editing: { sessionId: 's-edit' } }) }));
+    // Nothing can save it while the change is open: closing the tab or leaving the routine asks.
+    assert.equal(leaving(), true, 'closing the tab asks first');
+    assert.equal(askedToLeave(false), true, 'moving elsewhere in Battuta asks first');
+    delete state.editing;
+    await draw(h(RoutineSettings, { r: routine() }));
+    await until(() => state.prompt === 'Lo que escribía', 'saved by itself once the change is gone', 1_000);
+    assert.equal(state.name, 'informe-ventas');
+    await flush();
+    assert.equal(text(box.querySelector('#rt-prompt-help') ?? document.createElement('p')), '', 'nothing left to say under the field');
+    assert.equal(leaving(), false, 'nothing kept: closing does not ask');
+    assert.equal(askedToLeave(false), false);
+  });
+
+  it('a change with AI accepted that rewrote the text: what was typed stays unsaved, never written over it, and leaving asks', async () => {
+    const { state, sent } = serverAsReal(routine());
+    state.editing = { sessionId: 's-edit' };
+    await draw(h(RoutineSettings, { r: routine() }));
+    await type('#rt-prompt', 'Lo que escribía');
     await blur('#rt-prompt');
-    assert.equal(sent[1]?.prompt, 'Lo que escribía, ya');
+    assert.equal(sent.length, 1);
+    sessions.value = [summaryOf({ id: 's-edit', name: 'Cambio' })];
+    await draw(h(RoutineSettings, { r: routine({ editing: { sessionId: 's-edit' } }) }));
+    // Accepted: the change with AI wrote another text, and the live event brings it.
+    delete state.editing;
+    Object.assign(state, { prompt: 'El texto de la IA', rev: 4 });
+    await draw(h(RoutineSettings, { r: routine({ prompt: 'El texto de la IA', rev: 4 }) }));
+    await until(() => sent.length === 2, 'tried once the change is gone', 1_000);
+    await flush();
+    assert.equal(state.prompt, 'El texto de la IA', 'the other change is not written over');
+    assert.equal((box.querySelector('#rt-prompt') as HTMLTextAreaElement).value, 'Lo que escribía', 'what was typed stays in the field');
+    assert.match(text(box.querySelector('#rt-prompt-help') ?? box), new RegExp(tr('routines.settings.changedKept').slice(0, 20)));
+    assert.equal(leaving(), true, 'closing the tab asks first');
+    assert.equal(askedToLeave(true), true, 'yes: the person leaves');
+    // Typing again is the person's choice: it saves over the text the change left.
+    await type('#rt-prompt', 'Lo que escribía, sí');
+    await blur('#rt-prompt');
+    assert.equal(state.prompt, 'Lo que escribía, sí');
+    assert.equal(leaving(), false);
   });
 
   it('reloaded or closed with two fields waiting: one request with both, with keepalive', async () => {
