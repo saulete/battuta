@@ -1090,7 +1090,7 @@ test('a project in the address that is not known yet: the calendar and «‹ Lis
 
 test('the search does not look at a cloud routine\'s hidden id', async () => {
   const { cloudView } = await import('../web/src/usage.ts');
-  cloudView.value = { routines: [{ id: 'trig_A1', name: 'Nube diaria', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: null, ended: null }], at: Date.now(), error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [{ id: 'trig_A1', name: 'Nube diaria', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: null, ended: null }], at: Date.now(), busy: false, incomplete: false };
   try {
     await mountRoutines([routine]);
     const search = box.querySelector<HTMLInputElement>('.ds-col-tools input.ds-col-search')!;
@@ -1101,7 +1101,7 @@ test('the search does not look at a cloud routine\'s hidden id', async () => {
     await typeIn(search, 'diaria');
     assert.deepEqual(rows(), ['Nube diaria']);
   } finally {
-    cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+    cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   }
 });
 

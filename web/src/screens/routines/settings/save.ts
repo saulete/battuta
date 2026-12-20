@@ -13,6 +13,8 @@ export interface SaveResult {
   ok: boolean;
   /** The server refused it because the routine changed meanwhile (409 `changed`). */
   changed?: boolean;
+  /** The server refused it because a change with AI is open (409 `editing`). */
+  editing?: boolean;
 }
 
 /** `keepalive`: the page is going away and the save has to outlive it (pagehide). */
@@ -22,7 +24,9 @@ export interface SaveOptions { keepalive?: boolean }
  * Saves one field of a routine by hand and offers «Deshacer» (the shape of `automate-edit.tsx`):
  * only the keys of the change, and the version the page read, so a change made meanwhile in another
  * tab is never written over. Saves go one after another: the second takes the version the first left.
- * A refusal says why and the field is left as the server has it.
+ * A refusal says why and the field is left as the server has it. The saves of a page going away
+ * (`keepalive`) go together in one request: after pagehide, a second one that waited for the first's
+ * answer would never leave.
  */
 export function useRoutineSave(r: RoutineView): (change: RoutineChange, before: RoutineChange, o?: SaveOptions) => Promise<SaveResult> {
   const rev = useRef(r.rev ?? 0);
@@ -62,23 +66,41 @@ export function useRoutineSave(r: RoutineView): (change: RoutineChange, before: 
     }
   };
 
-  return useCallback((change: RoutineChange, before: RoutineChange, o: SaveOptions = {}): Promise<SaveResult> => enqueue(async () => {
+  const send = async (change: RoutineChange, before: RoutineChange, keepalive: boolean): Promise<SaveResult> => {
     const tr = t.value;
     try {
-      const out = await api.updateRoutine(r.id, { ...change, rev: rev.current }, o.keepalive === true);
+      const out = await api.updateRoutine(r.id, { ...change, rev: rev.current }, keepalive);
       if (out && typeof out === 'object' && 'rev' in out) rev.current = Math.max(rev.current, out.rev);
       else rev.current += 1;
       showToast(tr('routines.editForm.saved'), async () => { await undo(before); });
       return { ok: true };
     } catch (e) {
       const changed = e instanceof ApiError && e.status === 409 && e.message === 'changed';
+      const editing = e instanceof ApiError && e.status === 409 && e.message === 'editing';
       takeServerRev(e);
       if (changed) showToast(tr('automate.edit.changed'), undefined, { alert: true });
       else {
         const detail = detailOf(e);
         showToast(tr(refusal(detail, { fallback: 'routines.editForm.failed', worktree: change.where === 'worktree', module: moduleOf(e) }), { detail }), undefined, { alert: true });
       }
-      return { ok: false, changed };
+      return { ok: false, changed, editing };
     }
-  }), [r.id]);
+  };
+
+  /** The saves asked while the page goes away, gathered until the fields have all asked (a few microtasks). */
+  const leaving = useRef<{ change: RoutineChange; before: RoutineChange; done: (x: SaveResult) => void }[] | null>(null);
+  const sendLeaving = (): void => {
+    const all = leaving.current ?? [];
+    leaving.current = null;
+    const out = send(Object.assign({}, ...all.map((x) => x.change)) as RoutineChange, Object.assign({}, ...all.map((x) => x.before)) as RoutineChange, true);
+    for (const x of all) void out.then(x.done);
+  };
+
+  return useCallback((change: RoutineChange, before: RoutineChange, o: SaveOptions = {}): Promise<SaveResult> => {
+    if (!o.keepalive) return enqueue(() => send(change, before, false));
+    return new Promise<SaveResult>((done) => {
+      if (!leaving.current) { leaving.current = []; queueMicrotask(() => queueMicrotask(sendLeaving)); }
+      leaving.current.push({ change, before, done });
+    });
+  }, [r.id]);
 }

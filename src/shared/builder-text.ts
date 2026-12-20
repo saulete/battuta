@@ -64,14 +64,14 @@ export const RUN_CLOSE = '<<<end battuta-run>>>';
 const asPattern = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TRIAL_BLOCK = new RegExp(`${asPattern(TRIAL_OPEN)}\\r?\\n([\\s\\S]*?)${asPattern(TRIAL_CLOSE)}`);
 const TRIAL_BLOCK_ANY = new RegExp(`${asPattern(TRIAL_OPEN)}[\\s\\S]*?${asPattern(TRIAL_CLOSE)}`, 'g');
-const RUN_BLOCK = new RegExp(`${asPattern(RUN_OPEN)}[\\s\\S]*?${asPattern(RUN_CLOSE)}`);
 
 /**
  * Whether a message carries what a run left («Arreglarla»), as its own block. That block is data for
  * the assistant: the chat shows a row instead of its marks.
  */
 export function hasRunBlock(text: string): boolean {
-  return RUN_BLOCK.test(text) || text.includes(RUN_OPEN);
+  // Its opening mark is enough: a block cut before its end is still data, never shown as the person's.
+  return text.includes(RUN_OPEN);
 }
 
 /** The state a trial's result message carries (`failed`, `denied`…), or null for any other text. */

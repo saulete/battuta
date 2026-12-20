@@ -6,7 +6,7 @@ import type { Lang } from '../../../../src/shared/i18n/t.ts';
 import type { SessionOrigin } from '../../origin.ts';
 import { api } from '../../api.ts';
 import { appState, go, openSession, t } from '../../store.ts';
-import { sessions } from '../../sessions.ts';
+import { sessions, sessionsLoaded } from '../../sessions.ts';
 import { errorText, runStatusKey, startOfDay } from '../../routines.ts';
 import { elapsed, money, plainLine, worktreeLabel } from '../../format.ts';
 import { linesOf } from '../../room-lines.ts';
@@ -140,7 +140,8 @@ function SessionWhat({ run, routine, from }: { run: RunView; routine: RoutineVie
       <div class="rc-run-what-end">
         {there
           ? <Button variant="link" size="sm" onClick={() => openSession(sessionId, { from })}>{tr('automate.canvas.openConversation')} <DesignIcon name="chevron-right" size={12} /></Button>
-          : <span class="meta">{tr('automate.canvas.conversationGone')}</span>}
+          // Before the list of sessions has loaded, it is not known yet: nothing said.
+          : sessionsLoaded.value ? <span class="meta">{tr('automate.canvas.conversationGone')}</span> : null}
       </div>
     </>
   );

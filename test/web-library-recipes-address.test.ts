@@ -88,7 +88,7 @@ afterEach(async () => {
   sessions.value = [];
   libraryView.value = null;
   recipesView.value = null;
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   routinesView.value = { routines: [], scheduled: [], proposals: [], attention: [] };
   server.calls.length = 0;
 });

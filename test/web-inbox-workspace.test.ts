@@ -1538,14 +1538,14 @@ describe('Te toca: legend, empty state, cut turns and orphan sessions', () => {
     const next = NOW + 3 * HOUR;
     cloudView.value = {
       routines: [{ id: 'trig_A1', name: 'Resumen en la nube', schedule: '0 12 * * *', runOnceAt: null, enabled: true, next, ended: null }],
-      at: NOW, error: null, busy: false, incomplete: false,
+      at: NOW, busy: false, incomplete: false,
     };
     try {
       await drawInbox();
       const time = new Intl.DateTimeFormat('es', { timeStyle: 'short' }).format(next);
       assert.ok(text(box.querySelector('.bt-turn-empty')).includes(tr('yourTurn.emptyNext', { name: 'Resumen en la nube', time })));
     } finally {
-      cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+      cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
     }
   });
 

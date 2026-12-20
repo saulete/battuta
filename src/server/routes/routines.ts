@@ -46,6 +46,8 @@ const TemplateUseSchema = z.object({
 });
 /** «Lanzar ahora»; `force` after the page asked «¿Lanzar otra a la vez?». */
 const RunNowSchema = z.object({ force: z.boolean().optional() });
+/** What a change by hand may still set while a change with AI is open: the pause and «Usar OpenCode». */
+const OUTSIDE_THE_CHANGE: ReadonlySet<string> = new Set(['paused', 'assistant', 'model', 'effort']);
 /** «Permitir» on the card of a script whose code changed: the print the card showed. */
 const CodeApproval = z.object({ print: z.string().min(1).max(200) });
 /** «Eliminar»; `waiting`: how many cases the page said wait for the person. */
@@ -244,9 +246,9 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
         const change = rest.name !== undefined ? { ...rest, name: rest.name.trim() } : rest;
         const current = d.routines.view().routines.find((x) => x.id === params.id);
         if (!current) throw new HttpError(404, 'not-found');
-        // A change with AI is open in a session: a save by hand (the form sends its version) waits,
-        // as its fields do on screen. A small setting that sends no version (pause) still goes.
-        if (c.rev !== undefined && d.editing?.(current.id)) throw new HttpError(409, 'editing');
+        // A change with AI is open in a session: a save by hand waits, as its fields do on screen, with
+        // its version or without. Only the pause and «Usar OpenCode» (assistant, model, effort) still go.
+        if (d.editing?.(current.id) && (c.rev !== undefined || Object.keys(change).some((k) => !OUTSIDE_THE_CHANGE.has(k)))) throw new HttpError(409, 'editing');
         // The text by hand: only an AI routine's own, not a script's nor one that launches a recipe, and
         // never empty. Checked here, not in `update`, which a proposal's «Crear» also goes through.
         if (change.prompt !== undefined) {

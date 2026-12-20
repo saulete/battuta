@@ -438,7 +438,8 @@
       "nextPaused": "Paused, it does not run",
       "undone": "Undone",
       "locked": "The routine is being changed with AI in a session: until you accept or discard that change, nothing is saved by hand.",
-      "changedKept": "It changed meanwhile (another tab or person). Your text is still here, not saved: edit it and it is saved over that change."
+      "changedKept": "It changed meanwhile (another tab or person). Your text is still here, not saved: edit it and it is saved over that change.",
+      "lockedKept": "A change with AI of this routine was opened. Your text is still here, not saved: once you accept or discard that change, edit it and it is saved."
     },
     "picker": {
       "legend": "When",

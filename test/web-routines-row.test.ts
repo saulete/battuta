@@ -62,7 +62,7 @@ afterEach(async () => {
   routeQuery.value = new URLSearchParams();
   projects.value = [];
   sessions.value = [];
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   routinesView.value = { routines: [], scheduled: [], proposals: [], attention: [] };
   server.calls.length = 0;
 });
@@ -112,7 +112,7 @@ test('a flow routine is not in Rutinas: it has its own tab, with its row and its
 });
 
 test('the cloud ones, scheduled messages and a session\'s crons keep the same shape', async () => {
-  cloudView.value = { routines: [{ id: 'n1', name: 'Boletín de noticias', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: Date.now() + 3_600_000, ended: null }], at: Date.now(), error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [{ id: 'n1', name: 'Boletín de noticias', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: Date.now() + 3_600_000, ended: null }], at: Date.now(), busy: false, incomplete: false };
   await open([routine()], { scheduled: true, crons: true });
   const cloud = rowNamed('Boletín de noticias');
   assert.equal(cloud.querySelector('.rt-item-kind')!.getAttribute('aria-label'), tr('cloud.cls'));

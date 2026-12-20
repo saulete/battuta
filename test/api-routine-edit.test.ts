@@ -138,8 +138,20 @@ test('a routine written before versions reads as 0, and says which session is ed
     assert.equal(blocked.status, 409);
     assert.equal(((await blocked.json()) as { error: string }).error, 'editing');
     assert.equal((await routines()).find((r) => r.id === 'old')!.name, 'Vieja', 'nothing was written');
+    // Without a version too: what the change with AI can change waits, whoever sends it.
+    for (const change of [{ name: 'Sin versión' }, { prompt: 'otra orden' }, { schedule: '0 10 * * *' }, { notify: 'always' }, { missed: 'skip' }, { where: 'worktree' }, { paused: true, name: 'Colado' }]) {
+      const r = await post('/api/routines/old', change);
+      assert.equal(r.status, 409, JSON.stringify(change));
+      assert.equal(((await r.json()) as { error: string }).error, 'editing');
+    }
+    const after = (await routines()).find((r) => r.id === 'old')!;
+    assert.equal(after.name, 'Vieja', 'nothing was written');
+    assert.equal(after.paused, false, 'not even the pause that came with a name');
     // A small setting with no version (pause) is not the change's: it still goes.
     assert.equal((await post('/api/routines/old', { paused: true })).status, 204);
+    // Nor is «Usar OpenCode» (assistant, model and effort, and its «Deshacer»).
+    const oc = await post('/api/routines/old', { assistant: 'opencode', model: 'opencode/big-pickle', effort: null }); assert.equal(oc.status, 204, await oc.text());
+    assert.equal((await post('/api/routines/old', { assistant: null, model: null, effort: null })).status, 204);
     // Closed, it is no longer editing it.
     assert.ok((await post(`/api/sessions/${made.sessionId}/close`, {})).status < 300);
     assert.equal((await routines()).find((r) => r.id === 'old')!.editing, null);

@@ -25,7 +25,7 @@ const off = () => stateOf({ lang: 'es', assistants: pageCapabilities(), claudeCo
 test('the lists lose the outside sessions, the cloud routines and the plan\'s limits; the real signals keep them', () => {
   externalLive.value = [{ id: 'x1', pid: 1, status: 'busy', cwd: '/w/demo', name: 'en la terminal', entrypoint: 'cli', pending: null }];
   outsideRecent.value = [{ id: 'x2' } as never];
-  cloudView.value = { routines: [{ id: 'trig_A1', name: 'Nube', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: null, ended: null }], at: 1, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [{ id: 'trig_A1', name: 'Nube', schedule: '0 9 * * *', runOnceAt: null, enabled: true, next: null, ended: null }], at: 1, busy: false, incomplete: false };
   limits.value = [{ type: 'five_hour', status: 'rejected', resetsAt: Date.now() + 3_600_000, utilization: null, at: Date.now() }] as never;
   appState.value = on();
   assert.equal(shownExternal.value.length, 1);
@@ -43,7 +43,7 @@ test('the lists lose the outside sessions, the cloud routines and the plan\'s li
   assert.equal(shownExternal.value.length, 1, 'back when it is on again: nothing was deleted');
   externalLive.value = [];
   outsideRecent.value = [];
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   limits.value = [];
 });
 

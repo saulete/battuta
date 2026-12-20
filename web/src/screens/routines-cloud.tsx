@@ -14,8 +14,8 @@ const lang = () => appState.value?.lang ?? 'es';
 /** The cloud list is read again when it is older than this (spec 6). */
 const CLOUD_STALE_MS = 3_600_000;
 /**
- * «Actualizar», by hand or by the clock. A failure is this page's, for the line: it is not kept
- * with the list, so a visit after it does not bring the line back.
+ * «Actualizar» by hand: a failure is this page's, for the line, while Rutinas stays open. It is not
+ * kept with the list, and leaving Rutinas forgets it, so a later visit does not bring the line back.
  */
 export function refreshCloud(): void {
   void api.refreshCloud().then(
@@ -25,6 +25,15 @@ export function refreshCloud(): void {
       cloudError.value = body?.detail || body?.error || 'cloud-failed';
     },
   );
+}
+
+/**
+ * The page's own refresh, when the list is old: a failure shows nothing (nobody asked), and the
+ * server makes the next one wait (429 `backoff`), so opening Rutinas again and again does not start
+ * a service session each time.
+ */
+function refreshCloudByItself(): void {
+  void api.refreshCloud(true).catch(() => {});
 }
 
 /**
@@ -64,7 +73,8 @@ export function CloudState() {
 
 /**
  * The cloud ones: on opening if the data is an hour old, then every hour while Rutinas is open.
- * After a failure only «Reintentar» tries again: no silent loop of service sessions. Never
+ * After a failure the server spaces the next ones out (core/cloud.ts): no loop of service sessions,
+ * whether Rutinas stays open or is opened again. Never
  * because of the address alone (spec 4): a page that boots into Rutinas, or whose
  * address another site changed, waits for the user to act in it; until then «Actualizar».
  */
@@ -76,8 +86,9 @@ export function useCloudRefresh(): void {
     // Opened first thing, the page may not have read the cached list yet: read it before deciding (a
     // refresh starts a service session, which spends).
     void (shownCloud.value.at ? Promise.resolve() : api.cloud().then((c) => { cloudView.value = c; }, () => {}))
-      .then(() => { if (stale() && !shownCloud.value.busy) refreshCloud(); });
-    const c = setInterval(() => { if (stale()) refreshCloud(); }, 300_000);
-    return () => clearInterval(c);
+      .then(() => { if (stale() && !shownCloud.value.busy) refreshCloudByItself(); });
+    const c = setInterval(() => { if (stale()) refreshCloudByItself(); }, 300_000);
+    // Leaving Rutinas forgets a failure asked for by hand: the next visit starts without its line.
+    return () => { clearInterval(c); cloudError.value = null; };
   }, []);
 }

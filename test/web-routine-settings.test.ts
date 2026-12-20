@@ -209,6 +209,79 @@ describe('saving a field by itself', () => {
     assert.equal(sent[1]?.rev, 4, 'over the version the other tab left');
   });
 
+  it('a change with AI opened while typing: the refusal keeps what was typed, and says why', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return failure(409, 'editing'); };
+    await draw(h(RoutineSettings, { r: routine() }));
+    await type('#rt-prompt', 'Lo que escribía');
+    await blur('#rt-prompt');
+    assert.equal(sent.length, 1);
+    assert.equal((box.querySelector('#rt-prompt') as HTMLTextAreaElement).value, 'Lo que escribía', 'what was typed stays in the field');
+    assert.match(text(box.querySelector('#rt-prompt-help') ?? box), new RegExp(tr('routines.settings.lockedKept').slice(0, 20)));
+    // The live event says the change is open: the field waits, with the text still there.
+    sessions.value = [summaryOf({ id: 's-edit', name: 'Cambio' })];
+    await draw(h(RoutineSettings, { r: routine({ editing: { sessionId: 's-edit' } }) }));
+    assert.equal((box.querySelector('#rt-prompt') as HTMLTextAreaElement).value, 'Lo que escribía');
+    // Discarded: nothing is sent by itself; typing again saves it.
+    server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 4 }; };
+    await draw(h(RoutineSettings, { r: routine() }));
+    await blur('#rt-prompt');
+    assert.equal(sent.length, 1, 'not sent by itself');
+    await type('#rt-prompt', 'Lo que escribía, ya');
+    await blur('#rt-prompt');
+    assert.equal(sent[1]?.prompt, 'Lo que escribía, ya');
+  });
+
+  it('reloaded or closed with two fields waiting: one request with both, with keepalive', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 3 + sent.length }; };
+    const real = globalThis.fetch;
+    const keepalive: (boolean | undefined)[] = [];
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).endsWith('/api/routines/r1')) keepalive.push(init?.keepalive);
+      return real(input, init);
+    }) as typeof fetch;
+    try {
+      await draw(h(RoutineSettings, { r: routine() }));
+      await type('#rt-prompt', 'Orden antes de cerrar');
+      await type('#rt-name', 'Nombre antes de cerrar');
+      assert.equal(sent.length, 0, 'the pause has not come');
+      // The page stops after pagehide: a second request that waited for the first's answer would never go.
+      await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+      await until(() => sent.length >= 1, 'sent as the page goes away, before the pause', 500);
+      await act(async () => { await new Promise((r) => setTimeout(r, 800)); });
+      assert.equal(sent.length, 1, 'one request');
+      assert.deepEqual(keepalive, [true]);
+      assert.equal(sent[0]?.prompt, 'Orden antes de cerrar');
+      assert.equal(sent[0]?.name, 'Nombre antes de cerrar');
+      assert.equal(sent[0]?.rev, 3, 'the version it read');
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
+  it('closed with more than the browser keeps alive (64 KB): sent anyway, without keepalive, rather than refused', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 4 }; };
+    const real = globalThis.fetch;
+    const keepalive: (boolean | undefined)[] = [];
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).endsWith('/api/routines/r1')) keepalive.push(init?.keepalive);
+      return real(input, init);
+    }) as typeof fetch;
+    try {
+      await draw(h(RoutineSettings, { r: routine() }));
+      const long = 'ñ'.repeat(40_000);
+      await type('#rt-prompt', long);
+      await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+      await until(() => sent.length === 1, 'the long text sent', 3_000);
+      assert.deepEqual(keepalive, [false], 'over 64 KB in bytes: the browser would refuse keepalive');
+      assert.equal(sent[0]?.prompt, long);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
   it('typed and gone before the pause (another routine, another tab): what was typed is saved, not dropped', async () => {
     const sent: Record<string, unknown>[] = [];
     server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 3 + sent.length }; };
@@ -237,6 +310,7 @@ describe('saving a field by itself', () => {
       assert.equal(sent.length, 0, 'the pause has not come');
       await act(async () => { window.dispatchEvent(new Event('pagehide')); });
       // Sent as the page goes away, not when the pause would have come: by then the page is gone.
+      await until(() => sent.length >= 1, 'the text saved as the page goes away, before the pause', 500);
       assert.equal(sent.length, 1, 'the text saved as the page goes away');
       assert.deepEqual(keepalive, [true], 'with keepalive, so it outlives the page');
       assert.equal(sent[0]?.prompt, 'Orden antes de recargar');

@@ -19,7 +19,7 @@ const server = fakeServer({
 });
 
 const { appState, t } = await import('../web/src/store.ts');
-const { sessions } = await import('../web/src/sessions.ts');
+const { sessions, sessionsLoaded } = await import('../web/src/sessions.ts');
 const { roomTails } = await import('../web/src/room-tails.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
@@ -38,6 +38,7 @@ beforeEach(async () => {
   await act(async () => { render(null, box); });
   appState.value = stateOf({ lang: 'es', modules: { profile: 'development', start: 'development', on: ['routines', 'recipes', 'library', 'deliverables'], ask: false } });
   sessions.value = [];
+  sessionsLoaded.value = true;
   location.hash = '#/routines/r-r1';
   server.calls.length = 0;
   server.routes['GET /api/session-tails'] = { seq: 0, tails: {} };
@@ -177,6 +178,19 @@ describe('«Qué hizo» for a run with AI', () => {
     const end = card().querySelector('.rc-run-what-end')!;
     assert.equal([...end.querySelectorAll('button')].some((b) => text(b).includes(tr('automate.canvas.openConversation'))), false, 'no link to a session that is not there');
     assert.match(text(end), new RegExp(tr('automate.canvas.conversationGone')));
+  });
+
+  it('before the list of sessions has loaded, it does not say the conversation is gone', async () => {
+    sessionsLoaded.value = false;
+    const r = routine({ runs: [run({ id: 'early1', sessionId: 'early' })] });
+    await draw(h(LocalRuns, { r }));
+    await expand();
+    const end = card().querySelector('.rc-run-what-end')!;
+    assert.doesNotMatch(text(end), new RegExp(tr('automate.canvas.conversationGone')), 'not said before it is known');
+    // The list arrives with its session: the link to it.
+    sessions.value = [summaryOf({ id: 'early', name: 'Ejecución' })];
+    await act(async () => { sessionsLoaded.value = true; });
+    assert.ok([...card().querySelectorAll('.rc-run-what-end button')].some((b) => text(b).includes(tr('automate.canvas.openConversation'))));
   });
 
   it('shows the last steps of its session and opens the whole conversation', async () => {

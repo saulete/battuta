@@ -5,7 +5,7 @@ import type { TracingTest, TracingView } from '../../../src/shared/tracing.ts';
 import { post, request } from './http.ts';
 
 export interface CloudRoutineView { id: string; name: string; schedule: string | null; runOnceAt: number | null; enabled: boolean; next: number | null; ended: string | null }
-export interface CloudView { routines: CloudRoutineView[]; at: number | null; error: string | null; busy: boolean; incomplete: boolean }
+export interface CloudView { routines: CloudRoutineView[]; at: number | null; busy: boolean; incomplete: boolean }
 
 export const miscApi = {
   /** Uso, for one project, assistant or provider when given. */
@@ -52,7 +52,8 @@ export const miscApi = {
   async activityChanges(id: string, since: string): Promise<ActivityChanges> { return (await request(`/api/sessions/${id}/activity?since=${encodeURIComponent(since)}`)).json(); },
   remote: (id: string, on: boolean) => post<{ url: string | null }>(`/api/sessions/${id}/remote`, { on }),
   async cloud(): Promise<CloudView> { return (await request('/api/cloud-routines')).json(); },
-  refreshCloud: () => post<CloudView>('/api/cloud-routines/refresh'),
+  /** `auto`: the page's own refresh, which the server makes wait after a failure (429 `backoff`). */
+  refreshCloud: (auto = false) => post<CloudView>('/api/cloud-routines/refresh', auto ? { auto: true } : {}),
   runCloud: (id: string) => post(`/api/cloud-routines/${id}/run`),
   /** Reads the routine's runs again from claude.ai: a hidden service session, so only on a click. */
   async cloudRuns(id: string): Promise<CloudRunView[]> { return (await request(`/api/cloud-routines/${id}/runs`)).json(); },
