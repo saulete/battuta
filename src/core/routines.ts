@@ -15,6 +15,7 @@ import { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, 
 export { AcceptChoiceSchema, DraftSchema, NEW_ROUTINE_NOTIFY, PageChoiceSchema, PageDraftSchema, ROUTINE_MODES, ROUTINE_NOTIFY_NOTE, RunChoiceSchema, routineRecipe, type PageDraft, type Proposal, type Routine, type RoutineMode, type RunChoice } from './routine-schema.ts';
 import { MAX_ATTEMPTS, ScheduledSchema, SEND_TIMEOUT_MS, type Scheduled } from './routine-scheduled.ts';
 import { approvedCode, codeCard, codeRefusal, rebound, scriptCode, type CodeView } from './routine-code.ts';
+import { checkDraft } from './routine-drafts.ts';
 export { MAX_ATTEMPTS, SEND_TIMEOUT_MS, type Scheduled } from './routine-scheduled.ts';
 
 const FileSchema = z.object({ version: z.literal(1), routines: z.array(z.unknown()).default([]), runs: z.array(z.unknown()).default([]), scheduled: z.array(z.unknown()).default([]), proposals: z.array(z.unknown()).default([]), broken: z.array(z.unknown()).default([]), damaged: z.object({ copy: z.string().max(4096), at: z.number() }).optional() });
@@ -565,26 +566,7 @@ export class Routines {
    * checks before it writes the draft into its link, where nothing goes to the routines' proposals.
    */
   async checkDraft(projectPath: string, input: unknown): Promise<z.infer<typeof DraftSchema> | string> {
-    const p = DraftSchema.safeParse(input);
-    if (!p.success) return 'invalid';
-    const d = p.data;
-    if (!parseCron(d.schedule)) return 'bad-schedule';
-    if (d.kind === 'ai' && !d.prompt?.trim() && !d.recipe) return 'needs-prompt';
-    if (d.kind === 'script' && d.recipe) return 'invalid';
-    if (d.kind === 'script' && !d.command?.length) return 'needs-command';
-    // A flow: its folder, and nothing of the other kinds (it runs its stored copy, in main).
-    if ((d.kind === 'flow') !== (d.flujo !== undefined)) return d.kind === 'flow' ? 'needs-flow' : 'invalid';
-    if (d.kind === 'flow' && (d.prompt || d.command || d.recipe || d.where === 'worktree' || d.projectPath)) return 'invalid'; else if (d.projectPath && !d.replaces) return 'move-needs-routine';
-    if (d.permissionMode === 'bypassPermissions' && !this.d.allowBypass?.()) return 'bypass-off';
-    // A session changes only a routine of its own project.
-    const target = d.replaces ? this.routines.find((r) => r.id === d.replaces && r.projectPath === projectPath) : undefined;
-    if (d.replaces && !target) return 'unknown-routine';
-    // A routine with steps changes only into another flow, and a flow never takes an AI or script routine's
-    // place through a change: that is `converts`, which leaves the old one paused and can be undone.
-    if (target && (target.kind === 'flow') !== (d.kind === 'flow')) return d.kind === 'flow' ? 'flow-replaces' : 'replaces-flow';
-    // Never a routine in a forbidden place: the session is told now, not at «Crear».
-    if (await this.d.placeForbidden?.(projectPath) || (d.projectPath && await this.d.placeForbidden?.(d.projectPath))) return 'forbidden';
-    return d;
+    return checkDraft({ routines: this.routines, allowBypass: this.d.allowBypass, placeForbidden: this.d.placeForbidden }, projectPath, input);
   }
 
   async propose(sessionId: string, projectPath: string, input: unknown, flow?: Pick<Proposal, 'cwd' | 'flowPrint'>): Promise<Proposal | string> {
