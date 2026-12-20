@@ -40,7 +40,8 @@ const { appState, routeId } = await import('../web/src/store.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { TasksScreen } = await import('../web/src/screens/TasksScreen.tsx');
-const { resetTaskList } = await import('../web/src/tasks.ts');
+const { resetTaskList, taskList } = await import('../web/src/tasks.ts');
+const { defaultTableFilters } = await import('../web/src/screens/task-table.ts');
 
 async function mount(lang: 'es' | 'en' = 'es', profile: 'office' | 'development' = 'office') {
   server.calls.length = 0;
@@ -79,7 +80,7 @@ test('Oficina: the old matches come from the server with the search, say how man
     assert.equal(calls.length, 1);
     assert.equal(calls[0]!.query.get('q'), 'antigua');
     assert.equal(calls[0]!.query.get('stage'), null, 'every filter lets every old match through');
-    assert.equal(text(oldToggle(box)), '60 más en hechas antiguas');
+    assert.equal(text(oldToggle(box)), '60 más en hechas y descartadas antiguas');
     assert.equal(oldToggle(box)!.getAttribute('aria-expanded'), 'false');
     assert.deepEqual(oldRows(box), [], 'closed, no old row is drawn');
 
@@ -136,7 +137,7 @@ test('English: the line and its fold speak English', async () => {
   try {
     await typeSearch(box, 'match');
     await until(() => !!oldToggle(box), 'the old matches line');
-    assert.equal(text(oldToggle(box)), '1 more in old done tasks');
+    assert.equal(text(oldToggle(box)), '1 more in old done and discarded tasks');
     await act(() => { oldToggle(box)!.click(); });
     await settle();
     assert.deepEqual(oldRows(box), ['Old match']);
@@ -146,7 +147,7 @@ test('English: the line and its fold speak English', async () => {
   }
 });
 
-test('typing fast: an older answer never overwrites a newer search; clearing drops a pending answer', async () => {
+test('typing within the wait sends one request, with the latest text, and a new search aborts the previous request', async () => {
   rows = [aTask({ id: 'abierta', text: 'Abierta' })];
   const first = later<unknown>();
   const second = later<unknown>();
@@ -154,12 +155,26 @@ test('typing fast: an older answer never overwrites a newer search; clearing dro
   searchAnswer = () => (++call === 1 ? first.promise : second.promise);
   const { box, unmount } = await mount();
   try {
-    await typeSearch(box, 'vieja');
+    const boxInput = search(box);
+    await act(() => { boxInput.value = 'v'; boxInput.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(() => { boxInput.value = 'vi'; boxInput.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(() => { boxInput.value = 'vieja'; boxInput.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.equal(server.to('GET /api/tasks/search').length, 0, 'nothing is sent while the person keeps typing');
+    await until(() => server.to('GET /api/tasks/search').length === 1, 'the debounced search');
+    const firstCall = server.to('GET /api/tasks/search')[0]!;
+    assert.equal(firstCall.query.get('q'), 'vieja', 'the latest text, once');
+    assert.equal(firstCall.signal?.aborted, false);
+
     await typeSearch(box, 'nueva');
-    assert.equal(server.to('GET /api/tasks/search').length, 2, 'both texts reached the server');
+    await until(() => server.to('GET /api/tasks/search').length === 2, 'the new text after the wait');
+    const calls = server.to('GET /api/tasks/search');
+    assert.equal(calls[1]!.query.get('q'), 'nueva');
+    assert.equal(firstCall.signal?.aborted, true, 'the request of the old text is cancelled');
+    assert.equal(calls[1]!.signal?.aborted, false);
+
     second.resolve({ items: [oldTask('nueva', 'Respuesta nueva', { doneAt: 200 })], total: 1 });
     await until(() => !!oldToggle(box), 'the new answer');
-    assert.equal(text(oldToggle(box)), '1 más en hechas antiguas');
+    assert.equal(text(oldToggle(box)), '1 más en hechas y descartadas antiguas');
     await act(() => { oldToggle(box)!.click(); });
     await settle();
     assert.deepEqual(oldRows(box), ['Respuesta nueva']);
@@ -167,20 +182,91 @@ test('typing fast: an older answer never overwrites a newer search; clearing dro
     first.resolve({ items: [oldTask('vieja', 'Respuesta vieja', { doneAt: 100 })], total: 1 });
     await settle();
     await nextFrame();
-    assert.equal(text(oldToggle(box)), '1 más en hechas antiguas');
+    assert.equal(text(oldToggle(box)), '1 más en hechas y descartadas antiguas');
     assert.deepEqual(oldRows(box), ['Respuesta nueva'], 'the late old answer did not replace the new one');
 
     const third = later<unknown>();
     searchAnswer = () => third.promise;
     await typeSearch(box, 'borrada');
-    assert.equal(server.to('GET /api/tasks/search').length, 3);
+    await until(() => server.to('GET /api/tasks/search').length === 3, 'the third search');
+    const thirdCall = server.to('GET /api/tasks/search')[2]!;
     await act(() => { box.querySelector<HTMLButtonElement>('.tk-search-clear')!.click(); });
     await settle();
+    assert.equal(thirdCall.signal?.aborted, true, 'clearing aborts the pending request');
     third.resolve({ items: [oldTask('borrada', 'Respuesta borrada', { doneAt: 300 })], total: 1 });
     await settle();
     await nextFrame();
     assert.equal(oldToggle(box), null, 'cleared, the pending answer draws no line');
   } finally {
+    await unmount();
+  }
+});
+
+test('the search says «hechas» with the Hecha filter, and sends the project the table applies', async () => {
+  rows = [
+    aTask({ id: 'abierta', text: 'Abierta', over: { project: '/alfa' } }),
+    aTask({ id: 'otra', text: 'Otra', over: { project: null } }),
+  ];
+  const old = oldTask('vieja', 'Antigua', { doneAt: 100 });
+  searchAnswer = () => ({ items: [old], total: 1 });
+  const { box, unmount } = await mount();
+  try {
+    await act(() => { taskList.filters.value = { ...defaultTableFilters(), project: '/ya-no', query: '' }; });
+    await settle();
+    await typeSearch(box, 'antigua');
+    await until(() => server.to('GET /api/tasks/search').length === 1, 'the old search');
+    assert.equal(server.to('GET /api/tasks/search')[0]!.query.get('project'), null, 'a saved project the select does not offer searches every project');
+    await until(() => !!oldToggle(box), 'the old matches line');
+    assert.equal(text(oldToggle(box)), '1 más en hechas y descartadas antiguas');
+
+    await act(() => { box.querySelector<HTMLButtonElement>('.tk-search-clear')!.click(); });
+    await act(() => { taskList.filters.value = { ...defaultTableFilters(), stage: 'done', project: '/alfa', query: '' }; });
+    await settle();
+    await typeSearch(box, 'antigua');
+    await until(() => server.to('GET /api/tasks/search').length === 2, 'the done search');
+    const second = server.to('GET /api/tasks/search')[1]!;
+    assert.equal(second.query.get('stage'), 'done');
+    assert.equal(second.query.get('project'), '/alfa', 'a project the table applies reaches the server');
+    await until(() => !!oldToggle(box), 'the done old matches line');
+    assert.equal(text(oldToggle(box)), '1 más en hechas antiguas');
+  } finally {
+    await unmount();
+  }
+});
+
+test('the old fold stays open across a task page and the focus returns to its row', async () => {
+  const old = oldTask('vieja-0001', 'Antigua abierta', { doneAt: 100 });
+  rows = [aTask({ id: 'abierta', text: 'Abierta' })];
+  searchAnswer = () => ({ items: [old], total: 1 });
+  server.routes['GET /api/tasks/vieja-0001'] = () => ({ task: old, events: [], slices: [], parent: null });
+  const { box, unmount } = await mount();
+  try {
+    await typeSearch(box, 'antigua');
+    await until(() => !!oldToggle(box), 'the old matches line');
+    await act(() => { oldToggle(box)!.click(); });
+    await settle();
+    assert.equal(oldToggle(box)!.getAttribute('aria-expanded'), 'true');
+    const open = box.querySelector<HTMLButtonElement>('.tk-old-fold .tk-table-row .tk-open')!;
+    assert.ok(open, 'the old row has its title button');
+    await act(() => { open.focus(); open.click(); });
+    await settle();
+    await nextFrame();
+    assert.ok(document.querySelector('.bt-task-page'), 'the old task opens its page');
+
+    await act(async () => {
+      location.hash = '#/tasks';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle();
+    await until(async () => {
+      await settle();
+      await nextFrame();
+      return document.activeElement?.getAttribute('aria-label') === 'Abrir la tarea «Antigua abierta»';
+    }, 'the focus returns to the old row');
+    assert.equal(oldToggle(box)!.getAttribute('aria-expanded'), 'true', 'the old fold is still open');
+    assert.deepEqual(oldRows(box), ['Antigua abierta']);
+  } finally {
+    delete server.routes['GET /api/tasks/vieja-0001'];
     await unmount();
   }
 });

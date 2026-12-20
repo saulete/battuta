@@ -21,19 +21,11 @@ export interface TableFilters {
   /** A project path, `none` for personal tasks, or `all`. */
   project: string;
   when: WhenFilter;
-  /** What the person types in the search: the title and the brief, every word. */
+  /** What the person types in the search: title, brief, criteria and delivery, every word. */
   query: string;
 }
 
 export const defaultTableFilters = (): TableFilters => ({ ...defaultTasksTableFilters(), query: '' });
-
-/**
- * Whether the task matches the search: every word, in its title or its brief, without capitals and
- * without accents. Empty or blank text matches everything.
- */
-export function matchesQuery(task: TaskView, query: string): boolean {
-  return taskMatchesQuery(task, query);
-}
 
 /** The rows the filters let through: stage, project, «Cuándo» and the search. */
 export function filterForTable(tasks: readonly TaskView[], filters: TableFilters): TaskView[] {
@@ -42,7 +34,7 @@ export function filterForTable(tasks: readonly TaskView[], filters: TableFilters
     if (filters.project === TABLE_NO_PROJECT) { if (task.project) return false; }
     else if (filters.project !== 'all' && task.project !== filters.project) return false;
     if (filters.when !== 'all' && task.group !== filters.when) return false;
-    if (!matchesQuery(task, filters.query)) return false;
+    if (!taskMatchesQuery(task, filters.query)) return false;
     return true;
   });
 }

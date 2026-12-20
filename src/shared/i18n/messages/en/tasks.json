@@ -96,6 +96,7 @@
     "restoredDetached": "“{text}” comes back as a main task: its main task is gone or no longer takes subtasks.",
     "doneShown": "Showing the last {shown} of {n}.",
     "oldMatches": "{n} more in old done tasks",
+    "oldMatchesBoth": "{n} more in old done and discarded tasks",
     "oldMatchesShown": "Showing {shown} of {n}.",
     "failed": "Could not save. Try again.",
     "failedText": "Could not save “{text}”. Try again.",

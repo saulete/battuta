@@ -24,6 +24,8 @@ export const taskList = {
   order: signal<TableOrder>('stage'),
   showDiscarded: signal(false),
   showDone: signal(false),
+  /** The search whose old matches fold is open; a new search starts closed, a task page keeps it. */
+  openOld: signal<string | null>(null),
   expanded: signal<Set<string>>(new Set()),
   draft: signal(''),
   createProject: signal<string | null>(null),
@@ -64,6 +66,7 @@ export function resetTaskList(): void {
   taskList.order.value = 'stage';
   taskList.showDiscarded.value = false;
   taskList.showDone.value = false;
+  taskList.openOld.value = null;
   taskList.expanded.value = new Set();
   taskList.draft.value = '';
   taskList.createProject.value = null;

@@ -31,12 +31,12 @@ export const routinesApi = {
   /** Tareas (spec 6): the list, a new task (or one written again by Deshacer), a move or a mark, «Quitar». */
   async tasks(): Promise<TasksView> { return (await request('/api/tasks')).json(); },
   /** The done and discarded tasks the list did not load that match the search; `total` says how many. */
-  async searchOldTasks(q: string, filters: TaskOldSearchFilters = {}): Promise<TaskOldMatchesView> {
+  async searchOldTasks(q: string, filters: TaskOldSearchFilters = {}, signal?: AbortSignal): Promise<TaskOldMatchesView> {
     const p = new URLSearchParams({ q });
     if (filters.stage && filters.stage !== 'all') p.set('stage', filters.stage);
     if (filters.project && filters.project !== 'all') p.set('project', filters.project);
     if (filters.when && filters.when !== 'all') p.set('when', filters.when);
-    return (await request(`/api/tasks/search?${p.toString()}`)).json();
+    return (await request(`/api/tasks/search?${p.toString()}`, { signal })).json();
   },
   async task(id: string): Promise<import('../../../src/shared/tasks.ts').TaskDetailView> { return (await request(`/api/tasks/${encodeURIComponent(id)}`)).json(); },
   addTask: (text: string, again?: { group?: TaskGroup; done?: boolean; project?: string | null; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null }) => post<TaskView>('/api/tasks', { text, ...again }),

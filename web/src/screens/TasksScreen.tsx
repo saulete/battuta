@@ -12,12 +12,15 @@ import { removeTaskWithUndo } from './task-remove.ts';
 import { TaskBoard } from './TaskBoard.tsx';
 import { TaskTable } from './TaskTable.tsx';
 import { neighbourInStage, type StageMove, type WhenFilter } from './task-board.ts';
-import { defaultTableFilters, TABLE_NO_PROJECT, type TableFilters, type TableOrder } from './task-table.ts';
+import { defaultTableFilters, projectFilterShown, TABLE_NO_PROJECT, type TableFilters, type TableOrder } from './task-table.ts';
 import { TASK_TEXT_MAX, TASKS_OPEN_MAX, type TaskGroup, type TaskOldMatchesView, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
 import './tasks.css';
 
 type TasksMode = 'table' | 'board';
 type StringSet = Set<string>;
+
+/** Waits for a pause in typing before asking the server for old matches; a new text aborts the previous request. */
+export const OLD_SEARCH_WAIT_MS = 250;
 
 /** On a touch screen the keyboard would cover half the list: the box waits for a tap. */
 const touch = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -82,6 +85,7 @@ export function TasksScreen(): VNode {
   const expanded = taskList.expanded.value;
   const showDiscarded = taskList.showDiscarded.value;
   const showDone = taskList.showDone.value;
+  const openOld = taskList.openOld.value;
   const update = <T,>(sig: { value: T }, next: T | ((was: T) => T)) => {
     sig.value = typeof next === 'function' ? (next as (was: T) => T)(sig.value) : next;
   };
@@ -91,6 +95,7 @@ export function TasksScreen(): VNode {
   const setExpanded = (next: StringSet | ((was: StringSet) => StringSet)) => update(taskList.expanded, next);
   const setShowDiscarded = (next: boolean | ((was: boolean) => boolean)) => update(taskList.showDiscarded, next);
   const setShowDone = (next: boolean | ((was: boolean) => boolean)) => update(taskList.showDone, next);
+  const setOpenOld = (next: string | null) => { taskList.openOld.value = next; };
 
   /**
    * Each save carries only the field it changes; the server mixes it with what is saved. The search
@@ -125,23 +130,33 @@ export function TasksScreen(): VNode {
   };
   useEffect(() => { void load(); }, [live]);
   useEffect(() => { if (!touch()) box.current?.focus(); }, []);
-  // The server searches the done and discarded tasks the list did not load; a late answer of an
-  // older text or filter never replaces the latest one (typing and clearing fast).
+  // The server searches the done and discarded tasks the list did not load, once typing pauses; a
+  // new text or filter aborts the previous request and a late answer never replaces the latest.
+  // The project sent is the one the table applies, never a saved one its select does not offer.
   const searchQuery = tableFilters.query.trim();
+  const searchProject = projectFilterShown(tableFilters, view ? [...view.open, ...view.done, ...(view.discarded ?? [])] : []);
   useEffect(() => {
     const seq = ++oldSearchSeq.current;
     setOldMatches(null);
     if (!searchQuery) return;
-    void api.searchOldTasks(searchQuery, {
-      ...(tableFilters.stage !== 'all' ? { stage: tableFilters.stage } : {}),
-      ...(tableFilters.project !== 'all' ? { project: tableFilters.project } : {}),
-      ...(tableFilters.when !== 'all' ? { when: tableFilters.when } : {}),
-    }).then(
-      (r) => { if (oldSearchSeq.current === seq) setOldMatches({ query: searchQuery, ...r }); },
-      () => {},
-    );
-    return () => { if (oldSearchSeq.current === seq) oldSearchSeq.current += 1; };
-  }, [searchQuery, tableFilters.stage, tableFilters.project, tableFilters.when]);
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
+      if (ac.signal.aborted) return;
+      void api.searchOldTasks(searchQuery, {
+        ...(tableFilters.stage !== 'all' ? { stage: tableFilters.stage } : {}),
+        ...(searchProject !== 'all' ? { project: searchProject } : {}),
+        ...(tableFilters.when !== 'all' ? { when: tableFilters.when } : {}),
+      }, ac.signal).then(
+        (r) => { if (oldSearchSeq.current === seq && !ac.signal.aborted) setOldMatches({ query: searchQuery, ...r }); },
+        () => {},
+      );
+    }, OLD_SEARCH_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+      if (oldSearchSeq.current === seq) oldSearchSeq.current += 1;
+    };
+  }, [searchQuery, tableFilters.stage, searchProject, tableFilters.when]);
   // The address names the open task (`#/tasks/<id>`): a reload, a link and «atrás» open it, and one
   // that is gone leaves the list. The view keeps the panel that is open.
   useEffect(() => {
@@ -487,6 +502,8 @@ export function TasksScreen(): VNode {
             showDiscarded={showDiscarded}
             showDone={showDone}
             oldMatches={oldMatches && oldMatches.query === searchQuery ? oldMatches : null}
+            showOld={!!searchQuery && openOld === searchQuery}
+            onToggleOld={() => setOpenOld(searchQuery && openOld !== searchQuery ? searchQuery : null)}
             root={board}
             viewSwitch={viewSwitch}
             onFilters={setTableFilters}

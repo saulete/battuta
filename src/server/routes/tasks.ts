@@ -69,7 +69,7 @@ const STATUS = {
   forbidden: 403, 'no-delivery': 400, 'note-required': 400,
   'has-children': 409, 'too-deep': 400, 'too-many-children': 409, 'too-many-running': 409,
   'open-children': 409, 'not-container': 409, 'project-inherited': 400,
-  stale: 409, 'invalid-field': 400, 'team-off': 409, 'restore-expired': 410,
+  stale: 409, 'invalid-field': 400, 'team-off': 409, 'restore-expired': 410, cancelled: 409,
 } as const;
 
 export interface TaskRouteDeps {
@@ -95,7 +95,7 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
     if (!t) { sendJson(c.res, 503, { error: 'store-unavailable' }); return; }
     try { await fn(t); } catch (e) {
       if (e instanceof TaskError) {
-        sendJson(c.res, STATUS[e.code] ?? 400, { error: e.code, ...(e.detail ? { detail: e.detail } : {}) });
+        if (!c.res.destroyed) sendJson(c.res, STATUS[e.code] ?? 400, { error: e.code, ...(e.detail ? { detail: e.detail } : {}) });
         return;
       }
       throw e;
@@ -209,11 +209,19 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
         const parsed = OldSearchQuery.safeParse(Object.fromEntries(c.url.searchParams));
         if (!parsed.success) { sendJson(c.res, 400, { error: 'invalid' }); return; }
         const b = parsed.data;
-        sendJson(c.res, 200, await t.searchOlder(b.q ?? '', {
-          ...(b.stage ? { stage: b.stage } : {}),
-          ...(b.project !== undefined ? { project: b.project } : {}),
-          ...(b.when ? { when: b.when } : {}),
-        }));
+        const gone = new AbortController();
+        const close = (): void => { if (!c.res.writableFinished) gone.abort(); };
+        c.res.once('close', close);
+        try {
+          const found = await t.searchOlder(b.q ?? '', {
+            ...(b.stage ? { stage: b.stage } : {}),
+            ...(b.project !== undefined ? { project: b.project } : {}),
+            ...(b.when ? { when: b.when } : {}),
+          }, undefined, gone.signal);
+          if (!c.res.destroyed) sendJson(c.res, 200, found);
+        } finally {
+          c.res.off('close', close);
+        }
       }),
     },
     {

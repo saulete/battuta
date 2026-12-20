@@ -72,7 +72,7 @@ export type TaskErrorCode =
   | 'project-required' | 'not-startable' | 'start-failed' | 'not-in-review'
   | 'forbidden' | 'no-delivery' | 'note-required' | 'team-off' | 'restore-expired'
   | 'has-children' | 'too-deep' | 'too-many-children' | 'too-many-running' | 'open-children'
-  | 'not-container' | 'project-inherited' | 'stale' | 'invalid-field';
+  | 'not-container' | 'project-inherited' | 'stale' | 'invalid-field' | 'cancelled';
 export class TaskError extends Error {
   readonly code: TaskErrorCode;
   /** The named error of the session behind it (`assistant-unavailable`, `bad-folder`, …). */
@@ -158,7 +158,7 @@ export class TaskStore {
       { op: 'find', space: TASKS_SPACE, query: { where: [{ field: 'done', op: 'eq', value: false }, { field: 'stage', op: 'in', value: ['backlog', 'running', 'waiting', 'review'] }], order: [{ field: 'placedAt', desc: true }, { field: 'id', desc: true }], limit: TASKS_OPEN_MAX } },
       { op: 'find', space: TASKS_SPACE, query: { where: [{ field: 'done', op: 'eq', value: true }], order: [{ field: 'doneAt', desc: true }, { field: 'id', desc: true }], limit: TASKS_DONE_SHOWN } },
       { op: 'count', space: TASKS_SPACE, count: { where: [{ field: 'done', op: 'eq', value: true }] } },
-      { op: 'find', space: TASKS_SPACE, query: { where: [{ field: 'stage', op: 'eq', value: 'discarded' }], order: [{ field: 'doneAt', desc: true }, { field: 'placedAt', desc: true }], limit: TASKS_DONE_SHOWN } },
+      { op: 'find', space: TASKS_SPACE, query: { where: [{ field: 'stage', op: 'eq', value: 'discarded' }], order: [{ field: 'doneAt', desc: true }, { field: 'placedAt', desc: true }, { field: 'id', desc: true }], limit: TASKS_DONE_SHOWN } },
     ]);
     const open = [...records(legacy), ...records(active)]
       .sort((a, b) => (Number(b.data.placedAt ?? b.createdAt) - Number(a.data.placedAt ?? a.createdAt)) || (a.id < b.id ? 1 : -1))
@@ -181,14 +181,18 @@ export class TaskStore {
    * by the same words and filters as the loaded table. It scans the indexed stage and date order
    * in pages, skipping the loaded rows by offset, and returns the newest matches plus their total.
    */
-  async searchOlder(query: string, filters: TaskOldSearchFilters = {}, actor: Actor = personActor(this.person)): Promise<TaskOldMatchesView> {
+  async searchOlder(query: string, filters: TaskOldSearchFilters = {}, actor: Actor = personActor(this.person), signal?: AbortSignal): Promise<TaskOldMatchesView> {
     await this.open();
+    const stop = (): void => { if (signal?.aborted) throw new TaskError('cancelled'); };
+    stop();
     if (!query.trim()) return { items: [], total: 0 };
     const ctx = this.ctx(actor);
     const scan = async (where: StoreFilter[], order: StoreOrder[]): Promise<TaskView[]> => {
       const out: TaskView[] = [];
       for (let offset = TASKS_DONE_SHOWN; ;) {
+        stop();
         const rows = await this.store.find(ctx, TASKS_SPACE, { where, order, offset, limit: STORE_QUERY_LIMIT_MAX });
+        stop();
         out.push(...rows.map(viewOf));
         if (rows.length < STORE_QUERY_LIMIT_MAX) break;
         offset += rows.length;
@@ -197,12 +201,14 @@ export class TaskStore {
     };
     const rows: TaskView[] = [];
     if (oldSearchScansDone(filters)) rows.push(...await scan([{ field: 'done', op: 'eq', value: true }], [{ field: 'doneAt', desc: true }, { field: 'id', desc: true }]));
-    if (oldSearchScansDiscarded(filters)) rows.push(...await scan([{ field: 'stage', op: 'eq', value: 'discarded' }], [{ field: 'doneAt', desc: true }, { field: 'placedAt', desc: true }]));
+    if (oldSearchScansDiscarded(filters)) rows.push(...await scan([{ field: 'stage', op: 'eq', value: 'discarded' }], [{ field: 'doneAt', desc: true }, { field: 'placedAt', desc: true }, { field: 'id', desc: true }]));
+    stop();
     const found = oldSearchMatches(rows, query, filters);
     const [stats, written] = await Promise.all([
       this.childStats(found.items.map((t) => t.id), actor),
       this.writtenBySession(found.items.map((t) => t.id), actor),
     ]);
+    stop();
     return {
       total: found.total,
       items: found.items.map((t) => withStats({ ...t, createdBySession: written.has(t.id) }, stats.get(t.id))),

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { SqliteDataStore } from '../src/system/data-store-sqlite.ts';
 import { guardDataStore, type DataStore, type StoreNewRecord } from '../src/core/data-store.ts';
-import { TaskService, TaskStore, TASKS_EVENTS_SPEC, TASKS_EVENTS_SPACE, TASKS_SPEC, TASKS_SPACE } from '../src/core/tasks/service.ts';
+import { TaskError, TaskService, TaskStore, TASKS_EVENTS_SPEC, TASKS_EVENTS_SPACE, TASKS_SPEC, TASKS_SPACE } from '../src/core/tasks/service.ts';
 import { TASK_OLD_MATCHES_SHOWN, TASKS_DONE_SHOWN, type TaskView } from '../src/shared/tasks.ts';
 import { FakeRunner } from './tasks-helpers.ts';
 import { tempDir } from './helpers.ts';
+import { until } from './until.ts';
 
 const ANA = { id: 'ana', name: 'Ana' };
 const LUIS = { id: 'luis', name: 'Luis' };
@@ -104,6 +105,26 @@ test('the old search finds done and discarded tasks the list did not load, in ti
   }
 });
 
+test('discarded rows with the same dates keep a stable newest-by-id order in the list and the old search', async () => {
+  const { dir, cleanup } = await tempDir();
+  const { raw, store, tasks, close } = await openStore(join(dir, 'store.sqlite'));
+  try {
+    const tied: Seed[] = [
+      { id: 'descarte-a', text: 'Empate A', discarded: true, doneAt: 500, placedAt: 500 },
+      { id: 'descarte-b', text: 'Empate B', discarded: true, doneAt: 500, placedAt: 500 },
+      { id: 'descarte-c', text: 'Empate C', discarded: true, doneAt: 500, placedAt: 500 },
+    ];
+    await seed(store, ANA, tied);
+    assert.deepEqual((await tasks.list()).discarded.map((t) => t.id), ['descarte-c', 'descarte-b', 'descarte-a'], 'the loaded fold ties by id descending');
+    await seed(store, ANA, discardedFillers(TASKS_DONE_SHOWN + 5));
+    const found = await tasks.searchOlder('empate');
+    assert.deepEqual(found.items.map((t) => t.id), ['descarte-c', 'descarte-b', 'descarte-a'], 'the old scan ties by id descending too');
+  } finally {
+    await close();
+    await cleanup();
+  }
+});
+
 test('the old search answers with the newest 50 matches and says how many there are; filters and the owner apply', async () => {
   const { dir, cleanup } = await tempDir();
   const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 0 });
@@ -163,33 +184,106 @@ test('the service searches through the same person\'s store and refuses another 
   }
 });
 
-test('5,000 tasks: the old search stays fast and scans the common store indexes', async (t) => {
+test('5,000 done tasks with full texts and discarded rows: the old search stays under a second in hot', async (t) => {
   const { dir, cleanup } = await tempDir();
   const { raw, store, tasks, close } = await openStore(join(dir, 'store.sqlite'));
   try {
+    const brief = 'Contexto del encargo con detalle suficiente para una tarea real '.repeat(45).slice(0, 3 * 1024);
+    const criteria = 'Criterio de aceptación comprobable y concreto '.repeat(24).slice(0, 1 * 1024);
+    const summary = 'Resumen de entrega con lo hecho y lo pendiente '.repeat(40).slice(0, 2 * 1024);
     const rows: Seed[] = Array.from({ length: 5_000 }, (_, i) => ({
       id: `muchas-${String(i).padStart(5, '0')}`,
       text: i === 3 ? 'Aguja perdida entre muchas tareas' : `Tarea de archivo ${i}`,
-      brief: `Contexto ${i}`,
+      brief: `${brief} ${i}`,
+      criteria: `${criteria} ${i}`,
+      delivery: { summary: `${summary} ${i}` },
       doneAt: i + 1,
       placedAt: i + 1,
     }));
+    rows.push(...Array.from({ length: 300 }, (_, i): Seed => ({
+      id: `descarte-${String(i).padStart(4, '0')}`,
+      text: `Descarte de archivo ${i}`,
+      discarded: true,
+      brief: `${brief} descarte ${i}`,
+      criteria: `${criteria} descarte ${i}`,
+      delivery: { summary: `${summary} descarte ${i}` },
+      doneAt: 10_000 + i,
+      placedAt: 10_000 + i,
+    })));
     await seed(store, ANA, rows);
+    // Hot: the store workers and page caches already read the rows once.
+    await tasks.searchOlder('calentamiento');
     const t0 = performance.now();
     const narrow = await tasks.searchOlder('aguja');
     const narrowMs = performance.now() - t0;
     const t1 = performance.now();
     const broad = await tasks.searchOlder('archivo');
     const broadMs = performance.now() - t1;
-    t.diagnostic(`old search with 5000 tasks: narrow ${narrowMs.toFixed(1)} ms, broad ${broadMs.toFixed(1)} ms`);
-    assert.deepEqual(narrow.items.map((i) => i.id), ['muchas-00003']);
+    t.diagnostic(`old search with 5000 done + 300 discarded full-size tasks: narrow ${narrowMs.toFixed(1)} ms, broad ${broadMs.toFixed(1)} ms`);
+    assert.deepEqual(narrow.items.map((i) => i.id), ['muchas-00003'], 'done and delivered old task found');
     assert.equal(narrow.total, 1);
-    assert.equal(broad.total, 4_799, 'all old done rows with «archivo» (5000 minus 200 loaded minus 1 without it)');
+    assert.equal(broad.total, 4_899, '4,799 old done plus 100 old discarded with «archivo»');
     assert.equal(broad.items.length, TASK_OLD_MATCHES_SHOWN);
-    assert.ok(narrowMs < 5_000, `narrow search took ${narrowMs.toFixed(0)} ms`);
-    assert.ok(broadMs < 5_000, `broad search took ${broadMs.toFixed(0)} ms`);
+    assert.ok(narrowMs < 1_000, `narrow search took ${narrowMs.toFixed(0)} ms`);
+    assert.ok(broadMs < 1_000, `broad search took ${broadMs.toFixed(0)} ms`);
   } finally {
     await close();
+    await cleanup();
+  }
+});
+
+test('a search stops its scan when its signal aborts, and a new search aborts the previous one for the person', async () => {
+  const { dir, cleanup } = await tempDir();
+  const raw = new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 0 });
+  try {
+    const base = guardDataStore(raw, ANA);
+    await seed(base, ANA, [
+      ...Array.from({ length: 1_300 }, (_, i): Seed => ({
+        id: `cancela-${String(i).padStart(4, '0')}`,
+        text: i === 1 ? 'Aguja de la segunda búsqueda' : `Relleno ${i}`,
+        doneAt: i + 1,
+        placedAt: i + 1,
+      })),
+    ]);
+    const counts = { finds: 0 };
+    const slow: DataStore = {
+      kind: base.kind,
+      backups: base.backups,
+      open: (spec) => base.open(spec),
+      insert: (ctx, space, records, opts) => base.insert(ctx, space, records, opts),
+      find: async (...args) => {
+        counts.finds++;
+        await new Promise((r) => setTimeout(r, 40));
+        return base.find(...args);
+      },
+      count: (ctx, space, count) => base.count(ctx, space, count),
+      update: (ctx, space, id, data) => base.update(ctx, space, id, data),
+      delete: (ctx, space, ids) => base.delete(ctx, space, ids),
+      trim: (ctx, space, trim) => base.trim(ctx, space, trim),
+      batch: (ctx, ops) => base.batch(ctx, ops),
+      close: () => base.close(),
+      ...(base.snapshot ? { snapshot: (to: string) => base.snapshot!(to) } : {}),
+      ...(base.checkpoint ? { checkpoint: () => base.checkpoint!() } : {}),
+    };
+    const store = new TaskStore({ store: slow, person: ANA });
+    const ac = new AbortController();
+    const direct = store.searchOlder('relleno', {}, undefined, ac.signal);
+    await until(() => counts.finds === 1, 'the first find page');
+    ac.abort();
+    await assert.rejects(direct, (e: unknown) => e instanceof TaskError && e.code === 'cancelled');
+    assert.equal(counts.finds, 1, 'the aborted scan never asks for its next page');
+
+    const svc = new TaskService({ store, runner: new FakeRunner(), person: ANA, projectAllowed: async (ref) => ref });
+    counts.finds = 0;
+    const first = svc.searchOlder('primero');
+    await until(() => counts.finds === 1, 'the first search starts');
+    const second = svc.searchOlder('segunda');
+    await assert.rejects(first, (e: unknown) => e instanceof TaskError && e.code === 'cancelled');
+    const found = await second;
+    assert.deepEqual(found.items.map((t) => t.text), ['Aguja de la segunda búsqueda'], 'the latest search answers');
+    assert.equal(found.total, 1);
+  } finally {
+    await raw.close();
     await cleanup();
   }
 });

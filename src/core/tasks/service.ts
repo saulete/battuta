@@ -90,6 +90,8 @@ export class TaskService {
   private readonly restoreDeps: TaskRestoreDeps;
   /** The sessions of tasks this Battuta has read or started: an event of another one is not looked at. */
   private readonly watched = new Set<string>();
+  /** The old-search scan running now for this person: a new one aborts it, so only one scans at a time. */
+  private oldSearch: AbortController | null = null;
 
   constructor(d: TaskServiceDeps) {
     this.store = d.store;
@@ -319,11 +321,28 @@ export class TaskService {
     return { open: v.open.map(enrich), done: v.done.map(enrich), doneCount: v.doneCount, discarded: v.discarded.map(enrich) };
   }
 
-  /** The done and discarded tasks the list did not load that match the search and its filters. */
-  async searchOlder(query: string, filters: TaskOldSearchFilters = {}, actor: Actor = this.personActor()): Promise<TaskOldMatchesView> {
+  /**
+   * The done and discarded tasks the list did not load that match the search and its filters. One
+   * scan runs per person: a new search aborts the previous one, and a request that goes away
+   * (`signal`) stops it too.
+   */
+  async searchOlder(query: string, filters: TaskOldSearchFilters = {}, actor: Actor = this.personActor(), signal?: AbortSignal): Promise<TaskOldMatchesView> {
     if (may({ personId: this.person.id, actor, task: null, action: 'see' }) !== 'yes') throw new TaskError('forbidden');
-    const found = await this.store.searchOlder(query, filters, this.personActor());
-    return { total: found.total, items: found.items.map((t) => this.withSession(t)) };
+    this.oldSearch?.abort();
+    const stop = new AbortController();
+    this.oldSearch = stop;
+    const relay = (): void => { stop.abort(); };
+    if (signal?.aborted) stop.abort();
+    else signal?.addEventListener('abort', relay, { once: true });
+    try {
+      if (stop.signal.aborted) throw new TaskError('cancelled');
+      const found = await this.store.searchOlder(query, filters, this.personActor(), stop.signal);
+      if (stop.signal.aborted) throw new TaskError('cancelled');
+      return { total: found.total, items: found.items.map((t) => this.withSession(t)) };
+    } finally {
+      signal?.removeEventListener('abort', relay);
+      if (this.oldSearch === stop) this.oldSearch = null;
+    }
   }
 
   async detail(id: string, actor: Actor = this.personActor(), o: { reconcile?: boolean } = {}): Promise<TaskDetailView> {

@@ -5,7 +5,7 @@ import { TASK_OLD_MATCHES_SHOWN, taskMatchesQuery, type TaskOldMatchesView, type
  * the same words and filters as the loaded table. Pure, so the store and its tests share one rule.
  */
 export const oldSearchScansDone = (f: TaskOldSearchFilters): boolean => !f.stage || f.stage === 'all' || f.stage === 'done';
-export const oldSearchScansDiscarded = (f: TaskOldSearchFilters): boolean => !f.stage || f.stage === 'all' || (f.stage as string) === 'discarded';
+export const oldSearchScansDiscarded = (f: TaskOldSearchFilters): boolean => !f.stage || f.stage === 'all';
 
 function matchesFilters(task: TaskView, f: TaskOldSearchFilters): boolean {
   if (f.stage && f.stage !== 'all' && task.stage !== f.stage) return false;

@@ -1,7 +1,7 @@
 import { Fragment, type ComponentChildren, type RefObject, type VNode } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ASSISTANT_NAMES } from '../../../src/shared/assistants.ts';
-import { taskUndelivered, type TaskGroup, type TaskOldMatchesView, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
+import { taskMatchesQuery, taskUndelivered, type TaskGroup, type TaskOldMatchesView, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { ActionMenu, Button, EmptyNotice } from '../design/primitives.tsx';
 import { DesignIcon } from '../design/Icon.tsx';
@@ -13,7 +13,7 @@ import { hasBlockingOverlay, isTypingEvent } from '../list-keys.ts';
 import { stageMoves } from './task-board.ts';
 import { taskMenuItems } from './task-menu.ts';
 import {
-  TABLE_NO_PROJECT, activeTableFilters, expandAllAction, expandableTasks, matchesQuery, orderTasks, projectChoices,
+  TABLE_NO_PROJECT, activeTableFilters, expandAllAction, expandableTasks, orderTasks, projectChoices,
   projectFilterShown, tableRows, type TableFilters, type TableOrder, type TableRow,
 } from './task-table.ts';
 import { TaskFilterChips, type TaskFilterChip } from './TaskFilterChips.tsx';
@@ -40,10 +40,13 @@ const assistantLabel = (value: string | null): string => {
  * title. The title opens the panel; marks, moves, «Programar», discard, remove and stopping the
  * session live behind «···». No checkbox: nothing is marked by opening it.
  */
-export function TaskTable({ view, filters, order, expanded, showDiscarded, showDone, oldMatches, root, viewSwitch, onFilters, onClearFilters, onOrder, onToggleExpand, onExpandAll, onToggleDiscarded, onToggleDone, onOpen, onMove, onGroup, onRemove, onDiscard, onStopSession }: {
+export function TaskTable({ view, filters, order, expanded, showDiscarded, showDone, oldMatches, showOld, onToggleOld, root, viewSwitch, onFilters, onClearFilters, onOrder, onToggleExpand, onExpandAll, onToggleDiscarded, onToggleDone, onOpen, onMove, onGroup, onRemove, onDiscard, onStopSession }: {
   view: TasksView;
   /** Old done and discarded matches from the server; absent with no search or no result. */
   oldMatches?: TaskOldMatchesView | null;
+  /** Whether the search's old matches fold is open (kept in `taskList` across the task page). */
+  showOld: boolean;
+  onToggleOld: () => void;
   root: RefObject<HTMLDivElement | null>;
   /** Tabla/Tablero, at the end of the table's line. */
   viewSwitch?: ComponentChildren;
@@ -71,11 +74,8 @@ export function TaskTable({ view, filters, order, expanded, showDiscarded, showD
   const lang = appState.value?.lang ?? 'es';
   const ids = useId();
   const [expandSaid, setExpandSaid] = useState<{ text: string; n: number } | null>(null);
-  /** The search whose old matches fold is open: a new search starts closed. */
-  const [openOld, setOpenOld] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const query = filters.query.trim();
-  const showOld = !!query && openOld === query;
   const all = [...view.open, ...view.done, ...view.discarded];
   // A project filter the select does not offer (no task names it) shows every project; the saved
   // value stays in ui.json, so it is there again when that project has tasks.
@@ -158,7 +158,7 @@ export function TaskTable({ view, filters, order, expanded, showDiscarded, showD
   const discarded = orderTasks(view.discarded.filter((task) =>
     (shownFilters.project === 'all' || (shownFilters.project === TABLE_NO_PROJECT ? !task.project : task.project === shownFilters.project))
     && (shownFilters.when === 'all' || task.group === shownFilters.when)
-    && matchesQuery(task, shownFilters.query)), order, projectLabel, lang);
+    && taskMatchesQuery(task, shownFilters.query)), order, projectLabel, lang);
   const moreDone = view.doneCount > view.done.length;
   const hiddenDone = view.doneCount - view.done.length;
   const olderDoneNote = hiddenDone > 0 ? ` ${tr('tasks.doneNotLoaded', { n: hiddenDone })}` : '';
@@ -422,10 +422,10 @@ export function TaskTable({ view, filters, order, expanded, showDiscarded, showD
       {oldMatches && oldMatches.total > 0 ? (() => {
         const loaded = new Set(all.map((task) => task.id));
         const items = oldMatches.items.filter((task) => !loaded.has(task.id));
-        const line = tr('tasks.oldMatches', { n: oldMatches.total });
+        const line = tr(filters.stage === 'done' ? 'tasks.oldMatches' : 'tasks.oldMatchesBoth', { n: oldMatches.total });
         const cut = items.length < oldMatches.total;
         return (
-          <TaskTableFold id={`${ids}-old`} title={line} open={showOld} class="tk-old-fold" onToggle={() => setOpenOld(showOld ? null : query)}>
+          <TaskTableFold id={`${ids}-old`} title={line} open={showOld} class="tk-old-fold" onToggle={onToggleOld}>
             {items.length ? (
               <>
                 <div class="tk-table-scroll" tabIndex={0} role="region" aria-label={line}>

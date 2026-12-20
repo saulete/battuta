@@ -185,7 +185,7 @@ export const button = (root: ParentNode, label: string): HTMLButtonElement => {
 };
 
 /** One request the page made to the fake server. */
-export interface Call { method: string; path: string; query: URLSearchParams; body: unknown }
+export interface Call { method: string; path: string; query: URLSearchParams; body: unknown; signal?: AbortSignal }
 /** An answer: a value sent as JSON (undefined: 204), a Response as it is, or a function of the request. */
 export type Routes = Record<string, unknown>;
 
@@ -215,7 +215,7 @@ export function fakeServer(routes: Routes = {}) {
     const method = (init?.method ?? 'GET').toUpperCase();
     let body: unknown = init?.body ?? null;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { /* as sent */ } }
-    const call: Call = { method, path: url.pathname, query: url.searchParams, body };
+    const call: Call = { method, path: url.pathname, query: url.searchParams, body, ...(init?.signal ? { signal: init.signal } : {}) };
     calls.push(call);
     const route = find(`${method} ${url.pathname}`);
     if (route === undefined) return json({ error: 'not-found' }, 404);
