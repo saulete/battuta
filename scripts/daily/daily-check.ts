@@ -12,11 +12,16 @@ import { fileURLToPath } from 'node:url';
  * the step of the check that stopped. The lines it prints say the result with the first failures,
  * then the report's path and the log's path, for the routine that runs it.
  *
- * `node scripts/daily-check.ts --report <log>` writes the report of a log already there, without
+ * `node scripts/daily/daily-check.ts --report <log>` writes the report of a log already there, without
  * running anything.
+ *
+ * Alone in its folder, importing only Node's own modules: a script routine runs only the code the
+ * person approved, and its approval covers the code of the folder of the file it names (spec 6,
+ * «Rutinas»). Here that is this file and the manifests up to the root, so a change elsewhere in
+ * `scripts/` does not stop the nightly run. Nothing else goes in this folder.
  */
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const day = new Date().toISOString().slice(0, 10);
 const dir = join(root, '.battuta-tmp', 'daily-check');
 const tree = join(dir, 'main');

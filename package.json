@@ -27,7 +27,7 @@
     "check:design": "node scripts/check-design.ts",
     "check": "node scripts/check.ts",
     "check:queue": "node scripts/check.ts --queue",
-    "check:daily": "node scripts/daily-check.ts",
+    "check:daily": "node scripts/daily/daily-check.ts",
     "test:container-opencode": "node scripts/container-opencode.ts",
     "test:container-opencode:real": "node scripts/container-opencode.ts --real"
   },
