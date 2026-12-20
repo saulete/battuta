@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { sendEmpty, sendJson, type Ctx, type Route } from '../http.ts';
 import { TaskError, TaskBeforeSchema, TaskProposalStoreError, type TaskService, type TaskProposals } from '../../core/tasks/index.ts';
-import { TASK_GROUPS, TASK_SUMMARY_MAX, type TaskProposalField } from '../../shared/tasks.ts';
+import { TASK_GROUPS, TASK_SUMMARY_MAX, TASKS_TABLE_STAGES, type TaskProposalField } from '../../shared/tasks.ts';
 
 /** Loose here: the store trims and says `too-long` past TASK_TEXT_MAX once the text is one line. */
 const Text = z.string().max(2_000);
@@ -55,6 +55,13 @@ const ProposalEditSchema = z.object({
   stage: z.unknown().optional(),
 });
 const Empty = z.object({}).passthrough();
+/** The search of the done and discarded tasks the list did not load, with the table's filters. */
+const OldSearchQuery = z.object({
+  q: z.string().max(2_000).optional(),
+  stage: z.enum(TASKS_TABLE_STAGES).optional(),
+  project: z.string().max(4_096).optional(),
+  when: z.enum(['all', ...TASK_GROUPS]).optional(),
+});
 
 const STATUS = {
   empty: 400, 'too-long': 400, 'not-found': 404, 'session-not-found': 404, 'too-many': 409, 'has-history': 409,
@@ -194,6 +201,19 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
         try { d.proposals().discard(c.params.pid!); } catch { sendJson(c.res, 404, { error: 'not-found' }); return; }
         d.changed();
         sendEmpty(c.res, 204);
+      }),
+    },
+    {
+      method: 'GET', path: '/api/tasks/search', access: 'session',
+      handler: (c) => run(c, async (t) => {
+        const parsed = OldSearchQuery.safeParse(Object.fromEntries(c.url.searchParams));
+        if (!parsed.success) { sendJson(c.res, 400, { error: 'invalid' }); return; }
+        const b = parsed.data;
+        sendJson(c.res, 200, await t.searchOlder(b.q ?? '', {
+          ...(b.stage ? { stage: b.stage } : {}),
+          ...(b.project !== undefined ? { project: b.project } : {}),
+          ...(b.when ? { when: b.when } : {}),
+        }));
       }),
     },
     {

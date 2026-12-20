@@ -1,6 +1,5 @@
-import { TASKS_TABLE_ORDERS, defaultTasksTableFilters, type TaskView, type TasksTableOrder } from '../../../src/shared/tasks.ts';
+import { TASKS_TABLE_ORDERS, defaultTasksTableFilters, taskMatchesQuery, type TaskView, type TasksTableOrder } from '../../../src/shared/tasks.ts';
 import type { Lang } from '../../../src/shared/i18n/t.ts';
-import { norm } from '../text-match.ts';
 import type { WhenFilter } from './task-board.ts';
 import { stageRank, type OrderedTaskStage } from './task-stages.ts';
 
@@ -33,10 +32,7 @@ export const defaultTableFilters = (): TableFilters => ({ ...defaultTasksTableFi
  * without accents. Empty or blank text matches everything.
  */
 export function matchesQuery(task: TaskView, query: string): boolean {
-  const terms = norm(query).split(/\s+/).filter(Boolean);
-  if (!terms.length) return true;
-  const text = norm(`${task.text}\n${task.brief ?? ''}`);
-  return terms.every((term) => text.includes(term));
+  return taskMatchesQuery(task, query);
 }
 
 /** The rows the filters let through: stage, project, «Cuándo» and the search. */

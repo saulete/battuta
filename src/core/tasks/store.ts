@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { DataStoreError, STORE_IN_VALUES_MAX, type DataStore, type StoreContext, type StoreOp, type StoreRecord, type StoreSpaceSpec } from '../data-store.ts';
+import { DataStoreError, STORE_IN_VALUES_MAX, STORE_QUERY_LIMIT_MAX, type DataStore, type StoreContext, type StoreFilter, type StoreOp, type StoreOrder, type StoreRecord, type StoreSpaceSpec } from '../data-store.ts';
 import type { Actor } from '../access.ts';
 import { personActor } from './access.ts';
 import {
   TASK_CHILDREN_MAX, TASK_DELIVERY_FILES_MAX, TASK_EVENT_ACTIONS, TASK_GROUPS, TASK_STAGES, TASK_TEXT_MAX, TASKS_DONE_SHOWN, TASKS_OPEN_MAX, TASK_EVENTS_MAX,
-  type TaskDeliveryFile, type TaskDeliveryView, type TaskEventAction, type TaskEventView, type TaskGroup, type TaskStage, type TaskView, type TasksView,
+  type TaskDeliveryFile, type TaskDeliveryView, type TaskEventAction, type TaskEventView, type TaskGroup, type TaskOldMatchesView, type TaskOldSearchFilters, type TaskStage, type TaskView, type TasksView,
   taskEventNote,
 } from '../../shared/tasks.ts';
+import { oldSearchMatches, oldSearchScansDiscarded, oldSearchScansDone } from './old-search.ts';
 
 /**
  * Tareas (spec 6) in the data store, the same on SQLite and Postgres. A task is of whoever writes
@@ -172,6 +173,39 @@ export class TaskStore {
       done: doneRows.map(shown),
       doneCount: count && 'count' in count ? count.count : 0,
       discarded: discardedRows.map(shown),
+    };
+  }
+
+  /**
+   * The done and discarded tasks the list did not load (`TASKS_DONE_SHOWN` newest of each), found
+   * by the same words and filters as the loaded table. It scans the indexed stage and date order
+   * in pages, skipping the loaded rows by offset, and returns the newest matches plus their total.
+   */
+  async searchOlder(query: string, filters: TaskOldSearchFilters = {}, actor: Actor = personActor(this.person)): Promise<TaskOldMatchesView> {
+    await this.open();
+    if (!query.trim()) return { items: [], total: 0 };
+    const ctx = this.ctx(actor);
+    const scan = async (where: StoreFilter[], order: StoreOrder[]): Promise<TaskView[]> => {
+      const out: TaskView[] = [];
+      for (let offset = TASKS_DONE_SHOWN; ;) {
+        const rows = await this.store.find(ctx, TASKS_SPACE, { where, order, offset, limit: STORE_QUERY_LIMIT_MAX });
+        out.push(...rows.map(viewOf));
+        if (rows.length < STORE_QUERY_LIMIT_MAX) break;
+        offset += rows.length;
+      }
+      return out;
+    };
+    const rows: TaskView[] = [];
+    if (oldSearchScansDone(filters)) rows.push(...await scan([{ field: 'done', op: 'eq', value: true }], [{ field: 'doneAt', desc: true }, { field: 'id', desc: true }]));
+    if (oldSearchScansDiscarded(filters)) rows.push(...await scan([{ field: 'stage', op: 'eq', value: 'discarded' }], [{ field: 'doneAt', desc: true }, { field: 'placedAt', desc: true }]));
+    const found = oldSearchMatches(rows, query, filters);
+    const [stats, written] = await Promise.all([
+      this.childStats(found.items.map((t) => t.id), actor),
+      this.writtenBySession(found.items.map((t) => t.id), actor),
+    ]);
+    return {
+      total: found.total,
+      items: found.items.map((t) => withStats({ ...t, createdBySession: written.has(t.id) }, stats.get(t.id))),
     };
   }
 

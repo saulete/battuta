@@ -170,6 +170,19 @@ test('the search looks in the title and the brief, without accents or capitals, 
   assert.deepEqual(filterForTable(rows, filters({ query: 'informe ventas' })).map((x) => x.id), ['a'], 'every word, in the same task');
 });
 
+test('the search also looks in the criteria and the delivery, with every word in its normalized text', () => {
+  const rows = [
+    task({ id: 'criteria', text: 'Revisar', criteria: '- [ ] Presentar CIFRAS del año' }),
+    task({ id: 'delivery', text: 'Preparar', delivery: { summary: 'Entrega con informe final', at: 1, files: [
+      { id: null, sessionId: null, path: '/p/anexo.md', name: 'anexo.md', caption: 'El ANEXO firmado' },
+    ] } }),
+  ];
+  assert.deepEqual(filterForTable(rows, filters({ query: 'cifras ano' })).map((x) => x.id), ['criteria'], 'the criteria, without capitals or accents');
+  assert.deepEqual(filterForTable(rows, filters({ query: 'informe' })).map((x) => x.id), ['delivery'], 'the delivery summary');
+  assert.deepEqual(filterForTable(rows, filters({ query: 'anexo firmado' })).map((x) => x.id), ['delivery'], 'the delivered files');
+  assert.deepEqual(filterForTable(rows, filters({ query: 'cifras informe' })), [], 'the words must all be in the same task');
+});
+
 test('the search combines with the stage, the project and «Cuándo»', () => {
   const rows = [
     task({ id: 'a', text: 'Alfa en Backlog', stage: 'backlog', project: '/alfa', group: 'today' }),

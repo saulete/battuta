@@ -1443,7 +1443,7 @@ test('the search filters as you type, in the title and the brief, combines with 
     assert.equal(search(box).value, '', 'it starts empty');
     assert.equal(search(box).getAttribute('type'), 'search');
     assert.equal(text(box.querySelector('.tk-search-slot .ds-field-label')), 'Buscar', 'the field has its name');
-    assert.equal(search(box).placeholder, 'Buscar por título o encargo');
+    assert.equal(search(box).placeholder, 'Buscar por título, encargo, criterio o entrega');
     assert.equal(box.querySelector('.tk-search-clear'), null, 'there is nothing to clear yet');
 
     await typeSearch(box, 'cifras');

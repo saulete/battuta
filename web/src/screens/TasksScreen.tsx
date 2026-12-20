@@ -13,7 +13,7 @@ import { TaskBoard } from './TaskBoard.tsx';
 import { TaskTable } from './TaskTable.tsx';
 import { neighbourInStage, type StageMove, type WhenFilter } from './task-board.ts';
 import { defaultTableFilters, TABLE_NO_PROJECT, type TableFilters, type TableOrder } from './task-table.ts';
-import { TASK_TEXT_MAX, TASKS_OPEN_MAX, type TaskGroup, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
+import { TASK_TEXT_MAX, TASKS_OPEN_MAX, type TaskGroup, type TaskOldMatchesView, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
 import './tasks.css';
 
 type TasksMode = 'table' | 'board';
@@ -62,6 +62,8 @@ export function TasksScreen(): VNode {
   const [mode, setMode] = useState<TasksMode>(() => (taskList.openTable.value ? 'table' : appState.value?.ui.tasks?.view === 'board' ? 'board' : 'table'));
   useEffect(() => { taskList.openTable.value = false; }, []);
   const [selected, setSelected] = useState<TaskView | null>(null);
+  const [oldMatches, setOldMatches] = useState<(TaskOldMatchesView & { query: string }) | null>(null);
+  const oldSearchSeq = useRef(0);
   const box = useRef<HTMLInputElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const focusTo = useRef<FocusTo | null>(null);
@@ -123,6 +125,23 @@ export function TasksScreen(): VNode {
   };
   useEffect(() => { void load(); }, [live]);
   useEffect(() => { if (!touch()) box.current?.focus(); }, []);
+  // The server searches the done and discarded tasks the list did not load; a late answer of an
+  // older text or filter never replaces the latest one (typing and clearing fast).
+  const searchQuery = tableFilters.query.trim();
+  useEffect(() => {
+    const seq = ++oldSearchSeq.current;
+    setOldMatches(null);
+    if (!searchQuery) return;
+    void api.searchOldTasks(searchQuery, {
+      ...(tableFilters.stage !== 'all' ? { stage: tableFilters.stage } : {}),
+      ...(tableFilters.project !== 'all' ? { project: tableFilters.project } : {}),
+      ...(tableFilters.when !== 'all' ? { when: tableFilters.when } : {}),
+    }).then(
+      (r) => { if (oldSearchSeq.current === seq) setOldMatches({ query: searchQuery, ...r }); },
+      () => {},
+    );
+    return () => { if (oldSearchSeq.current === seq) oldSearchSeq.current += 1; };
+  }, [searchQuery, tableFilters.stage, tableFilters.project, tableFilters.when]);
   // The address names the open task (`#/tasks/<id>`): a reload, a link and «atrás» open it, and one
   // that is gone leaves the list. The view keeps the panel that is open.
   useEffect(() => {
@@ -467,6 +486,7 @@ export function TasksScreen(): VNode {
             expanded={expanded}
             showDiscarded={showDiscarded}
             showDone={showDone}
+            oldMatches={oldMatches && oldMatches.query === searchQuery ? oldMatches : null}
             root={board}
             viewSwitch={viewSwitch}
             onFilters={setTableFilters}

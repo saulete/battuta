@@ -1,7 +1,7 @@
 import { Fragment, type ComponentChildren, type RefObject, type VNode } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ASSISTANT_NAMES } from '../../../src/shared/assistants.ts';
-import { taskUndelivered, type TaskGroup, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
+import { taskUndelivered, type TaskGroup, type TaskOldMatchesView, type TaskView, type TasksView } from '../../../src/shared/tasks.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { ActionMenu, Button, EmptyNotice } from '../design/primitives.tsx';
 import { DesignIcon } from '../design/Icon.tsx';
@@ -40,8 +40,10 @@ const assistantLabel = (value: string | null): string => {
  * title. The title opens the panel; marks, moves, «Programar», discard, remove and stopping the
  * session live behind «···». No checkbox: nothing is marked by opening it.
  */
-export function TaskTable({ view, filters, order, expanded, showDiscarded, showDone, root, viewSwitch, onFilters, onClearFilters, onOrder, onToggleExpand, onExpandAll, onToggleDiscarded, onToggleDone, onOpen, onMove, onGroup, onRemove, onDiscard, onStopSession }: {
+export function TaskTable({ view, filters, order, expanded, showDiscarded, showDone, oldMatches, root, viewSwitch, onFilters, onClearFilters, onOrder, onToggleExpand, onExpandAll, onToggleDiscarded, onToggleDone, onOpen, onMove, onGroup, onRemove, onDiscard, onStopSession }: {
   view: TasksView;
+  /** Old done and discarded matches from the server; absent with no search or no result. */
+  oldMatches?: TaskOldMatchesView | null;
   root: RefObject<HTMLDivElement | null>;
   /** Tabla/Tablero, at the end of the table's line. */
   viewSwitch?: ComponentChildren;
@@ -69,8 +71,11 @@ export function TaskTable({ view, filters, order, expanded, showDiscarded, showD
   const lang = appState.value?.lang ?? 'es';
   const ids = useId();
   const [expandSaid, setExpandSaid] = useState<{ text: string; n: number } | null>(null);
+  /** The search whose old matches fold is open: a new search starts closed. */
+  const [openOld, setOpenOld] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const query = filters.query.trim();
+  const showOld = !!query && openOld === query;
   const all = [...view.open, ...view.done, ...view.discarded];
   // A project filter the select does not offer (no task names it) shows every project; the saved
   // value stays in ui.json, so it is there again when that project has tasks.
@@ -413,6 +418,29 @@ export function TaskTable({ view, filters, order, expanded, showDiscarded, showD
           ) : <EmptyNotice>{query ? tr('tasks.noMatchesQuery', { q: query }) : tr('tasks.empty')}</EmptyNotice>}
         </TaskTableFold>
       ) : null}
+
+      {oldMatches && oldMatches.total > 0 ? (() => {
+        const loaded = new Set(all.map((task) => task.id));
+        const items = oldMatches.items.filter((task) => !loaded.has(task.id));
+        const line = tr('tasks.oldMatches', { n: oldMatches.total });
+        const cut = items.length < oldMatches.total;
+        return (
+          <TaskTableFold id={`${ids}-old`} title={line} open={showOld} class="tk-old-fold" onToggle={() => setOpenOld(showOld ? null : query)}>
+            {items.length ? (
+              <>
+                <div class="tk-table-scroll" tabIndex={0} role="region" aria-label={line}>
+                  <table class="tk-table">
+                    <caption class="sr-only">{line}</caption>
+                    {columns()}
+                    <tbody>{body(items.map((task) => ({ task, depth: 0, parent: null })), true)}</tbody>
+                  </table>
+                </div>
+                {cut ? <p class="ds-meta">{tr('tasks.oldMatchesShown', { shown: items.length, n: oldMatches.total })}</p> : null}
+              </>
+            ) : <EmptyNotice>{tr('tasks.noMatchesQuery', { q: query })}</EmptyNotice>}
+          </TaskTableFold>
+        );
+      })() : null}
     </div>
   );
 }

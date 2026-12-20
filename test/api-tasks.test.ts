@@ -104,6 +104,10 @@ test('Tareas comes on in both starting points', async () => {
     const c = await open(dir);
     try {
       assert.equal((await c.get('/api/tasks')).status, 200, profile);
+      const search = await c.get('/api/tasks/search?q=nada');
+      assert.equal(search.status, 200, profile);
+      assert.deepEqual(await search.json(), { items: [], total: 0 }, profile);
+      assert.equal((await c.get('/api/tasks/search?q=nada&stage=nowhere')).status, 400, profile);
     } finally {
       await c.app.close();
       await cleanup();

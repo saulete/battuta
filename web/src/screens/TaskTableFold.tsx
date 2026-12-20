@@ -8,7 +8,8 @@ import { DesignIcon } from '../design/Icon.tsx';
 export function TaskTableFold({ id, title, count, open, class: foldClass, onToggle, children }: {
   id: string;
   title: string;
-  count: number;
+  /** Shown after the title; absent when the title already says how many. */
+  count?: number;
   open: boolean;
   /** The table's own name for the fold (`tk-done-fold`, `tk-discarded`), which names its toggle. */
   class: string;
@@ -20,8 +21,12 @@ export function TaskTableFold({ id, title, count, open, class: foldClass, onTogg
       <h2 id={id} class="tk-col-title">
         <button type="button" class={`tk-done-toggle ${foldClass}-toggle`} aria-expanded={open} aria-controls={`${id}-list`} onClick={onToggle}>
           <DesignIcon name={open ? 'chevron-down' : 'chevron-right'} size={16} />
-          <span>{title}</span>{' '}
-          <span class="tk-count ds-tnum">{count}</span>
+          <span>{title}</span>{count === undefined ? null : (
+            <>
+              {' '}
+              <span class="tk-count ds-tnum">{count}</span>
+            </>
+          )}
         </button>
       </h2>
       <div id={`${id}-list`} hidden={!open}>{open ? children : null}</div>
