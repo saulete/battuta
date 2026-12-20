@@ -524,6 +524,7 @@
     "errRepoUntrusted": "could not start: this repository needs your trust to make the routine's worktree (in Your turn or in the Git panel, “Trust this repository”)",
     "errCodeChanged": "did not run: its code changed since you approved it. Look at it and allow it in Your turn",
     "errCodeUnapproved": "did not run: Battuta now binds each script routine to its code, and you have not approved this one’s yet. Look at it and allow it in Your turn",
+    "codeTrusted": "Code changed, accepted by “Trust what I do on my computer”.",
     "errTooMuchCode": "did not run: its program’s folder has too much code to watch; put it in a folder of its own",
     "errCodeTooBig": "did not run: a file its command names is too big to watch",
     "errCodeForbidden": "did not run: it uses a place Battuta never opens (your keys or its data)",

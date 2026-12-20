@@ -1,5 +1,6 @@
 import { pageNamed } from '../core/pages/index.ts';
 import { appendLine } from '../system/store.ts';
+import { makeT, type Lang } from '../shared/i18n/t.ts';
 import { HttpError, invalidFields } from '../server/http.ts';
 import { MODULE_DISABLED, ModuleDisabled } from '../server/routes/modules.ts';
 import { Routines, type Routine } from '../core/routines.ts';
@@ -77,6 +78,10 @@ export type RoutinesDeps = Pick<Boot, 'env' | 'paths' | 'serverHome' | 'extensio
     runFlow: NonNullable<import('../core/routines.ts').RoutineDeps['runFlow']>;
     /** The limits of a routine's project (null: none; throws when they cannot be told): each run keeps them. */
     heldLimits?: (projectPath: string) => Promise<HeldLimits | null>;
+    /** «Confiar en lo que hago en mi ordenador» of the routine's owner for its script's code in `cwd` (`Access.trusted`); absent: never. */
+    codeTrusted?: (r: Routine, cwd: string) => boolean;
+    /** The interface's language, for the line a run's log gets. */
+    getLang: () => Lang;
   };
 
 /**
@@ -145,7 +150,8 @@ export async function mountRoutines(d: RoutinesDeps) {
     runFlow: (r, runId) => d.runFlow(r, runId),
     assistantOff: (assistant) => !assistantRegister.on(assistant),
     codeOf: routineCodeOf,
-    runScript: async (r: Routine, runId: string, cwd: string) => {
+    ...(d.codeTrusted ? { codeTrusted: d.codeTrusted } : {}),
+    runScript: async (r: Routine, runId: string, cwd: string, o?: { codeTrusted?: true }) => {
       // Never in a forbidden place (spec 6): a routine from before that check, say.
       if (await forbiddenPlace(cwd, forbidden)) throw new Error('forbidden');
       // A program has the web: never in a project whose limits do not allow it, whoever made the routine.
@@ -162,6 +168,8 @@ export async function mountRoutines(d: RoutinesDeps) {
         for (const line of said.text.split('\n')) await appendLine(logPath, line);
         return { exitCode: said.ok ? 0 : 1, durationMs: Date.now() - t0, logPath };
       }
+      // Its code changed and the owner's trust took it (routine-code.ts): the log says so first.
+      if (o?.codeTrusted) await appendLine(logPath, makeT(d.getLang())('routines.codeTrusted'));
       const x = await runScript(r.command ?? [], cwd, logPath, await routineScriptEnv());
       return { ...x, logPath };
     },
