@@ -15,7 +15,8 @@ export interface SearchRouteDeps {
   context: (sessionId: string) => Promise<{ used: number; max: number; percent: number } | null>;
   cloud: {
     view: () => unknown;
-    refresh: () => Promise<void>;
+    /** `auto`: the page's own, which waits after a failure (core/cloud.ts). */
+    refresh: (o?: { auto?: boolean }) => Promise<void>;
     run: (id: string) => Promise<void>;
     setEnabled: (id: string, enabled: boolean) => Promise<void>;
     runs: (id: string) => Promise<unknown>;
@@ -50,6 +51,8 @@ export function searchRoutes(d: SearchRouteDeps): Route[] {
       if (e instanceof Error && e.message === 'not-found') throw new HttpError(404, 'not-found');
       // Claude Code turned off: nothing asked of claude.ai, said as such.
       if (e instanceof Error && e.message === 'assistant-unavailable') throw new HttpError(409, 'assistant-unavailable');
+      // The page's own refresh after a failure waits: nothing asked, and nothing to show.
+      if (e instanceof Error && e.message === 'backoff') throw new HttpError(429, 'backoff');
       sendJson(res, 502, { error: 'cloud-failed', detail: e instanceof Error ? e.message : String(e) });
       return;
     }
@@ -103,7 +106,7 @@ export function searchRoutes(d: SearchRouteDeps): Route[] {
     { method: 'GET', path: '/api/cloud-routines', access: 'session', handler: ({ res }) => sendJson(res, 200, d.cloud.view()) },
     {
       method: 'POST', path: '/api/cloud-routines/refresh', access: 'session',
-      handler: async ({ res, body }) => { await body(z.object({}).passthrough()); await cloud(res, () => d.cloud.refresh(), () => sendJson(res, 200, d.cloud.view())); },
+      handler: async ({ res, body }) => { const b = await body(z.object({ auto: z.boolean().optional() }).passthrough()); await cloud(res, () => d.cloud.refresh({ auto: b.auto === true }), () => sendJson(res, 200, d.cloud.view())); },
     },
     {
       method: 'POST', path: '/api/cloud-routines/:id/run', access: 'session',

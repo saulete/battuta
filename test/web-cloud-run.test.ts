@@ -24,7 +24,7 @@ const tr = t.value;
 
 const run = (over: Partial<CloudRunView> = {}): CloudRunView => ({ id: 'run_1', title: 'Lunes', status: 'completed', at: Date.now() - 3_600_000, url: 'https://claude.ai/code/session_1', summary: 'Resumen', durationMs: 90_000, branch: null, link: null, ...over });
 const page = (r: CloudRunView): CloudRunPage => ({ routineId: 'trig_A1', routineName: 'informe-ventas', readAt: Date.now() - 5 * 60_000, run: r });
-const cloud = (): CloudView => ({ routines: [{ id: 'trig_A1', name: 'informe-ventas', schedule: '0 9 * * 1-5', runOnceAt: null, enabled: true, next: null, ended: null }], at: Date.now(), error: null, busy: false, incomplete: false });
+const cloud = (): CloudView => ({ routines: [{ id: 'trig_A1', name: 'informe-ventas', schedule: '0 9 * * 1-5', runOnceAt: null, enabled: true, next: null, ended: null }], at: Date.now(), busy: false, incomplete: false });
 const writes = () => server.calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
 const serviceCalls = () => server.calls.filter((c) => /^\/api\/cloud-routines\/[^/]+\/runs$/.test(c.path));
 

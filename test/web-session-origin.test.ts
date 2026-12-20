@@ -73,7 +73,7 @@ beforeEach(async () => {
   projects.value = [];
   externalLive.value = [];
   deliverableNames.value = {};
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
 });
 async function draw(node: Parameters<typeof render>[0]) {
   await act(async () => { render(node, box); });
@@ -440,12 +440,12 @@ describe('the origin of a session', () => {
     appState.value = appWith();
     cloudView.value = {
       routines: [{ id: 'c1', name: 'Informe de la nube', schedule: null, runOnceAt: null, enabled: true, next: null, ended: null }],
-      at: null, error: null, busy: false, incomplete: false,
+      at: null, busy: false, incomplete: false,
     };
     const back = originBack({ kind: 'routines', key: 'n-c1' });
     assert.equal(back?.label, 'Informe de la nube');
     assert.equal(back?.href, '#/routines/n-c1');
-    cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+    cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   });
 
   it('«‹» puts the focus on the title of the screen it returns to', async () => {

@@ -35,10 +35,10 @@ export const limitHoldsClaude = computed(() => {
 });
 
 /** Rutinas de la nube (spec 6), pushed with the `cloud-routines` event. */
-export const cloudView = signal<CloudView>({ routines: [], at: null, error: null, busy: false, incomplete: false });
-/** Why the last «Actualizar» of this page failed, if it did: it lives here, not with the list. */
+export const cloudView = signal<CloudView>({ routines: [], at: null, busy: false, incomplete: false });
+/** Why the last «Actualizar» by hand failed, while Rutinas stays open: it lives here, not with the list. */
 export const cloudError = signal<string | null>(null);
-const NO_CLOUD: CloudView = { routines: [], at: null, error: null, busy: false, incomplete: false };
+const NO_CLOUD: CloudView = { routines: [], at: null, busy: false, incomplete: false };
 /** The cloud routines as the page lists them: none with Claude Code turned off. */
 export const shownCloud = computed(() => (claudeOff() ? NO_CLOUD : cloudView.value));
 

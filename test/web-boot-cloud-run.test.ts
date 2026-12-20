@@ -15,7 +15,7 @@ const server = fakeServer({
   ...EMPTY_STATE_ROUTES,
   'POST /api/login': { session: 'page-session' },
   'GET /api/state': stateOf({ lang: 'es' }),
-  'GET /api/cloud-routines': { routines: [{ id: 'trig_A1', name: 'informe-ventas', schedule: '0 9 * * 1-5', runOnceAt: null, enabled: true, next: null, ended: null }, { id: 'trig_B2', name: 'limpiar-imagenes', schedule: null, runOnceAt: null, enabled: false, next: null, ended: null }], at: Date.now() - 10 * 60_000, error: null, busy: false, incomplete: false },
+  'GET /api/cloud-routines': { routines: [{ id: 'trig_A1', name: 'informe-ventas', schedule: '0 9 * * 1-5', runOnceAt: null, enabled: true, next: null, ended: null }, { id: 'trig_B2', name: 'limpiar-imagenes', schedule: null, runOnceAt: null, enabled: false, next: null, ended: null }], at: Date.now() - 10 * 60_000, busy: false, incomplete: false },
   'GET /api/cloud-routines/trig_A1/runs/run_1': { routineId: 'trig_A1', routineName: 'informe-ventas', readAt: Date.now() - 5 * 60_000, run },
   'GET /api/cloud-routines/trig_B2/runs/run_1': () => failure(404, 'not-cached'),
   // If the page asked claude.ai, it would be here: the test says it never does.

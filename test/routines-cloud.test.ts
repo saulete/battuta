@@ -11,7 +11,7 @@ import type { CloudView } from '../web/src/api.ts';
  */
 const NOW = new Date('2026-11-06T10:00:00').getTime();
 mock.timers.enable({ apis: ['setInterval', 'Date'], now: NOW });
-const cloud = (at: number | null): CloudView => ({ routines: [], at, error: null, busy: false, incomplete: false });
+const cloud = (at: number | null): CloudView => ({ routines: [], at, busy: false, incomplete: false });
 const server = fakeServer(EMPTY_STATE_ROUTES);
 const { appState, t } = await import('../web/src/store.ts');
 const { cloudView } = await import('../web/src/usage.ts');

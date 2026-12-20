@@ -89,7 +89,7 @@ afterEach(async () => {
   routeId.value = null;
   projects.value = [];
   sessions.value = [];
-  cloudView.value = { routines: [], at: null, error: null, busy: false, incomplete: false };
+  cloudView.value = { routines: [], at: null, busy: false, incomplete: false };
   routinesView.value = { routines: [], scheduled: [], proposals: [], attention: [] };
   server.calls.length = 0;
 });

@@ -29,6 +29,10 @@ export interface CloudView { routines: CloudRoutine[]; at: number | null; busy: 
  * server's router takes a path segment (http.ts): a longer one could be saved but never opened.
  */
 const ID = /^[\w-]{1,80}$/;
+
+/** After a failed refresh, an automatic one waits this long, twice as long after each failure, at most a day. */
+const AUTO_WAIT_MS = 15 * 60_000;
+const AUTO_WAIT_MAX_MS = 24 * 3_600_000;
 export const isCloudId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
 
 /** How long a summary may be: a few paragraphs. */
@@ -186,6 +190,9 @@ export class CloudRoutines {
   private at: number | null = null;
   private busy = false;
   private incomplete = false;
+  /** Refreshes that failed in a row, and until when an automatic one waits (memory only: a restart tries once). */
+  private failures = 0;
+  private autoAfter = 0;
   /** Each routine's runs as list_runs last gave them (spec 6): the cloud run's screen reads only these. */
   private saved: Record<string, CloudRunsSaved> = {};
   /** Ids of the service sessions while they run: they are not «sessions de fuera». */
@@ -243,19 +250,36 @@ export class CloudRoutines {
     return this.own.has(sessionId);
   }
 
-  /** «Actualizar»: one at a time; a second call waits for the first. */
-  refresh(): Promise<void> {
+  /**
+   * «Actualizar»: one at a time; a second call waits for the first. `auto` (the page's own, when the
+   * list is old) waits after a failure, so a page opened again and again does not start a service
+   * session each time; by hand it always asks.
+   */
+  refresh(o: { auto?: boolean } = {}): Promise<void> {
+    const now = this.d.now ?? Date.now;
+    if (o.auto && now() < this.autoAfter) return Promise.reject(new Error('backoff'));
     return this.serial(async () => {
-      const text = await this.call({ action: 'list' });
-      const parsed = parseList(text);
-      if (!parsed) throw new Error('bad-answer');
-      this.routines = parsed.list;
-      this.incomplete = parsed.more;
-      this.at = (this.d.now ?? Date.now)();
-      // The runs of a routine claude.ai no longer lists go with it (a list cut short keeps them all).
-      if (!parsed.more) for (const id of Object.keys(this.saved)) if (!this.routines.some((r) => r.id === id)) delete this.saved[id];
-      await this.save();
+      try { await this.list(); } catch (e) {
+        this.failures += 1;
+        this.autoAfter = now() + Math.min(AUTO_WAIT_MS * 2 ** (this.failures - 1), AUTO_WAIT_MAX_MS);
+        throw e;
+      }
+      this.failures = 0;
+      this.autoAfter = 0;
     });
+  }
+
+  private async list(): Promise<void> {
+    // The list as claude.ai gives it now, kept with when it was read.
+    const text = await this.call({ action: 'list' });
+    const parsed = parseList(text);
+    if (!parsed) throw new Error('bad-answer');
+    this.routines = parsed.list;
+    this.incomplete = parsed.more;
+    this.at = (this.d.now ?? Date.now)();
+    // The runs of a routine claude.ai no longer lists go with it (a list cut short keeps them all).
+    if (!parsed.more) for (const id of Object.keys(this.saved)) if (!this.routines.some((r) => r.id === id)) delete this.saved[id];
+    await this.save();
   }
 
   async run(id: string): Promise<void> {

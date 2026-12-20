@@ -266,3 +266,52 @@ test('Claude Code turned off: no service session starts, whatever is asked; on a
     assert.equal(f.launched.length, before + 1);
   } finally { await t.cleanup(); }
 });
+
+test('an automatic refresh after a failure waits, longer each time; «Actualizar» by hand always asks, and a success clears the wait', async () => {
+  const t = await tempDir();
+  try {
+    let ok = false;
+    const f = fakeEngine(() => (ok ? LIST(true) : 'not json'));
+    let now = 1_000_000;
+    const c = new CloudRoutines({ engine: f.engine, home: t.dir, env: {}, newId: () => 'id', publish: () => {}, now: () => now });
+    await c.load();
+    await assert.rejects(c.refresh({ auto: true }), /bad-answer/);
+    assert.equal(f.launched.length, 1);
+    // The next visit, a minute later: no service session, said as such.
+    now += 60_000;
+    await assert.rejects(c.refresh({ auto: true }), /backoff/);
+    assert.equal(f.launched.length, 1, 'no service session while it waits');
+    // After the first wait it tries again; a second failure waits twice as long.
+    now += 15 * 60_000;
+    await assert.rejects(c.refresh({ auto: true }), /bad-answer/);
+    assert.equal(f.launched.length, 2);
+    now += 20 * 60_000;
+    await assert.rejects(c.refresh({ auto: true }), /backoff/, 'twice as long the second time');
+    assert.equal(f.launched.length, 2);
+    // By hand it always asks, wait or not.
+    await assert.rejects(c.refresh(), /bad-answer/);
+    assert.equal(f.launched.length, 3);
+    ok = true;
+    await c.refresh();
+    assert.equal(f.launched.length, 4);
+    // A success clears the wait: the next automatic one goes at once.
+    await c.refresh({ auto: true });
+    assert.equal(f.launched.length, 5);
+    assert.equal('error' in c.view(), false, 'nothing of it kept in the list');
+  } finally { await t.cleanup(); }
+});
+
+test('the wait never grows past a day', async () => {
+  const t = await tempDir();
+  try {
+    const f = fakeEngine(() => 'not json');
+    let now = 1_000_000;
+    const c = new CloudRoutines({ engine: f.engine, home: t.dir, env: {}, newId: () => 'id', publish: () => {}, now: () => now });
+    await c.load();
+    for (let i = 0; i < 12; i++) await assert.rejects(c.refresh(), /bad-answer/);
+    now += 24 * 3_600_000 - 1;
+    await assert.rejects(c.refresh({ auto: true }), /backoff/);
+    now += 1;
+    await assert.rejects(c.refresh({ auto: true }), /bad-answer/);
+  } finally { await t.cleanup(); }
+});

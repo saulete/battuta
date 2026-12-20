@@ -290,7 +290,7 @@ export const EMPTY_STATE_ROUTES: Routes = {
   'GET /api/session-proposals': [],
   'GET /api/coordination': {},
   'GET /api/usage': { range: 'today', from: 0, totals: { costUsd: 0, tokens: 0, turns: 0, unpriced: 0, plan: 0, untokened: 0 }, byProject: [], bySession: [], byProvider: [], byAssistant: [], choices: [], outside: { tokens: 0, sessions: 0 }, bySubagent: [], series: [], limits: [] } satisfies UsageView,
-  'GET /api/cloud-routines': { routines: [], at: null, error: null, busy: false, incomplete: false },
+  'GET /api/cloud-routines': { routines: [], at: null, busy: false, incomplete: false },
   'GET /api/catalog': { models: [], account: null },
   'GET /api/drafts': {},
   'GET /api/defaults': { model: null, effort: null, ultracode: false, permissionMode: 'default', allowBypass: false, favorites: [], levels: LEVELS_VIEW } satisfies Defaults,

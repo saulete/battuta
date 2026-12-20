@@ -105,3 +105,28 @@ test('over HTTP: the saved run is served from cloud-routines.json, never with a 
     await cleanup();
   }
 });
+
+test('«Actualizar» of the cloud list: the page\'s own says `auto`, and one that has to wait is 429 `backoff`, not a failure to show', async () => {
+  const { searchRoutes } = await import('../src/server/routes/search.ts');
+  const asked: { auto?: boolean }[] = [];
+  let wait = false;
+  const cloud = {
+    view: () => ({ routines: [], at: null, busy: false, incomplete: false }),
+    refresh: async (o: { auto?: boolean } = {}) => { asked.push(o); if (wait && o.auto) throw new Error('backoff'); },
+    run: async () => {}, setEnabled: async () => {}, runs: async () => [],
+  };
+  const route = searchRoutes({ cloud } as never).find((x) => x.method === 'POST' && x.path === '/api/cloud-routines/refresh')!;
+  const call = async (body: unknown) => {
+    let out: { status: number; body: unknown } | null = null;
+    const res = { writeHead: (status: number) => { out = { status, body: null }; }, setHeader() {}, end: (b: string) => { out!.body = b ? JSON.parse(b) : null; } };
+    try { await route.handler({ res, body: async (s: { safeParse: (x: unknown) => { success: boolean; data?: unknown } }) => { const r = s.safeParse(body); if (!r.success) throw new HttpError(400, 'invalid'); return r.data; } } as never); } catch (e) { if (e instanceof HttpError) return { status: e.status, body: { error: e.message } }; throw e; }
+    return out!;
+  };
+  assert.equal((await call({})).status, 200);
+  assert.equal((await call({ auto: true })).status, 200);
+  assert.deepEqual(asked, [{ auto: false }, { auto: true }], 'by hand, and the page\'s own');
+  wait = true;
+  assert.deepEqual(await call({ auto: true }), { status: 429, body: { error: 'backoff' } });
+  assert.equal((await call({})).status, 200, 'by hand it still asks');
+  assert.equal((await call({ auto: 'yes' })).status, 400, 'a wrong value is refused');
+});
