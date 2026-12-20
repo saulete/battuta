@@ -125,7 +125,7 @@ test('«Nuevo flujo»: the session is told to write the flow, and its drawing fo
   }
 });
 
-test('«Nuevo flujo» in a new worktree: the flows it brings from git are not the session\'s; one it writes is', { skip: process.platform === 'win32' && 'Unix paths' }, async () => {
+test('«Nuevo flujo» in a new worktree: the flows it brings from git are not the session\'s; one it writes is', async () => {
   const { dir, cleanup } = await tempDir();
   const c = await setUp(dir, { git: true });
   try {

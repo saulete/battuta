@@ -231,7 +231,7 @@ test('open 3, close one: the others live; leave the page: none is left', async (
   }
 });
 
-test('a real terminal 2 in the project folder, without Battuta’s keys in its environment', { skip: process.platform === 'win32' }, async (ctx) => {
+test('a real terminal 2 in the project folder, without Battuta’s keys in its environment', { skip: process.platform === 'win32' && 'the line it types is sh; the Windows terminal is PowerShell, and a PowerShell line does not show its output to this test yet' }, async (ctx) => {
   const { dir, cleanup } = await tempDir();
   const c = await open(dir, { env: { BATTUTA_SECRET_DEMO_KEY: 'not-a-real-key' } });
   try {

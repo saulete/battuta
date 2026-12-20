@@ -29,7 +29,7 @@ async function open(base: string, userHome: string) {
   };
 }
 
-test('the cloud folders are only found, never written to; the chosen folder is tested and left as it was', { skip: process.platform === 'win32' }, async () => {
+test('the cloud folders are only found, never written to; the chosen folder is tested and left as it was', async () => {
   const { dir, cleanup } = await tempDir();
   const base = await realpath(dir);
   const user = join(base, 'user');
@@ -57,7 +57,7 @@ test('the cloud folders are only found, never written to; the chosen folder is t
   } finally { await c.app.close(); await cleanup(); }
 });
 
-test('«Descargar copia» serves a copy by its real name, also with HEAD, and refuses a name that is not one', { skip: process.platform === 'win32' }, async () => {
+test('«Descargar copia» serves a copy by its real name, also with HEAD, and refuses a name that is not one', async () => {
   const { dir, cleanup } = await tempDir();
   const base = await realpath(dir);
   const user = join(base, 'user');

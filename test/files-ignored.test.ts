@@ -6,7 +6,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Files, forgetIgnored, ignoredStats, type FileEntry } from '../src/system/files.ts';
-import { tempDir } from './helpers.ts';
+import { shPath, tempDir } from './helpers.ts';
 
 /**
  * What git ignores in the Files tree: until «Ver ocultos e ignorados» it is not listed (nor what starts
@@ -62,7 +62,7 @@ test('the entries git ignores are marked, folder by folder; tracked files and th
   } finally { await cleanup(); }
 });
 
-test('nothing of the repository runs (fsmonitor, hooks) and Battuta\'s own GIT_DIR is not the one asked', { skip: process.platform === 'win32' }, async () => {
+test('nothing of the repository runs (fsmonitor, hooks) and Battuta\'s own GIT_DIR is not the one asked', async () => {
   const { dir, cleanup } = await tempDir();
   const was = process.env.GIT_DIR;
   try {
@@ -70,10 +70,10 @@ test('nothing of the repository runs (fsmonitor, hooks) and Battuta\'s own GIT_D
     r.git('add', '-A');
     r.git('commit', '-q', '-m', 'c');
     const marker = join(dir, 'ran');
-    r.git('config', 'core.fsmonitor', `sh -c 'echo fsmonitor >> ${marker}'`);
+    r.git('config', 'core.fsmonitor', `sh -c 'echo fsmonitor >> ${shPath(marker)}'`);
     r.git('config', 'core.hooksPath', join(dir, 'hooks'));
     await mkdir(join(dir, 'hooks'));
-    for (const h of ['post-checkout', 'post-index-change', 'reference-transaction']) await writeFile(join(dir, 'hooks', h), `#!/bin/sh\necho ${h} >> ${marker}\n`, { mode: 0o755 });
+    for (const h of ['post-checkout', 'post-index-change', 'reference-transaction']) await writeFile(join(dir, 'hooks', h), `#!/bin/sh\necho ${h} >> '${shPath(marker)}'\n`, { mode: 0o755 });
     // Another repository that ignores everything, which Battuta's own environment points at.
     const other = await repo(dir, { '.gitignore': '*\n' }, 'other');
     process.env.GIT_DIR = join(other.root, '.git');
@@ -90,7 +90,7 @@ test('nothing of the repository runs (fsmonitor, hooks) and Battuta\'s own GIT_D
   }
 });
 
-test('no marks, and no error, where git cannot tell: outside a repository, a repository git refuses, a folder too big, no git at all', { skip: process.platform === 'win32' }, async () => {
+test('no marks, and no error, where git cannot tell: outside a repository, a repository git refuses, a folder too big, no git at all', async () => {
   const { dir, cleanup } = await tempDir();
   try {
     // Outside any repository a .gitignore means nothing to git.
@@ -119,7 +119,7 @@ test('no marks, and no error, where git cannot tell: outside a repository, a rep
   } finally { await cleanup(); }
 });
 
-test('a refresh of many open folders runs at most four checks at once, and the same folder asked again soon takes the answer it got', { skip: process.platform === 'win32' }, async () => {
+test('a refresh of many open folders runs at most four checks at once, and the same folder asked again soon takes the answer it got', async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const files: Record<string, string> = { '.gitignore': '*.log\n' };

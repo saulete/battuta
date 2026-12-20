@@ -5,7 +5,7 @@ import { chmod, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planInit, initRepo, landRepo, looksSecret, syncedService, DEFAULT_GITIGNORE, INIT_MESSAGE, BIG_FILE } from '../src/system/git-init.ts';
-import { tempDir, underDiskRoot } from './helpers.ts';
+import { shPath, tempDir, underDiskRoot } from './helpers.ts';
 
 // Never the machine's git config nor its identity: an empty global config, no system config.
 let fakeHome = '';
@@ -244,7 +244,7 @@ test('a repository inside the folder is refused, named; an ignored one is not', 
 });
 
 // The hooks and the signing program are shell scripts.
-test('signing, hooks and templates of the user\'s config do not stop or hang the first commit', { skip: process.platform === 'win32' }, async () => {
+test('signing, hooks and templates of the user\'s config do not stop or hang the first commit', async () => {
   const { dir, cleanup } = await folder({ 'a.txt': 'a' });
   try {
     const hooks = join(fakeHome, 'hooks');
@@ -254,10 +254,10 @@ test('signing, hooks and templates of the user\'s config do not stop or hang the
     const marker = join(fakeHome, 'hook-ran');
     for (const d of [hooks, template]) {
       await writeFile(join(d, 'pre-commit'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-      await writeFile(join(d, 'post-commit'), `#!/bin/sh\ntouch '${marker}'\nsleep 600\n`, { mode: 0o755 });
-      await writeFile(join(d, 'post-index-change'), `#!/bin/sh\ntouch '${marker}'\nsleep 600\n`, { mode: 0o755 });
+      await writeFile(join(d, 'post-commit'), `#!/bin/sh\ntouch '${shPath(marker)}'\nsleep 600\n`, { mode: 0o755 });
+      await writeFile(join(d, 'post-index-change'), `#!/bin/sh\ntouch '${shPath(marker)}'\nsleep 600\n`, { mode: 0o755 });
     }
-    await writeFile(process.env.GIT_CONFIG_GLOBAL!, `[core]\n\thooksPath = ${hooks}\n[init]\n\ttemplateDir = ${join(fakeHome, 'template')}\n[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n`);
+    await writeFile(process.env.GIT_CONFIG_GLOBAL!, `[core]\n\thooksPath = ${shPath(hooks)}\n[init]\n\ttemplateDir = ${shPath(join(fakeHome, 'template'))}\n[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n`);
     assert.deepEqual(await initRepo(dir, { ...opts(), identity: who }), { ok: true });
     assert.equal(git(dir, 'log', '--format=%s'), INIT_MESSAGE);
     await assert.rejects(stat(marker), 'no hook ran');

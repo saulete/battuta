@@ -143,6 +143,8 @@ test('a terminal over the app: in the project folder, input and output; or why t
     const { session } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })).json()) as { session: string };
     const h = { 'x-battuta-session': session, 'content-type': 'application/json' };
     const pid = ((await (await fetch(`${base}/api/projects`, { method: 'POST', headers: h, body: JSON.stringify({ path: work }) })).json()) as { id: string }).id;
+    // The line typed below is sh; the Windows terminal is PowerShell, and a PowerShell line does not
+    // show its output to this test yet: on Windows it stops here, after the checks above.
     if (process.platform === 'win32') return;
     const s = connect(app.port, '127.0.0.1');
     let got = Buffer.alloc(0);
@@ -170,6 +172,8 @@ test('Estado\'s terminal opens in the home folder; no other folder by that door'
   try {
     const { code } = (await (await fetch(`${base}/api/open-code`, { method: 'POST', headers: { 'x-battuta-token': app.token, 'content-type': 'application/json' }, body: '{}' })).json()) as { code: string };
     const { session } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })).json()) as { session: string };
+    // The line typed below is sh; the Windows terminal is PowerShell, and a PowerShell line does not
+    // show its output to this test yet: on Windows it stops here, after the checks above.
     if (process.platform === 'win32') return;
     const open = async (path: string) => {
       const s = connect(app.port, '127.0.0.1');

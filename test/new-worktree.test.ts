@@ -69,7 +69,7 @@ test('a session\'s: from origin\'s default branch as the repository knows it, no
   } finally { await f.cleanup(); }
 });
 
-test('its hooks are the main checkout\'s, the ones its person trusted: never those its starting point brings', { skip: process.platform === 'win32' && 'hooks are sh scripts' }, async () => {
+test('its hooks are the main checkout\'s, the ones its person trusted: never those its starting point brings', async () => {
   const f = await fixture();
   try {
     // A relative hooks folder is read from each checkout's own tree: the new one would bring its own.

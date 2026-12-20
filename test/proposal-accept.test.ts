@@ -70,7 +70,7 @@ async function world() {
 
 const count = (s: { sessions: Summary[] } | Summary[]) => (Array.isArray(s) ? s : s.sessions).length;
 
-test('after a restart, «Lanzar» and «Guardar» refuse what no longer holds, and nothing is made', { skip: process.platform === 'win32' ? 'folder modes' : false }, async () => {
+test('after a restart, «Lanzar» and «Guardar» refuse what no longer holds, and nothing is made', async () => {
   const w = await world();
   const g = globalThis as { battutaWho?: string };
   const work = join(w.dir, 'work');
