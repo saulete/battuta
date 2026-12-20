@@ -3,6 +3,11 @@
   max-width: var(--s-page-narrow);
 }
 
+/* A long path with no spaces wraps inside Mi Espacio's card, never past its edge. */
+.space-card .mono {
+  overflow-wrap: anywhere;
+}
+
 /* Mi Espacio keeps its card and the first-project card takes the rest of the row, as in the sketch. */
 .bt-projects-page .space-row.with-first,
 .bt-projects-page .first-project-row {

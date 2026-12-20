@@ -269,6 +269,7 @@ test('the card\'s spacing and its column come from the scheme tokens, and its de
   assert.match(css, /--s-col-gap/);
   assert.match(css, /--s-page-aside/);
   assert.match(css, /--s-lh-ui/);
+  assert.match(css, /\.space-card\s+\.mono\s*\{[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /@media \(max-width: 899\.98px\) and \(pointer: coarse\)\s*\{[\s\S]*\.first-project-demo\s*\{\s*min-height:\s*var\(--s-control-touch\)/);
 });
 

@@ -3901,6 +3901,7 @@
  },
  "test/e2e-project-page.test.ts": {
   "tests": [
+   "a long path with no hyphens wraps inside the Space offer card",
    "the project page: Page, its views and the summary grid; the side column after the main one on a phone",
    "under a finger «Probar el proyecto de ejemplo» is a 44 px target",
    "without Mi Space the offer and the first-project card sit beside each other on a computer and in one column on a phone"

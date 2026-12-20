@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { findChrome } from './chrome.ts';
 import { browserApp, goTo, openBrowser, signIn, type Page } from './browser.ts';
+import { tempDir } from './helpers.ts';
 
 /**
  * A project's page on a real browser: a wide `Page`, its title at 22, the tabs as views and the
@@ -81,6 +84,49 @@ test('without Mi Space the offer and the first-project card sit beside each othe
   } finally {
     await b.close();
     await s.close();
+  }
+});
+
+test('a long path with no hyphens wraps inside the Space offer card', { skip, timeout: 180_000 }, async () => {
+  const t = await tempDir();
+  const longSegment = 'carpetaLargadePersonaSinGuiones'.repeat(6);
+  const home = join(t.dir, longSegment, 'home');
+  await mkdir(home, { recursive: true });
+  await writeFile(join(home, 'settings.json'), JSON.stringify({ version: 1, language: 'es', modules: { start: 'development' }, firstTime: 'done', prepare: 'done' }));
+  await writeFile(join(home, 'demo-project.json'), JSON.stringify({ offer: 'answered' }));
+  const s = await browserApp({}, { env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(t.dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8' } });
+  const b = await openBrowser(chrome!, s.dir, 1280, 860);
+  const page = b.page;
+  try {
+    await signIn(page, s);
+    await page.waitFor(`document.querySelector('.bt-col-inbox')`, 'the Bandeja after signing in');
+    await goTo(page, '#/projects');
+    await page.waitFor(`!!document.querySelector('.first-project-row > .space-card .mono')`, 'the Space offer path');
+    const fit = await page.eval<{ text: string; right: number; cardRight: number; scroll: number; client: number; lines: number }>(`(() => {
+      const card = document.querySelector('.first-project-row > .space-card');
+      const path = card.querySelector('.mono');
+      const range = document.createRange();
+      range.selectNodeContents(path);
+      const rects = [...range.getClientRects()];
+      const cardRect = card.getBoundingClientRect();
+      return {
+        text: path.textContent,
+        right: Math.max(...rects.map((r) => r.right)),
+        cardRight: cardRect.right,
+        scroll: card.scrollWidth,
+        client: card.clientWidth,
+        lines: rects.length,
+      };
+    })()`);
+    assert.ok(fit.text.includes(longSegment), 'the long path is the one shown');
+    assert.ok(fit.lines > 1, 'the long path wraps on more than one line');
+    assert.ok(fit.right <= fit.cardRight, `the path ends at ${fit.right}, inside the card at ${fit.cardRight}`);
+    assert.ok(fit.scroll <= fit.client, `the card does not scroll sideways (${fit.scroll} > ${fit.client})`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await b.close();
+    await s.close();
+    await t.cleanup();
   }
 });
 
