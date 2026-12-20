@@ -52,6 +52,38 @@ test('under a finger «Probar el proyecto de ejemplo» is a 44 px target', { ski
   }
 });
 
+test('without Mi Space the offer and the first-project card sit beside each other on a computer and in one column on a phone', { skip, timeout: 180_000 }, async () => {
+  const s = await browserApp({});
+  const b = await openBrowser(chrome!, s.dir, 1280, 860);
+  const page = b.page;
+  const place = () => page.eval<{ space: { left: number; right: number; top: number; bottom: number }; card: { left: number; top: number; bottom: number } }>(`(() => {
+    const space = document.querySelector('.first-project-row > .space-card').getBoundingClientRect();
+    const card = document.querySelector('.first-project-row > .first-project-card').getBoundingClientRect();
+    return { space: { left: space.left, right: space.right, top: space.top, bottom: space.bottom }, card: { left: card.left, top: card.top, bottom: card.bottom } };
+  })()`);
+  try {
+    await signIn(page, s);
+    await page.waitFor(`document.querySelector('.bt-col-inbox')`, 'the Bandeja after signing in');
+    await goTo(page, '#/projects');
+    await page.waitFor(`!!document.querySelector('.first-project-card')`, 'the first-project card');
+    await page.waitFor(`!!document.querySelector('.first-project-row > .space-card')`, 'the Space offer beside it');
+    const desktop = await place();
+    assert.ok(desktop.card.left >= desktop.space.right - 1, 'on a computer the card is to the right of the offer');
+    assert.ok(desktop.space.top < desktop.card.bottom && desktop.card.top < desktop.space.bottom, 'and they share a row');
+
+    await page.setViewport(390, 844);
+    await page.touch();
+    await page.waitFor(`matchMedia('(max-width: 899.98px)').matches`, 'the phone width');
+    const phone = await place();
+    assert.ok(phone.card.top >= phone.space.bottom - 1, 'on a phone the card goes below the offer');
+    assert.ok(Math.abs(phone.card.left - phone.space.left) <= 1, 'in one column');
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await b.close();
+    await s.close();
+  }
+});
+
 test('the project page: Page, its views and the summary grid; the side column after the main one on a phone', { skip, timeout: 180_000 }, async () => {
   const s = await browserApp({});
   const b = await openBrowser(chrome!, s.dir, 1440, 900);

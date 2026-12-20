@@ -448,6 +448,15 @@ export function Projects() {
   const quiet = visible.filter((p) => !p.space && !isActive(p)).sort((a, b) => b.lastActivity - a.lastActivity);
   const hidden = projects.value.filter((p) => p.hidden && !p.app && match(p));
   const first = !projectsPending.value && firstProjectCardShown(visible, q);
+  const spaceOffer = (
+    <SpaceOffer
+      onCreated={(p) => {
+        void loadProjects()
+          .catch(() => {})
+          .then(() => go('project', p.id));
+      }}
+    />
+  );
   return (
     <Page
       class="bt-projects-page"
@@ -456,18 +465,21 @@ export function Projects() {
       actions={<Button variant="primary" size="sm" icon="plus" onClick={() => go('projects', 'add')}>{tr('projects.addOrClone')}</Button>}
       tools={<Field label={tr('projects.searchLabel')} hideLabel class="grow projects-search-slot"><Input placeholder={tr('projects.search')} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} /></Field>}
     >
-      <SpaceOffer
-        onCreated={(p) => {
-          void loadProjects()
-            .catch(() => {})
-            .then(() => go('project', p.id));
-        }}
-      />
-      {(space || first) && (
-        <div class={space ? `pgrid space-row${first ? ' with-first' : ''}` : 'first-project-slot'}>
+      {first ? (
+        <div class={`pgrid ${space ? 'space-row with-first' : 'first-project-row'}`}>
+          {spaceOffer}
           {space && <ProjectCard p={space} />}
-          {first && <FirstProjectCard />}
+          <FirstProjectCard />
         </div>
+      ) : (
+        <>
+          {spaceOffer}
+          {space && (
+            <div class="pgrid space-row">
+              <ProjectCard p={space} />
+            </div>
+          )}
+        </>
       )}
       {active.length > 0 && (
         <section class="mini-section">
