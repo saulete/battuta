@@ -35,7 +35,7 @@ export interface RoutineDeps {
   /** Runs a flow routine's run with this id over its stored version (wiring/flow-routines.ts); resolves when it ends or stays open. */
   runFlow?: (r: Routine, runId: string) => Promise<{ status: 'ok' | 'failed' | 'interrupted'; error?: string }>;
   /** Runs a script (no shell) in `cwd`, its output to a log; resolves when it ends. */
-  runScript: (r: Routine, runId: string, cwd: string) => Promise<{ exitCode: number | null; logPath: string; durationMs: number; error?: string }>;
+  runScript: (r: Routine, runId: string, cwd: string, o?: { codeTrusted?: true }) => Promise<{ exitCode: number | null; logPath: string; durationMs: number; error?: string }>;
   /** A new worktree of the routine's project for one run (spec 6 «Dónde»); returns its folder. */
   newWorktree?: (r: Routine, runId: string) => Promise<string>;
   /** A script's run in a worktree ended: the usual rule of a closed worktree (spec 6). */
@@ -69,6 +69,8 @@ export interface RoutineDeps {
   enabled?: () => boolean;
   /** A script's code as it is in `cwd` (program-code.ts `commandPrint`): bound when made, checked before each run. */
   codeOf?: (r: Routine, cwd: string) => Promise<CodeView | { error: string }>;
+  /** «Confiar en lo que hago en mi ordenador» of the routine's owner, for its code in `cwd` (routine-code.ts; `Access.trusted`). */
+  codeTrusted?: (r: Routine, cwd: string) => boolean;
   /**
    * A routine with a recipe, before each AI run: checked against the recipe's form as it
    * is now. Something to say (a required field missing, an unknown recipe) and the run does not start.
@@ -302,7 +304,7 @@ export class Routines {
     // A new command, or a routine that becomes a script, is bound to its code as it is now; else it keeps its approval (routine-code.ts).
     const before = this.routines[i]!;
     const r = this.routines[i] = RoutineSchema.parse(next);
-    await rebound(this.d.codeOf, before, r, this.now(), o.approve);
+    await rebound(this.d, before, r, this.now(), o.approve);
     await this.changed();
   }
 
@@ -830,7 +832,7 @@ export class Routines {
       run.sessionId = await this.d.runAi(r, run.id, cwd).catch(fail);
     } else {
       // It runs only the code the person approved, as it is where it runs (routine-code.ts); else it fails and says why.
-      void codeRefusal(this.d.codeOf, r, cwd).then((refused) => (refused ? Promise.reject(new Error(refused)) : this.d.runScript(r, run.id, cwd)))
+      void codeRefusal(this.d, r, cwd, this.now()).then((c) => (c.refused ? Promise.reject(new Error(c.refused)) : this.d.runScript(r, run.id, cwd, c.codeTrusted ? { codeTrusted: true } : undefined)))
         .then(async (x) => {
           run.exitCode = x.exitCode; run.logPath = x.logPath; run.durationMs = x.durationMs;
           run.status = x.exitCode === 0 ? 'ok' : 'failed';

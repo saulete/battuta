@@ -524,6 +524,7 @@
     "errRepoUntrusted": "no pudo empezar: este repositorio necesita tu confianza para crear el worktree de la rutina (en Te toca o en el panel Git, «Confiar en este repositorio»)",
     "errCodeChanged": "no se ejecutó: su código cambió desde que lo aprobaste. Míralo y permítelo en Te toca",
     "errCodeUnapproved": "no se ejecutó: Battuta ahora ata cada rutina de script a su código, y el de esta aún no lo has aprobado. Míralo y permítelo en Te toca",
+    "codeTrusted": "Código cambiado, aceptado por «Confiar en lo que hago en mi ordenador».",
     "errTooMuchCode": "no se ejecutó: la carpeta de su programa tiene demasiado código para vigilarlo; ponlo en una carpeta suya",
     "errCodeTooBig": "no se ejecutó: un fichero que nombra su orden es demasiado grande para vigilarlo",
     "errCodeForbidden": "no se ejecutó: usa un sitio que Battuta nunca abre (tus claves o sus datos)",
