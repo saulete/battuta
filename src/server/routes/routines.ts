@@ -32,6 +32,8 @@ const RoutineChange = z.object({
   projectPath: z.string().min(1).max(4096).optional(),
   /** The version the form read: a change over an older one is refused with the routine as it is. */
   rev: z.number().int().nonnegative().optional(),
+  /** The value each text was written over: checked instead of the version when it names them all. */
+  over: z.object({ name: z.string().max(200).optional(), prompt: z.string().max(20_000).optional() }).strict().optional(),
 });
 const ScheduleSchema = z.object({ sessionId: SessionIdSchema, text: z.string().min(1).max(200_000), at: z.number().int() });
 const ScheduleEdit = z.object({ text: z.string().min(1).max(200_000).optional(), at: z.number().int().optional() });
@@ -249,7 +251,7 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
         // A script's command changes only through a proposal the person accepts (the session tests it
         // first): never here. Said, not dropped in silence.
         if (c.command !== undefined) throw new HttpError(400, 'command-by-proposal');
-        const { command: _command, rev, ...rest } = c;
+        const { command: _command, rev, over, ...rest } = c;
         // A name is kept without outer spaces, as the form compares it.
         const change = rest.name !== undefined ? { ...rest, name: rest.name.trim() } : rest;
         const current = d.routines.view().routines.find((x) => x.id === params.id);
@@ -283,7 +285,10 @@ export function routineRoutes(d: RoutineRouteDeps): Route[] {
         // The version it read goes with the change and is checked inside `update`, synchronously and
         // right before the write: nothing can slip between the check and the save. One over an older
         // routine is refused with the routine as it is, never written over a change made meanwhile.
-        await d.routines.update(params.id!, { ...change, ...(recipe ? { recipe } : {}), ...(rev !== undefined ? { rev } : {}) }).catch((e: unknown) => {
+        // A text that names the value it was written over is checked on that value, so a selector saved
+        // just before (its answer not yet come) does not refuse it; only when it names every field.
+        const byValue = over !== undefined && Object.keys(change).length > 0 && Object.keys(change).every((k) => Object.hasOwn(over, k));
+        await d.routines.update(params.id!, { ...change, ...(recipe ? { recipe } : {}), ...(rev !== undefined ? { rev } : {}), ...(byValue ? { over } : {}) }).catch((e: unknown) => {
           if (e instanceof Error && e.message === 'rev-changed') throw new HttpError(409, 'changed', { routine: d.routines.view().routines.find((x) => x.id === params.id) });
           if (e instanceof Error && e.message === 'bypass-off') throw new HttpError(409, 'bypass-off');
           if (e instanceof Error && e.message === 'assistant-model') throw new HttpError(400, 'assistant-model');

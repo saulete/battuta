@@ -5017,8 +5017,14 @@ neutro: «el asistente», «la sesión».
 
   **Nada se guarda en silencio sobre un cambio ajeno:** una rutina lleva `rev` (sin `rev` en disco
   cuenta como 0, sube en cada cambio; el `POST` con una versión vieja es 409 `changed` con la rutina
-  actual, comprobado donde se escribe) y una receta o skill guarda con el etag del `GET
-  /api/library/edit`. La vista de una rutina y de una pieza dice `editing: { sessionId } | null` con
+  actual, comprobado donde se escribe; un texto de Ajustes, nombre o instrucciones, nombra además el
+  texto sobre el que se escribió, `over`, y entonces se comprueba ese campo en vez de la versión: un
+  selector guardado justo antes, con su respuesta aún en camino, no lo rechaza; el mismo texto
+  cambiado por otro, sí) y una receta o skill guarda con el etag del `GET /api/library/edit`. Un texto
+  de Ajustes que no puede salir (rechazado porque ese texto cambió, o esperando a que se cierre un
+  cambio con IA) se queda en su campo, y cerrar la pestaña o irse a otra pantalla pregunta antes;
+  cerrado el cambio con IA, se guarda por sí solo si el cambio no reescribió ese texto
+  (`web/src/routine-text-saves.ts`). La vista de una rutina y de una pieza dice `editing: { sessionId } | null` con
   la sesión que tiene su borrador abierto, solo para su dueño. En una rutina, Ajustes deja verlo todo
   y el aviso de arriba ofrece seguir con el cambio o descartarlo, mientras sus campos esperan; en una
   pieza, Editar no deja editar encima y ofrece abrirlo o descartarlo.
