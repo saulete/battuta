@@ -345,6 +345,17 @@
           "office": "A recipe is a job launched the same way every time: summarising a document, reviewing a text or translating a contract. It is for repeating it with other documents without explaining it again.\n\n**Ideas**\n\n- Summarise this document for me: the essentials, the figures and the dates.\n- Review this text before I send it: spelling, clarity and tone.\n- Translate this contract into English and give it to me in Word.\n\nWith “Start session”, the session asks what you need, using these ideas as examples. It asks for the document if it is missing (an attachment or a project folder), does it with what you give it and delivers it; if the job can be repeated the same way, it proposes a recipe for you to accept."
         }
       }
+    },
+    "export": "Export",
+    "exportWord": "Export to Word",
+    "exportWorking": "Preparing “{name}”…",
+    "exported": "“{name}” downloaded.",
+    "exportFailed": "Could not export the task.",
+    "exportDoc": {
+      "stage": "Stage",
+      "noDelivery": "Not delivered.",
+      "noSubtasks": "No subtasks.",
+      "noHistory": "No history."
     }
   }
 }

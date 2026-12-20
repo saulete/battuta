@@ -1214,7 +1214,12 @@ con su propio chat, sus permisos y su coste.
   **Descartar**, **Borrar**, **Parar la sesión** y **Copiar enlace**— están en «···», y los movimientos de etapa usan
   las transiciones que ya existen. **Copiar enlace** copia la dirección completa de la tarea —el origen y
   la ruta donde se sirve Battuta, más `#/tasks/<id>`— desde «···» y desde un botón de la página: avisa
-  «Enlace copiado» y, sin portapapeles, abre un diálogo con el enlace seleccionado para copiarlo con el teclado. El «2/5»
+  «Enlace copiado» y, sin portapapeles, abre un diálogo con el enlace seleccionado para copiarlo con el teclado.
+  **Exportar** y **Exportar a Word**, siempre en «···» (también en una tarea descartada), descargan la
+  tarea como Markdown o como Word con el nombre `tarea-<título-corto>-AAAA-MM-DD.md` (o `.docx`): el
+  título, la etapa, el proyecto, el encargo, el criterio, la entrega, las subtareas con su etapa y el
+  historial con fecha y suceso, en el idioma de la página. El título corto no lleva acentos ni
+  caracteres raros. El «2/5»
   con su chevron despliega las subtareas de una fila, indentadas bajo su tarea principal, y el botón
   **Expandir todas** o **Contraer todas** del «···» de la fila de la tabla lo hace de
   una vez con todas las principales visibles con el filtro y la búsqueda puestas —también las del

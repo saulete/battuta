@@ -178,6 +178,16 @@
   display: contents;
 }
 
+/* A finger on the task page: «···» and its export actions are 44 px targets. */
+@media (max-width: 899.98px) and (pointer: coarse) {
+  .bt-task-page .bt-task-more .ds-action-trigger {
+    min-width: var(--s-control-touch);
+  }
+  .bt-task-page .bt-task-more .ds-menu-item {
+    min-height: var(--s-control-touch);
+  }
+}
+
 /* Subtasks, delivery and history inside their sheets. */
 .bt-task-page .bt-task-slices,
 .bt-task-page .bt-task-delivery {

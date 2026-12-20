@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { sendEmpty, sendJson, type Ctx, type Route } from '../http.ts';
 import { TaskError, TaskBeforeSchema, TaskProposalStoreError, type TaskService, type TaskProposals } from '../../core/tasks/index.ts';
 import { TASK_GROUPS, TASK_SUMMARY_MAX, TASKS_TABLE_STAGES, type TaskProposalField } from '../../shared/tasks.ts';
+import { taskExportFileName, taskExportMarkdown } from '../../shared/task-export.ts';
+import { notesHeader } from '../../shared/export-formats.ts';
+import { makeT, type Lang } from '../../shared/i18n/t.ts';
+import { ExportError } from '../../system/export/convert.ts';
+import type { Exporter } from '../../system/export/exporter.ts';
 
 /** Loose here: the store trims and says `too-long` past TASK_TEXT_MAX once the text is one line. */
 const Text = z.string().max(2_000);
@@ -62,6 +67,16 @@ const OldSearchQuery = z.object({
   project: z.string().max(4_096).optional(),
   when: z.enum(['all', ...TASK_GROUPS]).optional(),
 });
+/** «Exportar a Word» (spec 6): the task as a Word document, in the page's language. */
+const ExportQuery = z.object({ to: z.enum(['docx']), lang: z.enum(['es', 'en']).optional() });
+/** Why «Exportar a Word» was refused, as an HTTP status (the same as the other conversions). */
+const EXPORT_STATUS: Record<string, number> = {
+  unsupported: 415, 'not-text': 415, 'too-big': 413, 'too-many-blocks': 413, busy: 503, timeout: 503, failed: 500,
+};
+const EXPORT_HEADERS = (name: string) => ({
+  'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+  'x-content-type-options': 'nosniff', 'cache-control': 'no-store',
+});
 
 const STATUS = {
   empty: 400, 'too-long': 400, 'not-found': 404, 'session-not-found': 404, 'too-many': 409, 'has-history': 409,
@@ -79,6 +94,8 @@ export interface TaskRouteDeps {
   proposals: () => TaskProposals;
   /** After a change, so the person's other tabs and devices read again. */
   changed: () => void;
+  /** The existing Word/Excel converter, for «Exportar a Word»; without it that export answers 404. */
+  exporter?: () => Exporter | null;
 }
 
 /** A loose `stage` is refused with its own code; the other unknown fields keep behaving as before. */
@@ -221,6 +238,33 @@ export function taskRoutes(d: TaskRouteDeps): Route[] {
           if (!c.res.destroyed) sendJson(c.res, 200, found);
         } finally {
           c.res.off('close', close);
+        }
+      }),
+    },
+    {
+      method: 'GET', path: '/api/tasks/:id/export', access: 'session',
+      handler: (c) => run(c, async (t) => {
+        const parsed = ExportQuery.safeParse(Object.fromEntries(c.url.searchParams));
+        if (!parsed.success) { sendJson(c.res, 400, { error: 'invalid' }); return; }
+        const exp = d.exporter?.();
+        if (!exp) { sendJson(c.res, 404, { error: 'not-found' }); return; }
+        const detail = await t.detail(c.params.id!, undefined, { reconcile: false });
+        const lang: Lang = parsed.data.lang ?? 'es';
+        const now = new Date();
+        const mdName = taskExportFileName(detail.task.text, 'md', now);
+        const bytes = new TextEncoder().encode(taskExportMarkdown(detail, makeT(lang)));
+        try {
+          const out = await exp.exportBytes(mdName, bytes, 'docx');
+          const body = Buffer.from(out.data.buffer, out.data.byteOffset, out.data.byteLength);
+          c.res.writeHead(200, {
+            ...EXPORT_HEADERS(out.name),
+            'content-length': String(body.byteLength),
+            'x-battuta-export-notes': notesHeader(out.notes),
+          });
+          c.res.end(body);
+        } catch (e) {
+          if (e instanceof ExportError) { sendJson(c.res, EXPORT_STATUS[e.message] ?? 500, { error: e.message }); return; }
+          throw e;
         }
       }),
     },

@@ -39,6 +39,8 @@ export const routinesApi = {
     return (await request(`/api/tasks/search?${p.toString()}`, { signal })).json();
   },
   async task(id: string): Promise<import('../../../src/shared/tasks.ts').TaskDetailView> { return (await request(`/api/tasks/${encodeURIComponent(id)}`)).json(); },
+  /** «Exportar a Word»: the task as Markdown converted by Battuta's existing Word writer. */
+  async exportTaskWord(id: string, lang: 'es' | 'en'): Promise<Blob> { return (await request(`/api/tasks/${encodeURIComponent(id)}/export?to=docx&lang=${lang}`)).blob(); },
   addTask: (text: string, again?: { group?: TaskGroup; done?: boolean; project?: string | null; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null }) => post<TaskView>('/api/tasks', { text, ...again }),
   addSlice: (id: string, slice: { text: string; group?: TaskGroup; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null }) => post<TaskSliceAddedView>(`/api/tasks/${encodeURIComponent(id)}/slices`, slice),
   changeTask: (id: string, change: { text?: string; group?: TaskGroup; done?: boolean; project?: string | null; brief?: string | null; criteria?: string | null; assistant?: string | null; model?: string | null; before?: import('../../../src/shared/tasks.ts').TaskEditBefore }) => post<TaskView>(`/api/tasks/${encodeURIComponent(id)}`, change),

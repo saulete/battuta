@@ -249,7 +249,10 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     }
   };
   let sessionsRef: SessionManager | null = null; let buildersRef: Builders | null = null;
+  /** The assistant phase's converter, read when «Exportar a Word» is asked (the tasks are wired first). */
+  let taskExporter: import('./system/export/exporter.ts').Exporter | null = null;
   const tasks = taskWiring({
+    exporter: () => taskExporter,
     store: dataStore, person: principal, sessions: () => sessionsRef, folderExists: isDirectory,
     publish: (t, d) => hub.publish(t, d), shown: () => deliverables.marked(), defaultMode: () => settings.defaults.permissionMode,
     texts: makeT(lang.get()) as unknown as import('./core/tasks/index.ts').TaskTexts,
@@ -359,6 +362,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   let tracingRef: import('./core/tracing/index.ts').Tracing | null = null;
   const assistants = await createAssistants({ opts, env, paths, serverHome, container, extension, tenancy, principal, listen, settings, library, modules, forbidden, hub, providers, usage, trialPieces, fileHistory, libraryBridge, claudeEngine, sessionContext, ...switches, opencodeRelease, opencodePlatform, freeModels, readiness, getLang: () => lang.get(), getSessions: () => sessionsRef, onBinaryChange: () => enginePhase.onBinaryChange(), setReadyBinary: (binary) => { enginePhase.readyBinary = binary; }, limitsChanged, engine, claude, agentRegistry, getTracing: () => tracingRef, ...(personGit.multiUser ? { gitEnv: () => personGit.env } : {}) });
   const { viaLauncher, opencodeBinary, opencodeSkillsDir, opencodeRecipeFilesDir, opencodeRecipeFiles, opencodeModels, opencodeLevels, assistantRegister, programView, attachedRead, shortQuestions, exporter, exportedFiles } = assistants;
+  taskExporter = exporter;
   shortQuestionsForMail = () => shortQuestions;
 
 

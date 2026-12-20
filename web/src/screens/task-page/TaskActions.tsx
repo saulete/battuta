@@ -27,6 +27,8 @@ export interface TaskActionsProps {
   onCoordinated: () => void;
   onError: (message: string) => void;
   onNeedsProject: () => void;
+  /** «Exportar» (Markdown) and «Exportar a Word» in «···». */
+  onExport: (to: 'md' | 'docx') => void;
 }
 
 /** Why starting cannot happen, in the person's words; null when it can. */
@@ -46,7 +48,7 @@ function startReason(task: TaskView, tr: (key: 'tasks.startNeedsGit' | 'tasks.st
  */
 export function TaskActions({
   task, busy, slices, events, changesOpen, note, changesBox,
-  onEdit, onStart, onRemove, onChanges, onCloseChanges, setNote, onSendChanges, onAct, onCoordinated, onError, onNeedsProject,
+  onEdit, onStart, onRemove, onChanges, onCloseChanges, setNote, onSendChanges, onAct, onCoordinated, onError, onNeedsProject, onExport,
 }: TaskActionsProps): VNode {
   const tr = t.value;
   const isParent = !!task.isParent;
@@ -75,6 +77,8 @@ export function TaskActions({
   if (canRemove) {
     items.push({ label: tr('tasks.removeAction'), icon: 'trash', danger: true, sep: items.length > 0, ariaLabel: tr('tasks.remove', { text: task.text }), onClick: onRemove });
   }
+  items.push({ label: tr('tasks.export'), icon: 'download', sep: items.length > 0, onClick: () => onExport('md') });
+  items.push({ label: tr('tasks.exportWord'), icon: 'download', onClick: () => onExport('docx') });
 
   return (
     <>
