@@ -11,7 +11,7 @@ import { isOn, officeKey } from './modules.ts';
 import { isPinned } from './pins.ts';
 import { shownPlace } from './place.ts';
 import { within } from './rail-projects.ts';
-import { aliveBelow, lastActivity, rankedBy, stateDot, stateOf, stateVars, turnBlockOf } from './session-order.ts';
+import { aliveBelow, lastActivity, rankedBy, stateDot, stateOf, stateVars, turnBlockOf, type StateDot } from './session-order.ts';
 import { activeProjects, isBusy, projectName, projects, sessions, shownExternal } from './sessions.ts';
 import { appState, now, route, routeId, t } from './store.ts';
 import { norm } from './text-match.ts';
@@ -77,7 +77,7 @@ export interface ColumnProject {
   rows: ColumnRow[];
   /** Recent ones past the first `RECENT_SHOWN`. */
   more: number;
-  /** Sessions alive in it (everything but the recent ones), children included. */
+  /** Sessions working or waiting for the person, children included. */
   live: number;
   /** Of them, those that wait for the person. */
   waiting: number;
@@ -89,6 +89,10 @@ export const toneOf = (dot: string): DotTone =>
   dot === 'dot-yours' || dot === 'dot-stuck' ? 'amber'
     : dot === 'dot-running' || dot === 'dot-starting' || dot === 'dot-waiting' || dot === 'dot-orphan' ? 'accent'
       : 'neutral';
+
+/** Working or waiting for the person: what a project's head counts as active, idle team members aside. */
+const countsActive = (dot: StateDot): boolean =>
+  dot === 'dot-yours' || dot === 'dot-running' || dot === 'dot-starting' || dot === 'dot-stuck' || dot === 'dot-orphan';
 
 /** A live outside session: «espera en el IDE» («en tu editor» without the developer tools), «trabaja en la terminal», «en el IDE». */
 export const outsideWord = (x: Pick<ExternalLive, 'status' | 'entrypoint'>): Key => {
@@ -272,7 +276,7 @@ function projectRows(p: ProjectView, c: Shared): Omit<ColumnProject, 'project'> 
     // Only recent: a recent root, or a child shown for what it did lately (not alive, not on screen).
     // It neither counts as active nor keeps its project unfolded.
     const isRecent = (group === 'rest' && recentIds.has(s.id)) || (depth > 0 && !ids.has(s.id) && !chain.has(s.id));
-    if (!isRecent) liveCount++;
+    if (countsActive(v.dot)) liveCount++;
     if (waits) waitingCount++;
     const made = (s.automations ?? []).filter((a) => !a.missing && isOn(kindModule(a.kind))).length;
     return {
@@ -299,7 +303,7 @@ function projectRows(p: ProjectView, c: Shared): Omit<ColumnProject, 'project'> 
   if (c.cur && c.cur.projectPath === p.path && !drawn(rows)) rows.push(sessionRow(c.cur, 'here', 0));
   // Outside sessions alive (the IDE, the terminal): read only here, so their dot is grey while they wait.
   for (const x of shownExternal.value.filter((x) => within(x.cwd, p.path) && !ownProcess(x) && !mine.some((s) => s.id === x.id))) {
-    liveCount++;
+    if (x.status === 'busy' || x.status === 'waiting') liveCount++;
     rows.push({
       key: `outside:${x.id}`, kind: 'outside', id: x.id, name: x.name ?? x.id.slice(0, 8),
       tone: x.status === 'busy' ? 'accent' : 'neutral', pulse: x.status === 'busy', sub: tr(outsideWord(x)), when: '', depth: 0,
