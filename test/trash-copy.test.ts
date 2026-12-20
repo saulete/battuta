@@ -496,7 +496,7 @@ test('across disks, a whole copy whose source cannot be fully removed is a move 
   }
 });
 
-test('a relative link goes to the trash and back as the link itself, though it leads nowhere from there; nothing is moved over a dangling link', { skip: process.platform === 'win32' }, async () => {
+test('a relative link goes to the trash and back as the link itself, though it leads nowhere from there; nothing is moved over a dangling link', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const t = await tempDir();
   try {
     const root = join(t.dir, 'repo');

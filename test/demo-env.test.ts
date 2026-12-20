@@ -67,7 +67,7 @@ test('with --fresh, a commit fails for want of an author instead of guessing the
   } finally { await cleanup(); }
 });
 
-test('the stand-in gh answers what Battuta asks (checks.ts, clone.ts) with made-up data; gh api is not answered on purpose', { skip: process.platform === 'win32' }, async () => {
+test('the stand-in gh answers what Battuta asks (checks.ts, clone.ts) with made-up data; gh api is not answered on purpose', { skip: process.platform === 'win32' && 'the stand-in gh is a #!/bin/sh script, which Windows cannot run' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const gh = join(await writeFakeGh(join(dir, 'a folder with spaces', 'bin')), 'gh');

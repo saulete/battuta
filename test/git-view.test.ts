@@ -100,7 +100,7 @@ test('a .gitattributes filter, textconv or diff driver and the repo\'s fsmonitor
   } finally { await cleanup(); }
 });
 
-test('links, submodules and folders are refused; pathspec magic and wildcards match only their own name', { skip: process.platform === 'win32' }, async () => {
+test('links, submodules and folders are refused; pathspec magic and wildcards match only their own name', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const r = await repo(dir, { 'a.png': png('a'), 'b.png': png('b'), 'x*.png': png('star'), 'x1.png': png('one'), 'pics/c.png': png('c') });
@@ -158,7 +158,7 @@ test('the size first: a blob over the cap is refused without reading it; bytes t
   } finally { await cleanup(); }
 });
 
-test('a blob stream destroyed before its first read (refused by type, a HEAD request) stops git', { skip: process.platform === 'win32' }, async () => {
+test('a blob stream destroyed before its first read (refused by type, a HEAD request) stops git', { skip: process.platform === 'win32' && 'it counts git processes with pgrep, which Windows has not' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     // Its own bytes, so `pgrep` finds this test's git and not another run's of the same file.
@@ -298,7 +298,7 @@ test('safe.directory is read again when git refuses a folder, and the read is as
   }
 });
 
-test('a client that stops reading: after the inactivity time the stream is destroyed and git is stopped', { skip: process.platform === 'win32' }, async () => {
+test('a client that stops reading: after the inactivity time the stream is destroyed and git is stopped', { skip: process.platform === 'win32' && 'it counts git processes with pgrep, which Windows has not' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     // Its own bytes, so `pgrep` finds this test's git and not another run's of the same file.

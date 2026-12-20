@@ -255,8 +255,7 @@ test('an id in another case is not that session, also on a case-blind disk', asy
   } finally { await cleanup(); }
 });
 
-test('an outside session is moved only from inside Claude Code’s projects folder, never through a link', async () => {
-  if (process.platform === 'win32') return;
+test('an outside session is moved only from inside Claude Code’s projects folder, never through a link', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const { symlink } = await import('node:fs/promises');

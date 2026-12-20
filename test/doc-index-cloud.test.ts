@@ -30,7 +30,7 @@ async function setup() {
   return { t, project, task, rows, search, pass: () => docPass(task, ctx) };
 }
 
-test('a document only in the cloud is left out unread, the rest of the project is indexed, and it is read once it is local', { skip: process.platform === 'win32' }, async () => {
+test('a document only in the cloud is left out unread, the rest of the project is indexed, and it is read once it is local', { skip: process.platform === 'win32' && 'Windows gives no block count to tell a file only in the cloud: Battuta does not look for one there' }, async () => {
   const s = await setup();
   try {
     const sparse = await stat(join(s.project, 'nube.md'));

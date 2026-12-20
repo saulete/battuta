@@ -219,7 +219,7 @@ test('forget and prune: only the files that go lose their rows (by rowid range),
   }
 });
 
-test('an index of another schema is made again in place, readable by the user only', { skip: process.platform === 'win32' }, async () => {
+test('an index of another schema is made again in place, readable by the user only', { skip: process.platform === 'win32' && 'Windows has no POSIX file modes: there is no 0600 to check' }, async () => {
   const { dir, cleanup } = await tempDir();
   const file = join(dir, 'index.sqlite');
   const old = new DatabaseSync(file);

@@ -354,7 +354,7 @@ test('what starts with a dot stays hidden until «Ver ocultos e ignorados», in 
   } finally { await f.cleanup(); }
 });
 
-test('a forbidden folder not made yet, with the home folder reached through a link, cannot be made or written', { skip: process.platform === 'win32' }, async () => {
+test('a forbidden folder not made yet, with the home folder reached through a link, cannot be made or written', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { forbiddenPaths } = await import('../src/system/files.ts');
   const { dir, cleanup } = await tempDir();
   try {

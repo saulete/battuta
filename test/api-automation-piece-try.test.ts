@@ -355,7 +355,7 @@ exit 1
   } finally { await t.cleanup(); }
 });
 
-test('at start, a trials\' folder that is a link is removed itself: what it points to is never emptied', { skip: process.platform === 'win32' }, async () => {
+test('at start, a trials\' folder that is a link is removed itself: what it points to is never emptied', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const t = await tempDir();
   try {
     const outside = join(t.dir, 'outside');

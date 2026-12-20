@@ -125,7 +125,7 @@ test('a link to an allowed folder is listed, marked; one into a forbidden place,
   assert.equal(inLink.isProject, false, 'no projects given');
 });
 
-test('a folder the system does not let Battuta read is said, not an error', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a folder the system does not let Battuta read is said, not an error', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot refuse a folder there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const locked = join(base, 'locked');
   await mkdir(join(locked, 'inside'), { recursive: true });
   await chmod(locked, 0o000);
@@ -142,7 +142,7 @@ test('a folder the system does not let Battuta read is said, not an error', { sk
   }
 });
 
-test('no file is opened: a pipe called .git marks a repository without being read, files are not listed', { skip: process.platform === 'win32', timeout: 10_000 }, async () => {
+test('no file is opened: a pipe called .git marks a repository without being read, files are not listed', { skip: process.platform === 'win32' && 'no FIFOs on Windows: mkfifo does not exist there', timeout: 10_000 }, async () => {
   const dir = join(base, 'pipes');
   await mkdir(join(dir, 'worktree-like'), { recursive: true });
   // Opening a pipe for reading would wait forever: the test would time out.

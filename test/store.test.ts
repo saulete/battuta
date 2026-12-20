@@ -26,8 +26,7 @@ test('a missing file gives the fallback', async () => {
   } finally { await cleanup(); }
 });
 
-test('a broken file that can be neither renamed nor copied aside throws, and stays as it was', async () => {
-  if (process.platform === 'win32') return;
+test('a broken file that can be neither renamed nor copied aside throws, and stays as it was', { skip: process.platform === 'win32' && 'Windows has no POSIX permission bits: chmod 0555 cannot refuse a folder there' }, async () => {
   const { dir, cleanup } = await tempDir();
   const { chmod } = await import('node:fs/promises');
   try {
@@ -89,7 +88,7 @@ test('atomic write leaves no temporary files and creates parent folders', async 
   } finally { await cleanup(); }
 });
 
-test('mode 0600 is applied outside Windows', { skip: process.platform === 'win32' }, async () => {
+test('mode 0600 is applied outside Windows', { skip: process.platform === 'win32' && 'Windows has no POSIX file modes (0600)' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const file = join(dir, 'secret.json');
@@ -98,7 +97,7 @@ test('mode 0600 is applied outside Windows', { skip: process.platform === 'win32
   } finally { await cleanup(); }
 });
 
-test('a data file is private by default: 0600 outside Windows', { skip: process.platform === 'win32' }, async () => {
+test('a data file is private by default: 0600 outside Windows', { skip: process.platform === 'win32' && 'Windows has no POSIX file modes (0600)' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const file = join(dir, 'settings.json');

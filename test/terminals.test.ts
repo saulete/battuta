@@ -269,7 +269,7 @@ test('at the same time: two pages asking for one number get one shell; two askin
   }
 });
 
-test('a project whose folder became a link to a forbidden place: no terminal 1 nor 2', { skip: process.platform === 'win32' }, async () => {
+test('a project whose folder became a link to a forbidden place: no terminal 1 nor 2', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   await mkdir(join(dir, 'user', '.ssh'), { recursive: true });
   const shells = fakeShells();

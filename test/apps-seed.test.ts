@@ -165,7 +165,7 @@ test('apps.json unreadable: never written, and the cases\' projects fail closed,
   } finally { await cleanup(); }
 });
 
-test('the data folder itself cannot be looked at: no entry written, its folder its own for this start, the next start seeds it', { skip: process.platform === 'win32' }, async () => {
+test('the data folder itself cannot be looked at: no entry written, its folder its own for this start, the next start seeds it', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const { data, projects } = await folders(dir, null);
@@ -182,7 +182,7 @@ test('the data folder itself cannot be looked at: no entry written, its folder i
   } finally { await cleanup(); }
 });
 
-test('one case cannot be read: nothing written, its folder its own for this start, and the next start claims every case', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('one case cannot be read: nothing written, its folder its own for this start, and the next start claims every case', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a file or a folder unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { dir, cleanup } = await tempDir();
   const { data, projects } = await folders(dir, {});
   const one = join(data, 'inteligencia', 'abc123', 'project');
@@ -218,7 +218,7 @@ test('one case cannot be read: nothing written, its folder its own for this star
   }
 });
 
-test('one case cannot be read, another outside can (first start after the update): the readable one is its own and held that start', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('one case cannot be read, another outside can (first start after the update): the readable one is its own and held that start', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a file unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { dir, cleanup } = await tempDir();
   const { data, projects } = await folders(dir, {});
   const one = join(data, 'inteligencia', 'abc123', 'project');
@@ -245,7 +245,7 @@ test('one case cannot be read, another outside can (first start after the update
   }
 });
 
-test('held without its projects for one start, then written by something else that start: the next start claims them', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('held without its projects for one start, then written by something else that start: the next start claims them', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { dir, cleanup } = await tempDir();
   const { data, projects } = await folders(dir, {});
   const base = join(data, 'inteligencia');
@@ -309,7 +309,7 @@ test('the entry there but a case\'s project not claimed: claimed at the next sta
   } finally { await cleanup(); }
 });
 
-test('only case folders: a folder not shaped as a case id, or a link, is not read', { skip: process.platform === 'win32' }, async () => {
+test('only case folders: a folder not shaped as a case id, or a link, is not read', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const { data, projects } = await folders(dir, {});
@@ -379,7 +379,7 @@ test('a case whose project moved or is gone: the path it names is claimed, nothi
   } finally { await cleanup(); }
 });
 
-test('its data cannot be read: its folder is its own for this start, nothing is written, and the next start reads it', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('its data cannot be read: its folder is its own for this start, nothing is written, and the next start reads it', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { dir, cleanup } = await tempDir();
   const { data, projects } = await folders(dir, {});
   const base = join(data, 'inteligencia');
@@ -398,7 +398,7 @@ test('its data cannot be read: its folder is its own for this start, nothing is 
   }
 });
 
-test('apps.json cannot be written: this start holds the seed, and the next one writes it', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('apps.json cannot be written: this start holds the seed, and the next one writes it', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder read-only there' : process.getuid?.() === 0 ? 'root writes everywhere' : false }, async () => {
   const { dir, cleanup } = await tempDir();
   const { data, projects } = await folders(dir, {});
   try {

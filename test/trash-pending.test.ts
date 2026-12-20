@@ -287,8 +287,7 @@ test('a session whose transcript vanished before it moved leaves no empty entry'
   } finally { await cleanup(); }
 });
 
-test('a purge never removes what is being restored, and a purge that fails is logged, never thrown', async () => {
-  if (process.platform === 'win32') return;
+test('a purge never removes what is being restored, and a purge that fails is logged, never thrown', { skip: process.platform === 'win32' && 'Windows has no POSIX permission bits: chmod 0555 cannot make the purge fail there' }, async () => {
   const { dir, cleanup } = await tempDir();
   const { chmod } = await import('node:fs/promises');
   try {

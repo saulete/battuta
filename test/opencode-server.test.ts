@@ -39,7 +39,7 @@ test('a person in the register is a hash of their folder, never its path', () =>
   assert.ok(!k.includes('ana'));
 });
 
-test('a folder where programs can run says so', { skip: process.platform === 'win32' }, async () => {
+test('a folder where programs can run says so', { skip: process.platform === 'win32' && 'the probe is a #! sh script: on Windows the check says yes without running it' }, async () => {
   const { dir, cleanup } = await tempDir();
   try { assert.equal(await canExecuteIn(join(dir, 'tmp')), true); } finally { await cleanup(); }
 });

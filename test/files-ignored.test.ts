@@ -33,7 +33,7 @@ async function repo(dir: string, files: Record<string, string>, name = 'repo') {
 }
 const grey = (entries: FileEntry[]) => entries.filter((e) => e.ignored).map((e) => e.name).sort();
 
-test('the entries git ignores are marked, folder by folder; tracked files and the rest are not', { skip: process.platform === 'win32' }, async () => {
+test('the entries git ignores are marked, folder by folder; tracked files and the rest are not', { skip: process.platform === 'win32' && 'Windows cannot name a file «:odd.log»: a colon is not allowed in its names' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const r = await repo(dir, {

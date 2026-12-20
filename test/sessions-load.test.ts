@@ -193,8 +193,7 @@ test('a .broken copy whose save did not land still shows in Estado and doctor fo
   } finally { await cleanup(); }
 });
 
-test('a broken sessions.json that cannot be kept aside stops the start with a clear message, and stays as it was', async () => {
-  if (process.platform === 'win32') return;
+test('a broken sessions.json that cannot be kept aside stops the start with a clear message, and stays as it was', { skip: process.platform === 'win32' && 'Windows has no POSIX permission bits: chmod cannot make a folder read-only there' }, async () => {
   const { dir, cleanup } = await tempDir();
   const { chmod } = await import('node:fs/promises');
   try {

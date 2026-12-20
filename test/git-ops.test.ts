@@ -43,8 +43,7 @@ test('status, stage, commit, diff, log, branches, and push/pull/fetch against a 
   } finally { await cleanup(); }
 });
 
-// Windows cannot name a file «a*».
-test('paths are literal and from the folder: a file named a* never touches a1; works from a subfolder', { skip: process.platform === 'win32' }, async () => {
+test('paths are literal and from the folder: a file named a* never touches a1; works from a subfolder', { skip: process.platform === 'win32' && 'Windows cannot name a file «a*»' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const { mkdir: md, readFile: rf } = await import('node:fs/promises');

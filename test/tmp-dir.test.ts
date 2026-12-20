@@ -89,7 +89,7 @@ test('a .git file pointing anywhere else never gets that folder written to (SEC-
   assert.doesNotMatch((await excludeOf(join(repo, '.git'))) ?? '', new RegExp(TMP_DIR));
 });
 
-test('an exclude file that is a link is never written through', { skip: process.platform === 'win32' }, async () => {
+test('an exclude file that is a link is never written through', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const repo = await repoWithCommit();
   const target = join(await fresh(), 'target.txt');
   await writeFile(target, 'keep\n');

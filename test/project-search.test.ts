@@ -108,7 +108,7 @@ test('git lists the files and nothing of the repository runs: no filter, textcon
   }
 });
 
-test('what is looked in is what the tree shows: never .git, forbidden places (any case), key names, links, binaries or big files; ignored and node_modules only when shown', { skip: process.platform === 'win32' }, async () => {
+test('what is looked in is what the tree shows: never .git, forbidden places (any case), key names, links, binaries or big files; ignored and node_modules only when shown', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const outside = await folder(dir, { 'secret.txt': 'needle outside\n' }, 'outside');
@@ -194,7 +194,7 @@ test('the limits: a pathological pattern is stopped per file, the rest is still 
   } finally { await cleanup(); }
 });
 
-test('«Reemplazar»: one at a time, a file changed meanwhile is left as it is and said; forbidden places, key names, links and .git are refused', { skip: process.platform === 'win32' }, async () => {
+test('«Reemplazar»: one at a time, a file changed meanwhile is left as it is and said; forbidden places, key names, links and .git are refused', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const root = await folder(dir, { 'a.txt': 'foo foo\n', 'b.txt': 'foo\n', 'c.txt': 'x foo\n', 'Store/s.txt': 'foo\n', '.env': 'foo\n' });

@@ -134,7 +134,7 @@ test('two different contents at once in the same minute: one with the time, the 
   } finally { await w.cleanup(); }
 });
 
-test('reusing a version never opens or reads its file; one gone since the load, or not a plain file, makes a new version', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('reusing a version never opens or reads its file; one gone since the load, or not a plain file, makes a new version', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot refuse a file there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const w = await world();
   try {
     const a = await w.show('informe.md', 'A');
