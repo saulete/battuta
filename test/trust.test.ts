@@ -236,9 +236,15 @@ test('trust (reads): a program that reads files reads only inside the folders; B
   ]) assert.equal(asks(line), true, line);
   for (const line of [
     'cat src/a.ts', 'grep -rn TODO src', 'grep "/api/" src', 'rg -n "/v1/items" src', 'head -5 README.md', 'jq .name package.json',
-    "awk '{print $1}' src/a.txt", 'ls', 'ls src', 'wc -l src/*.ts', 'cat a.txt | base64', 'diff src/a src/b', `cat ${join(W, 'src', 'a.ts')}`,
+    "awk '{print $1}' src/a.txt", 'ls', 'ls src', 'wc -l src/*.ts', 'cat a.txt | base64', 'diff src/a src/b',
+    // A whole path inside: on Windows it starts with a drive, which never counts as inside (it asks).
+    ...(process.platform === 'win32' ? [] : [`cat ${join(W, 'src', 'a.ts')}`]),
     'sort < src/a.txt', 'cat < /dev/null', 'tail -n 20 -f src/log.txt', 'grep -e x -e y src/a.ts', 'mitool --token-file ./.battuta-tmp/t',
   ]) assert.equal(asks(line), false, line);
+  if (process.platform === 'win32') {
+    assert.equal(asks(`cat ${join(W, 'src', 'a.ts')}`), true, 'a drive path, even inside, asks');
+    assert.equal(asks(`cat '${join(W, 'src', 'a.ts')}'`), true, 'quoted too');
+  }
   // Through the one door: what the wiring gives it.
   const command = { kind: 'command' as const, command: `mitool ${T}`, cwd: W, roots };
   assert.equal(stillAsks(command, [HOME], FORBIDDEN), true);
