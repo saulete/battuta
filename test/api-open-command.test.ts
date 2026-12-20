@@ -112,7 +112,7 @@ test('with a tenancy handed over in code (no extension module): never either', a
   try { assert.equal((await get(app.port)).openCommand, null); } finally { await app.close(); await cleanup(); }
 });
 
-test('a data folder with a line break: no command, never an escaped one', { skip: process.platform === 'win32' }, async () => {
+test('a data folder with a line break: no command, never an escaped one', { skip: process.platform === 'win32' && 'Windows cannot name a folder with a line break: there is no such data folder' }, async () => {
   const { dir, cleanup } = await tempDir();
   const app = await start(dir, { BATTUTA_HOME: join(dir, 'ho\nme') });
   try { assert.equal((await get(app.port)).openCommand, null); } finally { await app.close(); await cleanup(); }

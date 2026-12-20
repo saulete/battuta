@@ -99,7 +99,7 @@ test('a clone that stops early or fails leaves its destination free for the next
 });
 
 // A broken link is something of the user's: stat would see nothing there, and a failed clone removed it.
-test('a link as the destination counts as busy and is never removed', { skip: process.platform === 'win32' }, async () => {
+test('a link as the destination counts as busy and is never removed', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const src = await sourceRepo(dir);
@@ -127,7 +127,7 @@ test('a failed clone removes the folder it made, and leaves an empty one that wa
 // Someone else (Finder, a terminal) makes the destination folder after Battuta looked at it and
 // before git starts: a failed clone must never remove what they put there. Simulated with a git
 // that first makes the folder, as another program would, and then runs the real git.
-test('a destination that someone else makes right before git is never removed', { skip: process.platform === 'win32' }, async () => {
+test('a destination that someone else makes right before git is never removed', { skip: process.platform === 'win32' && 'the stand-in git is a POSIX sh script' }, async () => {
   const { dir, cleanup } = await tempDir();
   const path = process.env.PATH;
   try {

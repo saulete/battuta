@@ -590,7 +590,7 @@ test('before a tool, a passing file made by the session or in the system temp is
   } finally { await s.cleanup(); }
 });
 
-test('a file that exists but cannot be looked at is the person\'s: it is said, never taken as made by the session', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a file that exists but cannot be looked at is the person\'s: it is said, never taken as made by the session', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot refuse a folder there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const s = await setup();
   const lockedDir = join(s.root, '..', 'locked');
   const locked = join(lockedDir, 'mine.md');

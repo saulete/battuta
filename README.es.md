@@ -88,9 +88,7 @@ Además:
   `npm install` compila si tu sistema lo permite. Sin ellos esas piezas quedan apagadas, y la
   pantalla Estado lo dice.
 
-Battuta está probado en macOS y Linux, y en un servidor dentro de un contenedor. Windows está en
-pruebas (beta): Battuta arranca, pero sus funciones de git (Control de versiones, «Traer» y «Subir»)
-no funcionan aún ahí.
+Battuta está probado en macOS, Linux y Windows, y en un servidor dentro de un contenedor.
 
 ### Pasos
 

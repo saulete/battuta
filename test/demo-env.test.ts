@@ -55,7 +55,7 @@ test('the made-up home folder: an invented author and no credential helper; with
   } finally { await cleanup(); }
 });
 
-test('with --fresh, a commit fails for want of an author instead of guessing the computer’s', { skip: process.platform === 'win32' }, async () => {
+test('with --fresh, a commit fails for want of an author instead of guessing the computer’s', { skip: process.platform === 'win32' && 'the demo environment is a POSIX one (scripts/demo-env.ts): bash as its shell, its stand-ins sh scripts, and only POSIX variables kept' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const userHome = join(dir, 'user');
@@ -67,7 +67,7 @@ test('with --fresh, a commit fails for want of an author instead of guessing the
   } finally { await cleanup(); }
 });
 
-test('the stand-in gh answers what Battuta asks (checks.ts, clone.ts) with made-up data; gh api is not answered on purpose', { skip: process.platform === 'win32' }, async () => {
+test('the stand-in gh answers what Battuta asks (checks.ts, clone.ts) with made-up data; gh api is not answered on purpose', { skip: process.platform === 'win32' && 'the stand-in gh is a #!/bin/sh script, which Windows cannot run' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const gh = join(await writeFakeGh(join(dir, 'a folder with spaces', 'bin')), 'gh');

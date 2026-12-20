@@ -195,7 +195,7 @@ test('emptied, a secret by its bytes or over the limit: no version, the notice s
   } finally { await w.cleanup(); }
 });
 
-test('show_file\'s checks refuse the copy: a link put in its place out of the project', { skip: process.platform === 'win32' }, async () => {
+test('show_file\'s checks refuse the copy: a link put in its place out of the project', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const w = await world({
     deps: {
       check: async (row) => {

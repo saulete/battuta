@@ -1,8 +1,8 @@
-import { relative } from 'node:path';
+import { relative, sep } from 'node:path';
 import { programName, runsOrDeletes } from '../../shared/command-rule.ts';
 import { realSpelling } from '../../system/fsinfo.ts';
 import { personalFolder, systemFolder } from '../../system/system-folders.ts';
-import { shellSegments, type Segment, type Word } from './shell-words.ts';
+import { shellSegments, type Reading, type Segment, type Word } from './shell-words.ts';
 import { codeAsks, runsOf, type Kind } from './code.ts';
 import { forbiddenOf, namesForbidden } from './places.ts';
 import { cdTo, forbiddenWord, inside, isOption, noteVar, usesVar, type At } from './at.ts';
@@ -307,7 +307,14 @@ const OPENS = new Set(['if', 'while', 'until', 'for', 'select', 'case', '{']);
 const CLOSES = new Set(['fi', 'done', 'esac', '}']);
 
 function lineAsks(line: string, at: At, depth: number): boolean {
-  const parsed = shellSegments(line);
+  const parsed = shellSegments(line, { windows: !!at.windows });
+  if (parsed.hidden && at.windows && !shellSegments(line).hidden) {
+    // Hidden only by Windows' reading (a backslash, cmd's `^`): read whole twice, as Git Bash runs it
+    // and as cmd and PowerShell do (a backslash a folder's separator, cmd's escape dropped); it asks
+    // when either asks. `find ..\fuera -delete` is `find ../fuera -delete` there.
+    const bash = (text: string) => lineAsks(text, { ...at, windows: false, vars: new Set(at.vars) }, depth);
+    return bash(line) || bash(line.replace(/\\/g, '/').replace(/\^/g, ''));
+  }
   if (parsed.hidden) {
     // A line Battuta cannot read whole: it passes only when it names none of the programs that ask,
     // read or write files, and has no redirect.
@@ -354,13 +361,14 @@ export function workPlaces(roots: readonly string[], homes: readonly string[]): 
 /**
  * Whether a shell line still asks with «Confiar en lo que hago en mi ordenador» on: run in `cwd`,
  * working in `roots` (the session's folders, or the page's project); `homes`, for `workPlaces`;
- * `forbidden`, the places no panel or tool opens (system/files.ts), never reached from any program.
+ * `forbidden`, the places no panel or tool opens (system/files.ts), never reached from any program;
+ * `reading`, how a backslash is read (shell-words.ts): Windows' on Windows, bash's elsewhere.
  */
-export function commandAsks(line: string, cwd: string, roots: readonly string[], homes: readonly string[] = [], forbidden: readonly string[] = []): boolean {
+export function commandAsks(line: string, cwd: string, roots: readonly string[], homes: readonly string[] = [], forbidden: readonly string[] = [], reading: Reading = { windows: sep === '\\' }): boolean {
   if (!line.trim() || line.length > 20_000) return true;
   const f = forbiddenOf(forbidden, homes);
   if (namesForbidden(line, f)) return true;
   // A variable of git's on the line (`GIT_DIR=…`, `GIT_CONFIG_…`) may send a push elsewhere.
   const gitEnv = /(^|[^A-Za-z0-9_])GIT_[A-Z_]+=/.test(line);
-  return lineAsks(line, { cwd: realSpelling(cwd), roots: workPlaces(roots, homes), forbidden: f, homes, gitEnv, vars: new Set() }, 0);
+  return lineAsks(line, { cwd: realSpelling(cwd), roots: workPlaces(roots, homes), forbidden: f, homes, gitEnv, vars: new Set(), windows: !!reading.windows }, 0);
 }

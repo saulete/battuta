@@ -207,7 +207,7 @@ test('with several people, a script routine gets the person\'s git env: author, 
   }
 });
 
-test('Estado: with several people, gh auth is the person\'s, not the administrator\'s', { skip: process.platform === 'win32' }, async () => {
+test('Estado: with several people, gh auth is the person\'s, not the administrator\'s', { skip: process.platform === 'win32' && 'the stand-in gh is a POSIX sh script' }, async () => {
   const { dir, cleanup } = await tempDir();
   const savedPath = process.env.PATH;
   let a: Person | null = null;
@@ -295,7 +295,7 @@ test('the neutral ssh command offers no identity file of the process', { skip: !
   assert.match(out, /^batchmode yes$/m);
 });
 
-test('with several people, git commit -S never runs the administrator\'s gpg program', { skip: process.platform === 'win32' }, async () => {
+test('with several people, git commit -S never runs the administrator\'s gpg program', { skip: process.platform === 'win32' && 'the stand-in gpg program is a POSIX sh script' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const home = join(dir, 'signing');

@@ -85,8 +85,7 @@ Also:
   The built-in terminal needs `node-pty`, which `npm install` builds
   when your system allows it. Without them those parts stay off, and the Status page says so.
 
-Battuta is tested on macOS and Linux, and on a server in a container. Windows is in beta: Battuta
-starts there, but its git features (Version control, fetch and push) do not work there yet.
+Battuta is tested on macOS, Linux and Windows, and on a server in a container.
 
 ### Steps
 

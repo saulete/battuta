@@ -60,7 +60,7 @@ test('a trial id the server did not make, or a name the Library would not take, 
   } finally { await t.cleanup(); }
 });
 
-test('a link anywhere on the way is never followed: the write is refused and nothing lands where it points', { skip: process.platform === 'win32' }, async () => {
+test('a link anywhere on the way is never followed: the write is refused and nothing lands where it points', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const t = await tempDir();
   try {
     const outside = join(t.dir, 'outside');
@@ -115,7 +115,7 @@ test('only the trial\'s session sees the piece, over one of the same name; relea
   } finally { await t.cleanup(); }
 });
 
-test('sweeping and removing never follow a link: the trials\' folder as a link is removed itself, and what it points to stays', { skip: process.platform === 'win32' }, async () => {
+test('sweeping and removing never follow a link: the trials\' folder as a link is removed itself, and what it points to stays', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const t = await tempDir();
   try {
     const outside = join(t.dir, 'outside');

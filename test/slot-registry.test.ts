@@ -90,7 +90,7 @@ test('a place that cannot be read neither blocks nor grants; set aside only when
   } finally { await s.cleanup(); }
 });
 
-test('a folder that is not Battuta\'s alone is not used', { skip: process.platform === 'win32' }, async () => {
+test('a folder that is not Battuta\'s alone is not used', { skip: process.platform === 'win32' && 'Windows has no POSIX modes: a folder open to all (0777) cannot be made there' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     await mkdir(join(dir, 'slots'), { mode: 0o777 });

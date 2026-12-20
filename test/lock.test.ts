@@ -498,7 +498,7 @@ test('a heartbeat that already looks stale on the first look is read again befor
   } finally { await cleanup(); }
 });
 
-test('a lock that cannot be read is not a loss: it is tried again', { skip: process.platform === 'win32' }, async () => {
+test('a lock that cannot be read is not a loss: it is tried again', async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const a = await acquireLock(dir, 8790, async () => true);

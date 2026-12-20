@@ -184,7 +184,7 @@ test('a start cut in the middle finishes the change on the next start, never hal
   } finally { await x.cleanup(); }
 });
 
-test('a disk that refuses in the middle: undone, the data folder as it was', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a disk that refuses in the middle: undone, the data folder as it was', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder refuse a move there' : process.getuid?.() === 0 ? 'root writes everywhere' : false }, async () => {
   const x = await world();
   const { chmod } = await import('node:fs/promises');
   try {

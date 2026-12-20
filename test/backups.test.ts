@@ -138,7 +138,7 @@ test('on a desktop the server\'s settings are the person\'s and go too', async (
   } finally { p.db.close(); await p.cleanup(); }
 });
 
-test('OpenCode\'s folders that cannot be read are said, never skipped in silence', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('OpenCode\'s folders that cannot be read are said, never skipped in silence', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot refuse a folder there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const p = await person();
   const { chmod } = await import('node:fs/promises');
   try {
@@ -429,7 +429,7 @@ test('OpenCode\'s logins never go', async () => {
   } finally { p.db.close(); await p.cleanup(); }
 });
 
-test('OpenCode unreadable in any way is said, and the copy of the rest is still made', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('OpenCode unreadable in any way is said, and the copy of the rest is still made', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot refuse a folder or a file there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { chmod } = await import('node:fs/promises');
   for (const target of ['assistants/opencode', 'assistants/opencode/data/opencode/opencode.db', 'assistants/opencode/data/opencode/storage/x.json']) {
     const p = await person();

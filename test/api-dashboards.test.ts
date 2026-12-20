@@ -240,7 +240,7 @@ test('«Borrar el panel»: its file to Battuta\'s trash, out of Paneles and Entr
   }
 });
 
-test('«Borrar el panel» whose file is a link: the link goes to the trash, never the file it points to', { skip: process.platform === 'win32' }, async () => {
+test('«Borrar el panel» whose file is a link: the link goes to the trash, never the file it points to', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   const c = await open(dir);
   try {

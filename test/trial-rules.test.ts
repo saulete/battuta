@@ -144,7 +144,7 @@ test('a compound order and one that runs another are not offered, and the route 
   } finally { await t.cleanup(); }
 });
 
-test('a trial tried in a worktree saves its rule in the routine\'s project, not in the worktree', { skip: process.platform === 'win32' && 'Unix paths' }, async () => {
+test('a trial tried in a worktree saves its rule in the routine\'s project, not in the worktree', async () => {
   const t = await tempDir();
   try {
     const dir = await realpath(t.dir);

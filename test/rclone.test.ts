@@ -128,7 +128,7 @@ test('bringFolder lands a whole folder and never merges', async () => {
   }
 });
 
-test('a link inside the project that points outside never makes a fetch write there, nor an upload read from there (SEC-28)', { skip: process.platform === 'win32' }, async () => {
+test('a link inside the project that points outside never makes a fetch write there, nor an upload read from there (SEC-28)', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const t = await tempDir();
   try {
     const project = join(t.dir, 'repo');

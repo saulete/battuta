@@ -22,7 +22,7 @@ test('withoutSecrets drops BATTUTA_SECRET_* in any case and keeps the rest', () 
   assert.ok(isSecretVar('BATTUTA_SECRET_KEY') && !isSecretVar('BATTUTA_SECRETS') && !isSecretVar('BATTUTA_HOME'));
 });
 
-test('a git hook in a repo never sees Battuta’s keys when Battuta runs git', { skip: process.platform === 'win32' }, async () => {
+test('a git hook in a repo never sees Battuta’s keys when Battuta runs git', async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const repo = join(dir, 'repo');

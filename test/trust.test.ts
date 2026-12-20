@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { Access } from '../src/core/access.ts';
 import { commandAsks, stillAsks } from '../src/core/trust/index.ts';
@@ -236,9 +236,15 @@ test('trust (reads): a program that reads files reads only inside the folders; B
   ]) assert.equal(asks(line), true, line);
   for (const line of [
     'cat src/a.ts', 'grep -rn TODO src', 'grep "/api/" src', 'rg -n "/v1/items" src', 'head -5 README.md', 'jq .name package.json',
-    "awk '{print $1}' src/a.txt", 'ls', 'ls src', 'wc -l src/*.ts', 'cat a.txt | base64', 'diff src/a src/b', `cat ${join(W, 'src', 'a.ts')}`,
+    "awk '{print $1}' src/a.txt", 'ls', 'ls src', 'wc -l src/*.ts', 'cat a.txt | base64', 'diff src/a src/b',
+    // A whole path inside: on Windows it starts with a drive, which never counts as inside (it asks).
+    ...(process.platform === 'win32' ? [] : [`cat ${join(W, 'src', 'a.ts')}`]),
     'sort < src/a.txt', 'cat < /dev/null', 'tail -n 20 -f src/log.txt', 'grep -e x -e y src/a.ts', 'mitool --token-file ./.battuta-tmp/t',
   ]) assert.equal(asks(line), false, line);
+  if (process.platform === 'win32') {
+    assert.equal(asks(`cat ${join(W, 'src', 'a.ts')}`), true, 'a drive path, even inside, asks');
+    assert.equal(asks(`cat '${join(W, 'src', 'a.ts')}'`), true, 'quoted too');
+  }
   // Through the one door: what the wiring gives it.
   const command = { kind: 'command' as const, command: `mitool ${T}`, cwd: W, roots };
   assert.equal(stillAsks(command, [HOME], FORBIDDEN), true);
@@ -296,6 +302,51 @@ test('trust: a program of a project Battuta runs by itself (a routine\'s script)
   assert.equal(program('node scripts/informe.mjs', HOME), true, 'a whole home is never a place it works in');
   assert.equal(program('node informe.mjs', join(HOME, 'Documents')), true, 'nor Documents');
   assert.equal(program('node informe.mjs', '/'), true, 'nor the disk\'s root');
+  // The root of the disk the project is on (`C:\` on Windows) and another account's whole home there.
+  assert.equal(program('node informe.mjs', parse(base).root), true, 'nor the root of the project\'s disk');
+  assert.equal(program('node informe.mjs', join(parse(base).root, 'Users', 'luis')), true, 'nor another account\'s home');
   assert.equal(program(`rm -rf ${OUT}`, W), true, 'what a session\'s line would ask still asks');
+  assert.equal(program(`rm -rf '${OUT}'`, W), true, 'quoted too');
   assert.equal(program(`node ${join(HOME, '.battuta', 'x.mjs')}`, W), true, 'Battuta\'s data, named');
+});
+
+test('trust (backslash): read as Windows may run it, a backslash bash takes as an escape hides the line; bash\'s reading is as before', () => {
+  const read = (windows: boolean) => (line: string) => commandAsks(line, W, roots, [HOME], FORBIDDEN, { windows });
+  const win = read(true);
+  const bash = read(false);
+  // Each reaches outside the project in cmd or PowerShell (a session on Windows without Git Bash),
+  // where a backslash is a folder's separator and `$x` expands; bash reads names inside it.
+  const outside = [
+    'rm -rf C:\\Users\\ana\\fuera', 'rm -rf ..\\fuera', 'rm -rf \\Users\\ana', 'rm -rf src\\..\\..\\fuera', 'rm -rf .\\..\\fuera', 'cp a.txt ..\\fuera\\a.txt',
+    'echo hola > ..\\$x.txt', 'rm -rf ..\\$x', 'cp a.txt ..\\=x', 'cp a.txt ..\\#x', 'cp a.txt ..\\~x', 'cp a.txt ..\\%x', 'cp a.txt ..\\^x', 'cp a.txt ..\\,x',
+    'rm -rf ..\\ x', 'rm -rf "..\\$x"', 'cp a.txt "..\\"x', 'rm -rf ..\\', 'rm -rf ..\\\nrm -rf x',
+    // Where a command ends changes too: PowerShell runs `rm` after `;`; cmd drops its own escape, `^`.
+    'echo a\\;rm -rf ..', 'rm -rf .^.',
+    // Programs whose places the rule reads: as cmd and PowerShell run them, the folder is outside.
+    'find ..\\fuera -delete', 'sed -i s/x/y/ ..\\fuera', 'git -C ..\\fuera status',
+  ];
+  for (const line of outside) {
+    assert.equal(shellSegments(line, { windows: true }).hidden, true, `hidden in Windows' reading: ${line}`);
+    assert.equal(win(line), true, `Windows' reading: ${line}`);
+  }
+  // On Windows the line may also run in Git Bash: hidden, it still asks when bash's reading asks.
+  assert.equal(win('mitool ~/.a\\ws/credentials'), true, 'a key, as Git Bash reads it');
+  assert.equal(win('echo hola\\ mundo'), false, 'hidden, but harmless in every shell');
+  assert.equal(win('cat src\\a.ts'), false, 'a place inside, in every shell');
+  assert.equal(win('grep ^foo src'), false, 'a `^` in a pattern');
+  // What bash runs, read as before: an escaped dot, space, quote or `$` is a plain word.
+  for (const line of ['sed -i s/a\\.b/c/ src/a.ts', 'grep foo\\.bar', 'rm -rf src/viejo\\ copia', 'rm -rf src/it\\\'s', 'rm -rf src/a\\$b']) {
+    assert.equal(bash(line), false, `bash's reading: ${line}`);
+  }
+  // A backslash every shell keeps: inside single quotes, or before a letter inside double quotes.
+  assert.equal(shellSegments("cat 'src\\a.ts'", { windows: true }).hidden, false);
+  assert.equal(shellSegments('cat "src\\a.ts"', { windows: true }).hidden, false);
+  // Each platform its reading, for a session's command and for a routine's program.
+  const own = process.platform === 'win32' ? win : bash;
+  for (const line of [...outside, 'sed -i s/a\\.b/c/ src/a.ts']) {
+    assert.equal(asks(line), own(line), `this platform's reading: ${line}`);
+    assert.equal(stillAsks({ kind: 'program', command: line, cwd: W, roots: [W] }, [HOME], FORBIDDEN), own(line), `program: ${line}`);
+  }
+  // On Windows a backslash inside double quotes is a separator: `"..\fuera"` is the parent's.
+  if (process.platform === 'win32') assert.equal(asks('rm -rf "..\\fuera"'), true);
 });

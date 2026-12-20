@@ -20,7 +20,7 @@ function picture(size: number): Buffer {
   return b;
 }
 
-test('list: one forbidden check per folder gives the same answer: stores, links to them, a home reached by a link, many entries', { skip: process.platform === 'win32' }, async () => {
+test('list: one forbidden check per folder gives the same answer: stores, links to them, a home reached by a link, many entries', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const real = join(dir, 'real-home');
@@ -77,7 +77,7 @@ test('view and raw: the same bytes, read from one descriptor, with the size the 
   } finally { await cleanup(); }
 });
 
-test('a file swapped after the check is never served: for a link, for another file, or through a folder made a link', { skip: process.platform === 'win32' }, async () => {
+test('a file swapped after the check is never served: for a link, for another file, or through a folder made a link', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const root = join(dir, 'p');
@@ -170,7 +170,7 @@ test('over HTTP: a big picture and a download stream the same bytes with their l
   } finally { await app.close(); await cleanup(); }
 });
 
-test('a FIFO put in place after the check is refused at once, never waited on', { skip: process.platform === 'win32' }, async () => {
+test('a FIFO put in place after the check is refused at once, never waited on', { skip: process.platform === 'win32' && 'Windows has no FIFOs (mkfifo)' }, async () => {
   const { dir, cleanup } = await tempDir();
   try {
     const root = join(dir, 'p');
@@ -215,7 +215,7 @@ test('the bytes the type was judged by are the bytes served; a file that shrinks
   } finally { await cleanup(); }
 });
 
-test('over HTTP: a file that shrinks while sent cuts the connection; one swapped after the check is 403 changed', { skip: process.platform === 'win32' }, async () => {
+test('over HTTP: a file that shrinks while sent cuts the connection; one swapped after the check is 403 changed', { skip: process.platform === 'win32' && 'the swap puts a symbolic link in place, which needs a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   const work = join(dir, 'informes');
   await mkdir(work, { recursive: true });

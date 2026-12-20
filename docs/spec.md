@@ -22,9 +22,8 @@ fuera, sobre el contrato de extensión.
   trabajando («Sesiones»),
   las rutinas, los worktrees y los paneles del proyecto (terminal, ficheros y control de versiones).
 - Una pieza genérica: no sabe nada de ningún proyecto concreto y no trae datos de nadie.
-- Portable y traducible: macOS, Linux y Windows; castellano e inglés desde el primer día. En la 0.3.0,
-  macOS y Linux están probados y Windows está en pruebas (beta): sus funciones de git no funcionan aún
-  ahí.
+- Portable y traducible: macOS, Linux y Windows, probados los tres; castellano e inglés desde el primer
+  día.
 
 **Qué no es.**
 
@@ -8329,11 +8328,13 @@ lo que la necesita.
   que hace en el idioma de Battuta, leído al empezar cada sesión: un cambio en Ajustes llega a la
   siguiente. Lo que escribe la persona manda: un mensaje en otro idioma se contesta en ese. El
   código, las órdenes y los nombres de fichero no se traducen.
-- **Windows de primera** como objetivo, en el modo de una persona (hoy en pruebas): procesos sin señales de Unix, rutas con unidad,
+- **Windows de primera**, en el modo de una persona: procesos sin señales de Unix, rutas con unidad,
   finales de línea y permisos distintos. La integración continua corre en los tres sistemas cada
   noche sobre `main`, a mano y en el pull request que lleva la etiqueta `full-ci`; los demás pull
   requests, solo en Linux (`scripts/ci-scope.ts` dice si tocan código que depende del sistema). La suite pasa en los tres, y un fallo
-  en cualquiera de ellos pone la matriz en rojo. Las funciones de git no funcionan ahí.
+  en cualquiera de ellos pone la matriz en rojo. git funciona igual que en macOS y Linux: donde las
+  órdenes de git apuntan a un sitio vacío, en Windows es un fichero vacío propio de Battuta y no el
+  dispositivo nulo (`gitNowhere`, `src/system/git-head.ts`).
 - **Pruebas automáticas:** un engine falso que reproduce los mensajes del SDK; `system/` con datos de
   ejemplo y carpetas temporales; pruebas de seguridad (sin sesión, otro `Host`, otro `Origin`, un GET
   que intenta cambiar algo); pruebas de fronteras; las mismas claves de idioma; y `npm run check`

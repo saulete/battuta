@@ -5,7 +5,7 @@ import { chmod, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planInit, initRepo, landRepo, looksSecret, syncedService, DEFAULT_GITIGNORE, INIT_MESSAGE, BIG_FILE } from '../src/system/git-init.ts';
-import { tempDir, underDiskRoot } from './helpers.ts';
+import { shPath, tempDir, underDiskRoot } from './helpers.ts';
 
 // Never the machine's git config nor its identity: an empty global config, no system config.
 let fakeHome = '';
@@ -66,7 +66,7 @@ test('a plain folder becomes a repo on main, with the basic .gitignore and a fir
 });
 
 // Windows needs rights to make a link.
-test('a project reached through a link works on the folder it points to', { skip: process.platform === 'win32' }, async () => {
+test('a project reached through a link works on the folder it points to', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await folder({ 'a.txt': 'a' });
   try {
     const link = join(dir, '..', 'enlace');
@@ -244,7 +244,7 @@ test('a repository inside the folder is refused, named; an ignored one is not', 
 });
 
 // The hooks and the signing program are shell scripts.
-test('signing, hooks and templates of the user\'s config do not stop or hang the first commit', { skip: process.platform === 'win32' }, async () => {
+test('signing, hooks and templates of the user\'s config do not stop or hang the first commit', async () => {
   const { dir, cleanup } = await folder({ 'a.txt': 'a' });
   try {
     const hooks = join(fakeHome, 'hooks');
@@ -254,10 +254,10 @@ test('signing, hooks and templates of the user\'s config do not stop or hang the
     const marker = join(fakeHome, 'hook-ran');
     for (const d of [hooks, template]) {
       await writeFile(join(d, 'pre-commit'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-      await writeFile(join(d, 'post-commit'), `#!/bin/sh\ntouch '${marker}'\nsleep 600\n`, { mode: 0o755 });
-      await writeFile(join(d, 'post-index-change'), `#!/bin/sh\ntouch '${marker}'\nsleep 600\n`, { mode: 0o755 });
+      await writeFile(join(d, 'post-commit'), `#!/bin/sh\ntouch '${shPath(marker)}'\nsleep 600\n`, { mode: 0o755 });
+      await writeFile(join(d, 'post-index-change'), `#!/bin/sh\ntouch '${shPath(marker)}'\nsleep 600\n`, { mode: 0o755 });
     }
-    await writeFile(process.env.GIT_CONFIG_GLOBAL!, `[core]\n\thooksPath = ${hooks}\n[init]\n\ttemplateDir = ${join(fakeHome, 'template')}\n[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n`);
+    await writeFile(process.env.GIT_CONFIG_GLOBAL!, `[core]\n\thooksPath = ${shPath(hooks)}\n[init]\n\ttemplateDir = ${shPath(join(fakeHome, 'template'))}\n[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n`);
     assert.deepEqual(await initRepo(dir, { ...opts(), identity: who }), { ok: true });
     assert.equal(git(dir, 'log', '--format=%s'), INIT_MESSAGE);
     await assert.rejects(stat(marker), 'no hook ran');
@@ -265,7 +265,7 @@ test('signing, hooks and templates of the user\'s config do not stop or hang the
 });
 
 // An unreadable file makes `git add` fail (not as root, who reads everything; not on Windows).
-test('a failed step leaves the folder as it was', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a failed step leaves the folder as it was', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a file unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false }, async () => {
   const { dir, cleanup } = await folder({ 'a.txt': 'a', 'locked.txt': 'x' });
   try {
     await chmod(join(dir, 'locked.txt'), 0o000);
@@ -279,7 +279,7 @@ test('a failed step leaves the folder as it was', { skip: process.platform === '
 });
 
 // A folder that cannot be written (root writes anyway; Windows has no such mode bits).
-test('a read-only folder says why, never «already a repository»', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+test('a read-only folder says why, never «already a repository»', { skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder read-only there' : process.getuid?.() === 0 ? 'root writes everywhere' : false }, async () => {
   const { dir, cleanup } = await folder({ 'a.txt': 'a' });
   try {
     await chmod(dir, 0o555);
@@ -339,7 +339,7 @@ test('GIT_DIR and friends in Battuta\'s own environment never send git elsewhere
   } finally { await cleanup(); await other.cleanup(); }
 });
 
-test('the repository is built outside the folder: at every git command there is no .git in it, and its gitdir is elsewhere', { skip: process.platform === 'win32' }, async () => {
+test('the repository is built outside the folder: at every git command there is no .git in it, and its gitdir is elsewhere', { skip: process.platform === 'win32' && 'the stand-in git is a #! sh script, which Windows cannot run as a program' }, async () => {
   const t = await tempDir('battuta-watchgit-');
   const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
   const log = join(t.dir, 'seen.log');
@@ -446,7 +446,7 @@ async function swapper(): Promise<{ bin: string; cleanup: () => Promise<void> }>
   return { bin: t.dir, cleanup: t.cleanup };
 }
 
-test('«Iniciar git» on a folder swapped for a link into a forbidden place while it plans or works: refused, nothing made there, nothing of it removed', { skip: process.platform === 'win32' }, async () => {
+test('«Iniciar git» on a folder swapped for a link into a forbidden place while it plans or works: refused, nothing made there, nothing of it removed', { skip: process.platform === 'win32' && 'the stand-in git is a #! sh script and the swap makes symbolic links, which need a privilege on Windows' }, async () => {
   const fake = await swapper();
   const here = dirname(fileURLToPath(import.meta.url));
   const script = join(here, 'repo-init-swap.script.ts');

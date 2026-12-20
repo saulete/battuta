@@ -159,8 +159,7 @@ test('both children end after an idle time and start again on the next use', asy
   });
 });
 
-test('the store file is only for its person', async () => {
-  if (process.platform === 'win32') return;
+test('the store file is only for its person', { skip: process.platform === 'win32' && 'Windows has no POSIX file modes: there is no 0600 to check' }, async () => {
   await withDir(async (dir) => {
     const file = join(dir, 'store.sqlite');
     const store = new GuardedDataStore(new SqliteDataStore({ file, idleMs: 5_000 }));

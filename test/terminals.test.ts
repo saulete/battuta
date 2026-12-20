@@ -231,7 +231,7 @@ test('open 3, close one: the others live; leave the page: none is left', async (
   }
 });
 
-test('a real terminal 2 in the project folder, without Battuta’s keys in its environment', { skip: process.platform === 'win32' }, async (ctx) => {
+test('a real terminal 2 in the project folder, without Battuta’s keys in its environment', { skip: process.platform === 'win32' && 'the line it types is sh; the Windows terminal is PowerShell, and a PowerShell line does not show its output to this test yet' }, async (ctx) => {
   const { dir, cleanup } = await tempDir();
   const c = await open(dir, { env: { BATTUTA_SECRET_DEMO_KEY: 'not-a-real-key' } });
   try {
@@ -269,7 +269,7 @@ test('at the same time: two pages asking for one number get one shell; two askin
   }
 });
 
-test('a project whose folder became a link to a forbidden place: no terminal 1 nor 2', { skip: process.platform === 'win32' }, async () => {
+test('a project whose folder became a link to a forbidden place: no terminal 1 nor 2', { skip: process.platform === 'win32' && 'symbolic links need a privilege on Windows' }, async () => {
   const { dir, cleanup } = await tempDir();
   await mkdir(join(dir, 'user', '.ssh'), { recursive: true });
   const shells = fakeShells();
