@@ -357,8 +357,10 @@ test('a change whose routine was saved elsewhere says so, with or without edits,
       assert.equal((await c.get<{ error?: string }>(`/api/routines/${rid}/change`)).error, 'method-not-allowed');
       await c.post(`/api/routines/${rid}/change`);
       assert.equal((await c.get<AutomationView>(`/api/sessions/${sid}/automation`)).draft?.routineChanged, undefined);
-      // Edited from its detail meanwhile.
-      assert.equal((await c.post(`/api/routines/${rid}`, { prompt: 'sube el informe y el resumen' })).status, 204);
+      // Saved elsewhere meanwhile (a proposal accepted from another session): a save by hand from its
+      // detail is held while this change is open (409 `editing`), so the routine changes in the core.
+      assert.equal((await c.post(`/api/routines/${rid}`, { prompt: 'a mano' })).status, 409, 'held while the change is open');
+      await c.a.routines.update(rid, { prompt: 'sube el informe y el resumen' });
       const moved = await c.get<AutomationView>(`/api/sessions/${sid}/automation`);
       assert.deepEqual(moved.draft?.routineChanged, { edited: false }, 'nothing changed here: the page reloads it');
       assert.equal(moved.draft?.routineId, rid);
@@ -371,8 +373,8 @@ test('a change whose routine was saved elsewhere says so, with or without edits,
       const reloaded = await c.get<AutomationView>(`/api/sessions/${sid}/automation`);
       assert.equal(reloaded.draft?.form?.prompt, 'sube el informe y el resumen', 'the routine as saved now');
       assert.equal(reloaded.draft?.routineChanged, undefined);
-      // Saving this change over a routine saved by hand since it opened: refused, never written over.
-      assert.equal((await c.post(`/api/routines/${rid}`, { prompt: 'a mano, después' })).status, 204);
+      // Saving this change over a routine saved elsewhere since it opened: refused, never written over.
+      await c.a.routines.update(rid, { prompt: 'a mano, después' });
       const over = await c.post(`/api/sessions/${sid}/automation/save`, { draft: form(cwd, { prompt: 'desde el borrador' }), choice: {} });
       assert.equal(over.status, 409);
       assert.equal(((await over.json()) as { error: string }).error, 'changed');
