@@ -239,8 +239,9 @@ export class Projects {
   async projectOf(cwd: string): Promise<string> {
     const known = this.roots.get(cwd);
     if (known) return known;
-    // A folder added by hand holds what is inside it; a system folder added by hand (the home) only itself.
-    for (const p of this.prefs.values()) if (p.added && (cwd === p.path || (cwd.startsWith(p.path + sep) && !this.systemRoot(p.path)))) return p.path;
+    // The deepest folder added by hand that holds it (a case inside an added ~/Projects is its own); a system folder (the home) only itself.
+    const added = [...this.prefs.values()].filter((p) => p.added && (cwd === p.path || (cwd.startsWith(p.path + sep) && !this.systemRoot(p.path)))).sort((a, b) => b.path.length - a.path.length)[0];
+    if (added) return added.path;
     // Inside a project already known (a subfolder, maybe one that no longer exists).
     // (Never a system folder: a home kept in git is no project of what is in it.)
     for (const root of this.gitRoots) if (cwd.startsWith(root + sep) && !this.systemRoot(root)) return root;
