@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { personNotice } from './person-notice.ts';
 import { randomUUID } from 'node:crypto';
 import { makeT, type Lang } from '../shared/i18n/t.ts';
 import { CLAUDE, parseRef } from '../shared/models.ts';
@@ -170,8 +171,7 @@ export async function createBackground(d: BackgroundDeps) {
       if (x.status === 'waiting' && !outsideAsked.has(k) && d.claudeOn()) {
         outsideAsked.add(k);
         const n = { sessionId: x.id, askId: `outside-${k}-${Date.now()}`, title: x.name ?? x.id.slice(0, 8), body: makeT(d.getLang())(technicalIn((id) => d.modules.on(id)) ? 'notify.outside' : 'notify.outsideOffice') };
-        if (d.hub.subscribers > 0) d.hub.publish('notify', n);
-        else if (d.settings.notifications === 'on' && (!d.opts.engine || d.opts.nativeNotifications)) d.notifyPerson(n.title, n.body);
+        personNotice(d)(n);
       }
       if (x.status !== 'waiting') outsideAsked.delete(k);
     }
