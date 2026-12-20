@@ -308,13 +308,18 @@ const CLOSES = new Set(['fi', 'done', 'esac', '}']);
 
 function lineAsks(line: string, at: At, depth: number): boolean {
   const parsed = shellSegments(line, { windows: !!at.windows });
+  if (parsed.hidden && at.windows && !shellSegments(line).hidden) {
+    // Hidden only by Windows' reading (a backslash, cmd's `^`): read whole twice, as Git Bash runs it
+    // and as cmd and PowerShell do (a backslash a folder's separator, cmd's escape dropped); it asks
+    // when either asks. `find ..\fuera -delete` is `find ../fuera -delete` there.
+    const bash = (text: string) => lineAsks(text, { ...at, windows: false, vars: new Set(at.vars) }, depth);
+    return bash(line) || bash(line.replace(/\\/g, '/').replace(/\^/g, ''));
+  }
   if (parsed.hidden) {
     // A line Battuta cannot read whole: it passes only when it names none of the programs that ask,
-    // read or write files, and has no redirect. On Windows it may also run in Git Bash: read as bash,
-    // it must not ask either (`mitool ~/.a\ws/credentials` names a key there).
-    const names = /[<>]/.test(line) || line.toLowerCase().split(/[^a-z0-9_.-]+/)
+    // read or write files, and has no redirect.
+    return /[<>]/.test(line) || line.toLowerCase().split(/[^a-z0-9_.-]+/)
       .some((w) => [w, programName(w)].some((x) => RISKY_WORDS.has(x) || FILE_READERS.has(x) || WRITERS.has(x)));
-    return names || (!!at.windows && lineAsks(line, { ...at, windows: false }, depth));
   }
   // Where the line is, followed command by command: a `cd` in `( … )` ends with it; one after `&&`
   // holds only along that chain; one in a pipeline, in the background, after `||` or in a block may not happen.

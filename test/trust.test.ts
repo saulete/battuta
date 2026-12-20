@@ -322,6 +322,8 @@ test('trust (backslash): read as Windows may run it, a backslash bash takes as a
     'rm -rf ..\\ x', 'rm -rf "..\\$x"', 'cp a.txt "..\\"x', 'rm -rf ..\\', 'rm -rf ..\\\nrm -rf x',
     // Where a command ends changes too: PowerShell runs `rm` after `;`; cmd drops its own escape, `^`.
     'echo a\\;rm -rf ..', 'rm -rf .^.',
+    // Programs whose places the rule reads: as cmd and PowerShell run them, the folder is outside.
+    'find ..\\fuera -delete', 'sed -i s/x/y/ ..\\fuera', 'git -C ..\\fuera status',
   ];
   for (const line of outside) {
     assert.equal(shellSegments(line, { windows: true }).hidden, true, `hidden in Windows' reading: ${line}`);
@@ -330,6 +332,8 @@ test('trust (backslash): read as Windows may run it, a backslash bash takes as a
   // On Windows the line may also run in Git Bash: hidden, it still asks when bash's reading asks.
   assert.equal(win('mitool ~/.a\\ws/credentials'), true, 'a key, as Git Bash reads it');
   assert.equal(win('echo hola\\ mundo'), false, 'hidden, but harmless in every shell');
+  assert.equal(win('cat src\\a.ts'), false, 'a place inside, in every shell');
+  assert.equal(win('grep ^foo src'), false, 'a `^` in a pattern');
   // What bash runs, read as before: an escaped dot, space, quote or `$` is a plain word.
   for (const line of ['sed -i s/a\\.b/c/ src/a.ts', 'grep foo\\.bar', 'rm -rf src/viejo\\ copia', 'rm -rf src/it\\\'s', 'rm -rf src/a\\$b']) {
     assert.equal(bash(line), false, `bash's reading: ${line}`);
