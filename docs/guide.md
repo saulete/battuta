@@ -1547,6 +1547,18 @@ con su propio chat, sus permisos y su coste.
   plegada, «Razonamiento ▸». Al desplegarla ves el texto entero, tal cual, con «Copiar». Si piensa
   entre dos órdenes seguidas, va dentro de su fila plegada, en su orden. Igual con Claude Code y con
   OpenCode; si el modelo no deja texto de su razonamiento, no sale nada.
+- **Buscar en el chat:** ⌘F (Ctrl+F en Windows y Linux), o la lupa de la cabecera, abre una barra
+  encima del chat de la sesión que tienes delante. Busca en toda la conversación, sin fijarse en
+  mayúsculas ni acentos, también en lo plegado (razonamiento, órdenes y su resultado) y en los
+  mensajes más antiguos que aún no se ven. Dice cuántas hay («3 de 12»), resalta todas y salta a cada
+  una con las flechas, Intro (siguiente) o Mayús+Intro (anterior), abriendo lo plegado que haga
+  falta. Esc la cierra sin parar la sesión. En el móvil se abre con la lupa.
+- **Mapa de la conversación:** en el escritorio, una franja estrecha al borde derecho del chat con
+  una marca por turno: lo que escribiste, cada respuesta, las tarjetas (propuestas, preguntas,
+  ficheros enseñados, mensajes de otras sesiones) y los errores, con el tramo que se ve y, si buscas,
+  dónde están las coincidencias. Al pasar el ratón enseña el principio del mensaje; al pulsar, salta
+  a él. Con el teclado es una sola parada: las flechas van de marca en marca. En el móvil no sale (el
+  borde es del pulgar): queda la búsqueda.
 - **Git en la cabecera:** una sesión que trabaja en un worktree con algo que juntar con main enseña
   en la segunda línea de su cabecera «±14 ▾» (14 sin commit) o «↑3» (3 commits fuera de main); al
   pasar el ratón lo dice con todas las palabras. Al pulsarla salen el paso que toca (pedirle el

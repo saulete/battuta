@@ -4341,6 +4341,27 @@ neutro: «el asistente», «la sesión».
   de la última, en su propia línea, y el coste del turno sigue en el pie de la última respuesta
   aunque detrás venga razonamiento. Desplegado sigue abierto si la tanda lo recoge al llegar otra
   orden. En una sesión constructora quita los bloques del formulario, como en sus respuestas.
+- **Buscar en el chat y mapa de la conversación** (`web/src/components/chat/`: `ChatFind`,
+  `ChatMap`, `find-text.ts`, `map-marks.ts`, `find-dom.ts`): solo en el chat de una sesión (también
+  la de fuera de Battuta), no en el de una prueba ni en Actividad; igual con cualquier asistente,
+  sobre lo que Battuta pinta. ⌘F/Ctrl+F con el chat a la vista (no con el foco en el editor o el
+  terminal, que tienen el suyo, ni con un menú o un diálogo encima) o la lupa de la cabecera abren
+  la barra (`role="search"`). La búsqueda va sobre los datos del chat, no sobre lo dibujado: las
+  filas de `rows()` con el texto que enseñan (`norm()`, sin acentos ni mayúsculas), lo plegado
+  incluido (razonamiento; de una orden, su línea, la orden entera si el título la acorta y su
+  resultado hasta lo que se despliega, o su entrada si aún no tiene) y las páginas anteriores a las
+  150 filas que se dibujan; deja de contar en 5000 («de más de 5000»). Empieza por la primera
+  coincidencia desde lo que se ve (o la última); al saltar, enseña la página que hace falta,
+  despliega la fila y su tanda, y centra la coincidencia. Pinta con la API de resaltado de CSS
+  (`CSS.highlights`, sin tocar el DOM de Preact); un navegador sin ella cuenta y salta igual, sin
+  pintar. Una coincidencia que cruza dos trozos de texto con formato distinto no se pinta. Esc
+  cierra solo la barra (no para el turno) y devuelve el foco. **El mapa**, a la derecha del chat en
+  el escritorio (por debajo de 900 px no sale): una marca por fila de la persona, de respuesta, de
+  tarjeta (propuestas, preguntas, ficheros enseñados, mensajes de otra sesión) y de error (turno
+  fallido o cortado, aviso de error o de límite), en su sitio de la conversación, el tramo a la vista
+  y las filas con coincidencias. El puntero muestra el principio del mensaje más cercano y el clic
+  salta a él; con el teclado es un `slider` con las flechas, Inicio, Fin, Re Pág y Av Pág. Con
+  menos de dos marcas no sale.
 - **El menú de «/»** (`src/core/launch-commands.ts`, `CommandMenu`): una sola lista para la caja de una
   sesión abierta y la de «Nueva sesión», de lo que Battuta ya sabe, así que está también con la sesión
   dormida (tras un reinicio no arranca hasta su primer mensaje):
