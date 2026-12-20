@@ -3275,7 +3275,11 @@ neutro: «el asistente», «la sesión».
     qué)`, que consultan todas las tarjetas, y una sola regla de lo que sigue preguntando
     (`src/core/trust/`). Encendido no pregunta por: las fuentes de un panel (programas del proyecto,
     herramientas de lectura de conectores, peticiones web `GET`); los pasos de código de un flujo que
-    necesitarían la casilla de la persona, en una rutina o en `try_flow`; los permisos de una sesión
+    necesitarían la casilla de la persona, en una rutina o en `try_flow`; el código de una rutina
+    automática (sin IA) que cambió desde su «Permitir», que no tiene huella aún o que se movió a mano de proyecto
+    (`kind: 'program'`, con el actor de la rutina: su orden donde corre, en su proyecto; pregunta como
+    esa línea en una sesión y, además, si corre en una carpeta del sistema o una carpeta personal
+    entera: ver «Rutinas»); los permisos de una sesión
     que pasan por la tarjeta de Battuta (leer, escribir y ejecutar dentro de su carpeta y la de su
     proyecto, con las comprobaciones de «Aceptar ediciones»; leer de la web), igual con Claude Code que
     con OpenCode, y las herramientas de lectura de un conector aunque la persona lo dejara en
@@ -5030,7 +5034,7 @@ neutro: «el asistente», «la sesión».
   `commandPrint`): la orden, el contenido de cada fichero que nombra y el código de la carpeta de cada
   uno que es código, con sus manifiestos y ficheros de bloqueo hasta la raíz del proyecto
   (`src/system/code-around.ts`), y al lado la huella corta de cada fichero (`parts`), para decir cuál cambió. Se ata al crearla, cuando su orden cambia de verdad, cuando pasa a ser de script o cuando una propuesta aceptada la cambia de proyecto (su tarjeta dice «Pasa al proyecto …»), porque esas cosas
-  pasan por una propuesta que la persona acepta (`update` con `approve`, solo desde `acceptDraft`). Moverla a mano (Ajustes, su «Deshacer», el guardado sin propuesta de la pestaña, o un proyecto elegido a mano en el formulario que no es el que decía la propuesta aplicada) no ata nada: borra `code` y `codeSeen`, y la primera ejecución en el proyecto nuevo falla con `code-unapproved` y pide la tarjeta; así una ida y vuelta A→B→A nunca aprueba un código cambiado que esperaba en Te toca. Una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
+  pasan por una propuesta que la persona acepta (`update` con `approve`, solo desde `acceptDraft`). Moverla a mano (Ajustes, su «Deshacer», el guardado sin propuesta de la pestaña, o un proyecto elegido a mano en el formulario que no es el que decía la propuesta aplicada) no ata nada: borra `code` y `codeSeen`, y la primera ejecución en el proyecto nuevo falla con `code-unapproved` y pide la tarjeta; así una ida y vuelta A→B→A nunca aprueba un código cambiado que esperaba en Te toca. Con «Confiar en lo que hago en mi ordenador» encendido para el dueño de la rutina (la misma puerta, `Access.trusted`, con `kind: 'program'`), nada de eso para: un código cambiado o sin huella que se puede vigilar se ata tal como está (como «Permitir») y la ejecución corre, con una primera línea en su registro, «Código cambiado, aceptado por “Confiar en lo que hago en mi ordenador”», y la aprobación queda en el registro de auditoría; moverla a mano ata el código del destino. Lo que no se puede vigilar (`too-much-code`, `outside-code`, `forbidden`, `too-big`) no pasa nunca, ni lo que la regla de confianza sigue preguntando (una orden que borra fuera, envía o publica, o una carpeta del sistema o personal entera). Apagado (de serie), todo es como arriba; lo que se ató con el interruptor encendido sigue aprobado, y el siguiente cambio vuelve a pedir la tarjeta. Una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
   ahora», se vuelve a leer donde va a correr (en un worktree nuevo, en el worktree, que luego se
   cierra con su regla): si la huella es otra, no se ejecuta; la ejecución falla con `code-changed`,
   queda sin ver y avisa como cualquier fallo, y su tarjeta en Te toca dice por qué, lo que ejecuta con

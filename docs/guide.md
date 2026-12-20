@@ -2092,7 +2092,8 @@ otra. Desde entonces sus ejecuciones corren en ese proyecto (las de una rutina c
 sesión). Si es una rutina automática, moverla a mano no aprueba su código: la primera ejecución en el
 proyecto nuevo se para y te pide permiso en Te toca, con los ficheros que va a ejecutar, como cuando
 su código cambia; al pulsar «Permitir», corre. Solo aceptar una tarjeta que dice «Pasa al proyecto …»
-aprueba su código allí, igual que al aceptar una orden nueva. Si lanza una receta, la receta tiene que
+aprueba su código allí, igual que al aceptar una orden nueva, o tener encendido «Confiar en lo que
+hago en mi ordenador». Si lanza una receta, la receta tiene que
 poder lanzarse en el proyecto nuevo, y los ficheros del proyecto anterior que le adjuntaste se quitan.
 Las ejecuciones de antes siguen abriendo lo que dejaron en el proyecto donde corrieron. Una rutina que corre en un worktree
 solo pasa a un proyecto con git, y una rutina con pasos (un flujo) no cambia de proyecto. Es el
@@ -2442,7 +2443,10 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   abre una sesión y lo prueba antes. Una automática queda atada al código que ejecuta tal como estaba
   al crearla: su programa, el resto del código de su carpeta y sus ficheros de dependencias. Si cambia,
   no se ejecuta a su hora: la ejecución sale en Te toca como fallida, con el código como está donde corre, los ficheros que cambiaron y
-  «Permitir». Las de antes de este cambio lo piden una vez, en su primera ejecución. Lo que cambie
+  «Permitir». Las de antes de este cambio lo piden una vez, en su primera ejecución. Con «Confiar en
+  lo que hago en mi ordenador» encendido (Ajustes › Permisos) no se para: corre con el código nuevo y
+  su registro lo dice en la primera línea; lo que esa opción sigue preguntando (borrar fuera, enviar,
+  publicar, o correr en una carpeta del sistema o en tu carpeta personal entera) se para igual. Lo que cambie
   dentro de `node_modules` o de un entorno de Python, y lo que cargue de fuera de su carpeta, no se vigila. Si su asistente está
   apagado, no está listo (Claude Code sin instalar o sin sesión, OpenCode sin su programa) o su
   modelo ya no sirve, la fila lo dice como texto visible y Ajustes lo repite con la salida; Estado
@@ -2602,7 +2606,9 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   permisos que trabajando, enciéndelo. Battuta deja de preguntarte por lo que se queda en tu
   ordenador: una sesión lee, escribe y ejecuta en su carpeta sin tarjeta (con Claude Code y con
   OpenCode igual), un panel lee sus fuentes nuevas (programas del proyecto, conectores, webs que solo
-  lee), un flujo corre sus pasos de código y una herramienta de conector que solo lee no pregunta.
+  lee), un flujo corre sus pasos de código, una rutina automática corre aunque su código haya
+cambiado (o la hayas movido de proyecto; su registro lo dice en la primera línea) y una herramienta de
+conector que solo lee no pregunta.
   Antes de encenderlo, lo que no es: no es una caja cerrada. Battuta lee las órdenes, no lo que hace
   un programa por dentro, así que lo que la sesión escribe y ejecuta (un script, `python -c`,
   `node -e`) puede leer y enviar todo lo que puedes tú sin preguntar, y una lectura de la web puede
