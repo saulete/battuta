@@ -1,25 +1,19 @@
 name: ci
 
-# Every push and pull request runs the quick check: Linux, one Node, split over several machines,
-# reported as «quick» (the check main requires); a pull request of documentation only passes it
-# without a code check. The whole matrix (macOS, Linux and Windows with Node 24, Linux with Node 26,
-# each in six parts) runs weekly, by hand, and on a pull request
-# that changes code depending on the system (scripts/ci-scope.ts says which) or carries the
-# «full-ci» label (spec 10.2, portability).
+# Every pull request runs the quick check: Linux, one Node, split over several machines, reported
+# as «quick» (the check main requires); a pull request of documentation only passes it without a
+# code check. A merge to main runs nothing more: the pull request's «quick» checked it. The whole
+# matrix (macOS, Linux and Windows with Node 24, Linux with Node 26, each in six parts) runs every
+# night on main, by hand, and on a pull request that carries the «full-ci» label (spec 10.2,
+# portability). It does not start by itself on a pull request: its jobs took the account's runners
+# and kept the quick check of every open pull request waiting for half an hour.
 on:
-  push:
-    branches: [main]
-    # A documentation-only change needs no CI. Pull requests are not filtered here (the required
-    # «quick» would never report and stay waiting): their scope job says documentation only.
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   pull_request:
     # «labeled»: adding the «full-ci» label starts the matrix without a new commit.
     types: [opened, synchronize, reopened, labeled]
   schedule:
-    # Mondays at 03:00 UTC: the full matrix, once a week.
-    - cron: '0 3 * * 1'
+    # Every night at 03:00 UTC: the full matrix on main.
+    - cron: '0 3 * * *'
   workflow_dispatch:
     inputs:
       os:
@@ -39,23 +33,22 @@ on:
 permissions:
   contents: read
 
-# A newer run on the same ref cancels the previous one. Push and schedule runs do not cancel
-# each other, so the weekly matrix is never cut by a push.
+# A newer run on the same ref cancels the previous one. A scheduled run is never cut by a pull
+# request's.
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  # What the change needs. On a pull request: documentation only (no code check), and whether it
-  # changes code that depends on the system or carries the «full-ci» label (the whole matrix). A
-  # push to main already leaves documentation out (paths-ignore above): it is code.
+  # What the pull request needs: documentation only (no code check), and whether it carries the
+  # «full-ci» label (the whole matrix).
   scope:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ github.event_name == 'push' || steps.files.outputs.code == 'true' }}
-      full: ${{ steps.files.outputs.full == 'true' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      code: ${{ steps.files.outputs.code == 'true' }}
+      full: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -191,7 +184,7 @@ jobs:
   # documentation only. It always reports, so a required check never stays waiting.
   quick:
     needs: [scope, static, tests, inventory]
-    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -208,8 +201,8 @@ jobs:
           if [ "$CODE" != true ]; then echo "Documentation only: no code check."; exit 0; fi
           [ "$STATIC" = success ] && [ "$TESTS" = success ] && [ "$INVENTORY" = success ] || { echo "A part of the quick check is not green."; exit 1; }
 
-  # The full check: macOS, Linux and Windows, once a week, by hand from the Actions tab, or for a
-  # pull request that the scope job says needs it. On a pull request it starts only once the quick
+  # The full check: macOS, Linux and Windows, every night, by hand from the Actions tab, or for a
+  # pull request with the «full-ci» label. On a pull request it starts only once the quick
   # check passed: its jobs would otherwise take the account's runners while the quick parts of
   # every open pull request wait their turn. A failure on any of the three systems makes it red.
   full:
@@ -221,7 +214,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One system by hand (workflow_dispatch, `os`), the three of them for the weekly run and
+        # One system by hand (workflow_dispatch, `os`), the three of them for the nightly run and
         # for `os: all`: a Windows-only turn costs a fraction of the three systems.
         os: >-
           ${{ github.event.inputs.os == 'ubuntu-latest' && fromJSON('["ubuntu-latest"]')

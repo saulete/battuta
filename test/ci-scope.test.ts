@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { docsOnly, systemFiles } from '../scripts/ci-scope.ts';
 
-/** Which pull requests get the CI's whole matrix (scripts/ci-scope.ts, .github/workflows/ci.yml). */
+/** What a pull request needs from the CI (scripts/ci-scope.ts, .github/workflows/ci.yml). */
 
-test('the whole matrix for a change to code that depends on the system; the quick check for the rest', () => {
+test('the files of a change that depend on the system, and none for the rest', () => {
   const texts: Record<string, string> = {
     'src/core/plain.ts': 'export const x = 1;\n',
     'src/core/branches.ts': "if (process.platform === 'win32') {}\n",
@@ -32,11 +32,14 @@ test('documentation only (docs/ and Markdown) needs no code check; anything else
   assert.equal(docsOnly(['.github/workflows/ci.yml']), false);
 });
 
-test('the workflow: «quick» in parts on every pull request, passed by documentation only; the matrix weekly, by hand, by the scope job or the full-ci label', async () => {
+test('the workflow: «quick» in parts on every pull request, passed by documentation only; nothing on a merge to main; the matrix nightly, by hand or by the full-ci label', async () => {
   // A Windows checkout may bring it with CRLF.
   const yml = (await readFile(resolve(import.meta.dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8')).replace(/\r\n/g, '\n');
   // «quick», the check main requires, always reports: green with every part green, or for documentation only.
-  assert.match(yml, /\n  quick:\n    needs: \[scope, static, tests, inventory\]\n    if: always\(\) && \(github\.event_name == 'push' \|\| github\.event_name == 'pull_request'\)\n/);
+  assert.match(yml, /\n  quick:\n    needs: \[scope, static, tests, inventory\]\n    if: always\(\) && github\.event_name == 'pull_request'\n/);
+  // A merge to main runs nothing more: the pull request's «quick» checked it, and the nightly matrix runs on main.
+  assert.doesNotMatch(yml.slice(0, yml.indexOf('\njobs:')), /\n  push:/);
+  assert.match(yml, /cron: '0 3 \* \* \*'/);
   assert.match(yml, /if \[ "\$CODE" != true \]; then echo "Documentation only: no code check\."; exit 0; fi/);
   assert.match(yml, /\[ "\$STATIC" = success \] && \[ "\$TESTS" = success \] && \[ "\$INVENTORY" = success \]/);
   // The suite in parts, every one run (1 to n, and each says it is of n); nothing left out.
@@ -55,7 +58,8 @@ test('the workflow: «quick» in parts on every pull request, passed by document
   assert.doesNotMatch(yml.slice(yml.indexOf('  pull_request:'), yml.indexOf('  schedule:')), /paths/);
   assert.match(yml, /types: \[opened, synchronize, reopened, labeled\]/);
   assert.match(yml, /run: node scripts\/ci-scope\.ts/);
-  assert.match(yml, /contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-ci'\)/);
+  // The matrix on a pull request only by its label: by itself it took the runners every quick check needs.
+  assert.match(yml, /full: \$\{\{ contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-ci'\) \}\}/);
   assert.match(yml, /needs\.scope\.outputs\.full == 'true'/);
   assert.match(yml, /github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'/);
   assert.match(yml, /!cancelled\(\)/, 'a cancelled run does not start the matrix');
