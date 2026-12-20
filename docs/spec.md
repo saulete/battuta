@@ -5029,8 +5029,8 @@ neutro: «el asistente», «la sesión».
   huella de lo que ejecuta, con la regla del programa de un panel (`src/core/program-code.ts`,
   `commandPrint`): la orden, el contenido de cada fichero que nombra y el código de la carpeta de cada
   uno que es código, con sus manifiestos y ficheros de bloqueo hasta la raíz del proyecto
-  (`src/system/code-around.ts`), y al lado la huella corta de cada fichero (`parts`), para decir cuál cambió. Se ata al crearla, cuando su orden cambia de verdad, cuando pasa a ser de script o cuando cambia de proyecto (y se olvida `codeSeen`), porque esas cosas
-  pasan por una propuesta que la persona acepta o por su guardado a mano; una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
+  (`src/system/code-around.ts`), y al lado la huella corta de cada fichero (`parts`), para decir cuál cambió. Se ata al crearla, cuando su orden cambia de verdad, cuando pasa a ser de script o cuando una propuesta aceptada la cambia de proyecto (su tarjeta dice «Pasa al proyecto …»), porque esas cosas
+  pasan por una propuesta que la persona acepta (`update` con `approve`, solo desde `acceptDraft`). Moverla a mano (Ajustes, su «Deshacer», el guardado sin propuesta de la pestaña) no ata nada: borra `code` y `codeSeen`, y la primera ejecución en el proyecto nuevo falla con `code-unapproved` y pide la tarjeta; así una ida y vuelta A→B→A nunca aprueba un código cambiado que esperaba en Te toca. Una propuesta aceptada que deja la misma orden (otra hora, «Cambiarlo con IA») no la vuelve a atar, así que un código cambiado antes sigue pidiendo la tarjeta. Antes de cada ejecución, a su hora o con «Lanzar
   ahora», se vuelve a leer donde va a correr (en un worktree nuevo, en el worktree, que luego se
   cierra con su regla): si la huella es otra, no se ejecuta; la ejecución falla con `code-changed`,
   queda sin ver y avisa como cualquier fallo, y su tarjeta en Te toca dice por qué, lo que ejecuta con
@@ -5337,13 +5337,24 @@ neutro: «el asistente», «la sesión».
   queda marcado; nada se guarda hasta «Crear» o «Guardar». El destino se comprueba al guardar como
   «Nueva rutina» comprueba el suyo (`checkRoutinePlace` con `fromPage`: un proyecto de la lista de la
   persona, `not-a-project` si no; nunca un sitio prohibido, `forbidden`; con «en un worktree», git,
-  `not-a-repo`), así que con varias personas nunca va a un proyecto ajeno. Un flujo no se mueve
-  (409 `flow-moves`): sus pasos, su versión guardada y sus entradas son de su proyecto. Al moverla,
-  el código de una rutina automática se ata en el proyecto nuevo (ver arriba) y sus ejecuciones corren
-  allí; las de una de IA abren allí su sesión. «Arreglarla» de una ejecución que falló con
+  `not-a-repo`; una receta, la que pueda lanzarse allí, `recipe-unknown` o `recipe-layer` si no), así
+  que con varias personas nunca va a un proyecto ajeno. Desde Ajustes, los adjuntos de su receta
+  (rutas del proyecto anterior) se quitan; sus valores e indicaciones se quedan. Un flujo no se mueve
+  (409 `flow-moves`): sus pasos, su versión guardada y sus entradas son de su proyecto. Al moverla a
+  mano, el código de una rutina automática no se aprueba (ver arriba); al aceptar una propuesta, se
+  ata en el proyecto nuevo. Sus ejecuciones corren allí; las de una de IA abren allí su sesión. Cada
+  ejecución guarda el proyecto donde arrancó (`projectPath` del run, opcional): lo que dejó se busca y
+  se abre allí aunque la rutina se mueva después, también una de IA que acaba tras el movimiento; las
+  de antes del campo usan el proyecto de la rutina. El núcleo rechaza una propuesta con `projectPath`
+  sin `replaces` (`move-needs-routine`); `propose_routine` pone en `replaces` la rutina que cambia el
+  borrador, y «Crear» de una propuesta guardada así por una versión anterior no crea nada (404). El
+  guardado sin propuesta de un script en la pestaña lleva la versión que abrió (`rev`): una pestaña
+  de antes de un cambio en otro sitio recibe 409 `changed`. «Probar» un cambio prueba en el proyecto
+  de su formulario, donde lo pondría «Guardar»; un borrador nuevo de script, en su carpeta. «Arreglarla» de una ejecución que falló con
   `outside-code` le dice a la sesión que puede moverla al proyecto donde está el fichero, con su
-  ruta cuando ese fichero está dentro de un proyecto de Battuta. `routines.json` no cambia de forma:
-  `projectPath` ya estaba, y una versión anterior lee la rutina movida como cualquier otra.
+  ruta cuando ese fichero está dentro de un proyecto de Battuta. En `routines.json`, la rutina movida
+  lleva su `projectPath` nuevo (y sin `code` si se movió a mano), y las ejecuciones, el campo opcional
+  `projectPath`; una versión anterior lee la rutina movida como cualquier otra e ignora el campo.
   **`propose_routine`:** en una sesión con la pestaña (abierta y de Battuta: también una que responde
   a otra o coordina otras), comprueba la propuesta antes de abrir nada y, en la cola del borrador, sin borrador
   crea uno y lo rellena; nunca entra en «Esperan tu sí». Con un borrador abierto lo rellena y emite

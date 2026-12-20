@@ -2089,14 +2089,18 @@ de Skills, con todo su formulario; se guarda sobre lo que abriste y, si cambió,
 **Cambiar una rutina de proyecto.** En Ajustes, **Proyecto** ofrece los proyectos que tienes en
 Battuta. Al elegir otro se mueve la misma rutina: conserva su historial de ejecuciones y no se crea
 otra. Desde entonces sus ejecuciones corren en ese proyecto (las de una rutina con IA abren allí su
-sesión). Si es una rutina automática, su código se vuelve a aprobar en el proyecto nuevo: guardar el
-cambio cuenta como tu sí, igual que al aceptar una orden nueva. Una rutina que corre en un worktree
+sesión). Si es una rutina automática, moverla a mano no aprueba su código: la primera ejecución en el
+proyecto nuevo se para y te pide permiso en Te toca, con los ficheros que va a ejecutar, como cuando
+su código cambia; al pulsar «Permitir», corre. Solo aceptar una tarjeta que dice «Pasa al proyecto …»
+aprueba su código allí, igual que al aceptar una orden nueva. Si lanza una receta, la receta tiene que
+poder lanzarse en el proyecto nuevo, y los ficheros del proyecto anterior que le adjuntaste se quitan.
+Las ejecuciones de antes siguen abriendo lo que dejaron en el proyecto donde corrieron. Una rutina que corre en un worktree
 solo pasa a un proyecto con git, y una rutina con pasos (un flujo) no cambia de proyecto. Es el
 arreglo cuando una rutina automática usa un fichero de otro proyecto y falla con «usa un fichero de
 fuera del proyecto»: con **Arreglarla**, la sesión puede proponerte moverla al proyecto donde está
 ese fichero, y la tarjeta lo dice («Pasa al proyecto …»). En la pestaña Automatizar de una sesión,
-el formulario de un cambio también tiene el campo Proyecto; nada se guarda hasta que pulsas
-**Guardar**.
+el formulario de un cambio también tiene el campo Proyecto, y «Probar» prueba en el proyecto que dice;
+nada se guarda hasta que pulsas **Guardar**.
 
 **✦ Editar con IA**, en la barra del lienzo de una pieza tuya, abre la sesión que lo creó, con el
 formulario cargado. En una rutina, las ✦ de Ajustes («Mejorarla con IA» o «Cambiarlo con IA») hacen
