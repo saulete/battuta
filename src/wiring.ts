@@ -1,4 +1,5 @@
 import { ShortQuestions } from './core/short-question.ts';
+import { shellLine } from './core/permissions.ts';
 import { MailService } from './core/mail/index.ts';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -433,6 +434,9 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     setRoutinesRef: (r) => { routinesRef = r; },
     runFlow: (r, runId) => (flowRunRef ? flowRunRef(r, runId) : Promise.resolve({ status: 'failed' as const, error: 'no-flows' })),
     heldLimits,
+    // A script's code that changed, through the one door of trust: its command where it runs, in its project.
+    codeTrusted: (r, cwd) => access.trusted({ kind: 'routine', id: r.id, for: access.actor().id }, { kind: 'program', command: shellLine(r.command ?? []), cwd, roots: [...new Set([cwd, r.projectPath])], said: `${r.name} · ${shellLine(r.command ?? [])}`.slice(0, 300) }),
+    getLang: () => lang.get(),
   });
   const { routinesFit, routineScriptEnv, routinesForEvent, routines, routinePlaceForbidden, baseFolder, baseById, personsFolder, python, setPageRefresh } = routinesPhase;
   personsFolderRef = personsFolder;

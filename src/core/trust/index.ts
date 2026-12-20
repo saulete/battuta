@@ -6,7 +6,7 @@ import { foldCase, realSpelling, withinFolded } from '../../system/fsinfo.ts';
  * «Confiar en lo que hago en mi ordenador» (spec 6): what Battuta would otherwise ask the person, as
  * its one door (`Access.trusted`) reads it, and the rule of what still asks with the setting on. The
  * callers say what they know (where a file is, a command and where it runs, a request's method, a
- * tool's kind); the rule is here, the same for every card and every assistant.
+ * tool's kind, a program Battuta runs by itself); the rule is here, the same for every card and every assistant.
  *
  * A convenience, not a closed box: the rule reads commands, not what a program does inside, so code
  * the session writes or runs inline (a script, `python -c`, `node -e`) can read and send anything this
@@ -36,7 +36,14 @@ export type TrustAsk =
    * reaches the web, a connector or the private network, or runs where several people share the
    * server: trust covers only what stays inside the person's computer.
    */
-  | { kind: 'flow-code'; goesOut: boolean };
+  | { kind: 'flow-code'; goesOut: boolean }
+  /**
+   * A program of a project that Battuta runs by itself, with no card in front of the person (a
+   * routine's script whose code changed since their yes): its command where it runs, working in its
+   * project (`roots`). It asks as that line would in a session, and also when it would run anywhere
+   * but a place it works in: never in a folder of the system or a whole home.
+   */
+  | { kind: 'program'; command: string; cwd: string; roots: readonly string[] };
 
 const READS = new Set(['GET', 'HEAD']);
 
@@ -63,6 +70,7 @@ export function stillAsks(a: TrustAsk, homes: readonly string[] = [], forbidden:
     case 'web': return !!a.keys || !READS.has(a.method.toUpperCase());
     case 'connector-tool': return !a.readOnly;
     case 'flow-code': return a.goesOut;
+    case 'program': return !workPlaces(a.roots, homes).some((p) => withinFolded(realSpelling(a.cwd), p)) || commandAsks(a.command, a.cwd, a.roots, homes, forbidden);
     default: return true;
   }
 }

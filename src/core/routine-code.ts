@@ -11,12 +11,20 @@ import type { RoutineCodeView } from '../shared/api.ts';
  * runs in. A run whose code prints otherwise does not start: it fails with `code-changed`
  * (`code-unapproved` for a routine from before, which has no print yet) and waits in Te toca, where the
  * person approves the code as it is where it runs: the project's folder, or, for a new worktree, what
- * the refused run found there (`codeSeen`), so the next run from the same commit runs.
+ * the refused run found there (`codeSeen`), so the next run from the same commit runs. With the owner's
+ * «Confiar en lo que hago en mi ordenador» on (its one door, `Access.trusted`), a code that changed or
+ * has no print yet does not stop the run: it is bound as it is and the run's log says so.
  */
 
 /** What the rule reads of a command's code in a folder. */
 export interface CodeView { print: string; parts?: Record<string, string>; files?: string[]; code?: { file: string; text: string } }
 type CodeOf = ((r: Routine, cwd: string) => Promise<CodeView | { error: string }>) | undefined;
+/**
+ * The rule's ports: how a command's code reads in a folder, and «Confiar en lo que hago en mi
+ * ordenador» (spec 6): whether the routine's owner lets its code as it is in `cwd` run without the card
+ * (`Access.trusted`, the one door; absent: never).
+ */
+export interface CodePorts { codeOf?: CodeOf; codeTrusted?: ((r: Routine, cwd: string) => boolean) | undefined }
 
 const bound = (v: CodeView, at: number): NonNullable<Routine['code']> => ({ print: v.print, at, ...(v.parts ? { parts: v.parts } : {}) });
 
@@ -29,27 +37,34 @@ export async function scriptCode(codeOf: CodeOf, r: Routine, at: number): Promis
 /**
  * After a change: bound again to a new command, or when it becomes a script; else as it was. Moved to
  * another project, its code is another folder's: an accepted proposal whose card said «Pasa al proyecto
- * …» (`approve`) binds it there; a move by hand (Ajustes, its «Deshacer», a save without a proposal)
- * binds nothing and forgets the approval, so the first run there asks for the card (`code-unapproved`).
+ * …» (`approve`) binds it there, and so does the owner's trust (`codeTrusted`); a move by hand without
+ * either (Ajustes, its «Deshacer», a save without a proposal) binds nothing and forgets the approval,
+ * so the first run there asks for the card (`code-unapproved`).
  */
-export async function rebound(codeOf: CodeOf, before: Routine, r: Routine, at: number, approve = false): Promise<void> {
+export async function rebound(d: CodePorts, before: Routine, r: Routine, at: number, approve = false): Promise<void> {
   if (r.kind !== 'script') return;
   const moved = before.projectPath !== r.projectPath;
-  if (moved && !approve) { delete r.code; delete r.codeSeen; return; }
+  if (moved && !approve && !d.codeTrusted?.(r, r.projectPath)) { delete r.code; delete r.codeSeen; return; }
   if (!moved && before.kind === 'script' && JSON.stringify(before.command ?? []) === JSON.stringify(r.command ?? [])) return;
-  r.code = await scriptCode(codeOf, r, at);
+  r.code = await scriptCode(d.codeOf, r, at);
   delete r.codeSeen;
 }
 
-/** Why a script routine's run must not start in `cwd`: its code changed, it has none approved, or it cannot be watched; null when it may. */
-export async function codeRefusal(codeOf: CodeOf, r: Routine, cwd: string): Promise<string | null> {
-  if (r.kind !== 'script' || !codeOf) return null;
-  const now = await codeOf(r, cwd).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
-  if ('error' in now) return now.error;
-  if (now.print === r.code?.print) return null;
+/**
+ * Whether a script routine's run may start in `cwd`: `refused` says why not (its code changed, it has
+ * none approved, or it cannot be watched). With the owner's trust on, a changed or unapproved code that
+ * can be watched is bound as «Permitir» binds it and runs (`codeTrusted`: its log says so); code that
+ * cannot be watched never passes.
+ */
+export async function codeRefusal(d: CodePorts, r: Routine, cwd: string, at: number): Promise<{ refused?: string; codeTrusted?: true }> {
+  if (r.kind !== 'script' || !d.codeOf) return {};
+  const now = await d.codeOf(r, cwd).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+  if ('error' in now) return { refused: now.error };
+  if (now.print === r.code?.print) return {};
+  if (d.codeTrusted?.(r, cwd)) { r.code = bound(now, at); delete r.codeSeen; return { codeTrusted: true }; }
   // Not its project's folder (a new worktree): the card shows, and «Permitir» binds, what this run found.
   if (cwd !== r.projectPath) r.codeSeen = { print: now.print, ...(now.parts ? { parts: now.parts } : {}), files: (now.files ?? []).slice(0, 64), ...(now.code ? { code: { file: now.code.file, text: now.code.text.slice(0, 5000) } } : {}) };
-  return r.code ? 'code-changed' : 'code-unapproved';
+  return { refused: r.code ? 'code-changed' : 'code-unapproved' };
 }
 
 /** What the card approves: what the refused run found in its worktree, or the project's code as it is now. */

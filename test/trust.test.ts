@@ -289,3 +289,13 @@ test('trust (push): only to the branch\'s own remote; a URL, a path, another rem
   assert.equal(commandAsks('git push upstream battuta/confiar', tree, [tree], [HOME], FORBIDDEN), true);
   assert.equal(commandAsks('git push origin battuta/confiar', OUT, [OUT], [HOME], FORBIDDEN), true, 'not a repository');
 });
+
+test('trust: a program of a project Battuta runs by itself (a routine\'s script) passes in its project, never in a folder of the system or a whole home', () => {
+  const program = (command: string, cwd: string) => stillAsks({ kind: 'program', command, cwd, roots: [cwd] }, [HOME], FORBIDDEN);
+  assert.equal(program('node scripts/informe.mjs', W), false, 'its own code in its project');
+  assert.equal(program('node scripts/informe.mjs', HOME), true, 'a whole home is never a place it works in');
+  assert.equal(program('node informe.mjs', join(HOME, 'Documents')), true, 'nor Documents');
+  assert.equal(program('node informe.mjs', '/'), true, 'nor the disk\'s root');
+  assert.equal(program(`rm -rf ${OUT}`, W), true, 'what a session\'s line would ask still asks');
+  assert.equal(program(`node ${join(HOME, '.battuta', 'x.mjs')}`, W), true, 'Battuta\'s data, named');
+});
