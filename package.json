@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.15.0",
-    "@anthropic-ai/claude-agent-sdk": "0.3.347",
+    "@anthropic-ai/claude-agent-sdk": "0.3.352",
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-css": "6.3.1",
@@ -52,10 +52,10 @@
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/source-serif-4": "5.3.2",
     "@fontsource/ibm-plex-mono": "5.3.2",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@preact/signals": "2.12.0",
     "@simplewebauthn/browser": "14.2.0",
-    "@simplewebauthn/server": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
     "codemirror": "6.0.2",
@@ -78,7 +78,7 @@
     "axe-core": "4.14.1",
     "jsdom": "31.3.0",
     "pg": "8.23.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "allowScripts": {
     "esbuild": false,
