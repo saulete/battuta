@@ -21,9 +21,10 @@ import type { Route } from '../server/http.ts';
  * network. 7: the optional `auth.administers`, who acts on the whole server (its settings, system
  * programs, restart and updates); without it, nobody does from the page. 8: apps (core/apps): an app
  * declares in its manifest and its server entry what it brings, and the optional `apps` names the
- * folders of the apps an extension brings, the same for every person it serves.
+ * folders of the apps an extension brings, the same for every person it serves. 9: the app kit's
+ * `pdf` and `pageFile`; an app or extension that declares 8 keeps working with what it had.
  */
-export const CONTRACT_VERSION = 8;
+export const CONTRACT_VERSION = 9;
 /** The oldest contract an extension may have been built for: what it uses is still the same. */
 export const CONTRACT_OLDEST = 1;
 

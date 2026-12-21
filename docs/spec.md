@@ -527,7 +527,7 @@ de esa misma cuenta. Cómo se publica y se firma una versión, en `docs/releasin
 
 **Contrato de extensión** (`src/core/extension.ts`, `src/core/tenancy.ts`). Es una promesa pública y
 estable: una capa externa (la de equipos) se monta sobre el núcleo sin tocarlo, y el núcleo nunca
-importa lo privado. Lleva versión: el núcleo da `contractVersion` (hoy 8) en el contexto que recibe
+importa lo privado. Lleva versión: el núcleo da `contractVersion` (hoy 9) en el contexto que recibe
 la extensión, y la extensión puede declarar `contract`, la versión para la que se hizo (sin ella,
 1). La 3 añade el hueco `dataStore`; la 4 añade un `purpose` más a `spawnAgent`: `connector`, para un
 conector local; la 5 añade el acceso `callback`, para la vuelta de una cuenta: la capa que sirve a
@@ -548,7 +548,8 @@ correo, en su carpeta de datos. Cada núcleo guarda en ese `settings.json` solo 
 cambió, sobre lo que el fichero tiene en ese momento (`src/core/settings-file.ts`), y cada 2 s mira
 si otro lo cambió y lo toma, salvo lo que él está cambiando: nada vuelve a un valor viejo y un ajuste
 apagado por otro deja de usarse sin reiniciar. La 8 añade las aplicaciones (abajo, «Aplicaciones») y
-`apps`, las carpetas de las que trae la extensión. Una extensión que declara 1, 2 o 3 tiene un lanzador que no conoce el conector: sus
+`apps`, las carpetas de las que trae la extensión. La 9 añade al kit de las aplicaciones `pdf` y `pageFile`; una aplicación o
+extensión que declara 8 sigue cargando y funcionando con lo que tenía. Una extensión que declara 1, 2 o 3 tiene un lanzador que no conoce el conector: sus
 conectores locales no arrancan, y se dice; nunca se arrancan por fuera del lanzador. La versión solo
 sube cuando se añade algo; nada se quita ni cambia de significado sin una versión que lo diga. Una extensión hecha para una versión mayor que la del núcleo, o para una que el
 núcleo ya no habla, no carga, con un mensaje claro en cada caso. `BATTUTA_EXTENSION` nombra el
@@ -708,10 +709,14 @@ conoce ninguna por su nombre: todas pasan por el mismo registro.
   páginas con su cabecera y su pie; sin navegador ni librerías, igual en el escritorio, un servidor o
   un contenedor sin Chrome; con las fuentes estándar del PDF, sin incrustar, que escriben las lenguas
   de Europa occidental: un carácter que no tienen sale como el más parecido o `?`, y un bloque lleno
-  `█` como una caja negra; el mismo documento da los mismos bytes; hasta 3000 páginas y 200 MB, y no
-  lleva etiquetas de accesibilidad); una página como un solo fichero HTML que se abre sin red, igual
+  `█` como una caja negra, también en un dibujo, la cabecera o el pie; un acento guardado aparte de su
+  letra se junta con ella; el mismo documento da los mismos bytes; hasta 3000 páginas y 200 MB; una
+  imagen de más de 40 millones de píxeles se rechaza por su cabecera, sin descomprimirla, y un PNG
+  nunca se descomprime más allá del tamaño que dice; no lleva etiquetas de accesibilidad; se escribe
+  de una vez, sin soltar el servidor mientras tanto: unas 2.200 páginas, cerca de 2 s); una página como un solo fichero HTML que se abre sin red, igual
   que la descarga de Entregables (`pageFile`: su receta comprobada por las mismas reglas, con el motor
-  de páginas dentro; sin la página compilada, `503 no-page-engine`); la red, sin este ordenador ni su red (una
+  de páginas dentro; sin la página compilada, `503 no-page-engine`; con `{ neutral: true }`, los textos
+  del motor que nombran a Battuta dicen «el sistema», para un fichero que sale sin la marca); la red, sin este ordenador ni su red (una
   dirección así se rechaza ya escrita, con el código `address`, y por la red al resolver su nombre); dejar un
   borrador en el correo de la persona, nunca enviarlo; y con qué responden sus rutas (`HttpError`,
   `sendJson`). La carpeta de una sesión que abre y el fichero que guarda se miran también por su ruta

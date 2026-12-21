@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { AppRecord, appStore, checkManifest, makeKit, reservedIds, routesProblem, type KitServices } from '../src/core/apps/index.ts';
 import { HttpError, octetStream, sendEmpty, sendJson } from '../src/server/http.ts';
 import { BATTUTA_TOOLS } from '../src/shared/mcp-tools.ts';
+import { CONTRACT_VERSION } from '../src/core/extension.ts';
 import { prepareApps } from '../src/wiring/apps.ts';
 import type { AppState } from '../src/shared/api/state.ts';
 import type { DataStore } from '../src/core/data-store.ts';
@@ -94,6 +95,11 @@ test('a manifest: its id is not one of Battuta\'s names, its contract is one thi
   assert.match(String(checkManifest({ ...m, names: { es: long, en: 'y' } }, reserved)), /names\.es/);
   assert.match(String(checkManifest({ ...m, id: 'Ejemplo' }, reserved)), /lower-case/);
   assert.match(String(checkManifest({ ...m, contract: 99 }, reserved)), /update Battuta/);
+  // 9 adds the kit's `pdf` and `pageFile`: an app made for 8 still loads with what it had.
+  assert.equal(CONTRACT_VERSION, 9);
+  assert.equal(m.contract, 8);
+  assert.equal(typeof checkManifest({ ...m, contract: 9 }, reserved), 'object');
+  assert.match(String(checkManifest({ ...m, contract: 10 }, reserved)), /made for contract 10; this Battuta speaks contract 9/);
   assert.match(String(checkManifest({ ...m, contract: 7 }, reserved)), /before apps existed/);
   assert.match(String(checkManifest({ ...m, projectsFolder: '../fuera' }, reserved)), /projects folder/);
   assert.match(String(checkManifest({ ...m, server: '../outside.ts' }, reserved)), /not valid/);
