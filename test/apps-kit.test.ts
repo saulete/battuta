@@ -116,7 +116,7 @@ test('the kit: a page as a neutral file, the engine\'s words that name the produ
     assert.match(html, /`en el sistema`/);
     assert.match(html, /battuta-page-data/, 'what is never shown stays');
     assert.match(html, /battuta_kind/);
-    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+    const script = /<script>([\s\S]*?)<\/script>/i.exec(html)![1]!;
     const allowed = /script-src '(sha256-[^']+)'/.exec(html)![1]!;
     assert.equal(allowed, `sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}`, 'the rewritten script is the one its policy lets run');
     const en = await x.kit.pageFile(recipe, { lang: 'en' }, { sheet }, { neutral: true });
