@@ -93,6 +93,22 @@ function line(pieces: (Piece & { x: number })[], size: number, lead: number): Li
 
 export const heightOf = (lines: Line[]) => lines.reduce((n, l) => n + l.height, 0);
 
+/** One run on one line from its baseline: text and covered names in order, a block a box as wide as its advance. */
+export function drawRun(ops: Op[], text: string, font: FontStyle, size: number, color: string, x: number, y: number): void {
+  let at = x;
+  for (const seg of text.split(new RegExp(`(${BLOCK}+)`))) {
+    if (!seg) continue;
+    if (seg[0] === BLOCK) {
+      const w = (seg.length * BLOCK_WIDTH * size) / 1000;
+      ops.push({ k: 'rect', x: at, y: y - size * 0.74, w, h: size * 0.94, fill: color });
+      at += w;
+    } else {
+      if (seg.trim()) ops.push({ k: 'text', x: at, y, text: seg, font, size, color });
+      at += widthOf(seg, font, size);
+    }
+  }
+}
+
 /** Draws lines from `y` (the top of the first): the text, the blocks that cover names, the links' places. */
 export function drawLines(ops: Op[], lines: Line[], x: number, y: number, width: number, align: 'left' | 'center' | 'right' = 'left'): void {
   let top = y;
@@ -103,19 +119,7 @@ export function drawLines(ops: Op[], lines: Line[], x: number, y: number, width:
       const size = shown(p.look);
       const px = x + dx + p.x;
       const py = p.look.sup ? baseline - p.look.size * 0.36 : baseline;
-      // Text and covered names in order: a block is a box as wide as its advance.
-      let at = px;
-      for (const seg of p.text.split(new RegExp(`(${BLOCK}+)`))) {
-        if (!seg) continue;
-        if (seg[0] === BLOCK) {
-          const w = (seg.length * BLOCK_WIDTH * size) / 1000;
-          ops.push({ k: 'rect', x: at, y: py - size * 0.74, w, h: size * 0.94, fill: p.look.color });
-          at += w;
-        } else {
-          if (seg.trim()) ops.push({ k: 'text', x: at, y: py, text: seg, font: p.look, size, color: p.look.color });
-          at += widthOf(seg, p.look, size);
-        }
-      }
+      drawRun(ops, p.text, p.look, size, p.look.color, px, py);
       if (p.look.link && p.text.trim()) ops.push({ k: 'link', x: px, y: py - size * 0.85, w: p.w, h: size * 1.1, uri: p.look.link });
     }
     top += l.height;

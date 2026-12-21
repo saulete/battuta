@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { extractText, getDocumentProxy, getResolvedPDFJS } from 'unpdf';
 import { PdfError, renderPdf, type PdfBlock, type PdfDocument } from '../src/core/pdf/index.ts';
 
@@ -12,11 +12,11 @@ import { PdfError, renderPdf, type PdfBlock, type PdfDocument } from '../src/cor
 /** An 8×4 red JPEG. */
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAABAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgABAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMACQkJCQkJEAkJEBYQEBAWHhYWFhYeJh4eHh4eJi4mJiYmJiYuLi4uLi4uLjc3Nzc3N0BAQEBASEhISEhISEhISP/bAEMBCwwMEhESHxERH0szKjNLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS//dAAQAAf/aAAwDAQACEQMRAD8A5WiiivKPvj//2Q==', 'base64');
 
-/** A PNG made here: RGBA (alpha) or RGB, each row with the filter given. */
-function png(w: number, h: number, alpha: boolean, filter = 0): Uint8Array {
+/** A PNG made here: RGBA (alpha) or RGB, each row with the filter given; `idat` replaces its image data. */
+function png(w: number, h: number, alpha: boolean, filter = 0, idat?: Buffer): Uint8Array {
   const ch = alpha ? 4 : 3;
   const rows: number[] = [];
-  for (let y = 0; y < h; y++) {
+  for (let y = 0; y < (idat ? 0 : h); y++) {
     rows.push(filter);
     for (let x = 0; x < w; x++) rows.push(...(alpha ? [0, 120, 200, x % 2 ? 255 : 80] : [0, 120, 200]));
   }
@@ -25,7 +25,7 @@ function png(w: number, h: number, alpha: boolean, filter = 0): Uint8Array {
   const chunk = (type: string, data: Buffer) => { const t = Buffer.concat([Buffer.from(type, 'latin1'), data]); const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc(t)); return Buffer.concat([len, t, c]); };
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = alpha ? 6 : 2;
   void ch;
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.from(rows))), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', idat ?? deflateSync(Buffer.from(rows))), chunk('IEND', Buffer.alloc(0))]);
 }
 
 async function read(bytes: Uint8Array) {
@@ -34,38 +34,49 @@ async function read(bytes: Uint8Array) {
   return { pdf, pages: totalPages, text: text as string[] };
 }
 
-const doc = (blocks: PdfBlock[], more: Partial<PdfDocument> = {}): PdfDocument => ({ title: 'Expediente de prueba', lang: 'es', blocks, ...more });
+/** The page contents as written, their streams inflated. */
+function contents(bytes: Uint8Array): string {
+  const s = Buffer.from(bytes).toString('latin1');
+  const out: string[] = [];
+  for (const m of s.matchAll(/\/Filter \/FlateDecode[^>]*>>\s*stream\n/g)) {
+    const start = m.index + m[0].length;
+    try { out.push(inflateSync(Buffer.from(s.slice(start, s.indexOf('endstream', start)), 'latin1')).toString('latin1')); } catch { /* a picture's data */ }
+  }
+  return out.join('\n');
+}
+
+const doc = (blocks: PdfBlock[], more: Partial<PdfDocument> = {}): PdfDocument => ({ title: 'Informe de prueba', lang: 'es', blocks, ...more });
 
 test('a cover without header or footer, the contents with the page each part landed on, and every other page numbered «n / total»', async () => {
-  const facts = Array.from({ length: 120 }, (_, i) => `Hecho número ${i + 1}, con su fuente y su fecha.`);
+  const facts = Array.from({ length: 120 }, (_, i) => `Punto número ${i + 1}, con su nota y su fecha.`);
   const r = renderPdf(doc([
     { type: 'space', size: 150 },
-    { type: 'title', text: 'Caso de prueba' },
-    { type: 'paragraph', text: '¿Qué se sabe?', italic: true },
-    { type: 'fields', rows: [{ label: 'Tipo de trabajo', value: 'Periodismo' }] },
-    { type: 'notice', text: 'Presunción de inocencia.' },
+    { type: 'title', text: 'Documento de prueba' },
+    { type: 'paragraph', text: '¿Qué contiene?', italic: true },
+    { type: 'fields', rows: [{ label: 'Tipo', value: 'Ejemplo' }] },
+    { type: 'notice', text: 'Un aviso en la portada.' },
     { type: 'pageBreak' },
     { type: 'heading', level: 2, text: 'Índice' },
-    { type: 'contents', entries: [{ anchor: 'hechos', text: 'Hechos', level: 1, note: '120' }, { anchor: 'dudas', text: 'Dudas', level: 2 }] },
-    { type: 'heading', level: 1, text: 'Hechos', anchor: 'hechos', bookmark: true },
+    { type: 'contents', entries: [{ anchor: 'puntos', text: 'Puntos', level: 1, note: '120' }, { anchor: 'preguntas', text: 'Preguntas', level: 2 }] },
+    { type: 'heading', level: 1, text: 'Puntos', anchor: 'puntos', bookmark: true },
     { type: 'list', ordered: true, items: facts },
-    { type: 'heading', level: 1, text: 'Dudas', anchor: 'dudas', bookmark: true },
+    { type: 'heading', level: 1, text: 'Preguntas', anchor: 'preguntas', bookmark: true },
     { type: 'paragraph', text: 'Lo que falta saber.' },
-  ], { header: { left: 'Caso de prueba', right: 'Confidencial' }, footer: { left: 'Expediente', right: '{page} / {pages}' }, plain: 1 }));
+  ], { header: { left: 'Documento de prueba', right: 'Confidencial' }, footer: { left: 'Informe', right: '{page} / {pages}' }, plain: 1 }));
   const { pdf, pages, text } = await read(r.bytes);
   assert.equal(pages, r.pages);
   assert.ok(pages >= 5, 'the list goes on over several pages');
-  assert.match(text[0]!, /Caso de prueba/);
+  assert.match(text[0]!, /Documento de prueba/);
   assert.doesNotMatch(text[0]!, /Confidencial|\d+ \/ \d+/, 'the cover goes bare');
   for (let i = 1; i < pages; i++) assert.match(text[i]!, new RegExp(`${i + 1} / ${pages}`), `page ${i + 1} is numbered`);
-  const hechos = text.findIndex((t, i) => i > 1 && /^Hechos/m.test(t)) + 1;
-  const dudas = text.findIndex((t, i) => i > 1 && /^Dudas/m.test(t)) + 1;
-  assert.equal(hechos, 3, 'a chapter starts its own page');
-  assert.match(text[1]!, new RegExp(`Hechos · 120 ${hechos}`));
-  assert.match(text[1]!, new RegExp(`Dudas ${dudas}`));
-  assert.ok(text.join('\n').includes('Hecho número 120'));
+  const puntos = text.findIndex((t, i) => i > 1 && /^Puntos/m.test(t)) + 1;
+  const preguntas = text.findIndex((t, i) => i > 1 && /^Preguntas/m.test(t)) + 1;
+  assert.equal(puntos, 3, 'a chapter starts its own page');
+  assert.match(text[1]!, new RegExp(`Puntos · 120 ${puntos}`));
+  assert.match(text[1]!, new RegExp(`Preguntas ${preguntas}`));
+  assert.ok(text.join('\n').includes('Punto número 120'));
   const outline = await pdf.getOutline();
-  assert.deepEqual(outline.map((o: { title: string }) => o.title), ['Hechos', 'Dudas']);
+  assert.deepEqual(outline.map((o: { title: string }) => o.title), ['Puntos', 'Preguntas']);
   const links = await (await pdf.getPage(2)).getAnnotations();
   assert.equal(links.filter((a: { dest?: unknown }) => a.dest).length, 2, 'each entry of the contents goes to its page');
 });
@@ -73,10 +84,10 @@ test('a cover without header or footer, the contents with the page each part lan
 test('a table repeats its header on every page it crosses, and a row taller than a page goes on in slices', async () => {
   const rows = Array.from({ length: 90 }, (_, i) => [String(i + 1), `Fila ${i + 1}`]);
   const tall = Array.from({ length: 140 }, (_, i) => `línea ${i + 1}`).join('\n');
-  const r = renderPdf(doc([{ type: 'table', columns: [{ weight: 1, align: 'right' }, { weight: 4 }], header: ['Número', 'Hecho'], rows: [...rows, ['91', tall]] }]));
+  const r = renderPdf(doc([{ type: 'table', columns: [{ weight: 1, align: 'right' }, { weight: 4 }], header: ['Número', 'Texto'], rows: [...rows, ['91', tall]] }]));
   const { pages, text } = await read(r.bytes);
   assert.ok(pages >= 4);
-  for (const t of text) assert.match(t, /Número Hecho/, 'every page has the header');
+  for (const t of text) assert.match(t, /Número Texto/, 'every page has the header');
   const all = text.join('\n');
   assert.ok(all.includes('Fila 90') && all.includes('línea 1') && all.includes('línea 140'));
 });
@@ -149,4 +160,30 @@ test('an empty document is one blank page; a letter-size one has its own size', 
   assert.equal(pages, 1);
   const { pdf } = await read(renderPdf(doc([{ type: 'paragraph', text: 'x' }], { size: 'letter', font: 'sans' })).bytes);
   assert.deepEqual((await pdf.getPage(1)).view, [0, 0, 612, 792]);
+});
+
+test('a picture bigger than the writer reads is refused from its header, and image data longer than its size says too', () => {
+  const t = Date.now();
+  // A few bytes that say 20000 × 20000 with transparency: decoded, 1.6 GB.
+  const huge = png(20000, 20000, true, 0, deflateSync(Buffer.alloc(64)));
+  assert.throws(() => renderPdf(doc([{ type: 'image', data: huge }])), (e) => e instanceof PdfError && e.code === 'image');
+  assert.throws(() => renderPdf(doc([{ type: 'drawing', width: 10, height: 10, shapes: [{ kind: 'image', x: 0, y: 0, w: 10, h: 10, data: png(20000, 20000, false, 0, deflateSync(Buffer.alloc(64))) }] }])), (e) => e instanceof PdfError && e.code === 'image');
+  // 4 × 4 that inflates to 8 MB.
+  const bomb = png(4, 4, true, 0, deflateSync(Buffer.alloc(8 * 1024 * 1024)));
+  assert.throws(() => renderPdf(doc([{ type: 'image', data: bomb }])), (e) => e instanceof PdfError && e.code === 'image');
+  assert.ok(Date.now() - t < 2000, 'refused without decoding');
+});
+
+test('accents written apart come out whole; a covered name in a drawing, the header and the footer is a box, never a «?»', async () => {
+  const r = renderPdf(doc([
+    { type: 'paragraph', text: 'Jose\u0301 Nu\u0301n\u0303ez' },
+    { type: 'drawing', width: 200, height: 40, shapes: [{ kind: 'text', x: 0, y: 20, text: 'Lo vio ████' }] },
+  ], { header: { left: 'Arriba ██' }, footer: { left: 'Abajo ███' } }));
+  const { text } = await read(r.bytes);
+  const all = text.join('\n');
+  assert.match(all, /José Núñez/);
+  assert.doesNotMatch(all, /\?/);
+  const c = contents(r.bytes);
+  assert.doesNotMatch(c, /\([^)]*\?[^)]*\) Tj/, 'no block is written as a letter');
+  assert.ok((c.match(/ re f Q/g) ?? []).length >= 3, 'each covered run is a filled box');
 });

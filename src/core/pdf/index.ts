@@ -1,7 +1,7 @@
 import { boxesOf, type Env } from './blocks.ts';
 import { plain, widthOf } from './fonts.ts';
 import { drawPages, paginate } from './layout.ts';
-import { MUTED } from './text.ts';
+import { drawRun, MUTED } from './text.ts';
 import type { PdfDocument, PdfResult } from './types.ts';
 import { writeFile, type Op } from './writer.ts';
 
@@ -33,8 +33,8 @@ export function renderPdf(doc: PdfDocument, limits: PdfLimits = PDF_LIMITS): Pdf
     const row = (o: { left?: string; right?: string } | undefined, y: number) => {
       const left = fill(o?.left, index + 1, count);
       const right = fill(o?.right, index + 1, count);
-      if (left) ops.push({ k: 'text', x: MARGIN.x, y, text: left, font, size, color: MUTED });
-      if (right) ops.push({ k: 'text', x: W - MARGIN.x - widthOf(right, font, size), y, text: right, font, size, color: MUTED });
+      if (left) drawRun(ops, left, font, size, MUTED, MARGIN.x, y);
+      if (right) drawRun(ops, right, font, size, MUTED, W - MARGIN.x - widthOf(right, font, size), y);
     };
     row(doc.header, 38);
     if (doc.footer?.left || doc.footer?.right) {

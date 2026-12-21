@@ -17,6 +17,15 @@ export interface PdfImage {
   mask?: { dict: string; data: Uint8Array };
 }
 
+/** The most pixels a picture may have: about 40 megapixels, what a decoded RGBA picture holds in 160 MB. */
+export const MAX_PIXELS = 40_000_000;
+
+/** A picture that says it is bigger than the writer reads is refused from its header, before anything is decoded. */
+function sized<T extends { width: number; height: number }>(p: T): T {
+  if (p.width * p.height > MAX_PIXELS) throw new PdfError('image', `a picture of ${p.width} × ${p.height}`);
+  return p;
+}
+
 export function readImage(bytes: Uint8Array): PdfImage {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return jpeg(bytes);
   if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return png(bytes);
@@ -43,7 +52,7 @@ function jpeg(b: Uint8Array): PdfImage {
       const space = comps === 1 ? '/DeviceGray' : comps === 3 ? '/DeviceRGB' : '/DeviceCMYK';
       // Adobe's CMYK JPEGs are stored inverted.
       const decode = comps === 4 && adobe ? ' /Decode [1 0 1 0 1 0 1 0]' : '';
-      return { width, height, dict: `/ColorSpace ${space} /BitsPerComponent 8 /Filter /DCTDecode${decode}`, data: b };
+      return sized({ width, height, dict: `/ColorSpace ${space} /BitsPerComponent 8 /Filter /DCTDecode${decode}`, data: b });
     }
     i += 2 + len;
   }
@@ -74,7 +83,7 @@ function chunks(b: Uint8Array): Png {
     i += 12 + len;
   }
   if (!head || !head.width || !head.height || !idat.length) throw new PdfError('image', 'a PNG without its image');
-  return { ...head, palette, trns, idat: Buffer.concat(idat) };
+  return sized({ ...head, palette, trns, idat: Buffer.concat(idat) });
 }
 
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
@@ -102,8 +111,11 @@ function png(b: Uint8Array): PdfImage {
 
 /** A PNG with alpha, decoded to 8-bit colour rows and alpha rows. */
 function split(p: Png, channels: number): PdfImage {
-  const raw = unfilter(inflateSync(p.idat), p.width, p.height, channels, p.depth);
   const rowBytes = Math.ceil((p.width * channels * p.depth) / 8);
+  // Never more than its size says: data that inflates beyond it is refused, not decoded.
+  let inflated: Buffer;
+  try { inflated = inflateSync(p.idat, { maxOutputLength: (rowBytes + 1) * p.height + 1024 }); } catch { throw new PdfError('image', 'a PNG whose data is not its size'); }
+  const raw = unfilter(inflated, p.width, p.height, channels, p.depth);
   const n = p.width * p.height;
   const grey = p.color === 4;
   const out = p.color === 3 || p.color === 6 ? 3 : 1;
@@ -173,7 +185,7 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const width = view.getUint32(16);
     const height = view.getUint32(20);
-    if (width && height) return { width, height };
+    if (width && height) return sized({ width, height });
     throw new PdfError('image', 'a PNG without its size');
   }
   const { width, height } = readImage(bytes);

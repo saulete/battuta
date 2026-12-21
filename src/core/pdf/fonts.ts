@@ -65,7 +65,8 @@ function codeOf(ch: string): number | null {
  */
 export function plain(text: string): string {
   let out = '';
-  for (const ch of text.replace(INVISIBLE, '').replace(/\r\n?/g, '\n').replace(/\t/g, ' ')) {
+  // Accents written apart (as some systems store them) joined to their letter first.
+  for (const ch of text.normalize('NFC').replace(INVISIBLE, '').replace(/\r\n?/g, '\n').replace(/\t/g, ' ')) {
     if (ch === '\n' || ch === BLOCK || codeOf(ch) !== null) { out += ch; continue; }
     if (ch in NEAR) { out += NEAR[ch]; continue; }
     const bare = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '');

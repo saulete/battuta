@@ -1,7 +1,7 @@
 import { plain, widthOf, type Family } from './fonts.ts';
 import { imageSize } from './images.ts';
 import type { Box } from './layout.ts';
-import { drawLines, heightOf, INK, looksOf, MUTED, wrap, type Line, type Look } from './text.ts';
+import { drawLines, drawRun, heightOf, INK, looksOf, MUTED, wrap, type Line, type Look } from './text.ts';
 import type { PdfBlock, PdfShape, PdfText } from './types.ts';
 import type { Op } from './writer.ts';
 
@@ -152,7 +152,7 @@ function shape(ops: Op[], sh: PdfShape, x0: number, y0: number, s: number): void
       const text = plain(sh.text).replace(/\n/g, ' ');
       const w = widthOf(text, font, size);
       const x = sh.align === 'center' ? X(sh.x) - w / 2 : sh.align === 'right' ? X(sh.x) - w : X(sh.x);
-      ops.push({ k: 'text', x, y: Y(sh.y), text, font, size, color: sh.fill ?? INK });
+      drawRun(ops, text, font, size, sh.fill ?? INK, x, Y(sh.y));
       break;
     }
   }
