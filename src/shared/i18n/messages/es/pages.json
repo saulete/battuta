@@ -215,6 +215,9 @@
       "too-much-code": "la carpeta del programa tiene demasiado código para vigilarlo: ponlo en una carpeta suya",
       "outside-code": "el programa usa un fichero de fuera del proyecto, que no se puede vigilar: ponlo dentro del proyecto",
       "other": "no se pudo leer"
+    },
+    "neutral": {
+      "name": "el sistema"
     }
   }
 }

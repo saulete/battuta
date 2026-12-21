@@ -7,6 +7,6 @@
 export { createPageTool, CREATE_PAGE_NOTE, type CreatePageDeps } from './tool.ts';
 export type { KeptPage } from './open.ts';
 export { refreshPage, type Refreshed, type RefreshResult, type RefreshDeps, type PageRow } from './refresh.ts';
-export { pageFrame, type PageFrame } from './frame.ts';
+export { builtFrame, pageFrame, unbranded, type PageFrame } from './frame.ts';
 export { type Approvals, type Approved, type Asked, type ConnectorCalls, type Earlier, type ScriptCalls, type WebCalls, type Where } from './sources/index.ts';
 export { namedRefreshText, pageNamed, refreshNamed, routinesRefreshing, type NamedRefresh } from './named.ts';

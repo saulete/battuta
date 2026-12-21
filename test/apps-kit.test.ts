@@ -19,6 +19,8 @@ import { until } from './until.ts';
  */
 
 const PROBE = fileURLToPath(new URL('./fixtures/apps/probe', import.meta.url));
+/** The page box as the build makes it, but small: what matters is where the page is written in. */
+const FRAME = '<!doctype html>\n<html lang="es" data-skin="warm">\n<head><title>Battuta</title></head>\n<body>\n<div id="page-root"></div>\n<script>engine()</script>\n</body>\n</html>\n';
 
 async function kitWith(over: Partial<KitServices> = {}, manifest: Partial<AppManifest> = {}) {
   const t = await tempDir();
@@ -43,6 +45,7 @@ async function kitWith(over: Partial<KitServices> = {}, manifest: Partial<AppMan
     eraser: () => (within) => { eraseIn = within(); return {} as ProjectErase; },
     documentText: async () => 'texto',
     convert: async () => new Uint8Array([1]),
+    pageFrame: async () => FRAME,
     fetch: async () => new Response('ok'),
     mail: { accounts: () => [], leaveDraft: async () => ({ id: 'd', account: 'a' }) },
     http: { HttpError, sendJson, sendEmpty, octetStream },
@@ -71,12 +74,62 @@ test('the kit: a session opened with Battuta\'s context after the person\'s word
   } finally { await x.t.cleanup(); }
 });
 
+test('the kit: a document as a PDF written by Battuta, too big or with a picture it cannot read refused; a page as one HTML file, checked first', async () => {
+  const x = await kitWith();
+  try {
+    const r = await x.kit.pdf({ title: 'Informe', blocks: [{ type: 'heading', level: 1, text: 'Uno' }, { type: 'paragraph', text: 'Hola.' }] });
+    assert.equal(Buffer.from(r.bytes.subarray(0, 5)).toString('latin1'), '%PDF-');
+    assert.equal(r.pages, 1);
+    const many = Array.from({ length: 3100 }, () => ({ type: 'pageBreak' as const, }));
+    await assert.rejects(x.kit.pdf({ title: 'x', blocks: many.flatMap((b) => [{ type: 'paragraph' as const, text: 'p' }, b]) }), (e: unknown) => e instanceof HttpError && e.status === 413);
+    await assert.rejects(x.kit.pdf({ title: 'x', blocks: [{ type: 'image', data: new Uint8Array([1, 2]) }] }), (e: unknown) => e instanceof HttpError && e.status === 422);
+    const sheet = { source: { file: 'v.xlsx', readAt: '2026-12-15T07:00:00Z', modified: '2026-12-15T07:00:00Z', size: 1, sha256: 'a'.repeat(64) }, columns: [{ name: 'fecha', type: 'date' as const }, { name: 'importe', type: 'number' as const }], rows: [['2026-01-02', 5]] };
+    const recipe = { template: 'panel', title: 'Ventas <del año>', source: { file: 'v.xlsx' }, date: 'fecha', tabs: [{ id: 't', title: 'Resumen', blocks: [{ type: 'text', text: 'Hola' }] }] };
+    const html = await x.kit.pageFile(recipe, { lang: 'en', theme: 'dark' }, { sheet });
+    assert.match(html, /<title>Ventas &#60;del año&#62;<\/title>/);
+    assert.match(html, /<html lang="en" data-skin="warm" data-theme="dark">/);
+    assert.match(html, /<div id="page-root"><\/div>\n<script type="application\/json" id="battuta-page-data">\{"page":\{"battuta_page":1,"recipe":\{"template":"panel"/);
+    assert.doesNotMatch(html, /<del/, 'nothing of the recipe closes the tag it travels in');
+    await assert.rejects(x.kit.pageFile({ template: 'panel', title: 'x', tabs: [] }, { lang: 'es' }), (e: unknown) => e instanceof HttpError && e.status === 400);
+  } finally { await x.t.cleanup(); }
+  const y = await kitWith({ pageFrame: async () => null });
+  try {
+    await assert.rejects(y.kit.pageFile({ template: 'panel', title: 'x', source: { file: 'v.xlsx' }, date: 'fecha', tabs: [{ id: 't', title: 'T', blocks: [] }] }, { lang: 'es' }, { sheet: { source: { file: 'v.xlsx', readAt: '2026-12-15T07:00:00Z', modified: '2026-12-15T07:00:00Z', size: 1, sha256: 'a'.repeat(64) }, columns: [{ name: 'fecha', type: 'date' }], rows: [] } }), (e: unknown) => e instanceof HttpError && e.status === 503 && e.message === 'no-page-engine');
+  } finally { await y.t.cleanup(); }
+});
+
+test('the kit: a page as a neutral file, the engine\'s words that name the product say «el sistema», its script still the one its policy allows', async () => {
+  const { builtFrame } = await import('../src/core/pages/index.ts');
+  const { createHash } = await import('node:crypto');
+  const engine = 'show({a:"Battuta no lee esto. Battuta sí",b:\'Lo pide Battuta\',c:`en Battuta`,id:"battuta-page-data",k:"battuta_kind"})';
+  const assets = async (name: string) => ({ body: Buffer.from(name.endsWith('.js') ? engine : 'body{}') });
+  const x = await kitWith({ pageFrame: async (script) => (await builtFrame(assets, script))?.html ?? null });
+  try {
+    const sheet = { source: { file: 'v.xlsx', readAt: '2026-12-15T07:00:00Z', modified: '2026-12-15T07:00:00Z', size: 1, sha256: 'a'.repeat(64) }, columns: [{ name: 'fecha', type: 'date' as const }], rows: [] };
+    const recipe = { template: 'panel', title: 'Ventas', source: { file: 'v.xlsx' }, date: 'fecha', tabs: [{ id: 't', title: 'Resumen', blocks: [] }] };
+    const plainFile = await x.kit.pageFile(recipe, { lang: 'es' }, { sheet });
+    assert.match(plainFile, /Battuta no lee/, 'without the option, as built');
+    const html = await x.kit.pageFile(recipe, { lang: 'es' }, { sheet }, { neutral: true });
+    assert.doesNotMatch(html, /\bBattuta\b/);
+    assert.match(html, /"El sistema no lee esto\. El sistema sí"/);
+    assert.match(html, /'Lo pide el sistema'/);
+    assert.match(html, /`en el sistema`/);
+    assert.match(html, /battuta-page-data/, 'what is never shown stays');
+    assert.match(html, /battuta_kind/);
+    const script = /<script>([\s\S]*?)<\/script>/i.exec(html)![1]!;
+    const allowed = /script-src '(sha256-[^']+)'/.exec(html)![1]!;
+    assert.equal(allowed, `sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}`, 'the rewritten script is the one its policy lets run');
+    const en = await x.kit.pageFile(recipe, { lang: 'en' }, { sheet }, { neutral: true });
+    assert.match(en, /"The system no lee esto\. The system sí"/);
+  } finally { await x.t.cleanup(); }
+});
+
 test('the kit\'s network: an address of this computer or its network is refused as written, with code `address`', async () => {
   const { appServices } = await import('../src/wiring/app-services.ts');
   const { services } = appServices({
     sessions: () => null, projects: { scan: async () => [], invalidate: () => {} }, publish: () => {}, deliverables: () => { throw new Error('no'); },
     trash: () => { throw new Error('no'); }, modules: { on: () => true }, exporter: () => { throw new Error('no'); }, mail: () => { throw new Error('no'); },
-    personId: 'p', langOf: () => 'es',
+    personId: 'p', langOf: () => 'es', pageFrame: async () => null,
   });
   for (const url of ['http://127.0.0.1/secreto', 'http://192.168.1.10/panel', 'http://169.254.169.254/latest', 'file:///etc/passwd', 'https://user:pw@example.org/']) {
     await assert.rejects(services.fetch(url), (e: unknown) => (e as { code?: string }).code === 'address', url);

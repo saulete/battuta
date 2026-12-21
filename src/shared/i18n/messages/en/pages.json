@@ -215,6 +215,9 @@
       "too-much-code": "the program’s folder has too much code to watch: put it in a folder of its own",
       "outside-code": "the program uses a file outside the project, which cannot be watched: put it inside the project",
       "other": "it could not be read"
+    },
+    "neutral": {
+      "name": "the system"
     }
   }
 }

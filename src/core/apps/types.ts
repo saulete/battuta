@@ -7,7 +7,8 @@ import type { Lang } from '../../shared/i18n/t.ts';
 import type { ExportFormat } from '../../shared/export-formats.ts';
 import type { ProjectErase } from '../project-erase/index.ts';
 import type { IncomingMessage } from 'node:http';
-import type { PageWarning } from '../../shared/pages/types.ts';
+import type { PageData, PageWarning } from '../../shared/pages/types.ts';
+import type { PdfDocument, PdfResult } from '../pdf/index.ts';
 
 /**
  * The app contract (docs/spec.md, «Aplicaciones»): an app lives outside the core, in a folder the
@@ -157,6 +158,21 @@ export interface AppKit {
   documentText(name: string, bytes: Uint8Array): Promise<string>;
   /** A Markdown or CSV file as Word or Excel, by «Descargar como…»'s converter. */
   convert(name: string, bytes: Uint8Array, to: ExportFormat): Promise<Uint8Array>;
+  /**
+   * A document as a PDF file, laid out and written by Battuta (src/core/pdf/): no browser, the same
+   * on a computer, a server or a container. Too big: `HttpError(413, 'too-big', { why })`; a picture it
+   * cannot read: `HttpError(422, 'image')`.
+   */
+  pdf(doc: PdfDocument): Promise<PdfResult>;
+  /**
+   * A page as one HTML file that opens with no network, as Entregables' «Descargar» makes it: its
+   * recipe checked by the same rules (`HttpError(400, 'invalid', { at })`), drawn by the page engine
+   * written inside (`HttpError(503, 'no-page-engine')` when the page was never built). `data`: what a
+   * template that reads a source draws from (a panel's sheet); an app's own templates carry theirs in
+   * the recipe. `neutral`: for a file that leaves without the product's mark, the engine's own texts
+   * that name it say «el sistema» («the system») instead; the recipe's data stays as written.
+   */
+  pageFile(recipe: unknown, look: { lang: Lang; theme?: 'light' | 'dark' }, data?: PageData, o?: { neutral?: boolean }): Promise<string>;
   /**
    * The network, as captures need it: an address of this computer or its network is refused, as
    * written and as its name resolves; refused, it rejects with an error whose `code` is `address`.
