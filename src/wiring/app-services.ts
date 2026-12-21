@@ -40,7 +40,7 @@ export interface AppServicesDeps {
   /** The language a request is answered in (made later). */
   langOf: (req: IncomingMessage) => Lang;
   /** The page box's document as built (made later); null when the page was never built. */
-  pageFrame: () => Promise<string | null>;
+  pageFrame: (script?: (js: string) => string) => Promise<string | null>;
 }
 
 /** The pieces made after the apps are read. */
@@ -52,7 +52,7 @@ export interface LaterPieces {
   langOf: (req: IncomingMessage) => Lang;
   /** How the page restarts Battuta after installing an app (wiring/restart.ts, restartKindOf). */
   restartKind: () => 'relaunch' | 'server-restart' | null;
-  pageFrame: () => Promise<string | null>;
+  pageFrame: (script?: (js: string) => string) => Promise<string | null>;
 }
 
 /**
@@ -143,7 +143,7 @@ export function appServices(d: AppServicesDeps): { services: KitServices; canEra
     eraser: () => eraser,
     documentText: async (name, bytes) => (await d.exporter().textOf(name, bytes, 2000)).text,
     convert: async (name, bytes, to) => (await d.exporter().exportBytes(name, bytes, to)).data,
-    pageFrame: () => d.pageFrame(),
+    pageFrame: (script) => d.pageFrame(script),
     // Captures: an address of this computer or its network is refused as written, and the names that
     // resolve to one are refused by the network itself.
     fetch: (url, init) => {

@@ -350,7 +350,7 @@ export function appsDeps(o: {
     sessions: o.sessions, projects: o.projects, publish: (type, data) => o.hub.publish(type, data), modules: o.modules, personId: o.principal.id,
     deliverables: () => o.later().deliverables, trash: () => o.later().trash, exporter: () => o.later().exporter, mail: () => o.later().mail,
     langOf: (req) => o.later().langOf(req),
-    pageFrame: () => o.later().pageFrame(),
+    pageFrame: (script) => o.later().pageFrame(script),
   });
   return {
     services, canErase,

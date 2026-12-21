@@ -31,10 +31,27 @@ export interface PageFrame {
   csp: string;
 }
 
-/** The box from the page's built files, as the route serves it and an app's kit makes files with it; null when the page was never built. */
-export async function builtFrame(assets: (name: string) => Promise<{ body: Buffer } | null | undefined>): Promise<PageFrame | null> {
+/**
+ * The box from the page's built files, as the route serves it and an app's kit makes files with it;
+ * null when the page was never built. `script` rewrites the engine first (its policy then allows the
+ * rewritten one).
+ */
+export async function builtFrame(assets: (name: string) => Promise<{ body: Buffer } | null | undefined>, script?: (js: string) => string): Promise<PageFrame | null> {
   const [js, css] = await Promise.all([assets('page-engine.js'), assets('page-engine.css')]);
-  return js && css ? pageFrame(js.body.toString('utf8'), css.body.toString('utf8')) : null;
+  if (!js || !css) return null;
+  const code = js.body.toString('utf8');
+  return pageFrame(script ? script(code) : code, css.body.toString('utf8'));
+}
+
+/**
+ * The engine's texts without the product's name, for a file that leaves without its mark: each
+ * «Battuta» (the word as people read it, never an id like `battuta-page-data`) becomes `word`, with a
+ * capital where a text or a sentence starts. The engine names it only in its texts.
+ */
+export function unbranded(js: string, word: string): string {
+  const safe = word.replace(/["'`\\$<>]/g, '');
+  const capital = safe.charAt(0).toUpperCase() + safe.slice(1);
+  return js.replace(/\bBattuta\b/g, (_m, at: number) => (/(^|["'`]|[.!?]\s+|\\n)$/.test(js.slice(Math.max(0, at - 4), at)) ? capital : safe));
 }
 
 /** The box, from the engine's built script and styles (`web/dist/page-engine.*`). */

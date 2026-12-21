@@ -169,9 +169,10 @@ export interface AppKit {
    * recipe checked by the same rules (`HttpError(400, 'invalid', { at })`), drawn by the page engine
    * written inside (`HttpError(503, 'no-page-engine')` when the page was never built). `data`: what a
    * template that reads a source draws from (a panel's sheet); an app's own templates carry theirs in
-   * the recipe.
+   * the recipe. `neutral`: for a file that leaves without the product's mark, the engine's own texts
+   * that name it say «el sistema» («the system») instead; the recipe's data stays as written.
    */
-  pageFile(recipe: unknown, look: { lang: Lang; theme?: 'light' | 'dark' }, data?: PageData): Promise<string>;
+  pageFile(recipe: unknown, look: { lang: Lang; theme?: 'light' | 'dark' }, data?: PageData, o?: { neutral?: boolean }): Promise<string>;
   /**
    * The network, as captures need it: an address of this computer or its network is refused, as
    * written and as its name resolves; refused, it rejects with an error whose `code` is `address`.

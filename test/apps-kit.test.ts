@@ -98,6 +98,32 @@ test('the kit: a document as a PDF written by Battuta, too big or with a picture
   } finally { await y.t.cleanup(); }
 });
 
+test('the kit: a page as a neutral file, the engine\'s words that name the product say «el sistema», its script still the one its policy allows', async () => {
+  const { builtFrame } = await import('../src/core/pages/index.ts');
+  const { createHash } = await import('node:crypto');
+  const engine = 'show({a:"Battuta no lee esto. Battuta sí",b:\'Lo pide Battuta\',c:`en Battuta`,id:"battuta-page-data",k:"battuta_kind"})';
+  const assets = async (name: string) => ({ body: Buffer.from(name.endsWith('.js') ? engine : 'body{}') });
+  const x = await kitWith({ pageFrame: async (script) => (await builtFrame(assets, script))?.html ?? null });
+  try {
+    const sheet = { source: { file: 'v.xlsx', readAt: '2026-12-15T07:00:00Z', modified: '2026-12-15T07:00:00Z', size: 1, sha256: 'a'.repeat(64) }, columns: [{ name: 'fecha', type: 'date' as const }], rows: [] };
+    const recipe = { template: 'panel', title: 'Ventas', source: { file: 'v.xlsx' }, date: 'fecha', tabs: [{ id: 't', title: 'Resumen', blocks: [] }] };
+    const plainFile = await x.kit.pageFile(recipe, { lang: 'es' }, { sheet });
+    assert.match(plainFile, /Battuta no lee/, 'without the option, as built');
+    const html = await x.kit.pageFile(recipe, { lang: 'es' }, { sheet }, { neutral: true });
+    assert.doesNotMatch(html, /\bBattuta\b/);
+    assert.match(html, /"El sistema no lee esto\. El sistema sí"/);
+    assert.match(html, /'Lo pide el sistema'/);
+    assert.match(html, /`en el sistema`/);
+    assert.match(html, /battuta-page-data/, 'what is never shown stays');
+    assert.match(html, /battuta_kind/);
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+    const allowed = /script-src '(sha256-[^']+)'/.exec(html)![1]!;
+    assert.equal(allowed, `sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}`, 'the rewritten script is the one its policy lets run');
+    const en = await x.kit.pageFile(recipe, { lang: 'en' }, { sheet }, { neutral: true });
+    assert.match(en, /"The system no lee esto\. The system sí"/);
+  } finally { await x.t.cleanup(); }
+});
+
 test('the kit\'s network: an address of this computer or its network is refused as written, with code `address`', async () => {
   const { appServices } = await import('../src/wiring/app-services.ts');
   const { services } = appServices({

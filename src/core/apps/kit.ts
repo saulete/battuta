@@ -12,6 +12,7 @@ import { validateRecipe } from '../../shared/pages/validate.ts';
 import { singleFile } from '../../shared/pages/single-file.ts';
 import type { PageRecipe } from '../../shared/pages/types.ts';
 import { PdfError, renderPdf } from '../pdf/index.ts';
+import { unbranded } from '../pages/index.ts';
 import type { IncomingMessage } from 'node:http';
 import type { AppRecord } from './record.ts';
 import type { AppKit, AppMail, AppManifest, AppSession, AppStore } from './types.ts';
@@ -54,8 +55,8 @@ export interface KitServices {
   eraser(): ((projectsIn: () => string) => ProjectErase) | null;
   documentText(name: string, bytes: Uint8Array): Promise<string>;
   convert(name: string, bytes: Uint8Array, to: ExportFormat): Promise<Uint8Array>;
-  /** The page box's document (`/page-frame`), as built; null when the page was never built. */
-  pageFrame(): Promise<string | null>;
+  /** The page box's document (`/page-frame`), as built (its engine rewritten by `script`); null when the page was never built. */
+  pageFrame(script?: (js: string) => string): Promise<string | null>;
   fetch(url: string, init?: RequestInit): Promise<Response>;
   mail: AppMail;
   http: AppKit['http'];
@@ -160,10 +161,11 @@ export function makeKit(d: KitDeps): AppKit {
         throw e;
       }
     },
-    pageFile: async (recipe, look, data = {}) => {
+    pageFile: async (recipe, look, data = {}, o = {}) => {
       const warnings = validateRecipe(recipe, data);
       if (warnings.length) throw new HttpError(400, 'invalid', { at: warnings[0]!.at });
-      const frame = await s.pageFrame();
+      const neutral = makeT(look.lang)('pages.neutral.name');
+      const frame = await s.pageFrame(o.neutral ? (js) => unbranded(js, neutral) : undefined);
       if (!frame) throw new HttpError(503, 'no-page-engine');
       return singleFile(frame, { battuta_page: 1, recipe: recipe as PageRecipe, data }, { skin: 'warm', theme: look.theme ?? 'light', lang: look.lang });
     },
