@@ -49,8 +49,9 @@ export const shown = (c: PanelCtx, v: number | null, f?: ValueFormat) => (v === 
 /** How a measure is written: as said, else a change with its sign. */
 export const formatOf = (m: AnyMeasure, f: ValueFormat | undefined): ValueFormat | undefined => f ?? (isChange(m) ? 'change' : undefined);
 
-/** Two days as a legend says them, in the words of the time axis: «16 oct – 14 nov», with their years when they are not the same. */
+/** Two days as a legend says them, in the words of the time axis: «16 oct – 14 nov», with their years when they are not the same; a single day, once. */
 export function rangeText(c: Pick<PanelCtx, 'tr'>, w: Window): string {
+  if (w.from === w.to) return dayWords(c, w.from);
   const years = w.from.slice(0, 4) !== w.to.slice(0, 4);
   return c.tr('pages.engine.dayRange', { from: dayWords(c, w.from, years), to: dayWords(c, w.to, years) });
 }

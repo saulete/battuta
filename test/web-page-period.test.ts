@@ -104,6 +104,28 @@ describe('a panel over its period', () => {
     assert.match(text(root.querySelector('.ds-filter-bar [role="alert"]')), /El día de inicio es posterior al final/);
   });
 
+  it('offers today and yesterday first, and draws the day chosen, or says it has no data', async () => {
+    await draw(panel([
+      { type: 'indicators', items: [{ label: 'Sesiones', measure: sessions, format: 'number', compare: 'previous' }] },
+      { type: 'chart', title: 'Sesiones por día', form: 'columns', by: 'day', measure: sessions, format: 'number' },
+      { type: 'chart', title: 'Frente a antes', form: 'lines', by: 'day', compare: 'previous', measure: sessions, format: 'number' },
+    ], { filters: [{ type: 'range' }] }));
+    const period = field('Periodo') as HTMLSelectElement;
+    assert.deepEqual(Array.from(period.options).map((o) => o.textContent), ['Hoy', 'Ayer', 'Últimos 7 días', 'Últimos 30 días', 'Últimos 90 días', 'Este mes', 'El mes pasado', 'En lo que va de año', 'Personalizado']);
+    assert.equal(period.value, '30d');
+    await choose('Periodo', 'yesterday');
+    assert.deepEqual(await categories('Sesiones por día'), ['14 dic 2026']);
+    assert.match(figure('Sesiones'), /\d/);
+    assert.match(text(root.querySelector('.ds-indicator')), /frente al día anterior/);
+    // One day against another: each named once, never «13 dic – 13 dic».
+    assert.match(text(frame('Frente a antes')), /13 dic/);
+    assert.doesNotMatch(text(frame('Frente a antes')), /13 dic – 13 dic/);
+    // The data was read on the 15th and reaches the 14th.
+    await choose('Periodo', 'today');
+    assert.doesNotMatch(figure('Sesiones'), /\d/);
+    assert.equal(frame('Sesiones por día').querySelector('.ds-chart-table'), null);
+  });
+
   it('orders a chart by a column alphabetically and keeps «Otros» after the ones it shows', async () => {
     await draw(panel([{ type: 'chart', title: 'Por canal', form: 'columns', by: 'column', column: 'canal', sort: { by: 'label' }, limit: 3, others: true, period: { last: '30d' }, measure: sessions }]));
     const got = await categories('Por canal');
@@ -123,6 +145,8 @@ describe('a panel over its period', () => {
 
   it('writes the period in English for an English reader', async () => {
     await draw(panel([{ type: 'chart', title: 'By week', form: 'columns', by: 'week', period: { last: '30d' }, measure: sessions }], { filters: [{ type: 'range' }] }), 'en');
-    assert.equal((field('Period') as HTMLSelectElement).selectedOptions[0]!.textContent, 'Last 30 days');
+    const period = field('Period') as HTMLSelectElement;
+    assert.equal(period.selectedOptions[0]!.textContent, 'Last 30 days');
+    assert.deepEqual(Array.from(period.options).slice(0, 2).map((o) => o.textContent), ['Today', 'Yesterday']);
   });
 });

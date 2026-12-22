@@ -7517,11 +7517,12 @@ neutro: «el asistente», «la sesión».
       comparado con el año anterior hasta el mismo día; el tramo en curso se dibuja rayado. `period`,
       en la receta o en un bloque, lo cambia: relativo a los datos (`{ last: "30d", to?: "latest" |
       "yesterday" | "today" }`, hasta el último día que tiene cada fuente si no dice otra cosa, o hasta
-      el día en que se leyó), fijo (`{ from, to }`) o con nombre (`this_month`, `last_month`,
+      el día en que se leyó), fijo (`{ from, to }`) o con nombre (`today` y `yesterday`, ese
+      único día contado desde el día en que se leyó cada fuente, vacío si aún no tiene datos de él; `this_month`, `last_month`,
       `this_quarter`, `ytd`, contados desde hoy en la zona de cada fuente hasta su último dato: un 1 de
       diciembre, `this_month` es diciembre aunque esté vacío; o `year`, el año de siempre). Las cifras, los ejes, las líneas pequeñas, las tablas y las listas
       lo respetan, y un cruce toma el tramo que alcanzan todas sus fuentes. El filtro `range` deja a la
-      persona elegirlo (7, 30 o 90 días, este mes, el pasado, el año en curso o dos días suyos) y lo
+      persona elegirlo (hoy, ayer, 7, 30 o 90 días, este mes, el pasado, el año en curso o dos días suyos) y lo
       recalcula todo salvo los bloques con periodo propio; un panel tiene `months` o `range`, no los dos.
       `compare` (`year`, `previous` o `false`, en la receta, un bloque `indicators`, `chart` o `table`, o
       una cifra) dice con qué se compara: los mismos días un año antes o tantos días justo antes; `true`

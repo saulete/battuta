@@ -11,7 +11,7 @@ const PERIOD_FORMS = `${NAMED_PERIODS.join(', ')}, { last: "30d", to?: ${PERIOD_
 const AMOUNTS = '7d, 30d, 90d, 12w, 6m, 1y';
 /** What the person may choose in a `range` filter: a stretch up to the last day, a named period, or two dates of their own. */
 export const RANGE_CHOICES = 'custom';
-export const DEFAULT_RANGE = { options: ['7d', '30d', '90d', 'this_month', 'last_month', 'ytd', 'custom'], default: '30d' } as const;
+export const DEFAULT_RANGE = { options: ['today', 'yesterday', '7d', '30d', '90d', 'this_month', 'last_month', 'ytd', 'custom'], default: '30d' } as const;
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && ISO_DAY.test(v) && realDay(Number(v.slice(0, 4)), Number(v.slice(5, 7)), Number(v.slice(8, 10)));
 

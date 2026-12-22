@@ -71,6 +71,8 @@
       "lastMonth": "Último mes",
       "lastYears": "Últimos {n} años",
       "lastYear": "Último año",
+      "period_today": "Hoy",
+      "period_yesterday": "Ayer",
       "period_year": "Todo el año",
       "period_ytd": "En lo que va de año",
       "period_this_month": "Este mes",
