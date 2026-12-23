@@ -580,6 +580,29 @@ test('the rich editor gives every change to its caller', async () => {
   assert.equal(value, '<p>Hola</p>');
 });
 
+test('the rich editor losing the focus before it paints a text from outside does not bring the old one back', async () => {
+  const { RichEditor } = await import('../web/src/components/mail/RichEditor.tsx');
+  const root = document.createElement('div');
+  document.body.append(root);
+  const seen: string[] = [];
+  const draw = (value: string) => render(h(RichEditor, { value, onChange: (html: string) => { seen.push(html); }, label: 'Texto' }), root);
+  await act(async () => { draw('<p>Firma</p>'); });
+  const editor = root.querySelector<HTMLElement>('.bt-mail-rich-text')!;
+  // The model's text is given to the editor, and the focus leaves before its effect paints it.
+  await act(async () => {
+    draw('<p>Lo que escribió el modelo</p><p>Firma</p>');
+    editor.dispatchEvent(new Event('focusout', { bubbles: true }));
+  });
+  assert.deepEqual(seen, [], 'nothing changed in the editor: there is nothing to say');
+  assert.match(editor.innerHTML, /Lo que escribió el modelo/);
+  // What an IME left in the text is still taken when the focus leaves.
+  editor.innerHTML = '<p>Hola</p>';
+  await act(async () => { editor.dispatchEvent(new Event('focusout', { bubbles: true })); });
+  assert.deepEqual(seen, ['<p>Hola</p>']);
+  await act(async () => { render(null, root); });
+  root.remove();
+});
+
 test('the signature of each address is edited with the basic format and saved alone in its account', async () => {
   const { appState } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });

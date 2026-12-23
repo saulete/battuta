@@ -316,11 +316,6 @@ button.bt-fact:focus-visible,
   min-width: 0;
 }
 
-/* Nothing at the side yet: the main column takes the width. */
-.bt-project-grid:has(> .bt-project-col-side:empty) {
-  grid-template-columns: 1fr;
-}
-
 /* What the project does not have yet: a line each to make the first, under the cards there are. */
 .bt-project-col-side > .ds-btn {
   order: 1;
