@@ -12,7 +12,7 @@ import { isPinned } from './pins.ts';
 import { shownPlace } from './place.ts';
 import { within } from './rail-projects.ts';
 import { aliveBelow, lastActivity, rankedBy, stateDot, stateOf, stateVars, turnBlockOf, type StateDot } from './session-order.ts';
-import { activeProjects, isBusy, projectName, projects, sessions, shownExternal } from './sessions.ts';
+import { activeProjects, isBusy, projectName, projects, sessions, sessionsWaiting, shownExternal, workingNow } from './sessions.ts';
 import { appState, now, route, routeId, t } from './store.ts';
 import { norm } from './text-match.ts';
 
@@ -77,9 +77,11 @@ export interface ColumnProject {
   rows: ColumnRow[];
   /** Recent ones past the first `RECENT_SHOWN`. */
   more: number;
-  /** Sessions working or waiting for the person, children included. */
+  /** Rows working or waiting for the person, children included: whether something is open here. */
   live: number;
-  /** Of them, those that wait for the person. */
+  /** Those that work, from the same source as every other number (`workingNow`). */
+  working: number;
+  /** The sessions that wait for the person (`sessionsWaiting`). */
   waiting: number;
   /** The recent ones it shows. */
   recents: number;
@@ -245,7 +247,6 @@ function projectRows(p: ProjectView, c: Shared): Omit<ColumnProject, 'project'> 
   // done something lately.
   const kidShows = (x: SessionSummary) => ids.has(x.id) || chain.has(x.id) || pinnedIds.has(x.id) || (x.origin !== 'routine' && lastActivity(x) >= since);
   let liveCount = 0;
-  let waitingCount = 0;
   const sessionRow = (s: SessionSummary, group: string, depth: number, path: ReadonlySet<string> = new Set()): ColumnRow => {
     const v = stateOf(s, factsOf(c, s));
     const args = stateVars(v);
@@ -277,7 +278,6 @@ function projectRows(p: ProjectView, c: Shared): Omit<ColumnProject, 'project'> 
     // It neither counts as active nor keeps its project unfolded.
     const isRecent = (group === 'rest' && recentIds.has(s.id)) || (depth > 0 && !ids.has(s.id) && !chain.has(s.id));
     if (countsActive(v.dot)) liveCount++;
-    if (waits) waitingCount++;
     const made = (s.automations ?? []).filter((a) => !a.missing && isOn(kindModule(a.kind))).length;
     return {
       key: `${group}:${s.id}`, kind: 'session', id: s.id, name: s.name,
@@ -314,7 +314,8 @@ function projectRows(p: ProjectView, c: Shared): Omit<ColumnProject, 'project'> 
     rows,
     more: Math.max(0, recent.length - RECENT_SHOWN),
     live: liveCount,
-    waiting: waitingCount,
+    working: workingNow(p.path).count,
+    waiting: sessionsWaiting.value.filter((s) => s.projectPath === p.path).length,
     recents: Math.min(recent.length, RECENT_SHOWN),
   };
 }

@@ -1,11 +1,12 @@
 import type { VNode } from 'preact';
 import { taskRemovable, type TaskEventView, type TaskView } from '../../../../src/shared/tasks.ts';
 import { api } from '../../api.ts';
-import { ActionMenu, Button, Field, TextArea, type ActionMenuItem } from '../../design/primitives.tsx';
+import { ActionMenu, Button, type ActionMenuItem } from '../../design/primitives.tsx';
 import { t } from '../../store.ts';
 import type { TaskAction } from '../../tasks.ts';
 import { TaskCoordinate } from '../../components/TaskCoordinate.tsx';
 import { copyTaskLink } from '../task-menu.ts';
+import { TaskStart } from './TaskStart.tsx';
 
 /** What the side column's actions need of the page; the rest they read from the task. */
 export interface TaskActionsProps {
@@ -13,16 +14,12 @@ export interface TaskActionsProps {
   busy: boolean;
   slices: readonly TaskView[];
   events: readonly TaskEventView[];
-  changesOpen: boolean;
-  note: string;
-  changesBox: { current: HTMLTextAreaElement | null };
+  /** The menu that asks where to start a task without a project; the stage field opens it too. */
+  choosingPlace: boolean;
+  onChoosePlace: (open: boolean) => void;
   onEdit: () => void;
-  onStart: () => void;
+  onStart: (project?: string) => void;
   onRemove: () => void;
-  onChanges: () => void;
-  onCloseChanges: () => void;
-  setNote: (text: string) => void;
-  onSendChanges: () => void;
   onAct: (fn: TaskAction) => void;
   onCoordinated: () => void;
   onError: (message: string) => void;
@@ -32,8 +29,7 @@ export interface TaskActionsProps {
 }
 
 /** Why starting cannot happen, in the person's words; null when it can. */
-function startReason(task: TaskView, tr: (key: 'tasks.startNeedsGit' | 'tasks.startWorktreesOff' | 'tasks.startRepoUntrusted' | 'tasks.startFailed' | 'tasks.startNeedsProject', vars?: Record<string, string>) => string): string | null {
-  if (!task.project) return tr('tasks.startNeedsProject');
+function startReason(task: TaskView, tr: (key: 'tasks.startNeedsGit' | 'tasks.startWorktreesOff' | 'tasks.startRepoUntrusted' | 'tasks.startFailed', vars?: Record<string, string>) => string): string | null {
   if (task.startError === 'not-a-repo') return tr('tasks.startNeedsGit');
   if (task.startError === 'worktrees-off') return tr('tasks.startWorktreesOff');
   if (task.startError === 'repo-untrusted') return tr('tasks.startRepoUntrusted');
@@ -43,28 +39,24 @@ function startReason(task: TaskView, tr: (key: 'tasks.startNeedsGit' | 'tasks.st
 
 /**
  * The actions of a task in the page's side column: the one that moves it now, «Editar», and the
- * rest behind «···» (mark done, discard, remove, ask for changes…). The reason a start cannot
- * happen is said by the button, with the rules of `offReason` and `ariaDisabled` (3.1).
+ * rest behind «···» (mark done, discard, remove…). A delivery is answered beside it (TaskReview). The
+ * reason a start cannot happen is said by the button, with the rule of `offReason` (3.1).
  */
 export function TaskActions({
-  task, busy, slices, events, changesOpen, note, changesBox,
-  onEdit, onStart, onRemove, onChanges, onCloseChanges, setNote, onSendChanges, onAct, onCoordinated, onError, onNeedsProject, onExport,
+  task, busy, slices, events, choosingPlace, onChoosePlace,
+  onEdit, onStart, onRemove, onAct, onCoordinated, onError, onNeedsProject, onExport,
 }: TaskActionsProps): VNode {
   const tr = t.value;
   const isParent = !!task.isParent;
   const running = task.stage === 'running' || task.stage === 'waiting';
-  const review = task.stage === 'review';
   const done = task.stage === 'done';
   const discarded = task.stage === 'discarded';
   const failedTurn = task.stage === 'running' && !task.delivery && task.session?.lastTurnOk === false;
   const canEdit = task.stage === 'backlog' || (!done && !discarded);
   const canRemove = taskRemovable(task) && !task.hasHistory && !task.startError;
-  const changesNote = note.trim();
-  const blocked = startReason(task, tr);
   const canStart = task.stage === 'backlog' && !isParent;
 
   const items: ActionMenuItem[] = [];
-  if (review) items.push({ label: tr('tasks.reviewChanges'), icon: 'pencil', onClick: onChanges });
   if (task.stage !== 'discarded' && task.stage !== 'done') {
     items.push({
       label: tr('tasks.markDone'), icon: 'check', sep: items.length > 0,
@@ -84,24 +76,14 @@ export function TaskActions({
     <>
       <div class="bt-task-actions">
         {canStart ? (
-          <Button
-            size="sm"
-            variant="primary"
-            class="bt-task-start"
-            disabled={busy}
-            offReason={task.startError ? blocked ?? undefined : undefined}
-            ariaDisabled={!task.startError && !task.project ? true : undefined}
-            tip={!task.startError && blocked ? blocked : undefined}
-            onClick={() => {
-              if (!task.startError && !task.project) { onNeedsProject(); return; }
-              onStart();
-            }}
-          >
-            {busy ? tr('tasks.starting') : tr('tasks.launchSession')}
-          </Button>
-        ) : null}
-        {review ? (
-          <Button size="sm" variant="primary" disabled={busy} onClick={() => void onAct(() => api.acceptTask(task.id))}>{tr('tasks.reviewAccept')}</Button>
+          <TaskStart
+            needsProject={!task.project}
+            open={choosingPlace}
+            busy={busy}
+            offReason={startReason(task, tr) ?? undefined}
+            onOpen={onChoosePlace}
+            onStart={onStart}
+          />
         ) : null}
         {running && !isParent ? (
           failedTurn ? (
@@ -132,18 +114,6 @@ export function TaskActions({
         onError={onError}
         onNeedsProject={onNeedsProject}
       />
-
-      {changesOpen && review ? (
-        <div class="bt-task-review-panel">
-          <Field id={`tp-changes-${task.id}`} label={tr('tasks.changesPrompt')}>
-            <TextArea ref={changesBox} rows={3} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
-          </Field>
-          <div class="bt-task-actions">
-            <Button size="sm" variant="primary" disabled={busy || !changesNote} onClick={onSendChanges}>{tr('tasks.reviewChanges')}</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={onCloseChanges}>{tr('tasks.cancel')}</Button>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }

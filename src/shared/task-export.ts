@@ -1,4 +1,5 @@
 import type { Key, Lang, T } from './i18n/t.ts';
+import { taskEventWords } from './task-history.ts';
 import type { TaskDeliveryFile, TaskDetailView, TaskView } from './tasks.ts';
 
 /**
@@ -96,9 +97,8 @@ export function taskExportMarkdown(detail: TaskDetailView, tr: T, timeZone?: str
   lines.push('', `## ${tr('tasks.history')}`, '');
   if (!detail.events.length) lines.push(tr('tasks.exportDoc.noHistory'));
   else for (const event of detail.events) {
-    const actor = tr(event.actor.kind === 'session' ? 'tasks.bySession' : 'tasks.byPerson');
-    const note = event.note?.replace(/\s+/g, ' ').trim();
-    lines.push(`- ${eventDate(event.at, zone)} · ${tr(`tasks.event.${event.action}` as Key)} · ${actor}${note ? ` · ${note}` : ''}`);
+    const { label, who, note } = taskEventWords(event, tr);
+    lines.push(`- ${[eventDate(event.at, zone), label, who, note?.replace(/\s+/g, ' ')].filter(Boolean).join(' · ')}`);
   }
   return `${lines.join('\n')}\n`;
 }

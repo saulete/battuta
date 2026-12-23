@@ -2,9 +2,9 @@ import type { VNode } from 'preact';
 import type { ProjectView } from '../../../../src/shared/api.ts';
 import { TASK_GROUPS, TASK_TEXT_MAX, type TaskGroup, type TaskView } from '../../../../src/shared/tasks.ts';
 import type { Key } from '../../../../src/shared/i18n/t.ts';
-import { ASSISTANT_NAMES } from '../../../../src/shared/assistants.ts';
 import { Button, Field, Input, Select, TextArea } from '../../design/primitives.tsx';
 import { t } from '../../store.ts';
+import { TaskAdvanced } from './TaskEngine.tsx';
 
 /** The fields a person writes in a task's panel; «Cuándo» is one of them. */
 export interface TaskFields {
@@ -64,22 +64,6 @@ export function TaskForm({ task, fields, projects, busy, titleInvalid, onChange,
         </>
       )}
 
-      {!isParent && !locked ? (
-        <>
-          <Field id={`tp-assistant-${task.id}`} label={tr('tasks.assistant')}>
-            <Select value={fields.assistant} disabled={busy} onInput={(e) => onChange({ assistant: (e.target as HTMLSelectElement).value })} onChange={(e) => onChange({ assistant: (e.target as HTMLSelectElement).value })}>
-              <option value="">{tr('tasks.modelPlaceholder')}</option>
-              <option value="claude-code">{ASSISTANT_NAMES['claude-code']}</option>
-              <option value="opencode">{ASSISTANT_NAMES.opencode}</option>
-            </Select>
-          </Field>
-
-          <Field id={`tp-model-${task.id}`} label={tr('tasks.model')} hint={tr('tasks.modelHint')}>
-            <Input type="text" value={fields.model} placeholder={tr('tasks.modelPlaceholder')} disabled={busy} onInput={(e) => onChange({ model: (e.target as HTMLInputElement).value })} />
-          </Field>
-        </>
-      ) : null}
-
       {locked ? <p class="ds-meta">{tr('tasks.fieldsLocked')}</p> : (
         <>
           <Field id={`tp-brief-${task.id}`} label={tr('tasks.brief')} hint={tr('tasks.briefHint')}>
@@ -97,6 +81,19 @@ export function TaskForm({ task, fields, projects, busy, titleInvalid, onChange,
           {TASK_GROUPS.map((group) => <option key={group} value={group}>{tr(`tasks.group.${group}` as Key)}</option>)}
         </Select>
       </Field>
+
+      {!isParent && !locked ? (
+        <TaskAdvanced
+          id={`form-${task.id}`}
+          elevated={false}
+          value={{ assistant: fields.assistant || null, model: fields.model || null }}
+          disabled={busy}
+          onChange={(change) => onChange({
+            ...(change.assistant !== undefined ? { assistant: change.assistant ?? '' } : {}),
+            ...(change.model !== undefined ? { model: change.model ?? '' } : {}),
+          })}
+        />
+      ) : null}
 
       <div class="bt-task-actions">
         {canStart ? (

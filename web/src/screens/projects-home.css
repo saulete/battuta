@@ -316,6 +316,33 @@ button.bt-fact:focus-visible,
   min-width: 0;
 }
 
+/* Nothing at the side yet: the main column takes the width. */
+.bt-project-grid:has(> .bt-project-col-side:empty) {
+  grid-template-columns: 1fr;
+}
+
+/* What the project does not have yet: a line each to make the first, under the cards there are. */
+.bt-project-col-side > .ds-btn {
+  order: 1;
+  align-self: flex-start;
+}
+
+.bt-project-col-side > .ds-btn + .ds-btn {
+  margin-top: -8px;
+}
+
+/* A project nobody has worked in: examples for the box above, and adding documents. */
+.bt-project-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bt-project-start > p {
+  margin: 0;
+}
+
 .bt-project-sessions-tree {
   display: flex;
   flex-direction: column;

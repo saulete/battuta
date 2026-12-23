@@ -1,6 +1,6 @@
 import { DemoProjectCard } from '../components/DemoProjectCard.tsx';
 import { editInSession } from '../automation.ts';
-import { ActionMenu, BannerBar, Button, ColumnSearch, DetailHeader, Dialog, GroupHeading, IconButton, ListRow, MasterDetail, TypeLabel, type ActionMenuItem, type ColumnHeadProps } from '../design/primitives.tsx';
+import { ActionMenu, BannerBar, Button, ColumnSearch, DetailHeader, Dialog, GroupHeading, ListRow, MasterDetail, PaperSheet, Sheet, TypeLabel, type ActionMenuItem, type ColumnHeadProps } from '../design/primitives.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, go, openSession, routeId, routeQuery, repoCreated, appState } from '../store.ts';
 import { api, type RecipeLaunch } from '../api.ts';
@@ -21,7 +21,7 @@ import { EDITOR_ID } from './RecipeEditor.tsx';
 import { NewPiece } from './automate-new.tsx';
 import { AutomateEmpty, AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from './automate-head.tsx';
 import { AutomateCanvas, canvasAddress, canvasTabOf, type CanvasTab } from './automate-canvas.tsx';
-import { RecipeVista } from './automate-vista.tsx';
+import { RecipeText, RecipeVista } from './automate-vista.tsx';
 import { PieceEdit } from './automate-edit.tsx';
 import { RecipeRuns } from './automate-recipe-runs.tsx';
 import { RecipeFields, RecipeAttachments, RecipeIndications, missingFields, type Picked } from '../components/RecipeForm.tsx';
@@ -136,8 +136,8 @@ function Row({ r, on, onPick }: { r: RecipeView; on: boolean; onPick: () => void
 }
 
 /**
- * One recipe: its form (its own fields, Adjuntos, Indicaciones para esta vez), the session's
- * options and the project, «Lanzar»; then what can be done with it.
+ * One recipe: it opens on its form (its own fields, Adjuntos, Indicaciones para esta vez, the
+ * session's options and the project, and «Lanzar» at the end), with its instructions folded under it.
  */
 function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: ProjectView | null; onProject: (path: string) => void; onMine: () => void }) {
   const tr = t.value;
@@ -165,7 +165,7 @@ function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: Pro
     const mine = pre?.name === r.name ? pre : null;
     setValues(mine?.values ?? {}); setFiles([]); setPicked(mine?.picked ?? []); setIndications(mine?.indications ?? ''); setTried(false);
     setServerErrors({}); setGeneralErrors([]);
-    setLaunchOpen(!!mine);
+    setReading(false);
   }, [r.layer, r.name]);
   // A project's skill launches only in its project.
   const fixed = r.project ? projects.value.find((p) => p.path === r.project!.path) ?? null : null;
@@ -250,10 +250,9 @@ function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: Pro
   const runs = sessions.value.filter((s) => s.recipe?.name === r.name && s.recipe.layer === r.layer).length;
   const tabs: CanvasTab[] = ['vista', 'runs', ...(r.writable && r.layerKind === 'library' && !r.hint ? ['edit' as const] : [])];
   const tab = canvasTabOf(tabs);
-  // «▶ Lanzar» opens the form in the canvas; its × brings the Vista back. Not in the address: it is
-  // a step of this screen, not a place to come back to.
-  const [launchOpen, setLaunchOpen] = useState(false);
-  const closeLaunch = () => setLaunchOpen(false);
+  /** The instructions and the command, folded under the form. */
+  const [reading, setReading] = useState(false);
+  const mayUse = r.writable && !r.hint ? () => void toggleModel() : undefined;
   const notes = (
     <>
       {r.hint && <span class="meta proposal-note">{tr('recipes.hintNote')}</span>}
@@ -292,18 +291,9 @@ function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: Pro
       tab={tab}
       onTab={(x) => canvasAddress({ tab: x }, { replace: true })}
       actions={<>
-        {launchOpen && <IconButton icon="close" label={tr('automate.canvas.closeLaunch')} onClick={closeLaunch} />}
-        {/* «▶ Lanzar» opens its form in the canvas; with it open, it is the form's own button. */}
-        {r.canLaunch && (
-          <Button
-            variant="primary"
-            size="sm"
-            icon="play"
-            class="rc-launch"
-            disabled={launchOpen && (!where || busy || unready)}
-            ariaDescribedby={launchOpen && unready ? `${id}-unready` : undefined}
-            onClick={() => { if (launchOpen) void launch(); else setLaunchOpen(true); }}
-          >
+        {/* On its form, the button at its end launches it; from the other tabs, this one brings the form. */}
+        {r.canLaunch && tab !== 'vista' && (
+          <Button variant="primary" size="sm" icon="play" class="rc-to-form" onClick={() => canvasAddress({ tab: 'vista' }, { replace: true })}>
             {where ? tr('recipes.launchIn', { project: where.name }) : tr('recipes.launch')}
           </Button>
         )}
@@ -313,47 +303,7 @@ function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: Pro
         {more.length > 0 && <ActionMenu label={tr('automate.moreActions')} items={more} />}
       </>}
     >
-      {launchOpen ? (
-        <div class="ac-form rc-detail" ref={formRef} onInput={() => { setServerErrors({}); setGeneralErrors([]); }} onChange={() => { setServerErrors({}); setGeneralErrors([]); }}>
-          <h2 class="ac-form-title">{tr('automate.canvas.launchTitle', { name: r.title })}</h2>
-          {r.description && <p class="ac-form-lead">{r.description}</p>}
-          <p class="ac-form-lead">{tr('recipes.inSessions')} <code class="code-chip">{r.invocation}</code></p>
-          {notes}
-          {r.canLaunch && (
-            <div class="rc-form">
-              {r.fields.length > 0 && <h3 class="h3">{tr('recipes.fields')}</h3>}
-              <RecipeFields fields={r.fields} values={values} onChange={setValues} missing={tried ? missing : []} errors={recipeFieldErrors} idPrefix={id} />
-              <RecipeAttachments projectId={where?.id ?? null} projectName={where?.name ?? ''} files={files} onFiles={setFiles} picked={picked} onPicked={setPicked} upload required={r.needsFiles} bad={tried && noFiles} />
-              <RecipeIndications id={`${id}-ind`} value={indications} onChange={setIndications} />
-              <div class="rc-options">
-                <span class="rc-label">{tr('recipes.options')}</span>
-                <RunOptions run={o.run} labelId={`${id}-assistant`} noteId={`${id}-unready`} menu={menu} onMenu={setMenu}>
-                  {git && (
-                    <Pill label={tr(o.where === 'new' ? 'recipes.whereNew' : 'recipes.whereMain')} icon="git-branch" open={menu === 'where'} onToggle={toggle('where')}>
-                      {(['main', 'new'] as const).map((w) => (
-                        <button key={w} type="button" role="menuitemradio" aria-checked={o.where === w} class="menu-item" onClick={() => { o.setWhere(w); setMenu(null); }}>
-                          <span class="grow">{tr(w === 'new' ? 'recipes.whereNew' : 'recipes.whereMain')}</span>{o.where === w && <DesignIcon name="check" size={13} />}
-                        </button>
-                      ))}
-                    </Pill>
-                  )}
-                </RunOptions>
-              </div>
-              {/* Where its session opens: a project's skill only in its own. */}
-              <div class="rc-where">
-                <span class="rc-label">{tr('recipes.project')}</span>
-                {fixed || !list.length ? (where ? <span class="pill fixed static"><DesignIcon name="folder" size={13} />{where.name}</span> : <span class="meta">{tr('recipes.noProject')}</span>) : (
-                  <Select class="lb-project" aria-label={tr('recipes.project')} value={where?.path ?? ''} onChange={(e) => onProject((e.target as HTMLSelectElement).value)}>
-                    {list.map((p) => <option key={p.path} value={p.path}>{p.name}</option>)}
-                  </Select>
-                )}
-              </div>
-              {tried && missingTitles.length > 0 && <span class="error" role="alert">{tr('recipes.missing', { list: missingTitles.join(', ') })}</span>}
-              {generalErrors.length > 0 && <span class="error" role="status">{generalErrors.join(' · ')}</span>}
-            </div>
-          )}
-        </div>
-      ) : tab === 'edit' ? (
+      {tab === 'edit' ? (
         <PieceEdit
           name={r.name}
           kind="recipe"
@@ -361,7 +311,57 @@ function Detail({ r, project, onProject, onMine }: { r: RecipeView; project: Pro
           origin={{ kind: 'recipes', name: r.name }}
           onGone={() => { void loadRecipes().catch(() => {}); }}
         />
-      ) : tab === 'runs' ? <RecipeRuns r={r} /> : <RecipeVista r={r} notes={notes} onModelMayUse={r.writable && !r.hint ? () => void toggleModel() : undefined} />}
+      ) : tab === 'runs' ? <RecipeRuns r={r} /> : r.canLaunch ? (
+        <PaperSheet><div class="rc-detail" ref={formRef} onInput={() => { setServerErrors({}); setGeneralErrors([]); }} onChange={() => { setServerErrors({}); setGeneralErrors([]); }}>
+          {r.description && <p class="ac-form-lead">{r.description}</p>}
+          {notes}
+          <div class="rc-form">
+            {r.fields.length > 0 && <h3 class="h3">{tr('recipes.fields')}</h3>}
+            <RecipeFields fields={r.fields} values={values} onChange={setValues} missing={tried ? missing : []} errors={recipeFieldErrors} idPrefix={id} />
+            <RecipeAttachments projectId={where?.id ?? null} projectName={where?.name ?? ''} files={files} onFiles={setFiles} picked={picked} onPicked={setPicked} upload required={r.needsFiles} bad={tried && noFiles} />
+            <RecipeIndications id={`${id}-ind`} value={indications} onChange={setIndications} />
+            <div class="rc-options">
+              <span class="rc-label">{tr('recipes.options')}</span>
+              <RunOptions run={o.run} labelId={`${id}-assistant`} noteId={`${id}-unready`} menu={menu} onMenu={setMenu}>
+                {git && (
+                  <Pill label={tr(o.where === 'new' ? 'recipes.whereNew' : 'recipes.whereMain')} icon="git-branch" open={menu === 'where'} onToggle={toggle('where')}>
+                    {(['main', 'new'] as const).map((w) => (
+                      <button key={w} type="button" role="menuitemradio" aria-checked={o.where === w} class="menu-item" onClick={() => { o.setWhere(w); setMenu(null); }}>
+                        <span class="grow">{tr(w === 'new' ? 'recipes.whereNew' : 'recipes.whereMain')}</span>{o.where === w && <DesignIcon name="check" size={13} />}
+                      </button>
+                    ))}
+                  </Pill>
+                )}
+              </RunOptions>
+            </div>
+            {/* Where its session opens: a project's skill only in its own. */}
+            <div class="rc-where">
+              <span class="rc-label">{tr('recipes.project')}</span>
+              {fixed || !list.length ? (where ? <span class="pill fixed static"><DesignIcon name="folder" size={13} />{where.name}</span> : <span class="meta">{tr('recipes.noProject')}</span>) : (
+                <Select class="lb-project" aria-label={tr('recipes.project')} value={where?.path ?? ''} onChange={(e) => onProject((e.target as HTMLSelectElement).value)}>
+                  {list.map((p) => <option key={p.path} value={p.path}>{p.name}</option>)}
+                </Select>
+              )}
+            </div>
+            {tried && missingTitles.length > 0 && <span class="error" role="alert">{tr('recipes.missing', { list: missingTitles.join(', ') })}</span>}
+            {generalErrors.length > 0 && <span class="error" role="status">{generalErrors.join(' · ')}</span>}
+            {/* The end of the form is the way out: nothing else launches it. */}
+            <Button
+              variant="primary"
+              icon="play"
+              class="rc-launch"
+              disabled={!where || busy || unready}
+              ariaDescribedby={unready ? `${id}-unready` : undefined}
+              onClick={() => void launch()}
+            >
+              {where ? tr('recipes.launchIn', { project: where.name }) : tr('recipes.launch')}
+            </Button>
+          </div>
+          <Sheet class="rc-instructions" elevated={false} title={tr('automate.canvas.instructions')} fold={{ open: reading, onToggle: () => setReading(!reading) }}>
+            {reading ? <RecipeText r={r} onModelMayUse={mayUse} /> : null}
+          </Sheet>
+        </div></PaperSheet>
+      ) : <RecipeVista r={r} notes={notes} onModelMayUse={mayUse} />}
     </AutomateCanvas>
     {change && (
       <Dialog

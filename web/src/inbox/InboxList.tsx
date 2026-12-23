@@ -46,8 +46,10 @@ export interface InboxListProps {
   onMoreSee: () => void;
   onMoreLater: () => void;
   onToggleDelegated: () => void;
-  /** On a phone, the one line above the list with what the cover would say; absent on a computer. */
+  /** On a phone with a long list, the one line above it with what the cover would say; absent on a computer. */
   mobileSummary?: ComponentChildren;
+  /** On a phone with a short list or none, «Hoy» under it: there is no pane beside to show it. */
+  mobileCover?: ComponentChildren;
 }
 
 /**
@@ -137,7 +139,7 @@ export function InboxList(p: InboxListProps): VNode {
       <div class="bt-inbox-turn">
         {p.mobileSummary}
         {/* Only when the list shows no row at all: never above «Para luego», parked worktrees or an offer. */}
-        {p.nothing && p.later.length === 0 && p.notices.length === 0 && p.delegated.length === 0 ? (
+        {!p.mobileCover && p.nothing && p.later.length === 0 && p.notices.length === 0 && p.delegated.length === 0 ? (
           <TurnEmpty working={p.working} next={p.next} project={p.filter?.name} />
         ) : null}
 
@@ -225,6 +227,7 @@ export function InboxList(p: InboxListProps): VNode {
               : null}
           </div>
         ) : null}
+        {p.mobileCover}
       </div>
     </ListColumn>
   );

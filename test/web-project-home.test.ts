@@ -692,7 +692,7 @@ describe('Task 7: ProjectHome, NewSessionScreen and Projects', () => {
     await showProject(NON_GIT_PROJECT);
     const first = box.querySelector('.bt-project-figures button')!;
     assert.ok(text(first).includes(tr('projects.figures.nothingWaits')), text(first));
-    assert.ok(text(sheetTitled(tr('projects.panels.waiting'))).includes(tr('projectPanel.nothingWaiting')));
+    assert.equal(sheetTitled(tr('projects.panels.waiting')), undefined, 'nothing waits: no card');
   });
 
   it('«te toca» only for what asks: a finished turn is «para ver», with the same numbers in the project, Sesiones and Te toca', async () => {
@@ -736,8 +736,8 @@ describe('Task 7: ProjectHome, NewSessionScreen and Projects', () => {
     await act(async () => { render(h(SessionsColumn, { level: 1 }), box); });
     await flush();
     const head = [...box.querySelectorAll('.bt-sc-project')].find((x) => text(x.querySelector('.ds-group-head-label')) === NON_GIT_PROJECT.name)!;
-    assert.match(head.querySelector('.ds-group-head')?.getAttribute('aria-label') ?? text(head), /1 te espera/);
-    assert.doesNotMatch(head.querySelector('.ds-group-head')?.getAttribute('aria-label') ?? text(head), /[02-9] te esperan/);
+    assert.match(head.querySelector('.ds-group-head')?.getAttribute('aria-label') ?? text(head), /1 sesión te espera/);
+    assert.doesNotMatch(head.querySelector('.ds-group-head')?.getAttribute('aria-label') ?? text(head), /[02-9] sesiones te esperan/);
     const row = (name: string) => [...head.querySelectorAll<HTMLElement>('.bt-sc-row')].find((r) => text(r.querySelector('.ds-row-title')) === name)!;
     assert.ok(row('pide-permiso').querySelector('.bt-inbox-dot--amber'));
     assert.ok(row('acabada-sin-ver').querySelector('.bt-inbox-dot--neutral'), 'grey, as the room\'s tile to read');
@@ -785,6 +785,7 @@ describe('Task 7: ProjectHome, NewSessionScreen and Projects', () => {
     assert.equal(fold().getAttribute('aria-expanded'), 'false');
     assert.ok(document.getElementById(fold().getAttribute('aria-controls')!)!.hidden, 'folded');
     assert.deepEqual(server.to('POST /api/ui').at(-1)?.body, { projectFolds: { 'p-plain': ['deliverables'] } });
+    server.routes['GET /api/deliverables'] = { delivered: [DELIVERABLE_PLAIN], deliveredTotal: 1, suggested: [], projects: [] };
     await showProject(GIT_PROJECT);
     assert.equal(fold().getAttribute('aria-expanded'), 'true', 'another project keeps its own');
     await showProject(NON_GIT_PROJECT);
@@ -803,7 +804,7 @@ describe('Task 7: ProjectHome, NewSessionScreen and Projects', () => {
     assert.equal(location.hash, '#/session/s-plain-1?from=project%3Ap-plain');
     sessions.value = sessions.value.map((s) => ({ ...s, asks: [] }));
     await showProject(NON_GIT_PROJECT);
-    assert.ok(text(sheetTitled(tr('projects.panels.waiting'))).includes(tr('projectPanel.nothingWaiting')));
+    assert.equal(sheetTitled(tr('projects.panels.waiting')), undefined, 'nothing waits: no card');
   });
 
   it('the project’s open deliverable lives in the address: the tab reopens it, a row replaces, reload and «Atrás» keep it', async () => {

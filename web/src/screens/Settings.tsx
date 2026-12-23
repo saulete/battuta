@@ -34,6 +34,7 @@ import { ConnectorsSection } from './SettingsConnectors.tsx';
 import { FolderTrustSection } from './SettingsTrust.tsx';
 import { SourceLink } from './SettingsSource.tsx';
 import { InstallApp } from '../components/InstallApp.tsx';
+import { FirstStepsGuide } from '../first-steps/index.ts';
 import { DemoProjectCard } from '../components/DemoProjectCard.tsx';
 import { groupLabel, groupSections, sectionFor, sectionGroup, tracingEnabled } from './settings-sections.ts';
 import { isOn, officeKey, technicalOn } from '../modules.ts';
@@ -369,6 +370,7 @@ function SettingsPanel() {
             {section === 'folders' && <Folders />}
             {section === 'connectedFolders' && <ConnectedFoldersSection />}
             {section === 'trust' && <FolderTrustSection />}
+            {section === 'firstSteps' && <FirstStepsGuide />}
             {section === 'demo' && <DemoProjectCard place="settings" />}
             {section === 'server' && <ServerSection />}
             {section === 'about' && <About />}

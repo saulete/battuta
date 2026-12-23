@@ -153,7 +153,9 @@
     "recipeFilter": "Lo que ha entregado «{name}»",
     "recipeFilterGone": "Lo que ha entregado una receta que ya no está",
     "fromSessionIdeOffice": "sesión {name} (en tu editor)",
-    "changeToIdeOffice": "La sesión {name} volvió a tu editor, donde Battuta no puede escribirle: pídeselo allí, o «Pedir» abre una nueva en {project} con el fichero y lo que pides."
+    "changeToIdeOffice": "La sesión {name} volvió a tu editor, donde Battuta no puede escribirle: pídeselo allí, o «Pedir» abre una nueva en {project} con el fichero y lo que pides.",
+    "search": "Buscar en Entregables",
+    "noMatch": "Ningún entregable con «{q}»."
   },
   "usage": {
     "title": "Uso",

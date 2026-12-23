@@ -156,7 +156,7 @@ function OutsideTurnDetail({ outsideId, onDone }: { outsideId: string; onDone: (
           {pending ? (
             <>
               <p class="ds-ui">{askPhrase({ ask: 'permission', toolName: pending.name, input: pending.input, toolCall: pending.toolCall }, ext.cwd)}</p>
-              <AskInput ask={{ toolName: pending.name, input: pending.input }} cwd={ext.cwd} light />
+              <AskInput ask={{ toolName: pending.name, input: pending.input, toolCall: pending.toolCall }} cwd={ext.cwd} light />
             </>
           ) : null}
           <div class="bt-turn-actions">

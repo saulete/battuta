@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { appState, t } from '../store.ts';
+import { appState, routeQuery, t } from '../store.ts';
 import { api, ApiError } from '../api.ts';
 import { ModelMenu } from '../components/ModelPicker.tsx';
 import { ModelText } from '../components/ModelText.tsx';
@@ -21,10 +21,10 @@ import { MailNoticePicker } from './settings-mail-notices.tsx';
 import { MailLimits, limitsDraftOf, mailLimitsOf, type MailLimitsDraft } from './MailLimits.tsx';
 import { MailAccountOptions } from './MailAccountOptions.tsx';
 import { APP_PASSWORD, MX_LABEL, PROVIDERS, presetOf, withAccount } from './settings-mail-providers.ts';
-import { SECRET_NOTICE_MS, asciiDomain, checkOk, chipOf, dayOf, draftOf, editAccount, emptyAccount, int, lines, missingFields, msOf, number, serverLine, type AccountDraft, type RulesDraft, type SettingsErrors } from './settings-mail-form.ts';
+import { SECRET_NOTICE_MS, askedForm, asciiDomain, checkOk, chipOf, dayOf, draftOf, editAccount, emptyAccount, int, lines, missingFields, msOf, number, serverLine, type AccountDraft, type RulesDraft, type SettingsErrors } from './settings-mail-form.ts';
 import './settings-mail.css';
 
-/** Ajustes › Correo: accounts, classification, rules and limits; the mailbox permissions come later. */
+/** Ajustes › Correo: accounts, classification, rules, replies and limits. */
 export function MailSettingsSection() {
   const tr = t.value;
   const [view, setView] = useState<MailSettingsView | null>(null);
@@ -87,7 +87,7 @@ export function MailSettingsSection() {
   };
   const load = (): void => {
     setLoadFailed(false);
-    void api.mail.settings().then((v) => { setView(v); reset(v); }, () => setLoadFailed(true));
+    void api.mail.settings().then((v) => { setView(v); reset(v); setForm(askedForm(routeQuery.value, v)); }, () => setLoadFailed(true));
   };
   useEffect(load, []);
   /** Only the accounts' lines: what the person is writing in the other cards is left alone. */
@@ -702,7 +702,6 @@ export function MailSettingsSection() {
       <div class="mst-actions">
         <Button variant="primary" size="sm" disabled={busy || !dirty} onClick={() => void save()}>{tr('settingsMail.save')}</Button>
       </div>
-      <p class="meta mst-later">{tr('settingsMail.later')}</p>
     </section>
   );
 }

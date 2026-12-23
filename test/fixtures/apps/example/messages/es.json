@@ -11,8 +11,6 @@
       "body": "Las notas de este proyecto de ejemplo."
     },
     "rail": {
-      "notes": "Notas",
-      "waiting": "Pendientes",
       "label": "Ejemplo, {n} pendientes"
     },
     "pages": {

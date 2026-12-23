@@ -14,6 +14,7 @@ import { FALLBACK_FOLDER, folderNameOf, isFolderName, withSuffix } from '../shar
 import { previewOf } from '../system/file-types.ts';
 import { isVersionOf, seriesBases, versionKey } from '../shared/version-name.ts';
 import { byFamily } from './deliverables-family.ts';
+import { kindOf, wantedBy, type TrayQuery } from './deliverables-query.ts';
 import { realPathNow } from '../system/fsinfo.ts';
 import { FilesError } from '../system/files.ts';
 import { forbiddenRoots, inside, underForbidden as underRoots, type ForbiddenRoots } from '../system/changed-files.ts';
@@ -205,6 +206,7 @@ export const DELIVERABLES_DIR = 'deliverables';
 export type Kept = 'saved' | 'same' | 'secret' | 'too-big';
 
 export { blobName, copyName, rowNames, shownName, versionName } from './deliverables-names.ts';
+export type { KindFilter, TrayQuery } from './deliverables-query.ts';
 export { RECORDS_DIR, trimEntries } from './deliverables-records.ts';
 
 /** A copy as the register keeps it: one clean project folder and a name `copyName` or `blobName` makes. */
@@ -2036,47 +2038,6 @@ export interface TrayInput {
 /** A kept copy: its project folder inside `deliverables/` (`root`), its name, and its path. */
 export interface KeptCopy { folder: string; name: string; abs: string; root: string }
 
-/** By type: «Documentos» is everything that is not a picture. */
-export type KindFilter = 'document' | 'image';
-/**
- * What the tray is asked for: one origin, some projects and one type (filtered before the cap), or
- * one row by id.
- */
-export interface TrayQuery {
-  origin?: 'session' | 'routine'; kind?: KindFilter; id?: string;
-  /** Only the rows of any of these projects, each path compared exactly; empty or absent, all of them. */
-  projectPaths?: readonly string[];
-  /** Only what this routine delivered («Ver lo que ha entregado»), by its id, never by its name; a recipe, by its name and layer. */
-  routine?: string; recipe?: RoutineRecipeRef;
-  /**
-   * Only what Te toca shows: the rows given are already `Deliverables.pending()`; no
-   * suggested file is looked for.
-   */
-  pending?: boolean;
-  /**
-   * One row per document, by original path, with its earlier showings under it: what
-   * Entregables' screen asks for. Without it (the panels, which list by session) every showing is a row.
-   */
-  group?: boolean;
-  /**
-   * With `group`: no look at any original, so nothing says «el original ha cambiado» and no
-   * automatic version is kept on reading. What a session's right column asks for, on every refresh.
-   */
-  brief?: boolean;
-  /**
-   * With `group`: the originals are looked at (a changed one says so) but no automatic version is kept:
-   * what the viewer of a copy asks on each refresh after its first look.
-   */
-  look?: boolean;
-  /** With `group`: only the documents in «Superados»; without it they are left out. */
-  superseded?: boolean;
-  /**
-   * The page of delivered rows, after the filters; without a limit, all of them (a project's panel).
-   * Entregables asks for DELIVERED_PAGE more with each «Mostrar más».
-   */
-  limit?: number; offset?: number;
-}
-
 /** `root`: the folder it has to stay inside (the session's, its project's or the run's). */
 interface Candidate {
   id: string; marked: boolean; path: string; root: string; rel: string; at: number; caption: string | null;
@@ -2104,10 +2065,6 @@ const hasGit = (rel: string) => rel.split(/[\\/]+/).includes('.git');
  * path equal to the root counts, unlike `insideOf` (which is for folders a file is under).
  */
 const underForbidden = (abs: string, forbidden: ForbiddenRoots) => underRoots(resolve(abs), forbidden);
-const kindOf = (name: string): DeliverableRow['kind'] => {
-  const k = previewOf(name)?.kind;
-  return k === 'image' ? 'image' : k === 'pdf' ? 'pdf' : 'file';
-};
 
 /**
  * The folder a path's code folders count from: the project when `root` (a session's or a run's
@@ -2377,15 +2334,10 @@ export async function tray(i: TrayInput, q: TrayQuery = {}): Promise<Deliverable
   const { delivered, suggested } = gatherCandidates(found, lists, forbidden);
   // The project filter's choices, from everything before filtering; then the filters, then the cap.
   const projects = [...new Set([...delivered, ...suggested].sort((a, b) => b.at - a.at).map((c) => c.projectPath))];
-  const places = q.projectPaths?.length ? new Set(q.projectPaths) : null;
   // A group asked by id opens its document: all the showings of its path. Without `group` it is
   // the one row asked for, as before, so «Pedir un cambio» and «Mostrar en el Finder» find it.
   const asked = q.group && q.id ? delivered.find((c) => c.id === q.id) : undefined;
-  const wanted = (c: Candidate) => (!q.id || c.id === q.id)
-    && (!q.origin || (c.routineId ? 'routine' : 'session') === q.origin)
-    && (!q.routine || c.routineId === q.routine) && (!q.recipe || (c.recipe?.name === q.recipe.name && c.recipe?.layer === q.recipe.layer))
-    && (!places || places.has(c.projectPath))
-    && (!q.kind || (kindOf(c.rel) === 'image') === (q.kind === 'image'));
+  const wanted = wantedBy(q, namesOf(i.names ?? i.marked));
   // One row per document, by its original path as spelt, only when asked (`group`, Entregables'
   // screen): a group asked by id comes with all the showings of its own path; Te toca has one per
   // content already. Before the filters and the page: a document passes a filter when any of its

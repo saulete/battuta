@@ -1,4 +1,4 @@
-import type { MailAccountDraftView, MailAccountSettings, MailCheckView, MailServerView } from '../../../src/shared/mail.ts';
+import type { MailAccountDraftView, MailAccountSettings, MailCheckView, MailServerView, MailSettingsView } from '../../../src/shared/mail.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { MAIL_REASONS, troubled } from '../mail-reasons.ts';
 import { withAccount } from './settings-mail-providers.ts';
@@ -107,6 +107,11 @@ export function missingFields(form: AccountDraft, o: { readOnly: boolean; server
   if (custom && !form.imapHost.trim()) add('imapHost', 'settingsMail.imapHost');
   if (custom && !form.smtpHost.trim()) add('smtpHost', 'settingsMail.smtpHost');
   return out;
+}
+
+/** «Añadir cuenta» of Correo without accounts comes straight to the form, where one can be saved. */
+export function askedForm(query: URLSearchParams, view: MailSettingsView): AccountDraft | null {
+  return query.has('add') && view.state === 'on' && !view.secretsReadOnly ? emptyAccount() : null;
 }
 
 export function emptyAccount(): AccountDraft {

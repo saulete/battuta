@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MailInboxFilter, MailInboxView, MailMoveLabel, MailRelocateTarget, MailThreadRow } from '../../../../src/shared/mail.ts';
 import { api } from '../../api.ts';
-import { DesignIcon } from '../../design/Icon.tsx';
-import { Button, ColumnHead, IconButton, PageTabs } from '../../design/primitives.tsx';
+import { ColumnHead, IconButton, PageTabs } from '../../design/primitives.tsx';
 import { go, now, t } from '../../store.ts';
 import { showToast } from '../../toast.ts';
-import { mailAccount, mailFilter, mailFolder, mailLive, mailRefresh, mailTag } from '../../mail.ts';
+import { mailAccount, mailFilter, mailFolder, mailLive, mailRefresh, mailTag, pickMailTab } from '../../mail.ts';
 import { MAIL_REASONS, troubled } from '../../mail-reasons.ts';
 import { MAIL_MOVE_LABELS, moveThreads, undoLastMove } from '../../mail-move.ts';
 import { lettersOn } from '../../ui-prefs.ts';
@@ -553,7 +552,7 @@ export function MailList({ selected, onOpen, keysActive = true, counts = {}, onV
           label={tr('mail.filtersLabel')}
           value={filter}
           options={tabOptions}
-          onChange={(value) => { mailFilter.value = value; }}
+          onChange={pickMailTab}
         />
       ) : (
         <ColumnHead class="bt-mail-pagehead" title={heading} />
@@ -577,93 +576,82 @@ export function MailList({ selected, onOpen, keysActive = true, counts = {}, onV
       />
       <div class="bt-mail-listbody" ref={rowsRef} tabIndex={-1} onKeyDown={onRowsKey} onScroll={(e) => { listScroll.current = e.currentTarget.scrollTop; }}>
         <p class="sr-only" role="status" aria-live="polite">{reviewAnnounce}</p>
-        {accounts.length === 0 && !loading ? (
-          <div class="bt-mail-state">
-            <span class="bt-mail-state-icon" aria-hidden="true"><DesignIcon name="inbox" size={22} /></span>
-            <h2 class="bt-mail-state-title">{tr('mail.noAccounts')}</h2>
-            <p class="ds-meta">{tr('mail.noAccountsBody')}</p>
-            <Button size="sm" onClick={() => go('settings', 'mail')}>{tr('mail.noAccountsAction')}</Button>
-          </div>
-        ) : (
-          <>
-            <MailNotices
-              view={view}
-              accounts={accounts}
-              troubles={troubles}
-              expiring={expiring}
-              signInLink={signInLink}
-              previousBusy={previousBusy}
-              previousClosed={previousClosed}
-              allAccounts={!mailAccount.value}
-              loading={loading}
-              error={error}
-              emptyKey={MAIL_EMPTY_KEY[filter]}
-              folderNotRead={folderNotRead}
-              hasItems={items.length > 0 || reviewRows.length > 0}
-              nameOf={nameOf}
-              onAct={act}
-              onReload={() => { mailRefresh.value++; }}
-              onClassifyPrevious={() => void classifyPrevious()}
-              onDismissPrevious={() => void dismissPrevious()}
-            />
-            {filter === 'important' && reviewRows.length > 0 ? (
-              <MailReview
-                visible={visibleReview}
-                hidden={hiddenReview}
-                total={reviewTotal}
-                open={reviewOpen}
-                all={reviewAll}
-                failure={view?.review.failure ?? null}
-                moving={moving}
-                busy={reviewBusy}
-                letters={letters}
-                cursor={cursor}
-                selecting={selecting}
-                selected={selected}
-                showLabel={showLabel}
-                showAccount={showAccount}
-                toggleRef={reviewToggle}
-                onToggle={setReviewOpen}
-                onSeeAll={seeAllReview}
-                onNormalizeOthers={(ids) => void normalizeOthers(ids)}
-                onRetry={() => void retryReview()}
-                onMove={(id, label) => void moveOne(id, label)}
-                onRow={onOpen}
-                onFocus={chooseCursor}
-              />
-            ) : null}
-            <div class="bt-mail-rows">
-              {items.map((thread) => (
-                <MailRow
-                  key={thread.id}
-                  thread={thread}
-                  selected={selected === thread.id}
-                  cursor={cursor === thread.id}
-                  checked={checked.has(thread.id)}
-                  selecting={selecting}
-                  selectable={selectableIds.has(thread.id) && !thread.review}
-                  showLabel={showLabel}
-                  showAccount={showAccount}
-                  letters={letters}
-                  moving={moving}
-                  onCheck={toggleRow}
-                  onRow={onRow}
-                  onFocus={chooseCursor}
-                  onMove={(id, label) => void moveOne(id, label)}
-                />
-              ))}
-            </div>
-            <MailMore
-              hasMore={more}
-              onMore={() => void loadMore()}
-              hasOlder={view?.hasOlder}
-              folder={filter === 'folder' ? mailFolder.value : null}
+        <MailNotices
+          view={view}
+          accounts={accounts}
+          troubles={troubles}
+          expiring={expiring}
+          signInLink={signInLink}
+          previousBusy={previousBusy}
+          previousClosed={previousClosed}
+          allAccounts={!mailAccount.value}
+          loading={loading}
+          error={error}
+          emptyKey={MAIL_EMPTY_KEY[filter]}
+          folderNotRead={folderNotRead}
+          hasItems={items.length > 0 || reviewRows.length > 0}
+          nameOf={nameOf}
+          onAct={act}
+          onReload={() => { mailRefresh.value++; }}
+          onClassifyPrevious={() => void classifyPrevious()}
+          onDismissPrevious={() => void dismissPrevious()}
+        />
+        {filter === 'important' && reviewRows.length > 0 ? (
+          <MailReview
+            visible={visibleReview}
+            hidden={hiddenReview}
+            total={reviewTotal}
+            open={reviewOpen}
+            all={reviewAll}
+            failure={view?.review.failure ?? null}
+            moving={moving}
+            busy={reviewBusy}
+            letters={letters}
+            cursor={cursor}
+            selecting={selecting}
+            selected={selected}
+            showLabel={showLabel}
+            showAccount={showAccount}
+            toggleRef={reviewToggle}
+            onToggle={setReviewOpen}
+            onSeeAll={seeAllReview}
+            onNormalizeOthers={(ids) => void normalizeOthers(ids)}
+            onRetry={() => void retryReview()}
+            onMove={(id, label) => void moveOne(id, label)}
+            onRow={onOpen}
+            onFocus={chooseCursor}
+          />
+        ) : null}
+        <div class="bt-mail-rows">
+          {items.map((thread) => (
+            <MailRow
+              key={thread.id}
+              thread={thread}
+              selected={selected === thread.id}
+              cursor={cursor === thread.id}
+              checked={checked.has(thread.id)}
+              selecting={selecting}
+              selectable={selectableIds.has(thread.id) && !thread.review}
+              showLabel={showLabel}
               showAccount={showAccount}
               letters={letters}
-              onOpen={onOpen}
+              moving={moving}
+              onCheck={toggleRow}
+              onRow={onRow}
+              onFocus={chooseCursor}
+              onMove={(id, label) => void moveOne(id, label)}
             />
-          </>
-        )}
+          ))}
+        </div>
+        <MailMore
+          hasMore={more}
+          onMore={() => void loadMore()}
+          hasOlder={view?.hasOlder}
+          folder={filter === 'folder' ? mailFolder.value : null}
+          showAccount={showAccount}
+          letters={letters}
+          onOpen={onOpen}
+        />
       </div>
       {selecting ? (
         <MailSelectionBar

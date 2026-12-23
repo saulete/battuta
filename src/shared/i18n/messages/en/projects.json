@@ -28,8 +28,8 @@
     },
     "figures": {
       "label": "Project figures",
-      "activeOne": "{n} active",
-      "activeN": "{n} active",
+      "activeOne": "{n} session open",
+      "activeN": "{n} sessions open",
       "waitingOne": "{n} waits for you",
       "waitingN": "{n} wait for you",
       "nothingWaits": "nothing waits for you",
@@ -56,7 +56,7 @@
       "failed": "It could not be saved. Try again.",
       "loading": "Reading the description…",
       "loadFailed": "The description could not be read, so it cannot be changed now. Close and try again.",
-      "space": "**My Space** is your place for loose questions, drafts and tests.\n\n**[First steps in Tasks](#/tasks)**: set up Battuta, create a project and try a routine or a recipe. What you do here stays in this folder, and its deliverables in Deliverables.",
+      "space": "**My Space** is your place for loose questions, drafts and tests.\n\n**[First steps](#/settings/firstSteps)**: set up Battuta, create a project and try a routine or a recipe. What you do here stays in this folder, and its deliverables in Deliverables.",
       "demo": "**Demo project**: the papers of Alba Stationery, a made-up shop. It is there to try Battuta without touching your documents: start with “Try this” or with `README.md`. “Make it like new” puts it back as it was."
     },
     "demo": {
@@ -170,7 +170,7 @@
     "star": "Star",
     "unstar": "Unstar",
     "missing": "The folder no longer exists",
-    "none": "You have not worked here yet. Write what you need above or launch one of its recipes.",
+    "none": "You have not worked here yet. Write above what you need, or start from an example.",
     "notFound": "That project does not exist.",
     "newInProject": "New session in {name}",
     "badFolder": "That folder does not exist or is not a full path.",
@@ -296,7 +296,6 @@
     "logTest": "Test mode: it only notes, it removes nothing.",
     "logReal": "Real mode: it removes what meets every condition.",
     "logEmpty": "Nothing noted yet.",
-    "noRoutines": "No recipes or routines in this project.",
     "paused": "paused",
     "state": {
       "plan": "plan to approve",
@@ -394,7 +393,6 @@
     "restoredToast": "{name} back in its folder",
     "spaceMark": "Your space",
     "recentlyAdded": "recently added",
-    "noDeliverables": "No deliverables yet.",
     "deliverablesEmptyHint": "Documents and deliverables produced in this project will appear here.",
     "pickerFileTitle": "Choose a file",
     "pickerChooseFile": "Choose this file",
@@ -403,7 +401,13 @@
     "pickerChosen": "Chosen",
     "delPlain": "There are changes that are not saved anywhere else.",
     "delPlainUnchecked": "It could not be checked whether there are changes that are not saved anywhere else.",
-    "waitsIdeNOffice": "{n} waits in your editor"
+    "waitsIdeNOffice": "{n} waits in your editor",
+    "start": {
+      "addDocs": "Add documents",
+      "addedOne": "1 document added. It is in Files.",
+      "addedN": "{n} documents added. They are in Files.",
+      "seeFiles": "See Files"
+    }
   },
   "projectSearch": {
     "open": "Search the project ({keys})",
@@ -721,8 +725,8 @@
   },
   "search": {
     "title": "Search",
-    "placeholder": "Search every conversation",
-    "hint": "Search your conversations, documents and files. Type two letters or more; accents do not matter.",
+    "placeholder": "Search by name and in every conversation",
+    "hint": "Search your conversations, documents and files, and everything else by its name. Type two letters or more; accents do not matter.",
     "none": "Nothing found.",
     "indexing": "The index is still being built; something may be missing.",
     "allProjects": "All projects",
@@ -764,11 +768,16 @@
     "archivedOne": "archived",
     "documents": "Documents",
     "passages": "{n} passages",
-    "placeholderDocs": "Search every conversation and inside the documents",
+    "placeholderDocs": "Search by name, in the conversations and inside the documents",
     "unreadableMac": "The documents of {paths} cannot be read: macOS does not give Battuta permission. System Settings › Privacy & Security › Files and Folders.",
     "unreadable": "The documents of {paths} cannot be read: the system does not give Battuta permission.",
     "unavailable": "Search is not available right now",
-    "retry": "Try again"
+    "retry": "Try again",
+    "conversations": "In conversations",
+    "tasks": "Tasks",
+    "routines": "Routines",
+    "recipes": "Recipes",
+    "deliverables": "Deliverables"
   },
   "terminal": {
     "open": "Open the terminal",
@@ -804,7 +813,6 @@
     "closeAction": "Close the terminal"
   },
   "projectPanel": {
-    "nothingWaiting": "Nothing waits for you.",
     "seeAll": "See all",
     "seeAllDeliverables": "See all",
     "stepsN": "{n} steps"

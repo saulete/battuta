@@ -41,10 +41,6 @@ export const rootOrder = (below: Map<string, number>, att: Att) => {
   return byWaitThenPin<SessionSummary>(rankedBy(facts), facts);
 };
 
-/** The project's sessions that wait for the person: the amber cards, the «te esperan» figure and «Lo que espera». */
-export const waitingSessions = (open: readonly SessionSummary[], below: Map<string, number>, att: Att): SessionSummary[] =>
-  open.filter((s) => stateDot(s, cardFacts(s, below, att)) === 'dot-yours');
-
 /** One session of a project's «Sesiones» panel: its dot, name, marks and the state in words. */
 export function ProjectSessionCard({ s, p, everyone, below, att, delivered, nested = false, responding = 0 }: ProjectSessionCardProps): VNode {
   const tr = t.value;

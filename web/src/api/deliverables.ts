@@ -3,7 +3,7 @@ import { post, request } from './http.ts';
 
 export const deliverablesApi = {
   /** Entregables (spec 6). */
-  async deliverables(query = ''): Promise<DeliverablesView> { return (await request(`/api/deliverables${query}`)).json(); },
+  async deliverables(query = '', signal?: AbortSignal): Promise<DeliverablesView> { return (await request(`/api/deliverables${query}`, signal ? { signal } : {})).json(); },
   /** The copy kept of the version a chat card shows; null: none, and the card reads the original. */
   async shownDeliverable(q: { sessionId: string; path: string; id?: string; size?: number }): Promise<{ copy: ShownCopy | null; inTrash?: true }> {
     const p = new URLSearchParams({ sessionId: q.sessionId, path: q.path });

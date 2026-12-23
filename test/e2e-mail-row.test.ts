@@ -15,7 +15,8 @@ import { tempDir } from './helpers.ts';
 /**
  * The rows of Correo as a real browser draws them: the quick actions of a row (Normal, Spam and the
  * rest) come as a layer over its date, so the row and the list keep their height under the mouse;
- * and «Comprobar ahora» is a button of its own, away from the check of «seleccionar todos».
+ * and «Comprobar ahora» is a button of its own, away from the check of «seleccionar todos». On a
+ * phone, «Redactar» covers neither the last row nor the answers of a thread, and each answer is once.
  */
 
 const chrome = await findChrome();
@@ -84,6 +85,9 @@ test('the row of the list keeps its height while its quick actions show', { skip
       // «Por revisar»: a message the model has not decided, which on a phone has a line of its own
       // under the row's text.
       { ...thread('Una duda del presupuesto', 3), category: 'review', important: false, classify: 'done', reason: 'doubtful' },
+      // Enough mail in «Todos» for the phone's list to scroll, and a thread of two messages on top.
+      ...Array.from({ length: 14 }, (_, i): MailStoredMessage => ({ ...thread(`Aviso ${i + 1}`, i + 4), category: 'normal', important: false })),
+      { ...thread('Re: Presupuesto de diciembre', 18), date: now, receivedAt: now, inReplyTo: '<row1@example.com>', references: '<row1@example.com>' },
     ];
     await store.writeBatch('a1', 'INBOX', messages, { uidValidity: 1, lastUid: messages.length, baselineAt: 1, lastSyncAt: 1 });
 
@@ -91,6 +95,8 @@ test('the row of the list keeps its height while its quick actions show', { skip
     const page = browser.page;
     await page.goto(`${base}/#c=${link}&to=mail`);
     await page.waitFor(`document.querySelectorAll('.bt-mail-row').length >= 3`, 'the rows of the list');
+    // By its name alone: a tab's button also says how many wait in it.
+    const tab = (name: string): Promise<unknown> => page.eval(`[...document.querySelectorAll('.bt-mail-tabs [role="tab"]')].find((el) => el.textContent.startsWith(${JSON.stringify(name)})).click()`);
 
     // Still, with the mouse away: the row's height and the list's.
     const still = await page.eval<RowShape>(ROW_SHAPE);
@@ -114,6 +120,8 @@ test('the row of the list keeps its height while its quick actions show', { skip
     // On a phone, the «Por revisar» row keeps its quick answers as a line under the text: the
     // layer of the row's own actions never reaches it.
     await page.setViewport(390, 844);
+    // No model classifies here, so Correo opened in «Todos».
+    await tab('Importantes');
     await page.waitFor(`!!document.querySelector('.bt-mail-review')`, 'the review block on the phone');
     await page.click('Ver los 1');
     await page.waitFor(`!!document.querySelector('.bt-mail-row.bt-mail-review-row .bt-mail-review-phone')`, 'the review row');
@@ -130,6 +138,51 @@ test('the row of the list keeps its height while its quick actions show', { skip
     assert.equal(review.transform, 'none');
     assert.equal(review.shadow, 'none', 'and it brings no layer shadow');
     assert.equal(review.below, true, 'it goes under the text, where it was');
+
+    // «Redactar» floats over the phone's list: the last row can still be read whole over it.
+    await tab('Todos');
+    await page.waitFor(`document.querySelectorAll('.bt-mail-row').length >= 15`, 'every mail');
+    const last = await page.eval<{ row: number; fab: number; scrolls: boolean }>(`(() => {
+      const body = document.querySelector('.bt-mail-listbody');
+      body.scrollTop = body.scrollHeight;
+      const rows = [...document.querySelectorAll('.bt-mail-row')];
+      return { row: rows.at(-1).getBoundingClientRect().bottom, fab: document.querySelector('.bt-mail-compose-fab').getBoundingClientRect().top, scrolls: body.scrollHeight > body.clientHeight };
+    })()`);
+    assert.ok(last.scrolls, 'the list is longer than the screen');
+    assert.ok(last.row <= last.fab, `the last row ends over «Redactar» (${JSON.stringify(last)})`);
+
+    // Choosing several, the bar with what to do with them is not under «Redactar» either.
+    const seen = (selector: string): string => `[...document.querySelectorAll('${selector}')].filter((el) => el.checkVisibility())`;
+    await page.eval(`document.querySelector('.bt-mail-row .ds-check input, .bt-mail-row input[type=checkbox]').click()`);
+    await page.waitFor(`!!document.querySelector('.bt-mail-selbar')`, 'the selection bar');
+    assert.equal(await page.eval<number>(`${seen('.bt-mail-compose-fab')}.length`), 0, 'no «Redactar» over the selection bar');
+    await page.eval(`document.querySelector('.bt-mail-selbar-close').click()`);
+    await page.waitFor(`${seen('.bt-mail-compose-fab')}.length === 1`, 'and it comes back');
+
+    // The open thread: its foot has the two answers, whole, once each and with nothing over them;
+    // archive and trash are in the bar at the top. An older message still has its own answers.
+    await page.eval(`[...document.querySelectorAll('.bt-mail-row .ds-row')].find((el) => /Presupuesto de diciembre/.test(el.textContent)).click()`);
+    await page.waitFor(`!!document.querySelector('.bt-mail-reader-foot') && document.querySelectorAll('.bt-mail-old').length === 1`, 'the thread and its foot');
+    const foot = await page.eval<{ labels: string[]; inside: boolean; covered: string[]; all: number; reply: number; fab: number; top: string[] }>(`(() => {
+      const buttons = [...document.querySelectorAll('.bt-mail-reader-foot button')];
+      const named = (name) => ${seen('.bt-mail-reader button')}.filter((b) => b.textContent.trim() === name).length;
+      return {
+        labels: buttons.map((b) => b.textContent.trim()),
+        inside: buttons.every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth; }),
+        covered: buttons.filter((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.right - 6, r.top + r.height / 2)); }).map((b) => b.textContent.trim()),
+        all: named('Responder a todos'), reply: named('Responder'), fab: ${seen('.bt-mail-compose-fab')}.length,
+        top: ${seen('.bt-mail-rbar button')}.map((b) => b.getAttribute('aria-label')),
+      };
+    })()`);
+    assert.deepEqual(foot.labels, ['Responder', 'Responder a todos']);
+    assert.equal(foot.inside, true, 'the two fit in the phone');
+    assert.deepEqual(foot.covered, [], 'nothing over them');
+    assert.equal(foot.fab, 0, '«Redactar» is the list\'s');
+    assert.equal(foot.reply, 1, 'one «Responder»');
+    assert.equal(foot.all, 1, 'one «Responder a todos»');
+    assert.ok(foot.top.includes('Archivar') && foot.top.includes('Papelera'), `archive and trash at the top (${foot.top.join(', ')})`);
+    await page.eval(`document.querySelector('.bt-mail-old summary').click()`);
+    await page.waitFor(`${seen('.bt-mail-old .bt-mail-message-actions button')}.filter((b) => /^Responder/.test(b.textContent.trim())).length === 2`, 'an older message keeps its own answers');
   } finally {
     await browser?.close();
     await raw?.close();

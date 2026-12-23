@@ -151,7 +151,8 @@
 }
 
 .bt-launch-card .bt-engine-selectors {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
 }
 
 .bt-composer-left {
@@ -184,6 +185,14 @@
 
 .bt-composer-right {
   flex: none;
+}
+
+/* «Empezar en {proyecto}»: a long name is cut, never the bar. */
+.bt-create-where {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bt-bar-sep {

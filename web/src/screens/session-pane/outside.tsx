@@ -513,7 +513,7 @@ export function OutsidePane({
                 )}
               >
                 <WaitBody>
-                  <AskInput ask={{ toolName: data.pending.name, input: data.pending.input }} cwd={v.cwd} />
+                  <AskInput ask={{ toolName: data.pending.name, input: data.pending.input, toolCall: data.pending.toolCall }} cwd={v.cwd} />
                 </WaitBody>
                 <WaitBody>
                   <span class="meta">{tr(ide ? officeKey('card.ideFoot', 'card.ideFootOffice') : 'outside.terminalFoot')}</span>

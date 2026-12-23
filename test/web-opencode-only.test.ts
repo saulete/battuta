@@ -86,12 +86,10 @@ test('Recetas: «Lanzar» from its detail, with nothing changed and from its for
   await act(async () => { render(null, box); });
   await act(async () => { render(h(Recipes, {}), box); });
   await rounds();
-  // The row only chooses; «Lanzar» is its detail's main action.
+  // The row only chooses; its detail is the form, with «Lanzar» at its end.
   await click(box.querySelector('.rc-item')!);
-  const launch = () => box.querySelector<HTMLButtonElement>('.ds-canvas-bar .ds-btn--primary')!;
-  // «▶ Lanzar» opens its form in the canvas; the same button, with the form open, sends it.
-  await click(launch());
-  assert.equal(server.to('POST /api/recipes/launch').length, 0, 'opening the form sends nothing');
+  const launch = () => box.querySelector<HTMLButtonElement>('.rc-launch')!;
+  assert.equal(server.to('POST /api/recipes/launch').length, 0, 'opening it sends nothing');
   server.calls.length = 0;
   await click(launch());
   const one = server.to('POST /api/recipes/launch').at(-1)?.body as Record<string, unknown>;

@@ -83,3 +83,11 @@ test('too many projects, or an empty one, is a bad query', async () => {
   assert.equal((await get(q(...Array.from({ length: 51 }, (_, n) => `/w/p${n}`)))).status, 400);
   assert.equal((await get('?project=')).status, 400);
 });
+
+test('`q` finds a document by its name through the route; an empty or endless one is a bad query', async () => {
+  const v = await view('?group=1&q=ACME');
+  assert.deepEqual(v.delivered.map((r) => r.name), ['acme.md']);
+  assert.equal(v.deliveredTotal, 1);
+  assert.equal((await get('?group=1&q=')).status, 400);
+  assert.equal((await get(`?group=1&q=${'x'.repeat(201)}`)).status, 400);
+});

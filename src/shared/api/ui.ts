@@ -55,6 +55,8 @@ export interface UiPrefs {
   sessionFolds?: SessionFolds;
   /** Tareas' view: the table or the board. Absent from an older server: the table. */
   tasks?: TasksPrefs;
+  /** «Primeros pasos»: open or closed for this person. Absent: an install from before them, or an older server. */
+  firstSteps?: 'open' | 'closed';
 }
 
 export type { TasksPrefs } from '../tasks.ts';

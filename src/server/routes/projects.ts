@@ -38,10 +38,8 @@ export interface FirstTimeRoutes {
   found: () => Promise<FirstTimeFound>;
   /** The question is answered (made or skipped): it is not asked again. */
   done: () => Promise<void>;
-  /** Mi Espacio was made (or found) while the guide waits: its Primeros pasos, once, on a new install. */
-  spaceMade: (space: string) => Promise<void>;
-  /** The profile may be answered now: leave the tasks that were waiting for its words. */
-  settle: () => Promise<void>;
+  /** Mi Espacio was made (or found) while the guide waits: Primeros pasos open, once, on a new install. */
+  spaceMade: () => Promise<void>;
   /**
    * «Empezar» (`demo`: its box left checked) or «Ahora no»: everything the screen asked, answered.
    * `land`: the project the page opens then (the demo, or Mi Espacio); `session`: the demo's first
@@ -73,8 +71,6 @@ export function projectRoutes(projects: Projects, hub: EventHub, o: { vcs?: () =
   const changed = async (list?: ProjectView[]) => hub.publish('projects', list ?? await projects.scan());
   const remover = o.remover;
   const firstTime = o.firstTime;
-  /** The guide is still waiting: Mi Espacio's Primeros pasos are left once, before it is answered. */
-  const spaceMade = async (space: string) => { if (firstTime?.ask()) await firstTime.spaceMade(space); };
   /** A delete that stopped: its reason and, for the system's Trash, what it said. */
   const refuse = (res: Parameters<typeof sendJson>[0], e: unknown) => {
     if (!(e instanceof DeleteError)) throw e;
@@ -118,7 +114,7 @@ export function projectRoutes(projects: Projects, hub: EventHub, o: { vcs?: () =
           }
           if ('removed' in got) { sendJson(res, 409, { error: 'space-removed', project: got.removed }); return; }
           if ('made' in got) await changed();
-          await spaceMade('made' in got ? got.made.path : got.there.path);
+          await firstTime.spaceMade();
           sendJson(res, 'made' in got ? 201 : 200, { ...('made' in got ? got.made : got.there), firstTime: now });
           return;
         }
@@ -149,7 +145,7 @@ export function projectRoutes(projects: Projects, hub: EventHub, o: { vcs?: () =
               // answers with the removed one, rather than restoring behind the form's back and
               // dropping the name, the folder and the parent just typed.
               if (there.hidden) return { removed: there };
-              await firstTime.spaceMade(there.path);
+              await firstTime.spaceMade();
               await firstTime.done();
               return { existing: there };
             }
@@ -174,10 +170,9 @@ export function projectRoutes(projects: Projects, hub: EventHub, o: { vcs?: () =
         }
         if (!result || !('made' in result)) throw new Error('first time: no answer');
         const made = result.made;
-        // The project in the list first, so the tasks can name it; then the tasks, while the guide
-        // still waits; then the guide is answered.
+        // Primeros pasos open while the guide still waits; then the guide is answered.
         await changed();
-        await spaceMade(made.project.path);
+        await firstTime.spaceMade();
         // Saved as answered before answering: a page that closes right after still finds it made.
         await firstTime.done();
         hub.publish('settings', { firstTime: after });

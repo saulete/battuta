@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MailAccountBrief, MailInboxFilter, MailThreadRow } from '../../../../src/shared/mail.ts';
 import { api } from '../../api.ts';
 import { Button, ColumnHead, MasterDetail, OverlayDrawer } from '../../design/primitives.tsx';
-import { closeMailSearch, mailAccount, mailDraftsTick, mailDraftsView, mailFilter, mailFolder, mailFolders, mailLive, mailRefresh, mailSearch, mailTag, mailTags, loadMailTags, openMail } from '../../mail.ts';
+import { closeMailSearch, mailAccount, mailDraftsTick, mailDraftsView, mailFilter, mailFolder, mailFolders, mailHome, mailLive, mailRefresh, mailSearch, mailTag, mailTags, loadMailTags, loadMailUnread, openMail, openMailHome } from '../../mail.ts';
 import { go, routeId, t } from '../../store.ts';
 import { MailCompose } from './compose.tsx';
 import { composeWindows, openCompose } from './compose-store.ts';
@@ -12,7 +12,27 @@ import { loadMailLegacy } from './legacy.tsx';
 import { MailList } from './list.tsx';
 import { MailReader } from './reader.tsx';
 import { MailSearchBar, MailSearchResults } from './search.tsx';
+import { MailWelcome } from './welcome.tsx';
 import './mail.css';
+
+/**
+ * Correo's door: the mail, one screen on what it is while there is no account, or «Leyendo…» while
+ * the read that tells them apart is on its way (only when the menu has not made it already). A
+ * thread opened by its address does not wait for it.
+ */
+export function MailLayout(): preact.JSX.Element {
+  const home = mailHome.value;
+  const [asked, setAsked] = useState(!!home?.accounts.length);
+  useEffect(() => {
+    if (asked) return;
+    let gone = false;
+    void loadMailUnread().then(() => { if (!gone) setAsked(true); });
+    return () => { gone = true; };
+  }, []);
+  if (home && !home.accounts.length && asked) return <><MailWelcome /><MailCompose /></>;
+  if (!asked && !home?.accounts.length && (home || !routeId.value)) return <p class="ds-meta bt-mail-opening" role="status">{t.value('mail.loading')}</p>;
+  return <MailWorkspace />;
+}
 
 /**
  * Correo as a list with detail, variant «nav» (issue 320): the folders in the narrow column, the
@@ -20,11 +40,20 @@ import './mail.css';
  * folders in a drawer. `openMail` is the only door; both panes stay mounted, so the list keeps its
  * place, its selection and what it had loaded.
  */
-export function MailLayout(): preact.JSX.Element {
+function MailWorkspace(): preact.JSX.Element {
   const tr = t.value;
   const id = routeId.value;
+  // The tab it opens in is set before the list reads; with a thread opened by its address, as soon
+  // as it is known, while the list is still behind it.
+  const opened = useRef(!!mailHome.value);
+  useState(openMailHome);
+  useEffect(() => {
+    if (opened.current || !mailHome.value) return;
+    opened.current = true;
+    if (routeId.value) openMailHome();
+  }, [mailHome.value]);
   const [drawer, setDrawer] = useState(false);
-  const [accounts, setAccounts] = useState<MailAccountBrief[]>([]);
+  const [accounts, setAccounts] = useState<MailAccountBrief[]>(mailHome.value?.accounts ?? []);
   /** The account's real folders, as the last LIST left them: the column's tree and «Mover a». */
   const folders = mailFolders.value;
   /** What waits unread in each account, from the last view that arrived: the picker says it. */
@@ -167,8 +196,8 @@ export function MailLayout(): preact.JSX.Element {
         </div>
       </OverlayDrawer>
       <MailCompose />
-      {/* The phone's «Redactar» steps aside while a window (or its bar) is open. */}
-      {composeWindows.value.length ? null : (
+      {/* The phone's «Redactar» is the list's: it steps aside with a thread or a window (or its bar) open. */}
+      {id || composeWindows.value.length ? null : (
         <Button variant="primary" icon="pencil" class="bt-mail-compose-fab" onClick={startCompose}>{tr('mail.compose')}</Button>
       )}
     </>

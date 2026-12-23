@@ -58,8 +58,21 @@ const DOOR = /^@battuta\/app-kit\/web$/;
 /** The box's door: what an app's template views draw with (web/src/page-engine/kit.ts). */
 const BOX_DOOR = /^@battuta\/app-kit\/page$/;
 const PAGE_PREACT = /^(preact|@preact\/signals)(\/.*)?$/;
+/** A door as an app is read alone against it: its names, with nothing behind them. */
+const DOOR_NAMES = 'battuta-door';
 const LOADERS = { '.json': 'json', '.woff2': 'file', '.woff': 'file', '.ttf': 'file' } as const;
 const PAGE: BuildOptions = { bundle: true, target: 'es2022', jsx: 'automatic', jsxImportSource: 'preact' };
+
+/** The names each door has today, as a module that only has them. */
+async function doorNames(root: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const [name, file] of [['@battuta/app-kit/web', pageDoor(root)], ['@battuta/app-kit/page', boxDoor(root)]] as const) {
+    const r = await build({ entryPoints: [file], outdir: root, write: false, metafile: true, format: 'esm', logLevel: 'silent' });
+    const names = Object.values(r.metafile.outputs).flatMap((o) => o.exports);
+    out.set(name, `const x = null; export { ${names.map((n) => `x as ${n}`).join(', ')} };`);
+  }
+  return out;
+}
 
 /**
  * Every file an app's screens read: its page entry and its texts bundled alone, with the door and
@@ -70,28 +83,35 @@ const PAGE: BuildOptions = { bundle: true, target: 'es2022', jsx: 'automatic', j
 /**
  * The files one part of an app reads, bundled alone with only `left` to the page: its screens take
  * both doors and preact; its templates nothing (they also run on the server); its views the box's door
- * and preact. Anything else from Battuta does not resolve, and the app is left out.
+ * and preact. Anything else from Battuta does not resolve, and the app is left out; so is one that
+ * takes a name a door no longer has (a newer contract), which would fail the whole page's build.
  */
-async function partFiles(a: FoundApp, entries: readonly string[], left: readonly RegExp[]): Promise<string[]> {
+async function partFiles(a: FoundApp, entries: readonly string[], left: readonly RegExp[], doors: ReadonlyMap<string, string>): Promise<string[]> {
   try {
     const out = await build({
       ...PAGE, absWorkingDir: a.folder, outdir: join(a.folder, 'dist'), write: false, metafile: true, format: 'esm', loader: LOADERS, logLevel: 'silent',
       stdin: { contents: entries.map((f) => `import ${JSON.stringify(f)};`).join('\n'), resolveDir: a.folder, loader: 'js' },
-      plugins: [{ name: 'app-alone', setup(b) { for (const filter of left) b.onResolve({ filter }, (x) => ({ path: x.path, external: true })); } }],
+      plugins: [{
+        name: 'app-alone',
+        setup(b) {
+          for (const filter of left) b.onResolve({ filter }, (x) => (doors.has(x.path) ? { path: x.path, namespace: DOOR_NAMES } : { path: x.path, external: true }));
+          b.onLoad({ filter: /.*/, namespace: DOOR_NAMES }, (x) => ({ contents: doors.get(x.path)!, loader: 'js' }));
+        },
+      }],
     });
-    return Object.keys(out.metafile.inputs).filter((k) => k !== '<stdin>').map((k) => resolvePath(a.folder, k));
+    return Object.keys(out.metafile.inputs).filter((k) => k !== '<stdin>' && !k.startsWith(`${DOOR_NAMES}:`)).map((k) => resolvePath(a.folder, k));
   } catch (e) {
     const where = ((e as { errors?: Message[] }).errors ?? []).flatMap((m) => (m.location?.file ? [resolvePath(a.folder, m.location.file)] : []));
     throw new LeftOut(said(e), [...entries, ...where.filter((f) => inside(f, a.folder))]);
   }
 }
 
-async function appFiles(a: FoundApp): Promise<string[]> {
+async function appFiles(a: FoundApp, doors: ReadonlyMap<string, string>): Promise<string[]> {
   const texts = a.messages ? [join(a.messages, 'es.json'), join(a.messages, 'en.json')] : [];
   const inputs = [
-    ...(a.page ? await partFiles(a, [a.page, ...texts], [DOOR, BOX_DOOR, PAGE_PREACT]) : texts),
-    ...(a.templates ? await partFiles(a, [a.templates], []) : []),
-    ...(a.views ? await partFiles(a, [a.views], [BOX_DOOR, PAGE_PREACT]) : []),
+    ...(a.page ? await partFiles(a, [a.page, ...texts], [DOOR, BOX_DOOR, PAGE_PREACT], doors) : texts),
+    ...(a.templates ? await partFiles(a, [a.templates], [], doors) : []),
+    ...(a.views ? await partFiles(a, [a.views], [BOX_DOOR, PAGE_PREACT], doors) : []),
   ];
   const real = await Promise.all(inputs.map((f) => realpath(f).catch(() => f)));
   const away = real.find((f) => !inside(f, a.folder));
@@ -117,6 +137,7 @@ export async function appsToBuild(root: string, env: Env): Promise<{ apps: ToBui
   for (const id of Object.keys(await readCopies(copies).catch(() => ({})))) if (!folders.includes(join(copies, id))) folders.push(join(copies, id));
   if (!folders.length) return { apps: [], left };
   const icons = await iconNames(root);
+  const doors = await doorNames(root);
   const reserved = reservedIds();
   const apps: ToBuild[] = [];
   for (const named of folders) {
@@ -125,7 +146,7 @@ export async function appsToBuild(root: string, env: Env): Promise<{ apps: ToBui
       if (!app.page && !app.templates) continue;
       if (apps.some((a) => a.manifest.id === app.manifest.id)) throw new Error(`another folder already brings the app «${app.manifest.id}»`);
       if (!icons.has(app.manifest.icon)) throw new Error(`its icon «${app.manifest.icon}» is not one of Battuta's (web/src/design/Icon.tsx)`);
-      apps.push({ ...app, files: await appFiles(app) });
+      apps.push({ ...app, files: await appFiles(app, doors) });
     } catch (e) {
       const folder = await realpath(named).catch(() => named);
       const files = [...new Set([join(folder, APP_MANIFEST), ...(e instanceof LeftOut ? e.files : [])])].sort();
@@ -205,16 +226,16 @@ function corePreact(b: PluginBuild, root: string, apps: readonly FoundApp[]): vo
   });
 }
 
+const pageDoor = (root: string) => join(root, 'web', 'src', 'app-kit', 'index.ts');
 const boxDoor = (root: string) => join(root, 'web', 'src', 'page-engine', 'kit.ts');
 
 /** The apps' screens in the page: the doors, the page's own preact, and the module that imports them. */
 function appsPlugin(root: string, apps: readonly FoundApp[]): Plugin {
   const installed = join(root, 'web', 'src', 'apps', 'installed.ts');
-  const door = join(root, 'web', 'src', 'app-kit', 'index.ts');
   return {
     name: 'battuta-apps',
     setup(b) {
-      b.onResolve({ filter: DOOR }, () => ({ path: door }));
+      b.onResolve({ filter: DOOR }, () => ({ path: pageDoor(root) }));
       b.onResolve({ filter: BOX_DOOR }, () => ({ path: boxDoor(root) }));
       corePreact(b, root, apps);
       b.onResolve({ filter: new RegExp(`^${TEXTS}:\\d+$`) }, (a) => ({ path: a.path, namespace: TEXTS }));

@@ -26,7 +26,9 @@ export function FlowAskDialog({ routine, purpose, run, failed = false, onClose, 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const fieldId = `flow-ask-${purpose}-${routine.id}`;
-  const required = purpose === 'edit' || (purpose === 'fix' && !failed);
+  // A run that went well has nothing to fix: the same dialog asks for a change.
+  const ask = purpose === 'fix' && !failed;
+  const required = purpose === 'edit' || ask;
   const close = () => { if (!busy) onClose(); };
   const go = async () => {
     if (busy || (required && !text.trim())) return;
@@ -40,12 +42,12 @@ export function FlowAskDialog({ routine, purpose, run, failed = false, onClose, 
   };
   return (
     <Dialog
-      title={tr(`flows.ask.${purpose}.title`, { name: routine.name })}
+      title={tr(ask ? 'routines.fix.askTitle' : `flows.ask.${purpose}.title`, { name: routine.name })}
       onClose={close}
       initialFocus={() => document.getElementById(fieldId)}
       actions={<>
         <Button type="button" disabled={busy} onClick={close}>{tr('common.cancel')}</Button>
-        <Button variant="primary" ai type="button" disabled={busy || (required && !text.trim())} onClick={() => void go()}>{tr(`flows.ask.${purpose}.action`)}</Button>
+        <Button variant="primary" ai type="button" disabled={busy || (required && !text.trim())} onClick={() => void go()}>{tr(ask ? 'routines.fix.ask' : `flows.ask.${purpose}.action`)}</Button>
       </>}
     >
       <p>{tr(`flows.ask.${purpose}.lead`)}</p>

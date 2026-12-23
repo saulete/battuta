@@ -6,6 +6,7 @@ import { Composer } from '../components/composer/Composer.tsx';
 import { automateFor } from '../components/composer/launch.tsx';
 import { EDITOR_ID } from './RecipeEditor.tsx';
 import { isOn } from '../modules.ts';
+import { canStartIn, proposedProject } from '../new-session.ts';
 import { BannerBar, Button, ListRow, Page } from '../design/primitives.tsx';
 import { ago } from '../format.ts';
 import { aliveBelow, stateOf, stateVars, type StateDot } from '../session-order.ts';
@@ -14,8 +15,8 @@ import { appState, go, openSession, now, routeId, routeQuery, t } from '../store
 import './projects-home.css';
 
 /**
- * Clean `#/new(/:projectId)` screen using the launch `Composer`, project selector (`exists && !hidden`),
- * link to la Guía, the last projects used, and the chosen project's recent sessions.
+ * Clean `#/new(/:projectId)` screen using the launch `Composer`, with its project already chosen (the one
+ * in the address, or `proposedProject`) and one click from another, link to la Guía, the last projects used, and the chosen project's recent sessions.
  */
 export function NewSessionScreen(): VNode {
   const tr = t.value;
@@ -26,16 +27,24 @@ export function NewSessionScreen(): VNode {
   }, [old]);
 
   const visibleProjects = projects.value
-    // An app's sessions start from its app, with what its project allows.
-    .filter((p) => p.exists && !p.hidden && !p.app)
+    .filter(canStartIn)
     .sort((a, b) => Number(!!b.space) - Number(!!a.space));
-  const fixed = id && !old ? projects.value.find((p) => p.id === id) ?? null : null;
+  const named = id && !old ? projects.value.find((p) => p.id === id) ?? null : null;
+  // An app's project is not one to change here: its app opened this box for it.
+  const fixed = named && !canStartIn(named) ? named : null;
+  // What the box works in: what the person chose here, the project they come from, or the proposed one.
   const [chosen, setChosen] = useState<string>('');
+  const [proposed, setProposed] = useState<string>('');
   useEffect(() => {
     setChosen('');
+    setProposed('');
   }, [routeId.value]);
-
-  const project = fixed ?? visibleProjects.find((p) => p.id === chosen) ?? null;
+  const byId = (pid: string) => visibleProjects.find((p) => p.id === pid);
+  const project = fixed ?? byId(chosen) ?? named ?? byId(proposed) ?? proposedProject();
+  // Kept once shown: a session started meanwhile from another tab never changes the folder of who writes.
+  useEffect(() => {
+    if (project && !named && !chosen && project.id !== proposed) setProposed(project.id);
+  }, [project?.id]);
   // `?automate=routine|recipe|skill`: the session is for one; its notice says what to tell, and the form is a click away.
   // With its module off, it is none: nothing would take its draft.
   const asked = automateFor(routeQuery.value.get('automate'));
@@ -79,14 +88,10 @@ export function NewSessionScreen(): VNode {
 
       <Composer
         mode="launch"
-        key={fixed?.id ?? 'any'}
+        key={id || 'any'}
         project={project}
         fixedProject={!!fixed}
-        onProjectChange={
-          fixed
-            ? (pid) => go('new', pid, undefined, automate ? { automate } : undefined)
-            : setChosen
-        }
+        onProjectChange={setChosen}
         autoFocus
         automate={automate}
       />

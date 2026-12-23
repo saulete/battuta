@@ -520,7 +520,6 @@
     "whereAllAction": "Turn on everywhere",
     "whereHint": "Each project turns it on or off on its page.",
     "projectPanelAll": "See all in Settings",
-    "projectPanelEmpty": "There are no connectors yet.",
     "projectAlwaysOne": "1 tool always allowed",
     "projectAlwaysMany": "{n} tools always allowed",
     "switchProject": "On in this project: {name}",
@@ -681,7 +680,8 @@
     "toolReadOnly": "Read-only",
     "tableAskHint": "With “Ask”, read-only tools are allowed and the rest ask.",
     "tableAllHint": "With “Allow all”, no tool asks.",
-    "tableChooseHint": "With “Choose”, each tool does what you leave in the table."
+    "tableChooseHint": "With “Choose”, each tool does what you leave in the table.",
+    "projectAdd": "Add a connector"
   },
   "levels": {
     "label": "Level",

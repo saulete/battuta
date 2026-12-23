@@ -45,6 +45,7 @@ import { MergeAction } from '../components/MergeAction.tsx';
 import { OtherProposalDetail, SessionProposalDetail } from './ProposalTurnDetail.tsx';
 import { ScriptRunDetail } from './ScriptRunDetail.tsx';
 import { failedToast } from './run-toast.ts';
+import type { SheetExits } from './sheet.ts';
 import { RecipeAttachments, RecipeFields, missingFields, type Picked } from '../components/RecipeForm.tsx';
 import { openReleaseNotes } from '../components/ReleaseTurnCard.tsx';
 import { RepoTrustButton, RepoTrustDetail } from '../components/RepoTrust.tsx';
@@ -69,9 +70,8 @@ export type YourTurnDetailItem =
   | { kind: 'task-review'; task: TaskView }
   | { kind: 'task-proposal'; proposal: TaskProposalView };
 
-export interface YourTurnDetailProps {
+export interface YourTurnDetailProps extends SheetExits {
   item: YourTurnDetailItem;
-  onDone?: () => void;
 }
 
 function RecipeRunDetail({ run, onDone }: { run: RunView; onDone?: () => void }): VNode {
@@ -672,7 +672,7 @@ function CapDetail({ sessionId, onDone }: { sessionId: string; onDone?: () => vo
  * Editorial detail & action card for non-chat `Bandeja › Te toca` items.
  * Never triggers `api.session(...)` fetches.
  */
-export function YourTurnDetail({ item, onDone }: YourTurnDetailProps): VNode {
+export function YourTurnDetail({ item, onDone, onClose = onDone }: YourTurnDetailProps): VNode {
   return (
     <div class="bt-turn-detail">
       <div class="bt-turn-detail-inner">
@@ -699,9 +699,9 @@ export function YourTurnDetail({ item, onDone }: YourTurnDetailProps): VNode {
         ) : item.kind === 'turn-proposal' ? (
           <OtherProposalDetail proposal={item.proposal} onDone={onDone} />
         ) : item.kind === 'task-review' ? (
-          <TaskReviewDetail task={item.task} onDone={onDone} />
+          <TaskReviewDetail task={item.task} onDone={onDone} onClose={onClose} />
         ) : item.kind === 'task-proposal' ? (
-          <TaskProposalDetail proposal={item.proposal} onDone={onDone} />
+          <TaskProposalDetail proposal={item.proposal} onDone={onDone} onClose={onClose} />
         ) : (
           <TrialAskDetail card={item.card} onDone={onDone} />
         )}

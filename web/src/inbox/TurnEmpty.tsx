@@ -1,6 +1,7 @@
 import type { VNode } from 'preact';
 import { Button } from '../design/primitives.tsx';
 import { isOn } from '../modules.ts';
+import { openNewSession } from '../new-session.ts';
 import { tryRecipe } from '../recipes.ts';
 import type { Entry } from '../routines.ts';
 import { appState, go, t } from '../store.ts';
@@ -67,7 +68,7 @@ export function TurnEmpty({ working, next, project }: { working: number; next: {
             {tr('recipes.tryOne')}
           </Button>
         ) : null}
-        <Button variant="primary" size="sm" icon="plus" ai onClick={() => go('new')}>
+        <Button variant="primary" size="sm" icon="plus" ai onClick={openNewSession}>
           {tr('rail.newSession')}
         </Button>
       </div>

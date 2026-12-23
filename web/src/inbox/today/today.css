@@ -157,102 +157,6 @@
   margin: 0;
 }
 
-/* «Primeros pasos»: a card under the blocks, with the progress and the one step still open. */
-.bt-today-steps-lead {
-  margin: 0;
-  color: var(--s-muted);
-  font-size: var(--s-text-meta);
-  line-height: 1.4;
-}
-
-.bt-today-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid var(--s-border);
-  border-radius: var(--s-radius-md);
-}
-
-.bt-today-steps-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.bt-today-steps-head .bt-today-label {
-  margin: 0;
-}
-
-.bt-today-steps-more {
-  flex: none;
-}
-
-.bt-today-steps-bar {
-  width: 100%;
-  height: 5px;
-  border: 0;
-  border-radius: var(--s-radius-round);
-  overflow: hidden;
-  background: var(--s-border);
-  accent-color: var(--brand-accent);
-}
-
-.bt-today-steps-bar::-webkit-progress-bar {
-  background: var(--s-border);
-}
-
-.bt-today-steps-bar::-webkit-progress-value {
-  background: var(--brand-accent);
-}
-
-.bt-today-steps-bar::-moz-progress-bar {
-  background: var(--brand-accent);
-}
-
-.bt-today-step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--s-border);
-}
-
-.bt-today-step-check {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  border: 1px solid var(--s-border-strong);
-  border-radius: var(--s-radius-sm);
-}
-
-.bt-today-step-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.bt-today-step-title,
-.bt-today-step-line {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.bt-today-step-title {
-  color: var(--brand-ink);
-  font-size: var(--s-text-ui);
-  line-height: 1.35;
-}
-
-.bt-today-step-line {
-  color: var(--s-muted);
-  font-size: var(--s-text-meta);
-  line-height: 1.4;
-}
-
 /* The phone's line above the list: the cover's numbers, each one a way on. */
 .bt-today-line {
   display: flex;
@@ -281,4 +185,18 @@
   .bt-today-line .ds-btn {
     min-height: var(--s-control-touch);
   }
+}
+
+/* Under a phone's short list, as wide as it. */
+.bt-today--phone {
+  padding: 12px;
+}
+
+.bt-today--phone .bt-today-body {
+  padding: 16px 14px;
+}
+
+/* No keyboard to press it with. */
+.bt-today--phone .bt-today-ask-key {
+  display: none;
 }

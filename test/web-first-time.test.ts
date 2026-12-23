@@ -76,13 +76,13 @@ test('in order: the first time\'s screen, then (on a server) the profile, then t
   await act(async () => { location.hash = ''; });
   await show(h(App, {}));
   assert.ok(box.querySelector('.first-run'), 'the screen first');
-  assert.equal(box.querySelector('.first-options'), null, 'the profile is not on screen yet');
+  assert.equal(box.querySelector('.first-profile'), null, 'the profile is not on screen yet');
 
   // Answered: the profile question takes its place, untouched.
   await act(async () => { appState.value = { ...appState.value!, firstTime: { ask: false, parent: '/h/Battuta', parentHasContent: false } }; });
   await act(() => settle(20));
   assert.equal(box.querySelector('.first-run'), null);
-  assert.ok(box.querySelector('.first-options'), 'the profile question comes after');
+  assert.ok(box.querySelector('.first-profile'), 'the profile question comes after');
 
   // The profile answered: the project opens, with its box focused.
   await act(async () => {
@@ -127,11 +127,15 @@ test('a server\'s profile question asks whether developer tools are needed and s
     server.calls.length = 0;
     await show(h(FirstStart, {}));
     assert.equal(text(box.querySelector('h1')), '¿Necesitas herramientas de desarrollo?');
-    const options = [...box.querySelectorAll('.first-options button')].map((b) => text(b));
-    assert.deepEqual(options, ['Sí', 'No']);
-    assert.ok(text(box).includes('Terminal, git y una copia aparte para cada sesión. Se cambia después en Ajustes › Módulos.'), text(box));
+    const options = [...box.querySelectorAll<HTMLButtonElement>('.first-profile button')];
+    assert.deepEqual(options.map((b) => text(b.querySelector('strong'))), ['Sí, programo', 'No, trabajo con documentos']);
+    // Each answer says what it changes; the one read with it by a screen reader, as its description.
+    const says = options.map((b) => text(document.getElementById(b.getAttribute('aria-describedby')!)));
+    assert.match(says[0]!, /Terminal, git y una copia aparte/);
+    assert.match(says[1]!, /documentos, tareas, correo y rutinas/);
+    assert.match(text(box), /se cambia después en Ajustes › Módulos/);
     assert.ok(!/Programar|Oficina|perfil/i.test(text(box)), 'no profile named');
-    await click(button(box, tr(answer)));
+    await click(options[answer === 'modules.first.yes' ? 0 : 1]!);
     assert.deepEqual(server.to('POST /api/modules/profile').map((c) => c.body), [{ profile }], answer);
     assert.equal(appState.value?.modules?.start, profile);
   }

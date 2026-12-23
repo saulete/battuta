@@ -153,7 +153,9 @@
     "recipeFilter": "What “{name}” delivered",
     "recipeFilterGone": "What a recipe that is no longer there delivered",
     "fromSessionIdeOffice": "session {name} (in your editor)",
-    "changeToIdeOffice": "The session {name} went back to your editor, where Battuta cannot write to it: ask it there, or “Ask” opens a new one in {project} with the file and what you ask."
+    "changeToIdeOffice": "The session {name} went back to your editor, where Battuta cannot write to it: ask it there, or “Ask” opens a new one in {project} with the file and what you ask.",
+    "search": "Search Deliverables",
+    "noMatch": "No deliverable with “{q}”."
   },
   "usage": {
     "title": "Usage",

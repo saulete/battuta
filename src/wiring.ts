@@ -510,7 +510,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
     demoParent: firstTimeParent, principal,
     flowRemoved: (id, wasFlow) => flowRoutines.removed(id, wasFlow),
   });
-  const firstTime = firstRun({ settings, settingsFile, projects, library, demo: demoProject, hub, parent: firstTimeParent, parentHasContent: firstTimeParentHasContent, blocked: () => readiness().blocked, ready: () => readiness().ready, modules, server: isServer(), recipes, dataHome: paths.battutaHome, add: tasks.add, addSlice: tasks.addSlice, texts: () => makeT(lang.get()), program: { state: () => opencodeBinary?.status().state ?? null, peek: () => opencodeBinary?.peek() ?? Promise.resolve() } });
+  const firstTime = firstRun({ settings, settingsFile, projects, library, demo: demoProject, hub, parent: firstTimeParent, parentHasContent: firstTimeParentHasContent, blocked: () => readiness().blocked, ready: () => readiness().ready, modules, server: isServer(), recipes, openFirstSteps: () => page.openFirstSteps((kind, value) => hub.publish(kind, value)), program: { state: () => opencodeBinary?.status().state ?? null, peek: () => opencodeBinary?.peek() ?? Promise.resolve() } });
   // Remote Control comes back on for the sessions that had it (spec 5).
   void sessions.resumeRemote();
   // After «Cerrar Battuta», the offer of «Retomar»; after a prepared restart, the sessions it stopped go on.

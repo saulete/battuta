@@ -32,8 +32,8 @@ async function sessionMenu(s: SessionSummary, others: SessionSummary[] = []): Pr
   await flush();
   await act(async () => { box.querySelector<HTMLButtonElement>('.bt-session-more-btn')!.click(); });
   await flush();
-  // Its entries in order, also those inside a group under its heading.
-  return [...box.querySelectorAll<HTMLElement>(['.ds-popover [role="menu"]', '.ds-popover[role="menu"]'].flatMap((m) => [`${m} > *`, `${m} > [role="group"] > *`]).join(', '))];
+  // Its entries in order, whatever part of the menu holds them (what scrolls, a group, the foot).
+  return [...box.querySelectorAll<HTMLElement>('.ds-popover[role="menu"] :is([role="menuitem"], .ds-menu-heading, .menu-sep, .menu-info)')];
 }
 
 /** An option's words, without the phrase a touch screen writes under it. */
@@ -71,7 +71,7 @@ function groups(parts: HTMLElement[]): [string, string[]][] {
   for (const el of parts) {
     if (el.classList.contains('ds-menu-heading')) out.push([text(el), []]);
     else if (el.getAttribute('role') === 'menuitem') {
-      if (!out.length || (el.previousElementSibling?.classList.contains('menu-sep') && !el.previousElementSibling.nextElementSibling?.classList.contains('ds-menu-heading'))) out.push(['', []]);
+      if (!out.length || (el.closest('.menu-foot') && !el.previousElementSibling) || (el.previousElementSibling?.classList.contains('menu-sep') && !el.previousElementSibling.nextElementSibling?.classList.contains('ds-menu-heading'))) out.push(['', []]);
       out[out.length - 1]![1].push(label(el));
     }
   }

@@ -248,6 +248,26 @@ async function addForm(root: HTMLElement) {
   return { input, type, blur };
 }
 
+test('«Añadir cuenta» of Correo without accounts comes straight to the form; with the keys read-only, to the notice', async () => {
+  const { appState, routeQuery } = await import('../web/src/store.ts');
+  appState.value = stateOf({ lang: 'es' });
+  const { MailSettingsSection } = await import('../web/src/screens/SettingsMail.tsx');
+  const kept = server.routes['GET /api/mail/settings'];
+  for (const secretsReadOnly of [false, true]) {
+    server.routes['GET /api/mail/settings'] = { ...view, accounts: [], secretsReadOnly };
+    routeQuery.value = new URLSearchParams('add=1');
+    const root = document.createElement('div');
+    document.body.append(root);
+    await act(async () => { render(h(MailSettingsSection, {}), root); });
+    await until(() => /Qué sale de Battuta/.test(text(root)), 'the section');
+    assert.equal(!!root.querySelector('.mst-account-form'), !secretsReadOnly);
+    await act(async () => { render(null, root); });
+    root.remove();
+  }
+  routeQuery.value = new URLSearchParams();
+  server.routes['GET /api/mail/settings'] = kept!;
+});
+
 test('a refused check says why, saves nothing, and «Guardar igual» saves knowing it does not get in', async () => {
   const { appState } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });

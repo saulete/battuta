@@ -26,11 +26,15 @@ export const sentToLine = (tr: typeof t.value, to: MailThreadRow['to']): string 
   return `${tr('mail.replyTo')} ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`;
 };
 
-/** The badge of a row: its classification (or the block it waits in), as one pill. */
-const labelBadge = (thread: MailThreadRow, tr: typeof t.value): preact.JSX.Element => {
+/**
+ * The badge of a row: its classification (or the block it waits in), as one pill. «Normal» is what a
+ * mail is when nothing says otherwise, so the row does not repeat it: the open thread does.
+ */
+const labelBadge = (thread: MailThreadRow, tr: typeof t.value): preact.JSX.Element | null => {
   if (thread.review) return <StatusBadge tone="accent">{tr('mail.reviewTitle')}</StatusBadge>;
   if (thread.sent) return <TypeLabel tone="muted">{tr('mail.sentMark')}</TypeLabel>;
-  const tone = thread.label === 'important' ? 'amber' : thread.label === 'spam' ? 'red' : thread.label === 'bulletin' ? 'accent' : 'neutral';
+  if (thread.label === 'normal') return null;
+  const tone = thread.label === 'important' ? 'amber' : thread.label === 'spam' ? 'red' : 'accent';
   return <StatusBadge tone={tone}>{tr(MAIL_LABEL_KEY[thread.label])}</StatusBadge>;
 };
 

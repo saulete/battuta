@@ -251,7 +251,7 @@ for (const width of [1440, 390] as const) {
       await skill('revisar-contrato', '---\nname: revisar-contrato\ndescription: "Revisa un contrato: partes, fechas e importes."\nmetadata:\n  battuta-kind: "recipe"\n  battuta-title: "Revisar un contrato"\n---\n\n# Revisar un contrato\n\nLee el contrato y señala lo raro.\n');
       await signIn(page, s);
       assert.equal(await readingFontLoaded(page), true, 'the reading font loaded');
-      for (const [hash, name, says] of [['#/recipes/revisar-contrato?tab=vista', 'recipe', 'Lee el contrato'], ['#/library/informe-semanal', 'skill', 'Tres apartados']] as const) {
+      for (const [hash, name, says] of [['#/recipes/revisar-contrato?tab=vista', 'recipe', 'Instrucciones'], ['#/library/informe-semanal', 'skill', 'Tres apartados']] as const) {
         await goTo(page, hash);
         // Measured once the Vista has the piece's own text on its sheet, not while it loads.
         await page.waitFor(`(document.querySelector('.ac-body .ds-sheet')?.innerText ?? '').includes(${JSON.stringify(says)}) && !!document.querySelector('#ac-tab-edit')`, `the ${name}'s Vista`);

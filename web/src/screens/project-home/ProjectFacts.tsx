@@ -17,8 +17,8 @@ export interface ProjectFactsProps {
   changes: number | null;
   /** Battuta's worktrees of the project (git and the module only); none or null hides it. */
   worktrees: number | null;
-  /** This week's use of the project; null while it is read or when it could not be. */
-  week: WeekFacts | null;
+  /** This week's use of the project; null while it is read or when it could not be; «none» in one nobody has worked in. */
+  week: WeekFacts | 'none' | null;
   /** Bytes on disk, the project and its worktrees; null until read. */
   size: number | null;
   onGit: () => void;
@@ -31,11 +31,12 @@ export interface ProjectFactsProps {
  * week's cost · size. Each figure with a view of its own leads there. The week's tokens are the
  * cost's tooltip and description: Uso, where it leads, shows them too.
  */
-export function ProjectFacts(p: ProjectFactsProps): VNode {
+export function ProjectFacts(p: ProjectFactsProps): VNode | null {
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
   const weekTip = useId();
-  const tokens = tr('projects.head.weekTokens', { tokens: p.week ? compactTokens(lang, p.week.tokens) : '—' });
+  const week = p.week === 'none' ? null : p.week;
+  const tokens = tr('projects.head.weekTokens', { tokens: week ? compactTokens(lang, week.tokens) : '—' });
   const items: VNode[] = [];
   if (p.branch) {
     items.push(
@@ -60,16 +61,17 @@ export function ProjectFacts(p: ProjectFactsProps): VNode {
     );
   }
   // «—» until the week is read, and when it could not be: 0 only when it was.
-  items.push(
+  if (p.week !== 'none') items.push(
     <>
       <button type="button" class="bt-fact bt-project-week" data-tip={tokens} aria-describedby={weekTip} onClick={p.onUsage}>
-        <span class="ds-tnum">{tr('projects.head.weekCost', { cost: p.week ? money(lang, p.week.costUsd) : '—' })}</span>
+        <span class="ds-tnum">{tr('projects.head.weekCost', { cost: week ? money(lang, week.costUsd) : '—' })}</span>
       </button>
       <span id={weekTip} hidden>{tokens}</span>
     </>,
   );
-  if (p.size !== null) items.push(<span class="bt-fact ds-tnum">{tr('projects.head.size', { size: bytes(lang, p.size) })}</span>);
+  if (p.size) items.push(<span class="bt-fact ds-tnum">{tr('projects.head.size', { size: bytes(lang, p.size) })}</span>);
 
+  if (!items.length) return null;
   return (
     <div class="bt-project-facts ds-meta" role="group" aria-label={tr('projects.head.factsLabel')}>
       {items.map((item, i) => (

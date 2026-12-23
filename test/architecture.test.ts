@@ -32,15 +32,14 @@ export const FROZEN: Readonly<Record<string, number>> = {
   'src/core/activity.ts': 912,
   'src/core/builders.ts': 674,
   'src/core/connectors.ts': 1244,
-  'src/core/deliverables.ts': 1580,
+  'src/core/deliverables.ts': 1561,
   'src/core/library.ts': 620,
   'src/system/files.ts': 647,
   'src/system/history.ts': 601,
   'web/src/inbox/YourTurnDetail.tsx': 671,
   'web/src/panels/FilesPanel.tsx': 980,
-  'web/src/screens/ProjectHome.tsx': 853,
-  'web/src/screens/SettingsMail.tsx': 654,
-  'web/src/shell/Topbar.tsx': 620,
+  'web/src/screens/ProjectHome.tsx': 774,
+  'web/src/screens/SettingsMail.tsx': 653,
 };
 
 /** The lines of code of a file's text: neither blank nor a comment, by the heuristic above. */

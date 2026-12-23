@@ -619,7 +619,9 @@
       "expectedLine": "Lo que se esperaba: {text}",
       "noExpected": "No dijo qué esperaba; el motivo del fallo es lo que hay.",
       "outsideMove": "La rutina no arrancó porque su orden usa un fichero del proyecto «{project}», fuera del suyo. Si ese fichero es lo que tiene que correr, propón el cambio con projectPath \"{path}\": la rutina pasa a ese proyecto con su historial y, al aceptar esa tarjeta, su código queda aprobado allí.",
-      "outsideCode": "La rutina no arrancó porque su orden usa un fichero de fuera de su proyecto. Si ese fichero está dentro de otro proyecto de Battuta, propón el cambio con projectPath igual a la ruta de ese proyecto: la rutina pasa allí con su historial y, al aceptar esa tarjeta, su código queda aprobado allí. Si no, pon el fichero dentro del proyecto."
+      "outsideCode": "La rutina no arrancó porque su orden usa un fichero de fuera de su proyecto. Si ese fichero está dentro de otro proyecto de Battuta, propón el cambio con projectPath igual a la ruta de ese proyecto: la rutina pasa allí con su historial y, al aceptar esa tarjeta, su código queda aprobado allí. Si no, pon el fichero dentro del proyecto.",
+      "ask": "Pedir un cambio",
+      "askTitle": "Pedir un cambio en «{name}»"
     }
   },
   "calendar": {
@@ -817,8 +819,6 @@
       "noRuns": "Aún no ha corrido.",
       "noDocs": "No dejó documentos.",
       "cannotOpen": "Este fichero no se puede abrir desde aquí: la carpeta donde corrió no está entre los proyectos.",
-      "launchTitle": "Lanzar «{name}»",
-      "closeLaunch": "Cerrar el formulario y volver a la receta",
       "copy": "Hacer mi copia",
       "copyDone": "Copiada a las tuyas",
       "readOnly": "Solo lectura",
@@ -984,7 +984,6 @@
     "options": "Cómo trabaja",
     "whereMain": "En la carpeta del proyecto",
     "whereNew": "En un worktree nuevo",
-    "inSessions": "En las sesiones",
     "modelMayUse": "El asistente también puede usarla por su cuenta",
     "modelMayUseHint": "Apagado, solo la lanzas tú. Encendido, el asistente la usa también cuando encaje.",
     "copyMine": "Hacer mi copia",

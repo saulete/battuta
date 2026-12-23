@@ -50,8 +50,6 @@ export interface AppRail {
   count?: () => number;
   /** Its name with that number, for the screen reader and the folded rail's tip. */
   label?: () => string;
-  /** Its own places, unfolded beneath it on its screens: a list of `RailSub`. */
-  subs?: ComponentType;
 }
 
 export interface AppPage {

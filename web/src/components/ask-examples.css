@@ -1,0 +1,6 @@
+/* Examples of what to ask for, in a row that wraps. */
+.bt-ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

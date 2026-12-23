@@ -339,7 +339,7 @@
 
 @media (max-width: 899.98px) {
   .rc-where .ds-select-wrap { width: 100%; max-width: none; }
-  .rc-where .lb-project { max-width: none; }
+  .rc-where .lb-project { width: 100%; max-width: none; }
 }
 
 /* ---- Skills ---- */

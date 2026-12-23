@@ -74,6 +74,8 @@ const QuerySchema = z.object({
   routine: z.string().regex(/^[0-9A-Za-z_-]{1,80}$/).optional(),
   /** Only what this recipe delivered: its name and its layer, as its sessions keep them. */
   recipe: z.string().min(1).max(200).optional(), recipeLayer: z.string().min(1).max(4200).optional(),
+  /** Only what is named so (Entregables' box, ⌘K and Buscar). */
+  q: z.string().trim().min(1).max(200).optional(),
   /** One row by its id: a link to a document outside the page reads only that row (and never versions). */
   id: z.string().regex(/^[0-9A-Za-z-]{1,80}$/).optional(),
   /** Any of these projects (`project` repeated, spec 6.2); one alone as before. */
@@ -139,6 +141,7 @@ export function deliverableRoutes(d: DeliverableRouteDeps): Route[] {
           routine: url.searchParams.get('routine') ?? undefined,
           recipe: url.searchParams.get('recipe') ?? undefined,
           recipeLayer: url.searchParams.get('recipeLayer') ?? undefined,
+          q: url.searchParams.get('q') ?? undefined,
           id: url.searchParams.get('id') ?? undefined,
           project: url.searchParams.getAll('project'),
           kind: url.searchParams.get('kind') ?? undefined,
@@ -151,9 +154,9 @@ export function deliverableRoutes(d: DeliverableRouteDeps): Route[] {
           look: url.searchParams.get('look') ?? undefined,
         });
         if (!q.success) throw new HttpError(400, 'bad-query');
-        const { origin, routine, recipe, recipeLayer, id, project, kind, limit, offset, pending, group, superseded, brief, look } = q.data;
+        const { origin, routine, recipe, recipeLayer, q: name, id, project, kind, limit, offset, pending, group, superseded, brief, look } = q.data;
         sendJson(res, 200, await d.view({
-          ...(origin ? { origin } : {}), ...(routine ? { routine } : {}), ...(recipe && recipeLayer ? { recipe: { name: recipe, layer: recipeLayer } } : {}), ...(id ? { id } : {}), ...(project.length ? { projectPaths: project } : {}), ...(kind ? { kind } : {}),
+          ...(origin ? { origin } : {}), ...(routine ? { routine } : {}), ...(recipe && recipeLayer ? { recipe: { name: recipe, layer: recipeLayer } } : {}), ...(name ? { q: name } : {}), ...(id ? { id } : {}), ...(project.length ? { projectPaths: project } : {}), ...(kind ? { kind } : {}),
           ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(pending ? { pending: true } : {}),
           ...(group ? { group: true } : {}), ...(superseded ? { superseded: true } : {}), ...(brief ? { brief: true } : {}),
           ...(look ? { look: true } : {}),

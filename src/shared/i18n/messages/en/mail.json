@@ -55,9 +55,9 @@
     "tlsStarttls": "STARTTLS",
     "tlsPlain": "Unencrypted (local only)",
     "off": "The Mail module is off. Turn it on in Modules.",
-    "intro": "The accounts and what decides which mail matters. Mail only reads and marks.",
+    "intro": "The accounts, which mail matters and how it is answered.",
     "accounts": "Accounts",
-    "accountsHint": "Mail is read, never changed on the server.",
+    "accountsHint": "Battuta works on your mailbox: what you open, archive, move or send here changes there too.",
     "foldersRead": "Folders it reads ({n})",
     "foldersReadHint": "Uncheck one so Battuta does not read it. Its mail stays in the account, untouched.",
     "foldersFailed": "The folder could not be saved.",
@@ -297,7 +297,6 @@
     "loadFailed": "Settings › Mail could not be loaded.",
     "unreadable": "The Mail settings are damaged, and Battuta leaves them alone so nothing is lost. Fix its file or tell whoever administers Battuta.",
     "version": "These Mail settings are from another, newer version of Battuta, and this one leaves them alone so nothing is lost. Update Battuta to see them.",
-    "later": "Mailbox permissions arrive later, in their place.",
     "reply": {
       "title": "Replies",
       "model": "Model for drafts",
@@ -443,7 +442,6 @@
     "summaryFailed": "The model could not summarise the thread. Try again.",
     "summaryBudget": "The replies' daily token cap is spent. The summary can be asked for tomorrow.",
     "summaryShort": "A thread is summarised from five messages on.",
-    "summaryModel": "Choose the reply model first in Settings › Mail.",
     "emptyAll": "No mail. It will appear here when it arrives.",
     "archived": "Mail archived.",
     "archivedMany": "{n} messages archived.",
@@ -649,8 +647,8 @@
     },
     "accountLabel": "Account",
     "accountAll": "All accounts",
-    "noAccounts": "No mail accounts",
-    "noAccountsBody": "Add an account to see your mail here.",
+    "noAccounts": "Connect your mail",
+    "noAccountsBody": "Read, sort and answer the mail of your accounts here. What you open, archive, move or send changes in your mailbox too.",
     "noAccountsAction": "Open Settings › Mail",
     "rulesOnly": "No model: your rules decide",
     "rulesOnlyBody": "There is no classification model: the rules decide what is important. Choose one in Settings › Mail.",
@@ -821,7 +819,12 @@
     "replyNoRecipient": "This mail does not say who to reply to.",
     "replyStartFailed": "The reply could not be opened. Try again.",
     "prepareBudget": "The daily token cap for drafts is spent. You can write the reply yourself.",
-    "prepareNoModel": "There is no model for drafts. Choose one in Settings › Mail › Replies, or write the reply yourself.",
+    "needsModelDraft": "No model is chosen yet to write drafts. What you wrote is still here.",
+    "needsModelSummary": "No model is chosen yet to summarise threads.",
+    "needsModelReady": "Model chosen. Click “{action}” again.",
+    "needsModelLeaves": "when you ask for it, the sender, the date, the subject and the text of the mail you answer or of the thread's messages, and your instructions. Never the attachments.",
+    "needsModelOnly": "It is only used when you ask for it. Automatic drafts are switched on in Settings › Mail.",
+    "prepareReplaced": "The draft replaces what you had written.",
     "prepareFailed": "The model did not write the draft. Try again or write the reply yourself.",
     "prepareProvider": "The provider rejected the request: {detail}",
     "compose": "Compose",
@@ -864,7 +867,6 @@
     "composeFileTooBig": "It does not fit: the message cannot be over {limit}.",
     "composeTooBig": "The message does not fit what your server takes: {limit} at most.",
     "composeForwardSkipped": "These could not be included: {names}.",
-    "composeNoModel": "There is no model for drafts. Choose one in Settings › Mail › Replies, or write the text yourself.",
     "composeDiscard": "Discard",
     "composeKeep": "Close and keep",
     "composeSignature": "Signature",
@@ -913,7 +915,6 @@
     "trialAskNote": "This ask belongs to a clean draft trial; answer it here or inspect the draft in its session.",
     "trialOpenOwner": "Open draft",
     "turnWaitBanner": "Waiting for your response",
-    "turnSeeBanner": "It finished: take a look",
     "turnLaterBanner": "Saved in For later",
     "type": {
       "routine": "Routine",
@@ -964,25 +965,9 @@
       "firstActaLine": "A session made them from the meeting notes.",
       "firstActaLineOffice": "A conversation made them from the meeting notes.",
       "firstActaOpen": "Open the minutes",
-      "firstSteps": {
-        "title": "First steps · {done} of {total}",
-        "progress": "First steps: {done} of {total}",
-        "see": "See the steps",
-        "start": "Start",
-        "startNamed": "Start {name}",
-        "now": "Now, with your own:",
-        "line": {
-          "config": "Your assistant, mail and notifications, step by step",
-          "assistant": "Choose your assistant and the model it starts with",
-          "mail": "The important mail, apart from the rest",
-          "notifications": "So you hear about it while you are elsewhere",
-          "project": "A folder for each job, with everything together",
-          "routine": "A report, a newsletter, whatever should run on its own",
-          "recipe": "Summarise, review or translate a document of yours"
-        }
-      },
       "askPlaceholder": "Ask for something or start a session…",
-      "askPlaceholderOffice": "Ask for something or start a conversation…"
+      "askPlaceholderOffice": "Ask for something or start a conversation…",
+      "noAssistant": "Your assistant is missing"
     }
   }
 }

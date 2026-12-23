@@ -55,9 +55,9 @@
     "tlsStarttls": "STARTTLS",
     "tlsPlain": "Sin cifrar (solo local)",
     "off": "El módulo Correo está apagado. Enciéndelo en Módulos.",
-    "intro": "Las cuentas y lo que decide qué correo importa. Correo solo lee y marca.",
+    "intro": "Las cuentas, qué correo importa y cómo se contesta.",
     "accounts": "Cuentas",
-    "accountsHint": "El correo se lee, no se modifica en el servidor.",
+    "accountsHint": "Battuta trabaja sobre tu buzón: lo que abres, archivas, mueves o envías aquí cambia también en él.",
     "foldersRead": "Carpetas que lee ({n})",
     "foldersReadHint": "Desmarca una para que Battuta no la lea. Su correo se queda en la cuenta, sin tocar.",
     "foldersFailed": "No se pudo guardar la carpeta.",
@@ -297,7 +297,6 @@
     "loadFailed": "No se pudo cargar Ajustes › Correo.",
     "unreadable": "Los ajustes de Correo están dañados, y Battuta no los toca para no perder nada. Corrige su fichero o avisa a quien administra Battuta.",
     "version": "Estos ajustes de Correo son de otra versión de Battuta, más nueva, y esta no los toca para no perder nada. Actualiza Battuta para verlos.",
-    "later": "Los permisos del buzón llegan después, en su sitio.",
     "reply": {
       "title": "Respuestas",
       "model": "Modelo para los borradores",
@@ -443,7 +442,6 @@
     "summaryFailed": "El modelo no pudo resumir el hilo. Prueba otra vez.",
     "summaryBudget": "Se acabó el tope diario de tokens de las respuestas. El resumen se puede pedir mañana.",
     "summaryShort": "Un hilo se resume a partir de cinco mensajes.",
-    "summaryModel": "Elige primero el modelo de respuestas en Ajustes › Correo.",
     "emptyAll": "No hay correo. Cuando llegue, aparecerá aquí.",
     "archived": "Correo archivado.",
     "archivedMany": "{n} correos archivados.",
@@ -649,8 +647,8 @@
     },
     "accountLabel": "Cuenta",
     "accountAll": "Todas las cuentas",
-    "noAccounts": "Sin cuentas de correo",
-    "noAccountsBody": "Añade una cuenta para ver aquí tu correo.",
+    "noAccounts": "Conecta tu correo",
+    "noAccountsBody": "Lee, ordena y contesta aquí el correo de tus cuentas. Lo que abres, archivas, mueves o envías cambia también en tu buzón.",
     "noAccountsAction": "Abrir Ajustes › Correo",
     "rulesOnly": "Sin modelo, deciden tus reglas",
     "rulesOnlyBody": "No hay modelo de clasificación: lo importante lo deciden las reglas. Puedes elegirlo en Ajustes › Correo.",
@@ -821,7 +819,12 @@
     "replyNoRecipient": "Este correo no dice a quién responder.",
     "replyStartFailed": "No se pudo abrir la respuesta. Prueba otra vez.",
     "prepareBudget": "Se acabó el tope diario de tokens de los borradores. Puedes escribir la respuesta tú.",
-    "prepareNoModel": "No hay modelo para los borradores. Elígelo en Ajustes › Correo › Respuestas, o escribe la respuesta tú.",
+    "needsModelDraft": "Falta elegir el modelo que escribe los borradores. Lo que has escrito sigue aquí.",
+    "needsModelSummary": "Falta elegir el modelo que resume los hilos.",
+    "needsModelReady": "Modelo elegido. Pulsa otra vez «{action}».",
+    "needsModelLeaves": "cuando lo pides, el remitente, la fecha, el asunto y el texto del correo que respondes o de los mensajes del hilo, y tus instrucciones. Nunca los adjuntos.",
+    "needsModelOnly": "Solo se usa cuando tú lo pides. Los borradores automáticos se encienden en Ajustes › Correo.",
+    "prepareReplaced": "El borrador sustituye a lo que habías escrito.",
     "prepareFailed": "El modelo no escribió el borrador. Prueba otra vez o escribe la respuesta tú.",
     "prepareProvider": "El proveedor rechazó la petición: {detail}",
     "compose": "Redactar",
@@ -864,7 +867,6 @@
     "composeFileTooBig": "No cabe: el mensaje no puede pasar de {limit}.",
     "composeTooBig": "El mensaje no cabe en lo que admite tu servidor: como mucho {limit}.",
     "composeForwardSkipped": "No se pudieron incluir: {names}.",
-    "composeNoModel": "No hay modelo para los borradores. Elígelo en Ajustes › Correo › Respuestas, o escribe el texto tú.",
     "composeDiscard": "Descartar",
     "composeKeep": "Cerrar y guardar",
     "composeSignature": "Firma",
@@ -913,7 +915,6 @@
     "trialAskNote": "Esta pregunta es de una prueba limpia de borrador; contéstala aquí o revisa el borrador en su sesión.",
     "trialOpenOwner": "Abrir borrador",
     "turnWaitBanner": "Esperando tu respuesta",
-    "turnSeeBanner": "Terminó: míralo",
     "turnLaterBanner": "Guardada en Para luego",
     "type": {
       "routine": "Rutina",
@@ -964,25 +965,9 @@
       "firstActaLine": "La hizo una sesión a partir de las notas de la reunión.",
       "firstActaLineOffice": "La hizo una conversación a partir de las notas de la reunión.",
       "firstActaOpen": "Abrir el acta",
-      "firstSteps": {
-        "title": "Primeros pasos · {done} de {total}",
-        "progress": "Primeros pasos: {done} de {total}",
-        "see": "Ver los pasos",
-        "start": "Empezar",
-        "startNamed": "Empezar {name}",
-        "now": "Ahora, con tus cosas:",
-        "line": {
-          "config": "Tu asistente, el correo y los avisos, paso a paso",
-          "assistant": "Elige tu asistente y el modelo con el que empieza",
-          "mail": "Lo importante del correo, aparte del resto",
-          "notifications": "Para enterarte aunque estés en otra cosa",
-          "project": "Una carpeta para cada trabajo, con todo junto",
-          "routine": "Un informe, un boletín, lo que quieras que se haga solo",
-          "recipe": "Resumir, revisar o traducir un documento tuyo"
-        }
-      },
       "askPlaceholder": "Pide algo o empieza una sesión…",
-      "askPlaceholderOffice": "Pide algo o empieza una conversación…"
+      "askPlaceholderOffice": "Pide algo o empieza una conversación…",
+      "noAssistant": "Falta tu asistente"
     }
   }
 }

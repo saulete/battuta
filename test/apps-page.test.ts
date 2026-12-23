@@ -39,14 +39,22 @@ test('the build: an installed app\'s screen with the page\'s own preact; one wit
   try {
     const good = await exampleOutside(dir, 'ejemplo');
     const badIcon = await exampleOutside(dir, 'otra', (m) => ({ ...m, id: 'otra-app', icon: 'unicorn', projectsFolder: 'Otras' }));
+    // Made for contract 9, it takes `RailSub`, which draws nothing since 10: it is still in the page.
+    const oldDoor = await exampleOutside(dir, 'puerta-vieja', (m) => ({ ...m, id: 'puerta-vieja', contract: 9, projectsFolder: 'Viejas' }));
+    const oldPage = join(oldDoor, 'page', 'index.tsx');
+    await writeFile(oldPage, `import { RailSub } from '@battuta/app-kit/web';\nconsole.log(RailSub);\n${await readFile(oldPage, 'utf8')}`);
+    // One that takes a name the door never had: only it is out, never the page.
+    const noPiece = await exampleOutside(dir, 'sin-pieza', (m) => ({ ...m, id: 'sin-pieza', projectsFolder: 'Sin-pieza' }));
+    const noPage = join(noPiece, 'page', 'index.tsx');
+    await writeFile(noPage, `import { NoSuchPiece } from '@battuta/app-kit/web';\nconsole.log(NoSuchPiece);\n${await readFile(noPage, 'utf8')}`);
     const out = join(dir, 'web');
     await mkdir(out);
-    const r = await buildWeb({ root: ROOT, outdir: out, env: { ...process.env, BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon, 'relativa'].join(delimiter), BATTUTA_EXTENSION: undefined } });
+    const r = await buildWeb({ root: ROOT, outdir: out, env: { ...process.env, BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon, oldDoor, noPiece, 'relativa'].join(delimiter), BATTUTA_EXTENSION: undefined } });
     const app = await readFile(join(out, 'app.js'), 'utf8');
     assert.match(app, /example-screen/, 'its screen is in the page');
     const chunks = await Promise.all((await readdir(out)).filter((f) => f.endsWith('.js')).map((f) => readFile(join(out, f), 'utf8')));
     assert.ok(!chunks.some((c) => c.includes('SECOND_PREACT_COPY')), 'the app gets the page\'s preact, never its own');
-    assert.deepEqual(r.built.map((b) => [b.id, b.folder]), [['example', good]]);
+    assert.deepEqual(r.built.map((b) => [b.id, b.folder]), [['example', good], ['puerta-vieja', oldDoor]]);
     assert.ok(r.built[0]!.files.includes(join(good, 'page', 'index.tsx')) && r.built[0]!.files.includes(join(good, 'battuta-app.json')));
     assert.ok(r.built[0]!.files.includes(join(good, 'templates', 'index.ts')) && r.built[0]!.files.includes(join(good, 'templates', 'views.tsx')), 'its templates and their views are in what the stamp watches');
     // Its template in the page (a page of it is its own) and in the box, with its view and only its words for pages.
@@ -57,7 +65,8 @@ test('the build: an installed app\'s screen with the page\'s own preact; one wit
     assert.ok(!box.includes('Hola desde la aplicaci'), 'the box carries none of its other texts');
     assert.ok(!box.includes('SECOND_PREACT_COPY'));
     assert.ok(!r.built[0]!.files.some((f) => f.includes('node_modules')));
-    assert.deepEqual(r.left.map((l) => l.folder).sort(), [badIcon, 'relativa'].sort());
+    assert.deepEqual(r.left.map((l) => l.folder).sort(), [badIcon, noPiece, 'relativa'].sort());
+    assert.match(r.left.find((l) => l.folder === noPiece)!.problem, /page.index\.tsx.*NoSuchPiece/s, 'it says which name, and where');
     assert.match(r.left.find((l) => l.folder === badIcon)!.problem, /icon «unicorn» is not one of Battuta's/);
     const stamp = await readBuildStamp(out);
     assert.deepEqual(stamp?.apps, r.built);
@@ -65,7 +74,7 @@ test('the build: an installed app\'s screen with the page\'s own preact; one wit
     // The stamp alone (the test kit's) says the same as the build.
     const alone = join(dir, 'solo');
     await mkdir(alone);
-    await writeAppsStamp(ROOT, alone, { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon].join(delimiter) });
+    await writeAppsStamp(ROOT, alone, { BATTUTA_HOME: join(dir, 'datos'), BATTUTA_APP_PATHS: [good, badIcon, oldDoor].join(delimiter) });
     assert.deepEqual((await readBuildStamp(alone))?.apps, r.built);
   } finally { await cleanup(); }
 });

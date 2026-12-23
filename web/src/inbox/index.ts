@@ -6,5 +6,5 @@
  */
 export { InboxWorkspace } from './InboxWorkspace.tsx';
 export { inboxSheetOpen, returnToInboxList } from './sheet.ts';
-export { buildTurnRows } from './turn-rows.ts';
+export { buildTurnRows, type TurnEntry } from './turn-rows.ts';
 export { FlowCasesDetail } from './FlowCasesDetail.tsx';

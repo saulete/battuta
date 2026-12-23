@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { VNode } from 'preact';
-import type { AskView, SessionSummary, Theme } from '../../../src/shared/api.ts';
+import type { SessionSummary, Theme } from '../../../src/shared/api.ts';
 import type { LimitView, UsageView } from '../../../src/shared/usage.ts';
 import type { Key, Lang } from '../../../src/shared/i18n/t.ts';
 import { MARK_SVG } from '../../../src/shared/mark.ts';
@@ -8,23 +8,16 @@ import { api } from '../api.ts';
 import { askClose, canClose } from '../close.ts';
 import { attention } from '../attention.ts';
 import { askPhrase } from '../components/AskCard.tsx';
+import { AskShort } from '../components/AskShort.tsx';
 import { DesignIcon } from '../design/Icon.tsx';
 import { Button, PopoverMenu, SegmentedControl, StatusBadge, TopbarIndicator } from '../design/primitives.tsx';
 import { doingText } from '../doing.ts';
-import { ago, elapsed, money, toolLine } from '../format.ts';
+import { ago, elapsed, money } from '../format.ts';
 import { releaseCardNow } from '../release.ts';
 import { dayTime } from '../routines.ts';
 import { warningCount } from '../warnings.ts';
 import { onlyUnapplied, updateAvailable } from '../self-update.ts';
-import {
-  counts,
-  projectName,
-  runningSessions,
-  sessions,
-  shownExternal,
-  trialSessions,
-  turnOf,
-} from '../sessions.ts';
+import { backgroundOnly, counts, projectName, sessions, turnOf, workingNow } from '../sessions.ts';
 import { appState, inboxHref, inboxOrigin, openSession, now, route, sessionOrigin, t } from '../store.ts';
 import { showToast } from '../toast.ts';
 import { standalone } from '../standalone.ts';
@@ -84,12 +77,6 @@ function stoppedKindKey(s: SessionSummary, expired: boolean): Key {
   return run ? 'card.kind.runDone' : 'card.kind.done';
 }
 
-function askTargetDetail(ask: AskView, cwd: string): string | null {
-  const raw = toolLine({ name: ask.toolName, input: ask.input, toolCall: ask.toolCall }, cwd).trim();
-  if (!raw) return null;
-  return raw.length > 140 ? `${raw.slice(0, 137)}…` : raw;
-}
-
 /** Global 46px 3-zone top bar: brand/history left, palette search center, alerts/running/usage/assistant/account right. */
 export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void; onOpenPalette: () => void }): VNode {
   const tr = t.value;
@@ -99,8 +86,6 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
 
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [todayUsage, setTodayUsage] = useState<UsageView | null>(null);
-  const [answeringIds, setAnsweringIds] = useState<Record<string, boolean>>({});
-  const answeringRef = useRef<Set<string>>(new Set());
 
   const closeMenu = () => setOpenMenu(null);
   const toggleMenu = (menu: Exclude<OpenMenu, null>) => setOpenMenu((cur) => (cur === menu ? null : menu));
@@ -108,15 +93,11 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
   const brandName = s?.brand?.name || tr('app.name');
   const cleanLogo = s?.brand?.logoSvg ? sanitizeBrandSvg(s.brand.logoSvg) : '';
 
-  // Running activity: Battuta running/starting/orphan sessions, busy external sessions, or live background tasks.
-  const running = runningSessions();
-  const busyExternal = shownExternal.value.filter((x) => x.status === 'busy');
-  const openSessions = [...sessions.value, ...Object.values(trialSessions.value)];
-  const taskOnlySessions = openSessions.filter(
-    (item) => item.status === 'open' && item.tasks.length > 0 && !running.some((r) => r.id === item.id),
-  );
-  const runningList = [...running, ...taskOnlySessions];
-  const activeCount = running.length + busyExternal.length + taskOnlySessions.length;
+  // The number is what works; a session with only a background task is listed, to stop it, never counted.
+  const working = workingNow();
+  const runningList = [...working.sessions, ...backgroundOnly()];
+  const runningShown = runningList.length + working.outside.length > 0;
+  const runningWord = tr(working.count ? 'shell.runningShort' : 'context.background');
   // What waits (Te toca) opens in Sesiones with «‹ Te toca»; what works, in Sesiones with no origin (issues 189, 317).
   const openSessionTarget = (item: (typeof runningList)[number], fromTurn = false) => {
     closeMenu();
@@ -129,8 +110,8 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
   };
 
   useEffect(() => {
-    if (activeCount === 0 && openMenu === 'running') setOpenMenu(null);
-  }, [activeCount, openMenu]);
+    if (!runningShown && openMenu === 'running') setOpenMenu(null);
+  }, [runningShown, openMenu]);
 
   useEffect(() => {
     if (openMenu !== 'usage') return;
@@ -144,22 +125,6 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
   // The bell lists what asks the person to act (spec 6): the sessions' rows by name, the rest as a number.
   const popCards = turnOf(null).waiting.flatMap((w) => (w.kind === 'card' ? [w.card] : [])).slice(0, 6);
   const popRest = c.yourTurn - popCards.length;
-  const answerPermission = async (sessionId: string, askId: string) => {
-    if (answeringRef.current.has(askId)) return;
-    answeringRef.current.add(askId);
-    setAnsweringIds((prev) => ({ ...prev, [askId]: true }));
-    try {
-      await api.answer(sessionId, askId, { kind: 'permission', decision: 'allow' });
-    } catch {
-      showToast(tr('ask.failed'));
-    } finally {
-      answeringRef.current.delete(askId);
-      setAnsweringIds((prev) => {
-        const { [askId]: _done, ...rest } = prev;
-        return rest;
-      });
-    }
-  };
   const fiveHour = shownLimits.value.find((l) => l.type === 'five_hour');
   const fiveHourPct = limitPercent(fiveHour?.utilization);
   // The 5-hour limit: amber from 80 %, and a «!» once it is reached.
@@ -285,7 +250,7 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
       <div class="bt-topbar-right">
         <div class="bt-topbar-alerts">
           <div class="bt-running-slot">
-        {activeCount > 0 ? (
+        {runningShown ? (
           <PopoverMenu
             open={openMenu === 'running'}
             onClose={closeMenu}
@@ -297,10 +262,10 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
               <TopbarIndicator
                 tone="surface"
                 statusDot
-                label={<><span class="bt-running-n">{activeCount}</span> <span class="bt-running-word">{tr('shell.runningShort')}</span></>}
+                label={<>{working.count ? <><span class="bt-running-n">{working.count}</span>{' '}</> : null}<span class="bt-running-word">{runningWord}</span></>}
                 class="bt-topbar-running"
                 active={openMenu === 'running'}
-                ariaLabel={`${activeCount} ${tr('shell.runningShort')}`}
+                ariaLabel={working.count ? `${working.count} ${runningWord}` : runningWord}
                 tip={tr('rail.running')}
                 ariaHaspopup="dialog"
                 ariaExpanded={openMenu === 'running'}
@@ -369,7 +334,7 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
                 );
               })}
 
-              {busyExternal.map((ext) => (
+              {working.outside.map((ext) => (
                 <div key={ext.id} class="bt-pop-item">
                   <div class="bt-pop-row">
                     <button
@@ -425,17 +390,14 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
               <p class="ds-meta bt-pop-empty">{tr('yourTurn.emptyTitle')}</p>
             ) : null}
             {popCards.map((card) => {
-                const sub =
-                  card.kind === 'ask'
+                const permission = card.kind === 'ask' && card.ask.ask === 'permission' ? card.ask : null;
+                // A permission says what it wants with its order, below.
+                const sub = permission ? null
+                  : card.kind === 'ask'
                     ? askPhrase(card.ask, card.session.cwd)
                     : card.kind === 'cut'
                       ? tr('card.kind.cut')
                       : tr(stoppedKindKey(card.session, delegation.expired.has(card.session.id)));
-                const targetDetail =
-                  card.kind === 'ask' && card.ask.ask === 'permission'
-                    ? askTargetDetail(card.ask, card.session.cwd)
-                    : null;
-                const isAnswering = card.kind === 'ask' && !!answeringIds[card.ask.id];
                 return (
                   <div key={card.id} class="bt-pop-item">
                     <div class="bt-pop-row">
@@ -449,27 +411,16 @@ export function Topbar({ onOpenGuide, onOpenPalette }: { onOpenGuide: () => void
                       <span class="ds-meta ds-num">{ago(lang, card.at, now.value)}</span>
                     </div>
                     <span class="ds-meta">
-                      {projectName(card.session.projectPath)} · {sub}
+                      {[projectName(card.session.projectPath), sub].filter(Boolean).join(' · ')}
                     </span>
-                    {targetDetail ? <code class="bt-pop-code ds-mono">{targetDetail}</code> : null}
-                    {card.kind === 'ask' && card.ask.ask === 'permission' ? (
-                      <div class="bt-pop-row">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={isAnswering}
-                          onClick={() => { void answerPermission(card.session.id, card.ask.id); }}
-                        >
-                          {tr('ask.allowOnce')}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openSessionTarget(card.session, true)}
-                        >
-                          {tr('shell.openSession')}
-                        </Button>
-                      </div>
+                    {permission ? (
+                      <AskShort
+                        key={permission.id}
+                        sessionId={card.session.id}
+                        cwd={card.session.cwd}
+                        ask={permission}
+                        open={{ label: tr('shell.openSession'), go: () => openSessionTarget(card.session, true) }}
+                      />
                     ) : null}
                   </div>
                 );

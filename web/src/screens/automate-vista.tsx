@@ -184,8 +184,8 @@ export function CloudVista({ c }: { c: CloudRoutineView }): VNode {
   );
 }
 
-/** A recipe: what it does, what it asks for (its fields and files) and its instructions. */
-export function RecipeVista({ r, notes, onModelMayUse }: { r: RecipeView; notes?: ComponentChildren; onModelMayUse?: () => void }): VNode {
+/** How a recipe is asked for from a session's box, its instructions and whether the assistant may use it alone. */
+export function RecipeText({ r, onModelMayUse }: { r: RecipeView; onModelMayUse?: () => void }): VNode {
   const tr = t.value;
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
@@ -195,6 +195,29 @@ export function RecipeVista({ r, notes, onModelMayUse }: { r: RecipeView; notes?
     void api.library.piece(r.layer, 'skill', r.name).then((x) => { if (on) setText(parseSkill(x.text).body.trim()); }, () => { if (on) setText(''); });
     return () => { on = false; };
   }, [r.layer, r.name]);
+  return (
+    <ReadingBody>
+      <h3>{tr('automate.canvas.inSessions')}</h3>
+      <p><code class="code-chip">{r.invocation}</code></p>
+      {text ? (
+        <>
+          <h3>{tr('automate.canvas.instructions')}</h3>
+          <MarkdownDoc text={text} />
+        </>
+      ) : null}
+      {onModelMayUse && (
+        <div class="md-row rc-switch ac-vista-switch">
+          <span class="grow"><span id={`ac-mmu-${r.name}`}>{tr('recipes.modelMayUse')}</span><br /><span class="meta">{tr('recipes.modelMayUseHint')}</span></span>
+          <Switch checked={r.modelMayUse} aria-labelledby={`ac-mmu-${r.name}`} onChange={() => onModelMayUse()} />
+        </div>
+      )}
+    </ReadingBody>
+  );
+}
+
+/** A recipe that cannot be launched from here: what it does, what it asks for and its instructions. */
+export function RecipeVista({ r, notes, onModelMayUse }: { r: RecipeView; notes?: ComponentChildren; onModelMayUse?: () => void }): VNode {
+  const tr = t.value;
   const fields = r.fields;
   return (
     <PaperSheet>
@@ -222,21 +245,8 @@ export function RecipeVista({ r, notes, onModelMayUse }: { r: RecipeView; notes?
           )}
           {r.needsFiles && <p>{tr('recipes.editor.needsFiles')}</p>}
         </>}
-        <h3>{tr('automate.canvas.inSessions')}</h3>
-        <p><code class="code-chip">{r.invocation}</code></p>
-        {text ? (
-          <>
-            <h3>{tr('automate.canvas.instructions')}</h3>
-            <MarkdownDoc text={text} />
-          </>
-        ) : null}
-        {onModelMayUse && (
-          <div class="md-row rc-switch ac-vista-switch">
-            <span class="grow"><span id={`ac-mmu-${r.name}`}>{tr('recipes.modelMayUse')}</span><br /><span class="meta">{tr('recipes.modelMayUseHint')}</span></span>
-            <Switch checked={r.modelMayUse} aria-labelledby={`ac-mmu-${r.name}`} onChange={() => onModelMayUse()} />
-          </div>
-        )}
       </ReadingBody>
+      <RecipeText r={r} onModelMayUse={onModelMayUse} />
     </PaperSheet>
   );
 }

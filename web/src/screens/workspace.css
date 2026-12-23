@@ -624,6 +624,17 @@
   .bt-session-head .bt-origin-back-btn {
     display: inline-flex;
   }
+
+  /* Here the state is said before the end of a long name («Te toc…» says nothing): the name goes down
+     to its 12 characters first; a long state («Acabó · la recoge …») keeps to its share. */
+  .bt-session-head-title > .ds-badge {
+    flex: 0 1 auto;
+    max-width: 12em;
+  }
+
+  .bt-session-head-title[data-long-name] > .session-name {
+    flex-shrink: 1000;
+  }
 }
 
 .bt-session-crumb {

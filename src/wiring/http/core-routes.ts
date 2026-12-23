@@ -95,7 +95,7 @@ export function coreRoutes(s: AppServices): Route[] {
   const { worktrees } = s.worktrees;
   const { whatWorks, selfUpdate, releaseUpdate, releaseRoutes, restartRoutes, restartPrep, gate } = s.updates;
   return [
-    ...moduleRoutes(modules, () => firstTime.settle()),
+    ...moduleRoutes(modules),
     ...serverRoutes({
       view: async () => ({
         container,

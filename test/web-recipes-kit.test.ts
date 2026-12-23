@@ -66,7 +66,7 @@ const cardOf = (title: string) => [...box.querySelectorAll<HTMLButtonElement>('.
 const detailOf = () => box.querySelector('.ds-md-detail .ac-canvas')!;
 /** Its «···»: the actions that are not «Lanzar». */
 const menuOf = () => detailOf().querySelector('.ds-canvas-bar .ds-action-menu')!;
-const launchOf = () => detailOf().querySelector<HTMLButtonElement>('.ds-canvas-bar .ds-btn--primary');
+const launchOf = () => detailOf().querySelector<HTMLButtonElement>('.rc-launch');
 afterEach(async () => {
   await act(async () => { render(null, box); });
   location.hash = '';
@@ -90,25 +90,28 @@ test('Recetas: the kit in its own group after the person\'s recipes; its detail 
   assert.equal(summarize.querySelectorAll('button').length, 0, 'the row only chooses');
   await act(async () => { summarize.click(); });
   await flush();
-  assert.ok(detailOf().querySelector('.ds-canvas-bar .ds-btn--primary'), '«Lanzar», the main action of its detail');
+  assert.ok(launchOf(), '«Lanzar», the main action of its detail');
+  assert.equal(detailOf().querySelector('.ds-canvas-bar .ds-btn--primary'), null, 'only once: at the end of its form');
   assert.equal(buttons(menuOf(), 'Hacer mi copia').length, 1);
   // «Hacer mi copia» asks the server to copy that one.
   await act(async () => { buttons(menuOf(), 'Hacer mi copia')[0]!.click(); });
   await flush();
   assert.deepEqual(server.to('POST /api/recipes/copy').at(-1)?.body, { layer: 'battuta-kit', name: 'kit-summarize-document' });
-  // «▶ Lanzar» opens its form in the canvas: the fields, with the list's labels (never its values).
-  await act(async () => { launchOf()!.click(); });
-  await flush();
+  // It opens on its form: the fields, with the list's labels (never its values).
   const field = detailOf().querySelector('.rc-form select')!;
   const options = [...field.querySelectorAll('option')].map((o) => [o.getAttribute('value'), text(o)]);
   assert.deepEqual(options.filter(([v]) => v), [['brief', 'Breve'], ['detailed', 'Detallado']]);
-  // The × of the form brings the Vista back, with the document in its place.
-  const close = detailOf().querySelector<HTMLButtonElement>(`[aria-label="${t.value('automate.canvas.closeLaunch')}"]`)!;
-  assert.ok(close, 'its ×');
-  await act(async () => { close.click(); });
+  const form = detailOf().querySelector('.rc-form')!;
+  assert.equal([...form.querySelectorAll('button')].at(-1), launchOf(), 'the button ends the form');
+  // The instructions and the command are for whoever looks for them: folded under the form, and read there.
+  assert.doesNotMatch(text(detailOf()), /\/battuta:/);
+  const fold = detailOf().querySelector<HTMLButtonElement>('.rc-instructions .ds-sheet-fold')!;
+  assert.equal(text(fold), t.value('automate.canvas.instructions'));
+  assert.equal(fold.getAttribute('aria-expanded'), 'false');
+  await act(async () => { fold.click(); });
   await flush();
-  assert.equal(detailOf().querySelector('.rc-form'), null, 'the form is gone');
-  assert.ok(detailOf().querySelector('.ds-sheet'), 'the recipe as a document again');
+  assert.match(text(detailOf().querySelector('.rc-instructions')), /\/battuta:kit-summarize-document/);
+  assert.ok(detailOf().querySelector('.rc-form'), 'the form stays');
   assert.deepEqual([...detailOf().querySelectorAll('[role="tab"]')].map((x) => text(x)), [t.value('automate.canvas.vista'), t.value('automate.canvas.runs')], 'its runs, even before the first launch');
 });
 
@@ -118,7 +121,7 @@ test('Recetas: a kit recipe the person copied says «Usas tu copia»; one whose 
   assert.match(text(copied), /Usas tu copia/);
   await act(async () => { copied.click(); });
   await flush();
-  assert.equal(detailOf().querySelector('.ds-canvas-bar .ds-btn--primary'), null, 'the copy is what runs: nothing to launch here');
+  assert.equal(launchOf(), null, 'the copy is what runs: nothing to launch here');
   assert.equal(buttons(menuOf(), 'Ver la mía').length, 1);
   const taken = cardOf('Presupuesto');
   assert.match(text(taken), /Nombre ocupado/);

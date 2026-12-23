@@ -66,7 +66,7 @@ test('the question on the page: after the profile, «Crear» focused; Escape is 
   await act(async () => { location.hash = ''; });
   appState.value = state({ modules: modules('office', true) });
   await show(h(App, {}));
-  assert.ok(box.querySelector('.first-options'), 'the profile first');
+  assert.ok(box.querySelector('.first-profile'), 'the profile first');
   assert.equal(box.querySelector('#demo-offer-title'), null);
   await act(async () => { appState.value = { ...appState.value!, modules: modules('office', false) }; });
   await act(() => settle(20));

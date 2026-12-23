@@ -202,7 +202,7 @@ function LiveLaunchComposer({
 
   useEffect(() => {
     const draft = launchDraft.value;
-    if (!draft || !project || draft.projectId !== project.id) return;
+    if (!draft || !project || (draft.projectId !== null && draft.projectId !== project.id)) return;
     launchDraft.value = null;
     setText((was) => (was.trim() ? `${was.trimEnd()}\n\n${draft.text}` : draft.text));
     input.area.current?.focus();
@@ -560,7 +560,7 @@ function LiveLaunchComposer({
     <ComposerFrame
       input={input}
       text={text}
-      placeholder={placeholder ?? (isFixed && project ? tr('launch.placeholderIn', { name: project.name }) : tr('launch.placeholder'))}
+      placeholder={placeholder ?? (project ? tr('launch.placeholderIn', { name: project.name }) : tr('launch.placeholder'))}
       rows={4}
       autoFocus={autoFocus}
       errorId="launch-card-error"
@@ -604,7 +604,8 @@ function LiveLaunchComposer({
       }
       right={
         <Button variant="primary" size="sm" ai iconRight="arrow-right" class="bt-create-btn" disabled={busy} offReason={!busy && whyOff ? whyOff : undefined} onClick={() => void start()} onOff={() => void start()}>
-          {busy ? tr('composer.creating') : tr('composer.create')}
+          {/* Where the project can be changed, the button names it: Enter never starts in a folder nobody read. */}
+          {busy ? tr('composer.creating') : project && !isFixed ? <span class="bt-create-where">{tr('composer.createIn', { name: project.name })}</span> : tr('composer.create')}
         </Button>
       }
       error={

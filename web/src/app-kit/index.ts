@@ -14,8 +14,8 @@ import { ASSISTANT_NAMES, KNOWN_ASSISTANTS } from '../../../src/shared/assistant
  * app uses today; what has an app's own shape the app keeps a copy of.
  */
 export { registerApp } from './list.ts';
-export type { AppComposer, AppPage, AppRail, AppSessionParts, AppTurnRow } from './list.ts';
 export { RailSub } from './RailSub.tsx';
+export type { AppComposer, AppPage, AppRail, AppSessionParts, AppTurnRow } from './list.ts';
 export { launchSession, openLaunchBox } from './launch.ts';
 
 // The design pieces (#/design).

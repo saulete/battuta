@@ -86,7 +86,7 @@ const SettingsPatch = z.object({
   }).optional(),
   rules: z.object({
     auto: z.boolean().optional(), spam: z.boolean().optional(), auth: z.boolean().optional(),
-    blocked: z.boolean().optional(), self: z.boolean().optional(), serviceToModel: z.boolean().optional(),
+    blocked: z.boolean().optional(), self: z.boolean().optional(), serviceToModel: z.boolean().optional(), written: z.boolean().optional(),
     blockedSenders: z.array(z.object({ value: z.string().min(1).max(320), kind: z.enum(['address', 'domain']) })).max(1_000).optional(),
   }).optional(),
   corrections: z.array(z.object({ value: z.string().min(3).max(320), important: z.boolean() })).max(1_000).optional(),

@@ -59,7 +59,7 @@ test('waits · pinned in their order · works · recent ones, 5 at most, and «N
   ];
   await draw({ pins: ['fija-b', 'fija-a'] });
   assert.deepEqual(names('tienda'), ['espera', 'fija-b', 'fija-a', 'trabaja', 'rec-0', 'rec-1', 'rec-2', 'rec-3', 'rec-4']);
-  assert.match(text(head('tienda')), /2 activas · 1 te espera/, 'only the ones working or waiting for the person count as active');
+  assert.match(text(head('tienda')), /1 trabajando · 1 sesión te espera/, 'each in its own number: the pinned and the recent ones in none');
   const more = projectEl('tienda').querySelector<HTMLAnchorElement>('a.bt-sc-more')!;
   assert.equal(text(more), '2 más');
   assert.equal(more.getAttribute('href'), '#/project/p1/sessions?list=sessions');
@@ -78,7 +78,7 @@ test('live outside sessions keep their row in their project, never Battuta\'s ow
   assert.deepEqual(names('tienda'), ['mía', 'en el IDE', 'en la terminal', 'quieta en el IDE']);
   assert.match(text(projectEl('tienda')), /trabaja en el IDE/);
   assert.match(text(projectEl('tienda')), /espera en la terminal/);
-  assert.match(text(head('tienda')), /3 activas/, 'the working outside one, the waiting one and the running session');
+  assert.match(text(head('tienda')), /2 trabajando/, 'the working outside one and the running session; the one that waits in its terminal is not counted');
 });
 
 test('a routine\'s run shows while it works or waits; finished, or with Rutinas off, it does not', async () => {
@@ -107,9 +107,9 @@ test('a project with no session is not drawn; one with sessions is drawn with al
   assert.equal(projectEl('tienda').querySelector('.bt-sc-project-fold'), null, 'no chevron');
   assert.deepEqual(names('tienda'), ['espera', 'trabaja'], 'all its rows, in the column\'s order');
   assert.deepEqual(names('blog'), ['reciente'], 'a recent one is a row too');
-  assert.match(text(head('tienda')), /2 activas · 1 te espera/, 'what waits, said on the head');
+  assert.match(text(head('tienda')), /1 trabajando · 1 sesión te espera/, 'what waits, said on the head');
   assert.match(text(head('blog')), /1 reciente/);
-  assert.match(text(box.querySelector('.ds-col-head')), /2 activas · 1 te espera/, 'the column says the whole');
+  assert.match(text(box.querySelector('.ds-col-head')), /1 trabajando · 1 sesión te espera/, 'the column says the whole');
 });
 
 test('a quiet coordinator with a quiet child is an open team: both in sight, not active, and not a recent one', async () => {
@@ -118,22 +118,22 @@ test('a quiet coordinator with a quiet child is an open team: both in sight, not
     at('hija-quieta', { projectPath: '/w/blog', parentId: 'jefa-quieta', lastTurnAt: NOW - 3 * HOUR }),
   ];
   await draw();
-  assert.doesNotMatch(text(head('blog')), /activa|reciente/);
+  assert.doesNotMatch(text(head('blog')), /trabajando|espera|reciente/);
   assert.deepEqual(names('blog'), ['jefa-quieta', 'hija-quieta'], 'nothing is folded away');
 });
 
-test('«N activas» counts the ones working for their team or waiting for the person, never the idle head or idle helpers', async () => {
+test('«N trabajando» counts the ones working for their team, never the idle head or idle helpers', async () => {
   sessions.value = [
     at('jefa', { projectPath: '/w/blog', lastTurnAt: NOW - 2 * HOUR }),
     at('hija-trabaja', { projectPath: '/w/blog', parentId: 'jefa', state: 'running', busySince: NOW - 1000 }),
     at('hija-quieta', { projectPath: '/w/blog', parentId: 'jefa', lastTurnAt: NOW - 3 * HOUR }),
   ];
   await draw();
-  assert.match(text(head('blog')), /1 activa\b/, 'only the working helper: not the idle coordination head');
+  assert.match(text(head('blog')), /1 trabajando$/, 'only the working helper: not the idle coordination head');
   assert.deepEqual(names('blog'), ['jefa', 'hija-trabaja', 'hija-quieta']);
 });
 
-test('an idle session to see or pinned does not count as active; what waits for the person does', async () => {
+test('an idle session to see or pinned is in no number; what waits for the person is in its own', async () => {
   sessions.value = [
     at('trabaja', { projectPath: '/w/blog', state: 'running', busySince: NOW - 1000 }),
     at('espera', { projectPath: '/w/blog', asks: [ask], lastTurnAt: NOW - HOUR }),
@@ -141,7 +141,7 @@ test('an idle session to see or pinned does not count as active; what waits for 
     at('fijada', { projectPath: '/w/blog', lastTurnAt: NOW - 100 * HOUR }),
   ];
   await draw({ pins: ['fijada'] });
-  assert.match(text(head('blog')), /2 activas · 1 te espera/, 'the working one and the one waiting; not «para ver» or the pinned idle one');
+  assert.match(text(head('blog')), /1 trabajando · 1 sesión te espera/, 'the working one and the one waiting; not «para ver» or the pinned idle one');
   assert.deepEqual(names('blog'), ['espera', 'fijada', 'mira', 'trabaja']);
 });
 
@@ -226,7 +226,7 @@ test('a project\'s avatar carries two letters here too, as in the rail', async (
 test('the head of a project whose only session waits says it, as before', async () => {
   sessions.value = [at('espera', { asks: [ask], lastTurnAt: NOW - HOUR })];
   await draw();
-  assert.match(text(head('tienda')), /1 te espera/);
+  assert.match(text(head('tienda')), /1 sesión te espera/);
   assert.equal(head('tienda').getAttribute('aria-label'), null, 'named by what it shows, which says it');
   assert.ok(head('tienda').querySelector('.ds-project-avatar-dot--amber'), 'the amber dot');
 });

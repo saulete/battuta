@@ -105,9 +105,9 @@ test('the hint of Mi Espacio says what the workspace is for, in both languages',
   assert.equal(makeT('en')('firstTime.spaceHint'), 'A folder for what belongs to no project: loose questions, drafts, tries.');
 });
 
-test('Mi Espacio points at its first steps in Tasks', () => {
-  assert.match(makeT('es')('projects.description.space'), /\[Primeros pasos en Tareas\]\(#\/tasks\)/);
-  assert.match(makeT('en')('projects.description.space'), /\[First steps in Tasks\]\(#\/tasks\)/);
+test('Mi Espacio points at the first steps in Settings', () => {
+  assert.match(makeT('es')('projects.description.space'), /\[Primeros pasos\]\(#\/settings\/firstSteps\)/);
+  assert.match(makeT('en')('projects.description.space'), /\[First steps\]\(#\/settings\/firstSteps\)/);
 });
 
 test('Claude Code is named as the engine, never as Battuta\'s, and no text sells a subscription', () => {

@@ -24,7 +24,7 @@ const ORDER: string[] = [
   'permissions', 'trust',
   'folders', 'connectedFolders',
   'trash', 'history', 'backup', 'tracing', 'cleanup',
-  'mail', 'connectors', 'server', 'about', 'demo',
+  'mail', 'connectors', 'server', 'about', 'firstSteps', 'demo',
 ];
 /** The group decided for each section: moving one to another group has to be a decision, not a slip. */
 const GROUP_OF: Record<string, string> = {
@@ -33,7 +33,7 @@ const GROUP_OF: Record<string, string> = {
   permissions: 'security', trust: 'security',
   folders: 'folders', connectedFolders: 'folders',
   trash: 'data', history: 'data', backup: 'data', tracing: 'data', cleanup: 'data',
-  mail: 'mail', connectors: 'connectors', server: 'server', about: 'about', demo: 'about',
+  mail: 'mail', connectors: 'connectors', server: 'server', about: 'about', firstSteps: 'about', demo: 'about',
 };
 /** Each group's tabs, in their order, with every module on and a server. */
 const TABS_OF: Record<string, string[]> = {
@@ -42,7 +42,7 @@ const TABS_OF: Record<string, string[]> = {
   security: ['permissions', 'trust'],
   folders: ['folders'],
   data: ['trash', 'history', 'backup', 'tracing', 'cleanup'],
-  mail: ['mail'], connectors: ['connectors'], server: ['server'], about: ['about', 'demo'],
+  mail: ['mail'], connectors: ['connectors'], server: ['server'], about: ['about', 'firstSteps', 'demo'],
 };
 const ids: string[] = SECTIONS.map((s) => s.id);
 /** A profile's own modules on, as Módulos would save them. */
@@ -105,11 +105,11 @@ test('the menu lists one entry per group with something to show, in its order', 
   assert.deepEqual(groupIds('folders'), ['folders', 'connectedFolders']);
 
   // Without development tools: Limpieza goes, and Trazas waits until it is on, so Datos keeps three
-  // tabs; Carpetas keeps one, and Acerca de keeps Proyecto de ejemplo.
+  // tabs; Carpetas keeps one, and Acerca de keeps its three.
   withState({ profile: 'office' });
   assert.deepEqual(groupIds('data'), ['trash', 'history', 'backup']);
   assert.deepEqual(groupIds('folders'), ['folders']);
-  assert.deepEqual(groupIds('about'), ['about', 'demo']);
+  assert.deepEqual(groupIds('about'), ['about', 'firstSteps', 'demo']);
 
   // Conectores off, without a server: those two groups have nothing and are not places; the rest stay.
   withState({ on: onOf('development').filter((id) => id !== 'connectors') });

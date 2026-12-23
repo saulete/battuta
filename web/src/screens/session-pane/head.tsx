@@ -103,7 +103,8 @@ export const modelOf = (s: SessionSummary): string => {
   return shownModelText(s.modelRef, live, s.provider);
 };
 /** The pill of the session's state, as the header and the rail name and colour it (exported for tests). */
-export function stateChip(s: SessionSummary): { text: string; tone: Tone; pulse?: boolean } {
+/** `short`, a phone's header: a request is said by its own words («Pide permiso»), so it fits whole. */
+export function stateChip(s: SessionSummary, short = false): { text: string; tone: Tone; pulse?: boolean } {
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
   if (s.status === 'archived') return { text: tr('life.archivedChip'), tone: 'neutral' };
@@ -113,8 +114,9 @@ export function stateChip(s: SessionSummary): { text: string; tone: Tone; pulse?
   if (s.state === 'starting') return { text: tr('state.startingShort'), tone: 'accent', pulse: true };
   const ask = s.asks[0];
   if (ask) {
+    const kind = tr(`ask.kind.${ask.ask}`);
     return {
-      text: tr('state.yoursKind', { kind: tr(`ask.kind.${ask.ask}`).toLowerCase() }),
+      text: short ? kind : tr('state.yoursKind', { kind: kind.toLowerCase() }),
       tone: 'amber',
     };
   }

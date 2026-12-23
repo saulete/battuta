@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
-import { t, go, openSession, route, routeId, openInFiles, openInProject, appState, now, type Route } from '../store.ts';
+import { t, go, openSession, route, routeId, openInFiles, openInProject, appState, now } from '../store.ts';
 import { Button, Dialog } from '../design/primitives.tsx';
 import { api, ApiError } from '../api.ts';
-import { norm } from '../text-match.ts';
+import { matchesName, norm } from '../text-match.ts';
 import { placeName, sessions, projects } from '../sessions.ts';
 import { aliveBelow, stateOf, stateVars } from '../session-order.ts';
 import { attention, stateFacts, type Delegation } from '../attention.ts';
@@ -16,10 +16,12 @@ import { askClose, canClose } from '../close.ts';
 import type { DocHit, SearchHit, SessionSummary } from '../../../src/shared/api.ts';
 import { openMail } from '../mail.ts';
 import { isOn } from '../modules.ts';
+import { openNewSession, projectInFront } from '../new-session.ts';
 import { DESTINATIONS, destinationOn, type Destination } from '../shell/destinations.ts';
 import { splitPath, shortDir } from '../file-paths.ts';
 import { loadTabs, tabsScope } from '../lib/file-tabs.ts';
 import { appName, shownApps } from '../app-kit/shown.ts';
+import { NAMED_KINDS, useNamed, type NamedKind } from '../named.ts';
 
 /** ⌘K (spec 6). Open from anywhere; Ctrl+K outside the Mac. */
 export const paletteOpen = signal(false);
@@ -40,7 +42,7 @@ export function filesHere(): { r: 'session' | 'project' | 'outside'; id: string 
 interface Row { key: string; group: Key; label: ComponentChildren; sub?: string; tag?: Key; run: () => void; stay?: boolean }
 
 /** Always on top, as in the mockup: what starts something new. */
-const STARTS: [Key, Route, string?][] = [['palette.newSession', 'new']];
+const STARTS: [Key, () => void][] = [['palette.newSession', openNewSession]];
 type DestinationId = keyof typeof DESTINATIONS;
 /** The palette's own order; the route, the module and an old name come from the shared destinations. */
 const GOTO: readonly [Key, DestinationId][] = [
@@ -48,6 +50,9 @@ const GOTO: readonly [Key, DestinationId][] = [
   ['palette.goRoutines', 'routines'], ['palette.goDeliverables', 'deliverables'], ['palette.goLibrary', 'library'], ['palette.goRecipes', 'recipes'], ['palette.goUsage', 'usage'], ['palette.goSearch', 'search'], ['palette.goSettings', 'settings'], ['palette.goStatus', 'status'],
 ];
 const destinationOf = (id: DestinationId): Destination => DESTINATIONS[id];
+/** How many of each kind found by its name, and the word at their right. */
+const SHOWN_NAMED = 4;
+const NAMED_TAGS: Record<NamedKind, Key> = { tasks: 'palette.tagTask', routines: 'palette.tagRoutine', recipes: 'palette.tagRecipe', deliverables: 'palette.tagDeliverable' };
 /** How many conversation matches the palette shows; the rest are in Buscar. */
 const SHOWN_HITS = 4;
 /**
@@ -59,16 +64,6 @@ const SHOWN_DOCS = 3;
 const ASKED_DOCS = 10;
 const DOCS_WAIT_MS = 200;
 const DOCS_GIVE_UP_MS = 5000;
-
-/** The project the user is in (its page or one of its sessions), for files and branches. */
-function currentProjectId(): string | null {
-  if (route.value === 'project') return routeId.value;
-  if (route.value === 'session') {
-    const s = sessions.value.find((x) => x.id === routeId.value);
-    return s ? projects.value.find((p) => p.path === s.projectPath)?.id ?? null : null;
-  }
-  return null;
-}
 
 /** «tienda · te toca»: where a session is and what it is doing. */
 function sessionSub(s: SessionSummary, below: Map<string, number>, att: Delegation): string {
@@ -95,7 +90,7 @@ export function Palette() {
   // With the text they answer: shown only while the box still says it.
   const [docs, setDocs] = useState<{ q: string; list: DocHit[] }>({ q: '', list: [] });
   const input = useRef<HTMLInputElement>(null);
-  const pid = currentProjectId();
+  const pid = projectInFront();
   const below = aliveBelow(sessions.value);
   const att = attention(sessions.value, now.value);
 
@@ -144,6 +139,7 @@ export function Palette() {
     return () => { clearTimeout(timer); clearTimeout(giveUp); ac.abort(); };
   }, [qt, paletteOpen.value, docsOn]);
   const shownDocs = docsOn && docs.q === qt ? docs.list.slice(0, SHOWN_DOCS) : [];
+  const byName = useNamed(q, { on: paletteOpen.value && !here, limit: SHOWN_NAMED });
   // The text of the conversations and the project's files, a moment after typing stops.
   useEffect(() => {
     if (!paletteOpen.value || here) return;
@@ -167,6 +163,7 @@ export function Palette() {
   const close = () => { paletteOpen.value = false; paletteMode.value = 'all'; setQ(''); setDocs({ q: '', list: [] }); };
   const n = norm(q.trim());
   const match = (s: string) => !n || norm(s).includes(n);
+  const called = (s: string) => !n || matchesName(s, n);
   // A project's file: in the session's Ficheros when the user is in one of that project, else the project's.
   const openHere = (projectId: string, path: string) => {
     if (route.value === 'session' && routeId.value && pid === projectId) openInFiles('session', routeId.value, { path });
@@ -181,8 +178,11 @@ export function Palette() {
   const fileRows: Row[] = !here ? [] : q.trim()
     ? inFolder.slice(0, 30).map((f) => fileRow('palette.files', f))
     : loadTabs(tabsScope(here.r, here.id)).paths.map((f) => fileRow('palette.openFiles', f));
+  const starts = STARTS.map(([k, run]): Row => ({ key: `a-${k}`, group: 'palette.actions', label: tr(k), run }));
+  const startsNamed = STARTS.some(([k]) => match(tr(k)));
+  // What is named so goes first, of any kind; then what holds the words inside.
   const rows: Row[] = here ? fileRows : [
-    ...STARTS.map(([k, r, id]): Row => ({ key: `a-${k}`, group: 'palette.actions', label: tr(k), run: () => go(r, id) })),
+    ...(startsNamed ? starts : []),
     // «Cerrar Battuta», where it may close from; found by its name.
     ...(canClose() && n && match(tr('close.button')) ? [{ key: 'a-close', group: 'palette.actions' as Key, label: tr('close.button'), run: () => void askClose() }] : []),
     // A module that is off is not offered; a screen is still found by an old name.
@@ -192,9 +192,12 @@ export function Palette() {
     // Each app the page shows, by its name.
     ...shownApps().map((a) => ({ a, label: tr('palette.goApp', { name: appName(a) }) })).filter(({ label }) => !n || match(label))
       .map(({ a, label }): Row => ({ key: `a-app-${a.id}`, group: 'palette.actions', label, run: () => go(a.id) })),
-    ...sessions.value.filter((s) => s.status !== 'archived' && match(s.name)).slice(0, n ? 6 : 4).map((s): Row => ({ key: `s-${s.id}`, group: 'palette.sessions', label: s.name, sub: sessionSub(s, below, att), tag: 'palette.tagSession', run: () => openSession(s.id) })),
+    ...sessions.value.filter((s) => s.status !== 'archived' && called(s.name)).slice(0, n ? 6 : 4).map((s): Row => ({ key: `s-${s.id}`, group: 'palette.sessions', label: s.name, sub: sessionSub(s, below, att), tag: 'palette.tagSession', run: () => openSession(s.id) })),
     // An app's project is its app's, never Proyectos'.
-    ...projects.value.filter((p) => !p.hidden && !p.app && match(p.name)).slice(0, n ? 5 : 3).map((p): Row => ({ key: `p-${p.id}`, group: 'palette.projects', label: p.name, sub: p.path, tag: 'palette.tagProject', run: () => go('project', p.id) })),
+    ...projects.value.filter((p) => !p.hidden && !p.app && called(p.name)).slice(0, n ? 5 : 3).map((p): Row => ({ key: `p-${p.id}`, group: 'palette.projects', label: p.name, sub: p.path, tag: 'palette.tagProject', run: () => go('project', p.id) })),
+    ...NAMED_KINDS.flatMap((kind) => byName.filter((x) => x.kind === kind).slice(0, SHOWN_NAMED).map((x): Row => ({ key: x.key, group: `palette.${kind}`, label: x.name, ...(x.note ? { sub: x.note } : {}), tag: NAMED_TAGS[kind], run: x.open }))),
+    ...found.files.slice(0, 6).map((f): Row => ({ key: `f-${f}`, group: 'palette.files', label: f, sub: pid ? projectName(projects.value.find((p) => p.id === pid)?.path ?? null) : undefined, tag: 'palette.tagFile', run: () => { if (pid) openHere(pid, f); } })),
+    ...found.branches.slice(0, 4).map((b): Row => ({ key: `b-${b}`, group: 'palette.branches', label: b, tag: 'palette.tagBranch', run: () => { if (pid) go('project', pid, 'git'); } })),
     ...(failed && q.trim().length >= 2 ? [{ key: 'h-failed', group: 'palette.text' as Key, label: `${tr('search.unavailable')} · ${tr('search.retry')}`, run: () => setAttempt((x) => x + 1), stay: true }] : []),
     // Still on the index's first pass: what it finds may lack the oldest conversations; it says so.
     ...(indexing && !failed && q.trim().length >= 2 ? [{ key: 'h-indexing', group: 'palette.text' as Key, label: tr('search.indexing'), run: () => {}, stay: true }] : []),
@@ -202,8 +205,6 @@ export function Palette() {
       key: `h-${h.sessionId}`, group: 'palette.text', label: <Snippet text={`…${h.snippet.replace(/[\s.…]+$/, '')}…`} />, sub: [h.name, ago(lang, h.at)].join(' · '), tag: 'palette.tagMessage',
       run: () => openSession(h.sessionId, { outside: h.kind !== 'battuta' && !sessions.value.some((s) => s.id === h.sessionId) }),
     })),
-    ...found.files.slice(0, 6).map((f): Row => ({ key: `f-${f}`, group: 'palette.files', label: f, sub: pid ? projectName(projects.value.find((p) => p.id === pid)?.path ?? null) : undefined, tag: 'palette.tagFile', run: () => { if (pid) openHere(pid, f); } })),
-    ...found.branches.slice(0, 4).map((b): Row => ({ key: `b-${b}`, group: 'palette.branches', label: b, tag: 'palette.tagBranch', run: () => { if (pid) go('project', pid, 'git'); } })),
     // Last: it comes on its own time, so arriving it does not move the rows above under the selection.
     ...shownDocs.map((d): Row => ({
       key: `d-${d.projectId}:${d.path}`, group: 'palette.documents', label: <Snippet text={d.snippet} />, sub: [d.name, projectName(d.projectPath), splitPath(d.path).dir].filter(Boolean).join(' · '), tag: 'palette.tagDocument',
@@ -212,7 +213,9 @@ export function Palette() {
   ];
   // Always, with two letters or more: Buscar, with its filters, the conversations and the documents.
   const all = qt.length >= 2 && !here ? { key: 'all', group: 'palette.text' as Key, label: tr('palette.searchAll', { q: qt }), run: () => go('search', encodeURIComponent(qt)) } : null;
-  const list: Row[] = all ? [...rows, all] : rows;
+  // The ways on when nothing found is it: a new session (first when it is named so) and Buscar.
+  const ways: Row[] = here ? [] : [...(startsNamed ? [] : starts), ...(all ? [all] : [])];
+  const list: Row[] = [...rows, ...ways];
   const at = Math.max(0, sel === null ? 0 : list.findIndex((r) => r.key === sel));
   const pick = (r: Row | undefined) => { if (!r) return; if (!r.stay) close(); r.run(); };
   const onKey = (e: KeyboardEvent) => {
@@ -241,10 +244,11 @@ export function Palette() {
         <ul id="palette-list" class="palette-list" role="listbox">
           {list.map((r, i) => {
             const isAll = r === all;
-            const head = !isAll && r.group !== last ? <li key={`g-${r.group}`} class="palette-group" role="presentation">{tr(r.group)}</li> : null;
-            if (!isAll) last = r.group;
+            const isWay = ways.includes(r);
+            const head = !isWay && r.group !== last ? <li key={`g-${r.group}`} class="palette-group" role="presentation">{tr(r.group)}</li> : null;
+            if (!isWay) last = r.group;
             return [head, (
-              <li key={r.key} id={`pal-${i}`} role="option" aria-selected={i === at} class={`palette-row${i === at ? ' on' : ''}${isAll ? ' all' : ''}`} onMouseMove={() => setSel(r.key)} onClick={() => pick(r)}>
+              <li key={r.key} id={`pal-${i}`} role="option" aria-selected={i === at} class={`palette-row${i === at ? ' on' : ''}${isWay ? ' way' : ''}${isAll ? ' all' : ''}`} onMouseMove={() => setSel(r.key)} onClick={() => pick(r)}>
                 <span class="palette-text">
                   <span class="palette-label">{r.label}</span>
                   {r.sub && <span class="meta ds-meta palette-sub">{r.sub}</span>}
@@ -253,7 +257,7 @@ export function Palette() {
               </li>
             )];
           })}
-          {n && !all && !here && rows.length === STARTS.length && <li class="meta ds-meta palette-empty">{tr('palette.empty')}</li>}
+          {n && !all && !here && !rows.length && <li class="meta ds-meta palette-empty">{tr('palette.empty')}</li>}
           {here && n && !rows.length && <li class="meta ds-meta palette-empty">{tr('palette.filesNone')}</li>}
         </ul>
         <div class="meta ds-meta palette-keys"><span>{tr('palette.keyMove')}</span><span>{tr('palette.keyOpen')}</span>{!here && <span>{tr(docsOn ? 'palette.keyInsideDocs' : 'palette.keyInside')}</span>}</div>

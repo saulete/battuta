@@ -520,7 +520,6 @@
     "whereAllAction": "Encender en todos",
     "whereHint": "Cada proyecto lo enciende o apaga en su página.",
     "projectPanelAll": "Ver todos en Ajustes",
-    "projectPanelEmpty": "No hay conectores todavía.",
     "projectAlwaysOne": "1 herramienta permitida siempre",
     "projectAlwaysMany": "{n} herramientas permitidas siempre",
     "switchProject": "Encendido en este proyecto: {name}",
@@ -681,7 +680,8 @@
     "toolReadOnly": "Solo lectura",
     "tableAskHint": "Con «Preguntar», las herramientas de solo lectura se permiten y el resto pregunta.",
     "tableAllHint": "Con «Permitir todo», ninguna herramienta pregunta.",
-    "tableChooseHint": "Con «Elegir», cada herramienta hace lo que dejes en la tabla."
+    "tableChooseHint": "Con «Elegir», cada herramienta hace lo que dejes en la tabla.",
+    "projectAdd": "Añadir un conector"
   },
   "levels": {
     "label": "Nivel",

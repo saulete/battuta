@@ -96,10 +96,11 @@ test('a manifest: its id is not one of Battuta\'s names, its contract is one thi
   assert.match(String(checkManifest({ ...m, id: 'Ejemplo' }, reserved)), /lower-case/);
   assert.match(String(checkManifest({ ...m, contract: 99 }, reserved)), /update Battuta/);
   // 9 adds the kit's `pdf` and `pageFile`: an app made for 8 still loads with what it had.
-  assert.equal(CONTRACT_VERSION, 9);
+  assert.equal(CONTRACT_VERSION, 10);
   assert.equal(m.contract, 8);
   assert.equal(typeof checkManifest({ ...m, contract: 9 }, reserved), 'object');
-  assert.match(String(checkManifest({ ...m, contract: 10 }, reserved)), /made for contract 10; this Battuta speaks contract 9/);
+  assert.equal(typeof checkManifest({ ...m, contract: 10 }, reserved), 'object');
+  assert.match(String(checkManifest({ ...m, contract: 11 }, reserved)), /made for contract 11; this Battuta speaks contract 10/);
   assert.match(String(checkManifest({ ...m, contract: 7 }, reserved)), /before apps existed/);
   assert.match(String(checkManifest({ ...m, projectsFolder: '../fuera' }, reserved)), /projects folder/);
   assert.match(String(checkManifest({ ...m, server: '../outside.ts' }, reserved)), /not valid/);

@@ -5,7 +5,6 @@ import { fakeServer, settle, stateOf, summaryOf, text, button, EMPTY_STATE_ROUTE
 import type { DeliverableRow, RoutineView, ScheduledView, SessionSummary } from '../src/shared/api.ts';
 import type { MailInboxView, MailThreadRow } from '../src/shared/mail.ts';
 import type { ModulesView } from '../src/shared/modules.ts';
-import type { TaskView, TasksView } from '../src/shared/tasks.ts';
 
 /**
  * «Hoy», the Bandeja's second pane with nothing open: the date and its summary, the one thing that
@@ -16,10 +15,9 @@ import type { TaskView, TasksView } from '../src/shared/tasks.ts';
 mock.timers.enable({ apis: ['setInterval'] });
 const server = fakeServer({ ...EMPTY_STATE_ROUTES });
 const { appState, t, now } = await import('../web/src/store.ts');
-const { sessions, projects } = await import('../web/src/sessions.ts');
+const { sessions, sessionsLoaded, projects, projectsLoaded } = await import('../web/src/sessions.ts');
 const { routinesView } = await import('../web/src/routines.ts');
 const { mailLive } = await import('../web/src/mail.ts');
-const { taskList, tasksLive, tasksModel } = await import('../web/src/tasks.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { InboxWorkspace } = await import('../web/src/inbox/index.ts');
@@ -109,49 +107,17 @@ const demoProject = { id: 'p-demo', path: DEMO, name: 'demo', exists: true, hidd
 const otherProject = { id: 'p-other', path: OTHER, name: 'tienda', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: NOW };
 const spaceProject = { id: 'p-space', path: SPACE, name: 'espacio', exists: true, hidden: false, starred: true, space: true, worktrees: [], transcripts: 0, lastActivity: NOW };
 
-const taskOf = (id: string, over: Partial<TaskView> = {}): TaskView => ({
-  id, text: id, group: 'unsorted', stage: 'backlog', done: false, doneAt: null, placedAt: NOW, createdAt: NOW,
-  project: SPACE, assistant: null, model: null, brief: null, criteria: null, sessionId: null, originSessionId: null,
-  parentId: null, delivery: null, startError: null, session: null, sessionMissing: false, hasHistory: false, ...over,
-});
-
-const STEP_TEXT: Record<string, string> = {
-  config: 'Configura Battuta',
-  assistant: 'Tu asistente y sus modelos',
-  mail: 'Conecta tu correo',
-  notifications: 'Que te avise cuando una sesión te necesita',
-  project: 'Crea tu primer proyecto',
-  routine: 'Pide tu primera rutina',
-  recipe: 'Prueba una receta con algo tuyo',
-};
-
-const step = (id: string, stage: TaskView['stage'] = 'backlog'): TaskView => taskOf(`first-step-${id}`, {
-  text: STEP_TEXT[id]!,
-  stage,
-  done: stage === 'done',
-  parentId: ['assistant', 'mail', 'notifications'].includes(id) ? 'first-step-config' : null,
-});
-
-const tasksView = (tasks: TaskView[]): TasksView => {
-  const done = tasks.filter((task) => task.stage === 'done');
-  const discarded = tasks.filter((task) => task.stage === 'discarded');
-  return {
-    open: tasks.filter((task) => task.stage !== 'done' && task.stage !== 'discarded'),
-    done,
-    doneCount: done.length,
-    discarded,
-  };
-};
-
-function world(o: { sessions?: SessionSummary[]; routines?: RoutineView[]; scheduled?: ScheduledView[]; delivered?: DeliverableRow[]; mail?: MailInboxView; tasks?: TaskView[] } = {}) {
+function world(o: { sessions?: SessionSummary[]; routines?: RoutineView[]; scheduled?: ScheduledView[]; delivered?: DeliverableRow[]; mail?: MailInboxView; firstSteps?: 'open' | 'closed' } = {}) {
   now.value = NOW;
   location.hash = '#/your-turn';
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   projects.value = [demoProject, otherProject, spaceProject] as typeof projects.value;
   sessions.value = o.sessions ?? [];
   routinesView.value = { routines: o.routines ?? [], scheduled: o.scheduled ?? [], proposals: [], attention: [], later: [] };
-  tasksModel.value = null;
-  server.routes['GET /api/tasks'] = tasksView(o.tasks ?? []);
+  sessionsLoaded.value = projectsLoaded.value = true;
+  appState.value = { ...appState.value!, ui: { ...appState.value!.ui, firstSteps: o.firstSteps ?? 'closed' } };
+  server.routes['GET /api/mail/settings'] = { accounts: [] };
+  server.routes['POST /api/ui'] = undefined;
   server.routes['GET /api/mail/inbox'] = o.mail ?? mailView([], 0, 0);
   server.routes['GET /api/deliverables'] = { delivered: o.delivered ?? [], deliveredTotal: (o.delivered ?? []).length, suggested: [], projects: [] };
   server.routes['GET /api/sessions/*'] = (c: { path: string }) => {
@@ -269,81 +235,39 @@ test('all done: no alarm and only the blocks with something', async () => {
   await clear();
 });
 
-test('Primeros pasos: progress, the next step and «Ver los pasos», filtered by Mi Espacio', async () => {
-  const tasks = [step('config', 'done'), step('project', 'done'), step('routine'), step('recipe')];
-  world({ tasks });
+test('Primeros pasos sit on the cover while this person has them open', async () => {
+  world({ firstSteps: 'open' });
   await draw();
-  const block = box.querySelector('.bt-today-steps')!;
-  assert.ok(block, 'the block is on the cover');
-  assert.match(text(block), /Primeros pasos · 2 de 4/);
+  assert.match(text(cover()?.querySelector('.bt-first-steps')), /Primeros pasos · 1 de 5/);
   assert.doesNotMatch(summary(), /Primeros pasos/, 'the steps have their own block on the cover');
-  const bar = block.querySelector('progress')!;
-  assert.equal(bar.getAttribute('value'), '2');
-  assert.equal(bar.getAttribute('max'), '4');
-  assert.match(text(block), /Pide tu primera rutina/);
-  assert.match(text(block), /Un informe, un boletín/);
-  const start = button(block as HTMLElement, tr('inbox.today.firstSteps.start'));
-  assert.equal(start.getAttribute('aria-label'), tr('inbox.today.firstSteps.startNamed', { name: 'Pide tu primera rutina' }));
-  await act(async () => { start.click(); });
-  assert.equal(location.hash, '#/tasks/first-step-routine');
   await clear();
-
-  world({ tasks });
+  world({ firstSteps: 'closed' });
   await draw();
-  await act(async () => { button(cover() as HTMLElement, tr('inbox.today.firstSteps.see')).click(); });
-  assert.equal(location.hash, '#/tasks');
-  assert.equal(taskList.filters.value.project, SPACE, 'Tareas opens with Mi Espacio');
-  assert.equal(taskList.filters.value.stage, 'all');
-  assert.equal(taskList.filters.value.query, '');
+  assert.equal(box.querySelector('.bt-first-steps'), null);
   await clear();
 });
 
-test('Primeros pasos disappears when every step is done or discarded', async () => {
-  const all = ['config', 'assistant', 'mail', 'notifications', 'project', 'routine', 'recipe'];
-  world({ tasks: all.map((id) => step(id, 'done')) });
+test('no assistant ready: the cover says so with the ways to have one, never «Todo al día»', async () => {
+  world({ firstSteps: 'open', mail: mailView([mailRow('m1', 'Laura Gómez', 'Cambio de fecha', NOW - 30_000)], 1) });
+  appState.value = { ...appState.value!, ready: [], opencode: { ...appState.value!.opencode!, canTry: true } };
   await draw();
-  assert.equal(box.querySelector('.bt-today-steps'), null);
+  assert.match(text(cover()), /Falta tu asistente/);
+  assert.doesNotMatch(text(cover()), /Todo al día|Nada te espera/);
+  assert.ok(button(cover() as HTMLElement, tr('tryOpencode.title')), 'the free one, as in Nueva sesión');
+  assert.equal(box.querySelector('.bt-today-ask'), null, 'nothing to ask yet');
+  assert.equal(box.querySelector('.bt-first-steps'), null, 'one thing at a time');
+  assert.deepEqual(headings(), ['Correo importante'], 'what does not need an assistant stays');
+  await act(async () => { button(cover() as HTMLElement, tr('launch.setupClaude')).click(); });
+  assert.equal(location.hash, '#/settings/providers');
   await clear();
-
-  world({ tasks: all.map((id) => step(id, 'discarded')) });
+  // Ready meanwhile (another tab, or the trial just finished): the ordinary cover.
+  world();
+  appState.value = { ...appState.value!, ready: [] };
   await draw();
-  assert.equal(box.querySelector('.bt-today-steps'), null);
-  await clear();
-});
-
-test('Primeros pasos still shows an open subtask when its configuration is done', async () => {
-  world({
-    tasks: [
-      step('config', 'done'), step('assistant'), step('project', 'done'), step('routine', 'done'), step('recipe', 'done'),
-    ],
-  });
-  await draw();
-  const block = box.querySelector('.bt-today-steps')!;
-  assert.match(text(block), /3 de 4/);
-  assert.match(text(block), /Tu asistente y sus modelos/);
-  await clear();
-});
-
-test('Primeros pasos does not appear on an install without those tasks', async () => {
-  // The same words, another task: the block follows the task ids, never the title.
-  world({ tasks: [taskOf('otra', { text: 'Configura Battuta' })] });
-  await draw();
-  assert.equal(box.querySelector('.bt-today-steps'), null);
-  await clear();
-});
-
-test('Primeros pasos follows a task marked done in another tab', async () => {
-  const first = [step('config', 'done'), step('project', 'done'), step('routine'), step('recipe')];
-  world({ tasks: first });
-  await draw();
-  assert.match(text(box.querySelector('.bt-today-steps')), /2 de 4/);
-  server.routes['GET /api/tasks'] = tasksView([
-    step('config', 'done'), step('project', 'done'), step('routine', 'done'), step('recipe'),
-  ]);
-  await act(async () => { tasksLive.value += 1; });
+  await act(async () => { appState.value = { ...appState.value!, ready: ['opencode'] }; });
   await settled();
-  assert.match(text(box.querySelector('.bt-today-steps')), /3 de 4/);
-  assert.match(text(box.querySelector('.bt-today-steps')), /Prueba una receta con algo tuyo/);
+  assert.match(text(cover()), /Todo al día/);
+  assert.ok(box.querySelector('.bt-today-ask'));
   await clear();
 });
 
@@ -356,12 +280,12 @@ test('the first acta keeps Primeros pasos under «Ahora, con tus cosas:»', asyn
   world({
     sessions: [acta],
     delivered: [doc('acta', 'acta', NOW - 60_000)],
-    tasks: [step('config'), step('project'), step('routine'), step('recipe')],
+    firstSteps: 'open',
   });
   await draw();
   assert.match(text(cover()), /Tu primera acta está lista/);
   assert.match(text(cover()), /Ahora, con tus cosas:/);
-  assert.match(text(box.querySelector('.bt-today-steps')), /Primeros pasos · 0 de 4/);
+  assert.match(text(box.querySelector('.bt-first-steps')), /Primeros pasos · 1 de 5/);
   await clear();
 });
 
@@ -519,17 +443,17 @@ test('the phone keeps the list first, with one line above it whose parts go wher
   })) as typeof window.matchMedia;
   try {
     world({
-      sessions: [ask('espera'), finished('listo', 'Resumen del informe anual'), working('trabaja', 'Traducir el contrato')],
+      sessions: [ask('espera'), ...['listo', 'dos', 'tres'].map((id) => finished(id)), working('trabaja', 'Traducir el contrato')],
       mail: mailView([mailRow('m1', 'Laura Gómez', 'Cambio de fecha', NOW - 30_000)], 4),
-      tasks: [step('config', 'done'), step('project', 'done'), step('routine'), step('recipe')],
+      firstSteps: 'open',
     });
     await draw();
-    assert.equal(box.querySelector('.bt-today'), null, 'the cover is not drawn on a phone');
+    assert.equal(box.querySelector('.bt-today'), null, 'a long list is the whole screen');
     const line = box.querySelector('.bt-today-line');
     assert.ok(line, 'the summary line is above the list');
     const list = box.querySelector('.bt-inbox-pane')!;
     assert.ok(list.compareDocumentPosition(line!) & Node.DOCUMENT_POSITION_CONTAINED_BY);
-    assert.equal(text(line), '1 te espera·1 para ver·1 correo importante·1 sesión trabajando·Primeros pasos 2/4');
+    assert.equal(text(line), '1 te espera·3 para ver·1 correo importante·1 sesión trabajando·Primeros pasos 2/5');
     // Each «·» closes its part: a narrow line never begins with one.
     const items = [...line!.querySelectorAll('.bt-today-line-item')];
     assert.equal(items.length, 5);
@@ -555,9 +479,51 @@ test('the phone keeps the list first, with one line above it whose parts go wher
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     await settled();
     const steps = box.querySelector('.bt-today-line')!;
-    await act(async () => { button(steps as HTMLElement, 'Primeros pasos 2/4').click(); });
-    assert.equal(location.hash, '#/tasks');
-    assert.equal(taskList.filters.value.project, SPACE, 'the phone line opens Tareas with Mi Espacio');
+    await act(async () => { button(steps as HTMLElement, 'Primeros pasos 2/5').click(); });
+    assert.equal(location.hash, '#/settings/firstSteps', 'the guide, where a long list hides the cover');
+  } finally {
+    window.matchMedia = original;
+    location.hash = '#/your-turn';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+  await clear();
+});
+
+test('the phone with an empty list or a short one shows the cover under it: what to ask and the next step', async () => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  try {
+    world({ firstSteps: 'open' });
+    await draw();
+    const pane = box.querySelector<HTMLElement>('.bt-inbox-pane')!;
+    assert.ok(pane.querySelector('.bt-today .bt-today-ask'), 'the box, inside the list');
+    assert.ok(pane.querySelector('.bt-today .bt-first-steps'));
+    assert.equal(box.querySelector('.bt-turn-empty'), null, 'one calm line, not two');
+    assert.equal(box.querySelector('.bt-today-line'), null, 'the cover says it');
+    // What the empty list offered is still there (Nueva sesión is the bar's «+», always in sight).
+    appState.value = { ...appState.value!, modules: modules(['sessions', 'yourTurn', 'projects', 'library', 'recipes']) };
+    await settled();
+    assert.ok(button(pane, tr('recipes.tryOne')));
+    await clear();
+
+    // One thing waits: its row first, and not said again in the cover.
+    world({ sessions: [ask('espera')], firstSteps: 'open' });
+    await draw();
+    const rows = box.querySelector('[data-turn-group="waiting"]')!;
+    const under = box.querySelector('.bt-inbox-pane .bt-today')!;
+    assert.ok(rows.compareDocumentPosition(under) & Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(under.querySelector('.bt-today-first'), null);
+    await act(async () => { button(under as HTMLElement, text(under.querySelector('.bt-today-ask'))).click(); });
+    assert.match(location.hash, /guide=1/);
+    await clear();
+
+    // No assistant: what is missing, on the phone too.
+    world();
+    appState.value = { ...appState.value!, ready: [] };
+    await draw();
+    assert.match(text(box.querySelector('.bt-inbox-pane .bt-today')), /Falta tu asistente/);
   } finally {
     window.matchMedia = original;
     location.hash = '#/your-turn';

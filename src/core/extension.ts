@@ -11,8 +11,8 @@ import type { Route } from '../server/http.ts';
  * once, and the core only looks at what it returns.
  */
 /**
- * The contract's version (docs/spec.md, «Contrato de extensión»): it goes up only when something is
- * added; nothing is removed or changed in meaning without a version that says so. 2: the launcher's
+ * The contract's version (docs/spec.md, «Contrato de extensión»): it goes up when something is added
+ * or taken out; nothing is removed or changed in meaning without a version that says so. 2: the launcher's
  * optional `spawnAgent`, `agentAlive` and `prepareAgentHome`. 3: the optional `dataStore`. 4:
  * `spawnAgent` also starts a local connector (`purpose: 'connector'`); an extension that declares
  * 1, 2 or 3 does not start them. 5: the `callback` route access, for an account's one fixed
@@ -22,9 +22,11 @@ import type { Route } from '../server/http.ts';
  * programs, restart and updates); without it, nobody does from the page. 8: apps (core/apps): an app
  * declares in its manifest and its server entry what it brings, and the optional `apps` names the
  * folders of the apps an extension brings, the same for every person it serves. 9: the app kit's
- * `pdf` and `pageFile`; an app or extension that declares 8 keeps working with what it had.
+ * `pdf` and `pageFile`; an app or extension that declares 8 keeps working with what it had. 10: an
+ * app is one row of the rail: `AppRail.subs` is no longer read and `RailSub` draws nothing, kept at
+ * the page's door so that one that declares 8 or 9 keeps working.
  */
-export const CONTRACT_VERSION = 9;
+export const CONTRACT_VERSION = 10;
 /** The oldest contract an extension may have been built for: what it uses is still the same. */
 export const CONTRACT_OLDEST = 1;
 

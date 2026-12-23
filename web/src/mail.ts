@@ -1,9 +1,9 @@
 import { signal } from '@preact/signals';
-import type { MailDraftView, MailFolderView, MailInboxFilter, MailTagView } from '../../src/shared/mail.ts';
+import type { MailAccountBrief, MailDraftView, MailFolderView, MailInboxFilter, MailTagView } from '../../src/shared/mail.ts';
 import { api } from './api.ts';
 import { go, route } from './store.ts';
 
-/** The filter the Correo tab opens on, the account picked, and how many unread threads it has. */
+/** The filter the list shows, the account picked, and the number the menu says beside Correo. */
 export const mailFilter = signal<MailInboxFilter>('important');
 export const mailAccount = signal<string>('');
 /**
@@ -76,7 +76,43 @@ export function openMail(id?: string | null): void {
   go('mail', id ?? undefined, undefined, undefined, { replace: route.value === 'mail' });
 }
 
-/** The tab's count: unread important mail plus what waits in «Por revisar». */
+/** What the last read left: the tab Correo opens in, and the accounts there are. Null before it. */
+export interface MailHome { tab: 'important' | 'all'; accounts: MailAccountBrief[] }
+export const mailHome = signal<MailHome | null>(null);
+/**
+ * Who put the tab: Battuta (the next visit may open in another one), a link that names it (kept for
+ * the visit it opens), or the person (kept while the page lives).
+ */
+export const mailTabBy = signal<'battuta' | 'link' | 'person'>('battuta');
+
+/** A tab chosen by the person, or named by the link they followed: Correo does not change it. */
+export function pickMailTab(filter: MailInboxFilter, by: 'link' | 'person' = 'person'): void {
+  mailTabBy.value = by;
+  mailFilter.value = filter;
+}
+
+/** On coming into Correo, never while it is in use: the tab that has something to show. */
+export function openMailHome(): void {
+  if (mailTabBy.value === 'link') mailTabBy.value = 'battuta';
+  else if (mailTabBy.value === 'battuta' && mailHome.value && (mailFilter.value === 'important' || mailFilter.value === 'all')) {
+    mailFilter.value = mailHome.value.tab;
+  }
+}
+
+/**
+ * The menu's number and the tab Correo opens in, read together so that they agree: «Importantes»
+ * with what waits in «Por revisar», or «Todos» when nothing classifies the mail or there is nothing
+ * important and there is other mail.
+ */
 export async function loadMailUnread(): Promise<void> {
-  try { mailUnread.value = (await api.mail.inbox('important')).unread; } catch { /* the module is off or the page is leaving */ }
+  try {
+    const important = await api.mail.inbox('important');
+    const accounts = important.accounts ?? [];
+    const classifies = important.model && important.criteria;
+    const empty = (): boolean => !important.threads.length && !important.review.total;
+    const all = accounts.length && (!classifies || empty()) ? await api.mail.inbox('all', undefined, 1) : null;
+    const opens = all && (!classifies || all.threads.length) ? all : important;
+    mailUnread.value = opens.unread;
+    mailHome.value = { tab: opens === all ? 'all' : 'important', accounts };
+  } catch { /* the module is off or the page is leaving */ }
 }

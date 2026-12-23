@@ -43,6 +43,9 @@ export function deliverablesQuery(origin: OriginFilter, projects: string | reado
   return s ? `?${s}` : '';
 }
 
+/** The same query, of only what is named so (Entregables' box, ⌘K and Buscar). */
+export const withName = (query: string, name: string): string => (name ? `${query}${query ? '&' : '?'}${new URLSearchParams({ q: name })}` : query);
+
 /**
  * The name a row is shown with: the one the session gave it, as the server read it from Battuta's
  * register (never a name Battuta gave a copy); from a server before that field, its file's name. A page

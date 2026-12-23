@@ -10,11 +10,8 @@ const SetSchema = z.object({ id: z.string().min(1).max(60), on: z.boolean() });
 const ProfileSchema = z.object({ profile: z.enum(PROFILES) });
 const ERR_STATUS = { unknown: 404, core: 400 } as const;
 
-/**
- * Ajustes › Módulos: the state, one switch, or starting again from a profile. `onProfile` runs once
- * the answer is saved, before the page hears it: the first time's tasks take their profile's words.
- */
-export function moduleRoutes(modules: Modules, onProfile?: () => void | Promise<void>): Route[] {
+/** Ajustes › Módulos: the state, one switch, or starting again from a profile. */
+export function moduleRoutes(modules: Modules): Route[] {
   return [
     { method: 'GET', path: '/api/modules', access: 'session', handler: ({ res }) => sendJson(res, 200, modules.view()) },
     {
@@ -29,9 +26,7 @@ export function moduleRoutes(modules: Modules, onProfile?: () => void | Promise<
     {
       method: 'POST', path: '/api/modules/profile', access: 'session',
       handler: async ({ res, body }) => {
-        const view = await modules.choose((await body(ProfileSchema)).profile);
-        await onProfile?.();
-        sendJson(res, 200, view);
+        sendJson(res, 200, await modules.choose((await body(ProfileSchema)).profile));
       },
     },
   ];

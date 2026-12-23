@@ -70,6 +70,11 @@ async function openPanel(): Promise<{ page: HTMLElement; unmount: () => Promise<
   await nextFrame();
   await act(() => { box.querySelector<HTMLButtonElement>('.tk-table-row .tk-open')!.click(); });
   await until(async () => { await settle(); await nextFrame(); return !!document.querySelector('#tp-history .bt-task-event'); }, 'the task page with its history');
+  // It opens folded; the person unfolds it to read it.
+  const fold = document.querySelector<HTMLButtonElement>('#tp-history .ds-sheet-fold')!;
+  assert.equal(fold.getAttribute('aria-expanded'), 'false');
+  await act(() => { fold.click(); });
+  assert.equal(fold.getAttribute('aria-expanded'), 'true');
   return { page: document.querySelector<HTMLElement>('.bt-task-page')!, unmount: async () => { await act(() => { render(null, box); }); box.remove(); } };
 }
 
@@ -90,7 +95,7 @@ test('«Ver cambios» reads the before and after on demand; «Recuperar el anter
   try {
     assert.equal(server.calls.filter((c) => c.path.includes('/events/')).length, 0, 'nothing is read before it is opened');
     assert.equal(fullHistory(page).querySelectorAll('.bt-task-change-toggle').length, 1, 'only the edit that kept its texts opens; the old one reads as always');
-    assert.equal(page.querySelectorAll('.bt-task-change-toggle').length, 1, 'the side column\'s last lines have no button');
+    assert.equal(page.querySelectorAll('.bt-task-change-toggle').length, 1, 'the history is only once in the page');
     const toggle = page.querySelector<HTMLButtonElement>('#tp-change-toggle-e-brief')!;
     assert.equal(text(toggle), 'Ver cambios');
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');

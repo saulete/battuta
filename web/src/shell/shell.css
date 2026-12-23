@@ -259,19 +259,6 @@
   font-size: var(--s-text-meta);
 }
 
-.bt-pop-code {
-  display: block;
-  padding: 5px 7px;
-  border-radius: var(--s-radius-sm);
-  background: var(--brand-surface);
-  border: 1px solid var(--s-border);
-  color: var(--brand-ink);
-  font-size: var(--s-text-label);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .bt-pop-empty {
   margin: 4px 0;
   padding: 8px 4px;
@@ -454,6 +441,11 @@
   font-size: var(--s-text-meta);
   font-weight: 500;
   color: var(--s-muted);
+}
+
+.bt-rail-count--amber {
+  color: var(--s-amber);
+  font-weight: 600;
 }
 
 .bt-rail-foot {
@@ -809,8 +801,7 @@
   }
 }
 
-/* «Aplicaciones» (spec 6): Paneles and the installed apps under one heading; an app's places unfold
-   beneath it on its screens. */
+/* «Aplicaciones» (spec 6): Paneles and the installed apps under one heading, one row each. */
 .bt-rail-apps {
   display: flex;
   flex-direction: column;
@@ -827,66 +818,4 @@
   color: var(--s-ink2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-
-.bt-rail-item.is-open {
-  color: var(--brand-ink);
-  font-weight: 600;
-}
-
-.bt-rail-chevron {
-  flex: none;
-  margin-left: 2px;
-  color: var(--s-muted);
-}
-
-.bt-rail-subs {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.bt-rail-item.bt-rail-sub {
-  min-height: 30px;
-  padding-left: calc(var(--s-avatar-size-md) + 16px);
-  font-weight: 400;
-}
-
-.bt-rail-item.bt-rail-sub--deep {
-  padding-left: calc(var(--s-avatar-size-md) + 28px);
-}
-
-.bt-rail-item.bt-rail-sub.is-active {
-  font-weight: 600;
-}
-
-.bt-rail-subhead {
-  margin: 6px 8px 2px calc(var(--s-avatar-size-md) + 16px);
-  font-size: var(--s-text-meta);
-  font-weight: 600;
-  color: var(--s-ink2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.bt-rail-sub-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-left: -12px;
-  margin-right: 6px;
-  border-radius: var(--s-radius-round);
-  background: var(--s-border-strong);
-}
-
-.bt-rail-sub-dot.is-waiting {
-  background: var(--s-amber);
-}
-
-.bt-rail-count--amber {
-  color: var(--s-amber);
-  font-weight: 600;
 }

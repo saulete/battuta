@@ -9,7 +9,7 @@ import { proposalChoiceProblem } from '../session-proposals.ts';
 import type { Team, TeamErrorCode } from './index.ts';
 import type { TeamEndResult } from './lifecycle.ts';
 import type { TeamWorktreeKept } from '../../shared/team.ts';
-import { askWhat } from './answer.ts';
+import { askToRead } from './answer.ts';
 
 /** What every session with its team on is told (spec 6, phase 3). */
 export const TEAM_NOTE = 'Your team is on: you can create sessions of this project that answer to you with Battuta\'s tool create_session (load it with ToolSearch "select:mcp__battuta__create_session" if it is not loaded), you answer the permission requests, questions and plans of the sessions you created with answer_ask, and you close or archive the daughters you created with close_session and archive_session. You cannot answer for or end sessions you did not create, nor put a daughter in bypass when you are not; the brakes of Ajustes limit how many you create and how many messages go between you. Create a session only when you can name why: work too long to do here, independent pieces that do not touch the same files or documents, or an independent check of a risky change; if it fits here, do it yourself, since a new session has to read everything again. Do not join a daughter\'s work into the main copy, nor ask a daughter to: the person decides. The person can stop the team in Battuta.';
@@ -151,7 +151,7 @@ export function answerAskTool(d: CreateSessionDeps): BattutaTool {
       try { found = d.team.asks(me.id, a.data.to); } catch (e) { return answerError(e); }
       if (!a.data.ask) {
         if (!found.asks.length) return `No request waits in «${found.child.name}».`;
-        const rows = found.asks.map((x) => `- ${x.id} · ${x.ask} · ${askWhat(x)}`).join('\n');
+        const rows = found.asks.map((x) => `- ${x.id} · ${x.ask} · ${askToRead(x)}`).join('\n');
         // With one request and an answer, no id is needed; with more, the coordinator says which.
         if ((!a.data.decision && !a.data.answers) || found.asks.length > 1) return `Requests waiting in «${found.child.name}»:\n${rows}\nAnswer one with answer_ask (to, ask, decision or answers), or leave it to the person.`;
         a.data.ask = found.asks[0]!.id;

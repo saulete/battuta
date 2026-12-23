@@ -30,11 +30,6 @@
    "axe: «Borrar el panel» asks with its name and the trash (light, desktop)"
   ]
  },
- "test/a11y-axe-first-steps.test.ts": {
-  "tests": [
-   "axe: the cover with Primeros pasos, light desktop"
-  ]
- },
  "test/a11y-axe-flow-cases.test.ts": {
   "tests": [
    "the flow card sheet passes axe in one style"
@@ -923,7 +918,7 @@
  "test/api-first-time.test.ts": {
   "tests": [
    "Mi Espacio deleted and made again from the card is a live one, with nothing of the deletion",
-   "Mi Espacio leaves its Primeros pasos once on a new install; an install that was already there gets none",
+   "Mi Espacio opens Primeros pasos for that person on a new install, with no task on the board; taken away, they stay away",
    "a Mi Espacio taken out of Battuta is offered back, never turned into a second one",
    "a retry after the answer could not be saved: the same space, marked done, never a second one",
    "a space whose folder is gone keeps no mark when another one is made",
@@ -4400,19 +4395,6 @@
    "«Descargar y empezar» keeps the order on the server; once OpenCode is ready, «Empezar» runs by itself with it"
   ]
  },
- "test/first-steps.test.ts": {
-  "tests": [
-   "Spanish and English: the language of Battuta when the tasks are written",
-   "a module that is off takes its task with it",
-   "a pending mark left by a stop before the profile is answered finishes once on the next start",
-   "a server waits for its profile: nothing is written before it, and then in its words",
-   "a stop in the middle leaves what it left and never makes it again",
-   "an install with no mark gets nothing; a broken mark never makes the tasks twice",
-   "leaves the four first steps once, in the order the list shows them",
-   "the profile words: Oficina speaks of conversations and documents, Desarrollo of sessions and files",
-   "two tabs or two processes at once leave one set, not two"
-  ]
- },
  "test/first-time-parent.test.ts": {
   "tests": [
    "Windows paths: the installation in C:\\Users\\Ana\\battuta and a repository there move it next door; a home that is a repository does not",
@@ -5352,7 +5334,7 @@
   "tests": [
    "Claude Code is named as the engine, never as Battuta's, and no text sells a subscription",
    "English asks for changes one way, as the glossary says: “Ask for changes”",
-   "Mi Espacio points at its first steps in Tasks",
+   "Mi Espacio points at the first steps in Settings",
    "Tareas says Subtareas and Tarea principal; the first stage is «Por empezar», and Tabla and Tablero stay",
    "a key is found by its name, whichever chunk holds it",
    "a provider 400 that carries no known field has words, not its code",
@@ -10745,7 +10727,7 @@
    "its strip above its sessions' chat, its box, its row in «Más» and in the palette",
    "the door an installed app imports (@battuta/app-kit/web): its names are the contract's",
    "the door of the box an installed app's template views import (@battuta/app-kit/page): its names are the contract's",
-   "the rail: under «Aplicaciones» with its number; on its screen its places unfold; off, it leaves"
+   "the rail: under «Aplicaciones» with its number; an app that still hands places under its row (contract 9) is one row all the same; off, it leaves"
   ]
  },
  "test/web-app-template.test.ts": {
@@ -11465,7 +11447,6 @@
    "a child in another project: in its own project's column, in its coordinator's team",
    "a project chosen: its tiles grouped by coordinator, «× project» back to all, a link to its page",
    "a request without a rule does not offer «Permitir siempre»",
-   "a session that has just answered keeps its tile until it is read: «1 para ver», when it ended, and its box",
    "a team: its coordinator's own tile on top, each child indented under it; a working tile says how long, what it does and its cost",
    "a tile's lines: the last things its session did, from one request when the room opens, then the live events; gone when the room goes",
    "an idle coordinator with a child working: its own tile, first in its team, its name opens it; grey, never counted",
@@ -11951,6 +11932,22 @@
    "«Tengo una clave»: Anthropic and the providers with a key that serve Claude Code, each with where to get one"
   ]
  },
+ "test/web-first-steps.test.ts": {
+  "tests": [
+   "a new install: none of the five done, and the first is to ask for something, with examples",
+   "a step is ticked by its fact, in order: asking, a project of your own, mail, notifications, a routine",
+   "all done: they go by themselves and do not come back when a fact is lost later",
+   "an install from before: only while it keeps one of its old tasks open, and those are left alone",
+   "each step opens its own screen, never a task",
+   "nothing is drawn until the lists have come: a step never looks undone for a moment",
+   "the guide in Ajustes keeps every instruction, with the way to each screen and its ideas",
+   "the mail step follows an account added meanwhile",
+   "the steps of a module that is off are not there, and its data is not asked for",
+   "without developer tools the words are the office ones, and English has them all",
+   "«Quitar» is this person's and says where they are now; Deshacer brings them back",
+   "«Ver los pasos» opens the whole guide in Ajustes"
+  ]
+ },
  "test/web-first-time.test.ts": {
   "tests": [
    "a server's profile question asks whether developer tools are needed and starts from the matching profile",
@@ -12302,17 +12299,14 @@
  "test/web-inbox-today.test.ts": {
   "tests": [
    "Oficina says conversations where the other profile says sessions",
-   "Primeros pasos disappears when every step is done or discarded",
-   "Primeros pasos does not appear on an install without those tasks",
-   "Primeros pasos follows a task marked done in another tab",
-   "Primeros pasos still shows an open subtask when its configuration is done",
-   "Primeros pasos: progress, the next step and «Ver los pasos», filtered by Mi Espacio",
+   "Primeros pasos sit on the cover while this person has them open",
    "a day stops looking calm without reloading when its last row goes",
    "a module that is off is not read and its block does not exist",
    "a normal day: date, summary, the one that waits with «Abrir», and the blocks with something",
    "all done: no alarm and only the blocks with something",
    "empty blocks do not appear and a block stops at three rows",
    "lo próximo: routines and scheduled messages of today and tomorrow, and nothing later",
+   "no assistant ready: the cover says so with the ways to have one, never «Todo al día»",
    "only the important unread threads count: «Por revisar» stays out of the cover",
    "reading mail from the cover only opens it: it never marks the thread as read",
    "the cover reads mail again when the tab hears that mail changed",
@@ -12322,6 +12316,7 @@
    "the first acta stays after its session is seen: the document is the only delivery",
    "the one that waits never shows a path of the system: relative to its project, or the file's name",
    "the phone keeps the list first, with one line above it whose parts go where they say",
+   "the phone with an empty list or a short one shows the cover under it: what to ask and the next step",
    "wide screens put the blocks in two columns, the box’s words at the left and the phone’s links within reach"
   ]
  },
@@ -12707,8 +12702,6 @@
  },
  "test/web-menu-rule.test.ts": {
   "tests": [
-   "a closed session's «Borrar…» says where it goes; «Llevar a otro sitio» only with what it can do",
-   "a session's «···» in groups, each under its heading; Cerrar, Archivar and Borrar say what they do",
    "a session's «···»: every option one line; «Borrar…» off says why, by its tooltip",
    "an option that is off does nothing when pressed",
    "an orphan session: «Lo demás, cuando acabe» is the tooltip of its option, not a line of its own",
@@ -13184,6 +13177,18 @@
    "a project folder that ends in a separator still names its project"
   ]
  },
+ "test/web-project-new.test.ts": {
+  "tests": [
+   "a module that is off offers nothing of its own",
+   "an example is written in this project's box, not sent",
+   "documents added are said, with the way to them",
+   "each card comes with its first content, and the start goes with the first session",
+   "nothing at zero and no empty card: the box, examples, documents and the first of each thing",
+   "the first of each thing opens where it is made, for this project",
+   "until the lists come nothing says it is new",
+   "with developer tools the examples are about code; without an assistant there are none, and documents can still be added"
+  ]
+ },
  "test/web-projects-space.test.ts": {
   "tests": [
    "Proyectos: Mi Espacio has its own card first, quiet or not, with its mark and its own actions",
@@ -13339,13 +13344,12 @@
  "test/web-rail-groups.test.ts": {
   "tests": [
    "Automatizar opens Rutinas when no other tab is chosen, and the first tool that is on otherwise",
-   "Bandeja carries its mark, amber while something waits for the person",
    "Proyectos is the destination of its list, of the add form and of a project the rail does not show",
    "Sesiones carries the number of those that work, in its name and its badge, folded too",
    "Sesiones is marked on its page, on a session with no origin and on one from the Bandeja",
+   "an app is one row: its number waits on it, on its own screen too, where it is marked and nothing unfolds beneath it; folded, a dot on its icon",
    "each entry leaves with its module; without its tools, Automatizar goes with the last one",
    "in English too",
-   "on an app's screen its places unfold beneath it, with their dot; away, its number waits on it; folded, a dot on its icon",
    "the foot has only the fold button: Uso, Ajustes, Estado and add are not rail rows",
    "the page on screen is marked",
    "the rail draws its icons and project initials big enough to read, in the same rail and rows",
@@ -13918,15 +13922,13 @@
    "a quiet coordinator with a quiet child is an open team: both in sight, not active, and not a recent one",
    "a routine run that is not in sight does not keep a coordinator in the column",
    "a routine's run shows while it works or waits; finished, or with Rutinas off, it does not",
-   "an idle session to see or pinned does not count as active; what waits for the person does",
    "an open team keeps its whole open branch: a grandchild older than the window is in sight too",
    "an open team that moved lately is always shown, after the pinned ones and before the recent, and takes no recent slot",
    "an open team where nothing moved within the recent hours stays out with the old ones",
    "live outside sessions keep their row in their project, never Battuta's own processes; an idle one is not active",
    "nothing is folded or saved: the project of the open session shows its rows too",
    "the head of a project whose only session waits says it, as before",
-   "waits · pinned in their order · works · recent ones, 5 at most, and «N más» to the project's Sesiones",
-   "«N activas» counts the ones working for their team or waiting for the person, never the idle head or idle helpers"
+   "waits · pinned in their order · works · recent ones, 5 at most, and «N más» to the project's Sesiones"
   ]
  },
  "test/web-sessions-workspace.test.ts": {

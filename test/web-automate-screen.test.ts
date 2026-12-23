@@ -516,8 +516,16 @@ test('Recetas is a list and a detail; selecting a row shows its actions in the d
   assert.equal(md.getAttribute('data-pane'), 'detail', 'a phone shows the detail');
   const head = md.querySelector('.ds-md-detail .ds-canvas-bar')!;
   assert.match(text(head.querySelector('.ds-detail-title')), /Resumen de ventas/);
-  const launch = head.querySelector<HTMLButtonElement>('.ds-btn--primary')!;
-  assert.match(text(launch), new RegExp(t.value('recipes.launch')), 'the main action, in the head');
+  const launch = md.querySelector<HTMLButtonElement>('.ds-md-detail .rc-form .rc-launch')!;
+  assert.match(text(launch), new RegExp(t.value('recipes.launch')), 'the main action, at the end of its form');
+  // From Ejecuciones it is one press away too: the bar's button brings the form.
+  assert.equal(head.querySelector('.rc-to-form'), null, 'on its form there is one, at the end');
+  await act(async () => { location.hash = `${location.hash.split('?')[0]}?tab=runs`; });
+  await flush();
+  assert.equal(md.querySelector('.rc-form'), null, 'on Ejecuciones');
+  await act(async () => { md.querySelector<HTMLButtonElement>('.ds-canvas-bar .rc-to-form')!.click(); });
+  await flush();
+  assert.ok(md.querySelector('.ds-md-detail .rc-form .rc-launch'), 'back on the form');
   assert.ok(button(head, t.value('automate.canvas.editWithAi')), '«Editar con IA»');
   const menu = head.querySelector('.ds-action-menu')!;
   for (const label of [t.value('recipes.seeLibrary')]) assert.ok(button(menu, label), `«${label}» in «···»`);

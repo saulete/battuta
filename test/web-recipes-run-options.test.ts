@@ -42,7 +42,7 @@ const pills = () => [...detail().querySelectorAll<HTMLElement>('.pill')];
 const modePill = () => pills().find((p) => [tr('modes.default'), tr('modes.auto'), tr('modes.acceptEdits'), tr('modes.bypassPermissions')].some((m) => text(p).includes(m)));
 /** The model pill: the one that is neither the assistant's nor the mode's. */
 const modelPill = () => pills().find((p) => p !== modePill() && text(p) !== 'Claude Code' && text(p) !== 'OpenCode');
-const launchButton = () => box.querySelector<HTMLButtonElement>('.ds-canvas-bar .ds-btn--primary')!;
+const launchButton = () => box.querySelector<HTMLButtonElement>('.rc-launch')!;
 
 async function open(state = both()) {
   appState.value = state;
@@ -54,8 +54,6 @@ async function open(state = both()) {
   await act(async () => { render(h(Recipes, {}), box); });
   await rounds();
   await click(box.querySelector('.rc-item'));
-  // «▶ Lanzar» opens its form in the canvas: the fields, the options and its own «Lanzar».
-  await click(launchButton());
 }
 
 test('Recetas: «Decide sola» goes when the model does not take it, «Saltarse los permisos» when Ajustes turns it off; what is sent is what is shown', async () => {

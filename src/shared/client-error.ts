@@ -1,4 +1,4 @@
-import { redactDetail } from './startup.ts';
+import { redactSecrets } from './startup.ts';
 
 /**
  * A page error reported to the server's log (spec 4): only what tells where the page broke. Never a
@@ -26,7 +26,7 @@ export const CLIENT_ERROR_SCREENS = ['your-turn', 'running', 'projects', 'projec
  * A text of a report with nothing of the person's: addresses lose their origin, query and hash (the
  * page's own script files stay by name); absolute paths outside the page, file:// addresses, long
  * quoted text (a parse error may quote a chat), long runs of letters and digits (ids, keys, hashes)
- * and the key shapes redactDetail knows are hidden; then it is cut to `max`.
+ * and the key shapes redactSecrets knows are hidden; then it is cut to `max`.
  */
 export function scrubClientText(text: string, max: number): string {
   const out = String(text)
@@ -39,7 +39,7 @@ export function scrubClientText(text: string, max: number): string {
     .replace(/'[^'\n]{24,}'/g, "'…'")
     .replace(/`[^`\n]{24,}`/g, '`…`')
     .replace(/[A-Za-z0-9_+/=-]{32,}/g, '…');
-  const redacted = redactDetail(out);
+  const redacted = redactSecrets(out);
   return redacted.length > max ? `${redacted.slice(0, max - 1)}…` : redacted;
 }
 

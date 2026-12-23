@@ -40,7 +40,7 @@ test('the task page: long brief, sticky side column, phone fold and Office', { s
   try {
     const project = await s.project('proyecto');
     const created = (await (await s.post('/api/tasks', { text: 'Revisar el contrato de la tienda', project, group: 'today' })).json()) as { id: string };
-    await s.post(`/api/tasks/${created.id}`, { brief: longBrief, criteria: '- [ ] La tabla compara todas las cláusulas\n- [ ] Hay tres cambios con alternativa' });
+    await s.post(`/api/tasks/${created.id}`, { brief: `${longBrief}\n\n${longBrief}`, criteria: '- [ ] La tabla compara todas las cláusulas\n- [ ] Hay tres cambios con alternativa' });
 
     await signIn(page, s);
     await goTo(page, `#/tasks/${created.id}`);

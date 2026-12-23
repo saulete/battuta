@@ -1,14 +1,14 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import type { DeliverableRow, ExternalLive, SessionSummary } from '../../../../src/shared/api.ts';
+import type { DeliverableRow, SessionSummary } from '../../../../src/shared/api.ts';
 import type { MailThreadRow } from '../../../../src/shared/mail.ts';
 import { DEMO_TRIES } from '../../../../src/shared/demo-tries.ts';
 import { api } from '../../api.ts';
 import { deliverablesQuery, deliverablesTick } from '../../deliverables.ts';
-import { mailAccount, mailFilter, mailLive, openMail } from '../../mail.ts';
+import { mailAccount, mailLive, openMail, pickMailTab } from '../../mail.ts';
 import { isOn, routinesFor } from '../../modules.ts';
 import { entries, routinesView, type Entry } from '../../routines.ts';
-import { projects, runningSessions, sessionById, sessions, shownExternal } from '../../sessions.ts';
+import { projects, sessionById, sessions } from '../../sessions.ts';
 import { now } from '../../store.ts';
 import type { TurnEntry } from '../turn-rows.ts';
 import { shownCloud } from '../../usage.ts';
@@ -89,19 +89,6 @@ const startOfTheDayAfterTomorrow = (at: number): number => {
   return d.getTime();
 };
 
-export interface WorkingNow {
-  sessions: SessionSummary[];
-  outside: ExternalLive[];
-  count: number;
-}
-
-/** What works now: Battuta's sessions and the outside ones that are busy, as Sesiones counts them. */
-export function workingNow(): WorkingNow {
-  const mine = runningSessions();
-  const outside = shownExternal.value.filter((x) => x.status === 'busy' && !(x.entrypoint ?? '').startsWith('sdk-'));
-  return { sessions: mine, outside, count: mine.length + outside.length };
-}
-
 /** Routines and scheduled messages that come today or tomorrow, soonest first (at most three). */
 export function nextTodayTomorrow(): Entry[] {
   if (!isOn('routines')) return [];
@@ -161,7 +148,7 @@ export function firstActaOf(rows: TurnRows, delivered: DeliverableRow[], mail: T
 
 /** Correo's Important tab, from a line of the cover. */
 export function openImportantMail(): void {
-  mailFilter.value = 'important';
+  pickMailTab('important', 'link');
   mailAccount.value = '';
   openMail();
 }

@@ -228,7 +228,7 @@ test('the panel opens in reading: title, fields, the full brief and criteria as 
     assert.ok(text(dialog).includes('En revisión'));
     assert.ok(text(dialog).includes('Proyecto'), 'the project field and its name');
     assert.ok(text(dialog).includes('Claude Code'), 'the agent');
-    assert.equal(dialog.querySelector<HTMLInputElement>('[data-field="model"]')!.value, 'claude/opus', 'the model');
+    assert.match(text(advanced(dialog)!.querySelector('.ds-sheet-header, .ds-sheet-head')), /Claude Code · Claude · Opus/, 'folded, «Avanzado» still says what is not the default');
     assert.ok(text(dialog).includes('Hoy'), 'the When');
     assert.equal(dialog.querySelectorAll('textarea').length, 0, 'no field forms on opening');
     const md = [...dialog.querySelectorAll('.bt-task-md')];
@@ -240,6 +240,8 @@ test('the panel opens in reading: title, fields, the full brief and criteria as 
     assert.ok(text(md[1]!).includes('Con cifras'));
     assert.equal(dialog.querySelector<HTMLAnchorElement>('a.bt-task-file')!.getAttribute('href'), '#/session/s-panel/document?doc=row-1');
     assert.ok(text(dialog).includes('Aceptada'), 'the history action');
+    assert.equal(dialog.querySelectorAll('.bt-task-events').length, 1, 'the history is once in the page, folded');
+    assert.equal(dialog.querySelector('#tp-history .ds-sheet-body')!.hasAttribute('hidden'), true);
     assert.match(text(dialog), /Creada\s*·\s*la persona\s*·/, 'the history of the creation says who and when');
     assert.ok(text(dialog).includes('la persona'), 'who did it');
     assert.ok(text(dialog).includes('la sesión'), 'a session is not read as a person');
@@ -556,51 +558,211 @@ test('with the form open, a stale side-column save reads again only its field: a
   await columnThenForm('task-column-brief-0001', true);
 });
 
-test('two tabs: the model written in the side column stays after a stale, and leaving the field again saves it', async () => {
-  const id = 'task-stale-model-0000';
-  rows = [aTask({ id, text: 'Modelo en dos pestañas', over: { model: 'antes' } })];
+/** «Avanzado» in the side column: the assistant, the model and where it works, folded. */
+const advanced = (page: Element) => page.querySelector<HTMLElement>('.bt-task-advanced');
+const unfold = async (page: Element) => {
+  const toggle = advanced(page)!.querySelector<HTMLButtonElement>('.ds-sheet-fold')!;
+  if (toggle.getAttribute('aria-expanded') !== 'true') await act(() => { toggle.click(); });
+  await settle();
+};
+const modelButton = (page: Element) => page.querySelector<HTMLButtonElement>('.bt-model-btn')!;
+const openModels = async (page: Element) => {
+  await act(() => { modelButton(page).click(); });
+  await settle();
+  return page.querySelector<HTMLElement>('.bt-model-popover')!;
+};
+const pickModel = async (menu: Element, label: RegExp) => {
+  const item = [...menu.querySelectorAll<HTMLButtonElement>('.model-item')].find((x) => label.test(text(x)))!;
+  assert.ok(item, `${label} in: ${[...menu.querySelectorAll('.model-item')].map((x) => text(x)).join(' | ')}`);
+  await act(() => { item.click(); });
+  await settle();
+};
+const withCatalog = async () => {
+  const { catalog } = await import('../web/src/catalog.ts');
+  catalog.value = { account: null, models: [
+    { value: 'default', displayName: 'Default', description: 'Opus 5.5 · Best', efforts: [] },
+    { value: 'opus', displayName: 'Opus 5.5', description: '', efforts: [] }, { value: 'sonnet', displayName: 'Sonnet 5', description: '', efforts: [] },
+  ] as never };
+};
+
+test('the model is chosen with the same menu as everywhere, folded in Avanzado with the assistant and the place', async () => {
+  const id = 'task-engine-0000';
+  rows = [aTask({ id, text: 'Con qué trabaja' })];
   events = [];
+  await withCatalog();
   const { box, unmount } = await mount();
   try {
-    const dialog = await openTask(box, 'Modelo en dos pestañas');
-    rows[0]!.model = 'de-la-otra';
-    const model = () => dialog.querySelector<HTMLInputElement>('input[data-field="model"]')!;
-    await write(model(), 'el-mio');
-    await act(() => { model().dispatchEvent(new FocusEvent('blur')); });
-    await until(async () => { await settle(); return !!dialog.querySelector('[role="alert"]'); }, 'the stale notice');
-    await until(async () => { await settle(); await nextFrame(); return server.to(`GET /api/tasks/${id}`).length >= 2; }, 'the task read again');
-    await settle();
-    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'el-mio', before: { model: 'antes' } });
-    assert.equal(rows[0]!.model, 'de-la-otra', 'nothing is overwritten');
-    assert.equal(model().value, 'el-mio', 'the field keeps what the person wrote');
-
-    await act(() => { model().dispatchEvent(new FocusEvent('blur')); });
-    await until(async () => { await settle(); return rows[0]!.model === 'el-mio'; }, 'the model saved on top');
-    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'el-mio', before: { model: 'de-la-otra' } });
+    const page = await openTask(box, 'Con qué trabaja');
+    assert.equal(advanced(page)!.querySelector('.ds-sheet-fold')!.getAttribute('aria-expanded'), 'false', 'folded');
+    assert.equal(text(advanced(page)!.querySelector('.ds-sheet-fold')), 'Avanzado', 'the defaults are not said');
+    await unfold(page);
+    assert.equal(modelButton(page).getAttribute('aria-label'), 'Modelo: El de por defecto');
+    const menu = await openModels(page);
+    await pickModel(menu, /Sonnet 5/);
+    const sent = server.to(`POST /api/tasks/${id}`).at(-1)!.body as { model: string; before: unknown };
+    assert.match(sent.model, /^claude\/sonnet/);
+    assert.deepEqual(sent.before, { model: null });
+    assert.equal(page.querySelector('.bt-model-popover'), null, 'the menu closes');
+    assert.match(modelButton(page).getAttribute('aria-label')!, /Sonnet 5/);
+    await pickModel(await openModels(page), /^El de por defecto/);
+    assert.equal((server.to(`POST /api/tasks/${id}`).at(-1)!.body as { model: null }).model, null, 'and back to the default');
   } finally {
     await unmount();
   }
 });
 
-test('the model written in the side column keeps what it read: a live change from another tab gives stale, not an overwrite', async () => {
-  const id = 'task-live-model-0000';
-  rows = [aTask({ id, text: 'Modelo en vivo', over: { model: 'antes' } })];
+test('another assistant drops a model it does not serve, and keeps one it might', async () => {
+  const id = 'task-engine-swap-0000';
+  rows = [aTask({ id, text: 'Cambia de asistente', over: { assistant: 'claude-code', model: 'claude/opus-5.5' } })];
   events = [];
+  await withCatalog();
   const { box, unmount } = await mount();
   try {
-    const dialog = await openTask(box, 'Modelo en vivo');
-    const model = () => dialog.querySelector<HTMLInputElement>('input[data-field="model"]')!;
-    await write(model(), 'el-mio');
-    // The other tab saves its model, and this tab hears of it while the person is writing.
-    rows[0]!.model = 'de-la-otra';
+    const page = await openTask(box, 'Cambia de asistente');
+    await unfold(page);
+    const agent = () => page.querySelector<HTMLSelectElement>('select[data-field="assistant"]')!;
+    await act(() => { agent().value = 'opencode'; agent().dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle();
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { assistant: 'opencode', model: null, before: { assistant: 'claude-code', model: 'claude/opus-5.5' } });
+    // A model of a provider this page does not know (written by hand before, or removed): still shown, never dropped by itself.
+    rows[0]!.model = 'otro/modelo';
     await reload();
-    assert.equal(model().value, 'el-mio', 'the live change does not replace what the person wrote');
-    await act(() => { model().dispatchEvent(new FocusEvent('blur')); });
-    await until(async () => { await settle(); return server.to(`POST /api/tasks/${id}`).length > 0; }, 'the save');
-    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'el-mio', before: { model: 'antes' } }, 'the before is the model the field showed');
-    assert.equal(rows[0]!.model, 'de-la-otra', 'nothing is overwritten');
-    await until(async () => { await settle(); return !!dialog.querySelector('[role="alert"]'); }, 'the stale notice');
-    assert.ok(text(dialog.querySelector('[role="alert"]')).includes('cambió «Modelo»'));
+    assert.match(modelButton(page).getAttribute('aria-label')!, /modelo/i);
+    await act(() => { agent().value = ''; agent().dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle();
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { assistant: null, before: { assistant: 'opencode' } });
+  } finally {
+    await unmount();
+  }
+});
+
+test('two tabs: the model menu keeps what it read when it opened; a change from the other tab meanwhile is stale, never overwritten', async () => {
+  const id = 'task-stale-model-0000';
+  rows = [aTask({ id, text: 'Modelo en dos pestañas', over: { model: 'claude/opus-5.5' } })];
+  events = [];
+  await withCatalog();
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'Modelo en dos pestañas');
+    await unfold(page);
+    const menu = await openModels(page);
+    // The other tab saves its model, and this tab hears of it with the menu open.
+    rows[0]!.model = 'otro/de-la-otra';
+    await reload();
+    await pickModel(menu, /Sonnet 5/);
+    await until(async () => { await settle(); return !!page.querySelector('[role="alert"]'); }, 'the stale notice');
+    const sent = server.to(`POST /api/tasks/${id}`).at(-1)!.body as { model: string; before: { model: string } };
+    assert.equal(sent.before.model, 'claude/opus-5.5', 'the before is the model the menu opened with');
+    assert.equal(rows[0]!.model, 'otro/de-la-otra', 'nothing is overwritten');
+    assert.ok(text(page.querySelector('[role="alert"]')).includes('cambió «Modelo»'));
+    // Chosen again, on top of the one now shown.
+    await pickModel(await openModels(page), /Sonnet 5/);
+    await until(async () => { await settle(); return rows[0]!.model === sent.model; }, 'the model saved on top');
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: sent.model, before: { model: 'otro/de-la-otra' } });
+  } finally {
+    await unmount();
+  }
+});
+
+test('«Editar» has the same selector in its own Avanzado, and Guardar sends it', async () => {
+  const id = 'task-form-model-0000';
+  rows = [aTask({ id, text: 'El modelo en el formulario' })];
+  events = [];
+  await withCatalog();
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'El modelo en el formulario');
+    await act(() => { button(page, 'Editar').click(); });
+    await settle();
+    const form = page.querySelector<HTMLElement>('.bt-task-fields')!;
+    await unfold(form);
+    await pickModel(await openModels(form), /Sonnet 5/);
+    assert.equal(server.to(`POST /api/tasks/${id}`).length, 0, 'nothing until Guardar');
+    await act(() => { button(form, 'Guardar').click(); });
+    await settle();
+    const sent = server.to(`POST /api/tasks/${id}`).at(-1)!.body as { model: string; before: unknown };
+    assert.match(sent.model, /^claude\/sonnet/);
+    assert.deepEqual(sent.before, { model: null });
+  } finally {
+    await unmount();
+  }
+});
+
+/** «Otro modelo», under the selector: an identifier the menu does not offer. */
+const otherModel = (page: Element) => page.querySelector<HTMLInputElement>('.bt-task-advanced input[data-field="model"]')!;
+const writeModel = async (page: Element, value: string) => {
+  await write(otherModel(page), value);
+  await act(() => { otherModel(page).dispatchEvent(new Event('blur')); });
+  await settle();
+};
+
+test('«Otro modelo» saves an identifier the selector does not offer, and the selector shows it', async () => {
+  const id = 'task-other-model-0000';
+  rows = [aTask({ id, text: 'Un modelo a mano' })];
+  events = [];
+  await withCatalog();
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'Un modelo a mano');
+    await unfold(page);
+    const label = page.querySelector(`label[for="${otherModel(page).id}"]`);
+    assert.match(text(label), /^Otro modelo/);
+    await writeModel(page, '   ');
+    assert.equal(server.to(`POST /api/tasks/${id}`).length, 0, 'nothing written, nothing saved');
+    await writeModel(page, '  acme/modelo-7  ');
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'acme/modelo-7', before: { model: null } });
+    assert.match(modelButton(page).getAttribute('aria-label')!, /modelo-7/, 'the selector says it');
+    assert.equal(otherModel(page).value, '', 'ready for another one');
+    await writeModel(page, 'acme/modelo-7');
+    assert.equal(server.to(`POST /api/tasks/${id}`).length, 1, 'the same one is not saved again');
+    await pickModel(await openModels(page), /^El de por defecto/);
+    assert.equal(rows[0]!.model, null, 'the selector still takes it back');
+  } finally {
+    await unmount();
+  }
+});
+
+test('two tabs: «Otro modelo» does not overwrite a model changed while writing, and keeps what was written', async () => {
+  const id = 'task-other-stale-0000';
+  rows = [aTask({ id, text: 'A mano en dos pestañas', over: { model: 'claude/opus-5.5' } })];
+  events = [];
+  await withCatalog();
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'A mano en dos pestañas');
+    await unfold(page);
+    await write(otherModel(page), 'acme/modelo-7');
+    rows[0]!.model = 'otro/de-la-otra';
+    await reload();
+    await act(() => { otherModel(page).dispatchEvent(new Event('blur')); });
+    await until(async () => { await settle(); return !!page.querySelector('[role="alert"]'); }, 'the stale notice');
+    assert.equal(rows[0]!.model, 'otro/de-la-otra', 'nothing is overwritten');
+    assert.equal(otherModel(page).value, 'acme/modelo-7', 'what was written stays');
+    await act(() => { otherModel(page).dispatchEvent(new Event('blur')); });
+    await until(async () => { await settle(); return rows[0]!.model === 'acme/modelo-7'; }, 'saved on top');
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'acme/modelo-7', before: { model: 'otro/de-la-otra' } });
+  } finally {
+    await unmount();
+  }
+});
+
+test('«Editar» has «Otro modelo» too, and Guardar sends it', async () => {
+  const id = 'task-other-form-0000';
+  rows = [aTask({ id, text: 'A mano en el formulario' })];
+  events = [];
+  await withCatalog();
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'A mano en el formulario');
+    await act(() => { button(page, 'Editar').click(); });
+    await settle();
+    const form = page.querySelector<HTMLElement>('.bt-task-fields')!;
+    await unfold(form);
+    await writeModel(form, 'acme/modelo-7');
+    assert.equal(server.to(`POST /api/tasks/${id}`).length, 0, 'nothing until Guardar');
+    await act(() => { button(form, 'Guardar').click(); });
+    await settle();
+    assert.deepEqual(server.to(`POST /api/tasks/${id}`).at(-1)!.body, { model: 'acme/modelo-7', before: { model: null } });
   } finally {
     await unmount();
   }
@@ -855,7 +1017,11 @@ test('while an action is in flight the ficha does not open its forms or its subt
   }
 });
 
-test('Empezar starts with the project and agent of the panel; without a project it asks for one', async () => {
+/** The names «Lanzar» offers for a task without a project, once its menu is open. */
+const placeMenu = (page: Element) => page.querySelector<HTMLElement>('[role="menu"][aria-label="¿En qué proyecto?"]');
+const placeNames = (page: Element) => [...(placeMenu(page)?.querySelectorAll('[role="menuitem"]') ?? [])].map((x) => text(x));
+
+test('Empezar starts with the project and agent of the panel; without a project it opens the menu to choose it', async () => {
   const id = 'task-start-0000';
   rows = [aTask({ id, text: 'Empezar la tarea', over: { project: '/proyecto', assistant: 'opencode', model: 'openai/gpt' } })];
   events = [];
@@ -884,11 +1050,27 @@ test('Empezar starts with the project and agent of the panel; without a project 
     await settle();
     await nextFrame();
     dialog = document.querySelector<HTMLElement>('.bt-task-page')!;
+    projects.value = [
+      ...projects.value,
+      { id: 'p2', path: '/reciente', name: 'Reciente', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 9 },
+      { id: 'p3', path: '/espacio', name: 'Mi Espacio', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 1, space: true },
+      { id: 'p4', path: '/app', name: 'De una app', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 9, app: 'x' as never },
+      { id: 'p5', path: '/oculto', name: 'Oculto', exists: true, hidden: true, starred: false, worktrees: [], transcripts: 0, lastActivity: 9 },
+      { id: 'p6', path: '/ido', name: 'Ya no está', exists: false, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 9 },
+    ];
+    await settle();
     await act(() => { button(dialog, 'Lanzar sesión').click(); });
     await settle();
-    assert.ok(text(dialog).includes('Elige un proyecto para empezar'));
-    assert.ok(dialog.querySelector(`#tp-project-${bare}`), 'the project field, to choose it');
-    assert.equal(server.to(`POST /api/tasks/${bare}/start`).length, 0);
+    assert.deepEqual(placeNames(dialog), ['Mi Espacio', 'Reciente', 'Proyecto'], 'Mi Espacio first, then the last one used; none that cannot be worked in');
+    assert.equal(button(dialog, 'Lanzar sesión').getAttribute('aria-expanded'), 'true');
+    assert.equal(dialog.querySelector('[role="alert"]'), null, 'no red notice');
+    assert.equal(dialog.querySelector('.bt-task-fields'), null, 'no form');
+    assert.equal(server.to(`POST /api/tasks/${bare}/start`).length, 0, 'nothing starts until one is chosen');
+    await act(() => { [...placeMenu(dialog)!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')][0]!.click(); });
+    await settle();
+    assert.equal((server.to(`POST /api/tasks/${bare}/start`).at(-1)!.body as { project: string }).project, '/espacio');
+    assert.equal(placeMenu(dialog), null);
+    assert.ok(text(dialog).includes('En marcha'));
   } finally {
     projects.value = [];
     await unmount();
@@ -902,8 +1084,13 @@ test('the actions of each stage: review accepts or asks for changes with a reaso
   const { box, unmount } = await mount();
   try {
     let dialog = await openTask(box, 'En revisión');
-    assert.ok(button(dialog, 'Aceptar'));
-    await more(dialog, 'Pedir cambios');
+    // The delivery goes first, with its two answers together; the side column does not repeat them.
+    const sheets = [...dialog.querySelectorAll('.ds-sheet')].filter((x) => !x.closest('.ds-page-aside, aside'));
+    assert.match(text(sheets[0]!), /^Entrega/);
+    assert.deepEqual([...sheets[0]!.querySelectorAll('button')].map((b) => text(b)), ['Aceptar', 'Pedir cambios']);
+    assert.equal([...dialog.querySelectorAll('button')].filter((b) => text(b) === 'Aceptar').length, 1);
+    await act(() => { button(sheets[0]!, 'Pedir cambios').click(); });
+    await settle();
     const reason = dialog.querySelector<HTMLTextAreaElement>(`#tp-changes-${review}`)!;
     await write(reason, 'Faltan las cifras');
     const submit = [...dialog.querySelectorAll<HTMLButtonElement>('.bt-task-review-panel button')].find((b) => text(b) === 'Pedir cambios')!;
@@ -1051,17 +1238,44 @@ test('a main task without a project adds a subtask from the panel', async () => 
   }
 });
 
-test('a subtask without a project says that Empezar needs one', async () => {
+test('Estado › En marcha without a project opens the same menu; with no project at all it says where to add one', async () => {
+  const id = 'task-stage-bare-0000';
+  rows = [aTask({ id, text: 'Desde el estado' })];
+  events = [];
+  const { projects } = await import('../web/src/sessions.ts');
+  projects.value = [{ id: 'p3', path: '/espacio', name: 'Mi Espacio', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 1, space: true }];
+  const { box, unmount } = await mount();
+  try {
+    const page = await openTask(box, 'Desde el estado');
+    const stage = page.querySelector<HTMLSelectElement>('select[data-field="stage"]')!;
+    await act(() => { stage.value = 'running'; stage.dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle();
+    assert.deepEqual(placeNames(page), ['Mi Espacio']);
+    assert.equal(page.querySelector<HTMLSelectElement>('select[data-field="stage"]')!.value, 'backlog', 'it has not moved yet');
+    await act(() => { projects.value = []; });
+    await settle();
+    assert.deepEqual(placeNames(page), ['Añadir un proyecto']);
+    assert.equal(server.to(`POST /api/tasks/${id}/start`).length, 0);
+  } finally {
+    projects.value = [];
+    await unmount();
+  }
+});
+
+test('a subtask without a project chooses one too', async () => {
   const child = 'task-step-0000';
   rows = [aTask({ id: child, text: 'Paso uno', over: { stage: 'backlog', parentId: 'task-missing-parent' } })];
   events = [];
+  const { projects } = await import('../web/src/sessions.ts');
+  projects.value = [{ id: 'p3', path: '/espacio', name: 'Mi Espacio', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 0, lastActivity: 1, space: true }];
   const { box, unmount } = await mount();
   try {
     const step = await openTask(box, 'Paso uno');
     await act(() => { button(step, 'Lanzar sesión').click(); });
     await settle();
-    assert.ok(text(step).includes('Elige un proyecto para empezar'), 'Empezar explains the project');
+    assert.deepEqual(placeNames(step), ['Mi Espacio']);
   } finally {
+    projects.value = [];
     await unmount();
   }
 });
@@ -1088,6 +1302,8 @@ test('the panel says where a session works, with its label, only when there is a
     assert.equal(label.id, `tp-site-${worktree}`, 'the label is the one a reader announces');
     const value = inWorktree.querySelector(`[aria-labelledby="tp-site-${worktree}"]`)!;
     assert.equal(text(value), 'Worktree rebanada-1');
+    assert.ok(value.closest('.bt-task-advanced'), 'under Avanzado');
+    assert.match(text(inWorktree.querySelector('.bt-task-advanced .ds-meta')), /Worktree rebanada-1/, 'folded, it says so: it is not the usual place');
     assert.equal(value.closest('a'), null, 'it is text, not a link');
     await close();
 

@@ -65,6 +65,8 @@ export function RichEditor({ value, onChange, label, placeholder, readOnly = fal
     // way, so this one does not empty the editor.
     if (reported.current !== null && value === shown.current) return;
     shown.current = value;
+    // What the person had written is no longer in the DOM: «Deshacer» may bring that very text back.
+    reported.current = null;
     const next = cleanMailHtml(value);
     if (el.innerHTML !== next) el.innerHTML = next;
   }, [value]);

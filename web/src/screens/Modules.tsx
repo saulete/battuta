@@ -126,16 +126,22 @@ export function FirstStart() {
   };
   const answers = [['yes', 'development'], ['no', 'office']] as const;
   return (
-    <main class="first-start">
-      <h1>{tr('modules.first.title')}</h1>
-      <div class="first-options">
-        {answers.map(([answer, p]) => (
-          <button key={p} type="button" class="panel first-option" aria-describedby="first-start-hint" disabled={busy} onClick={() => void choose(p)}>
-            <strong>{tr(`modules.first.${answer}`)}</strong>
-          </button>
-        ))}
-      </div>
-      <p id="first-start-hint" class="meta">{tr('modules.first.hint')}</p>
+    <main class="bt-gate-page first-profile">
+      <Page width="narrow" title={tr('modules.first.title')}>
+        <Sheet>
+          <div class="prepare-choices">
+            {answers.map(([answer, p]) => (
+              <button key={p} type="button" class="prepare-choice" aria-labelledby={`first-${answer}`} aria-describedby={`first-${answer}-hint`} disabled={busy} onClick={() => void choose(p)}>
+                <span class="prepare-choice-text">
+                  <strong id={`first-${answer}`}>{tr(`modules.first.${answer}`)}</strong>
+                  <span class="meta" id={`first-${answer}-hint`}>{tr(`modules.first.${answer}Hint`)}</span>
+                </span>
+              </button>
+            ))}
+            <p class="meta">{tr('modules.first.hint')}</p>
+          </div>
+        </Sheet>
+      </Page>
     </main>
   );
 }

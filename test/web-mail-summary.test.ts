@@ -67,7 +67,7 @@ test('a thread of four has no summary button', async () => {
   } finally { done(); }
 });
 
-test('without a reply model, «Resumir el hilo» leads to Ajustes and asks no model', async () => {
+test('without a reply model, «Resumir el hilo» offers it there, stays in the mail and asks no model', async () => {
   location.hash = '#/mail/t1';
   const { s, root, done } = await mount(threadOf(5, { summaryModel: false }));
   try {
@@ -76,6 +76,9 @@ test('without a reply model, «Resumir el hilo» leads to Ajustes and asks no mo
     await act(async () => { button!.click(); });
     await settle();
     assert.equal(s.to('POST /api/mail/thread/t1/summary').length, 0);
-    assert.match(location.hash, /^#\/settings/);
+    assert.match(location.hash, /^#\/mail\/t1/, 'nobody is taken to Ajustes');
+    const notice = root.querySelector('.bt-mail-summary [data-mail-needs-model]');
+    assert.ok(notice, 'the model, offered with the summary');
+    assert.match(text(notice), /Falta elegir el modelo que resume los hilos/);
   } finally { done(); }
 });

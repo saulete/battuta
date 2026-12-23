@@ -71,7 +71,7 @@
       "starting": "starting",
       "running": "working",
       "waitingBelow": "waiting on {n}",
-      "background": "working · {n} in the background",
+      "background": "{n} in the background",
       "waitingBelowHint": "What is below is still working",
       "backgroundHint": "Still working in the background",
       "delegated": "finished · {name} has it",
@@ -108,7 +108,7 @@
     "reload": "Reload"
   },
   "locked": {
-    "title": "Battuta",
+    "title": "Sign in to Battuta",
     "body": "To sign in, open Battuta from the terminal: “npm run open” in the Battuta folder (or “battuta open” if installed). The address alone is not enough: it carries a one-time code.",
     "failed": "That link is no longer valid (it lasts a minute and works once). Open it again with “npm run open”.",
     "bodyApp": "To sign in, open Battuta from its icon (in Applications or the Dock). The address alone is not enough: it carries a one-time code.",
@@ -304,7 +304,7 @@
   },
   "palette": {
     "label": "Command palette",
-    "placeholder": "Search an action, session, project, file or what was said",
+    "placeholder": "Search by name or by what was said",
     "actions": "Actions",
     "sessions": "Sessions",
     "projects": "Projects",
@@ -346,7 +346,15 @@
     "filesLabel": "Open a file",
     "filesPlaceholder": "Type part of a file's name",
     "openFiles": "Open",
-    "filesNone": "No file with that name."
+    "filesNone": "No file with that name.",
+    "tasks": "Tasks",
+    "routines": "Routines",
+    "recipes": "Recipes",
+    "deliverables": "Deliverables",
+    "tagTask": "task",
+    "tagRoutine": "routine",
+    "tagRecipe": "recipe",
+    "tagDeliverable": "deliverable"
   },
   "cap": {
     "phrase": "It reached the cap: {n} messages with the sessions that answer to it without you. Go on when you want.",
@@ -544,7 +552,7 @@
     "otherPendingN": "{n} things wait for you in Your turn (routines, proposals or decisions)",
     "morePendingOne": "And 1 more thing in Your turn",
     "morePendingN": "And {n} more things in Your turn",
-    "runningShort": "running"
+    "runningShort": "working"
   },
   "guide": {
     "title": "Guide",
@@ -565,5 +573,75 @@
     "cardRoutinePrompt": "I want to automate this task with a recurring routine: ",
     "cardFolderTitle": "Connect a folder as a project",
     "cardFolderLine": "Work with the documents, files, or repositories in one of your folders."
+  },
+  "firstSteps": {
+    "name": "First steps",
+    "title": "First steps · {done} of {total}",
+    "progress": "First steps: {done} of {total}",
+    "see": "See the steps",
+    "start": "Start",
+    "startNamed": "Start: {name}",
+    "now": "Now, with your own:",
+    "remove": "Remove",
+    "removeLabel": "Remove First steps from Your turn",
+    "removed": "First steps removed from Your turn. They are still in Settings › About › First steps.",
+    "lead": "The basics to get going, at your own pace. Each step is ticked by itself once it is done.",
+    "show": "Show in Your turn",
+    "removeFrom": "Remove from Your turn",
+    "allDone": "You have done them all.",
+    "done": "Done",
+    "also": "This may help too",
+    "ideas": "Ideas to ask for: choosing one writes it in the box, and you send it.",
+    "step": {
+      "ask": {
+        "title": "Ask for something of yours",
+        "line": "A letter, a summary, a table: whatever you have on your plate",
+        "brief": "Write what you need in your own words and attach the file if it takes one. Battuta opens a session, works and tells you if it has a question.",
+        "briefOffice": "Write what you need in your own words and attach the document if it takes one. Battuta opens a conversation, works and tells you if it has a question.",
+        "go": "Open the box"
+      },
+      "project": {
+        "title": "Create your first project",
+        "line": "A folder for each job, with everything together",
+        "brief": "A project is a working folder: a client, a report, a website. Its sessions, files, deliverables and tasks stay together, and the assistant reads what is inside.",
+        "briefOffice": "A project is a folder for each job: a client, a case file, a report. Its conversations, documents, deliverables and tasks stay together, and the assistant reads what is inside.",
+        "go": "Create a project"
+      },
+      "mail": {
+        "title": "Connect your email",
+        "line": "The important mail, apart from the rest",
+        "brief": "Battuta reads your email, picks out what matters and shows it in **Mail**. It sends nothing on its own.\n\n1. Open **Settings › Mail** and choose Gmail, Outlook or another provider.\n2. Sign in and accept permission to read your email.\n3. In a few minutes, what matters will appear in **Mail**.",
+        "go": "Connect your mail"
+      },
+      "notifications": {
+        "title": "Get notified when a session needs you",
+        "titleOffice": "Get notified when a conversation needs you",
+        "line": "So you hear about it while you are elsewhere",
+        "brief": "Battuta notifies you when it is your turn: a permission, a question, a plan or a session that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a session needs you, you will see the notice; what you only have to look at does not notify.",
+        "briefOffice": "Battuta notifies you when it is your turn: a permission, a question, a plan or a conversation that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a conversation needs you, you will see the notice; what you only have to look at does not notify.",
+        "go": "Open Notifications"
+      },
+      "routine": {
+        "title": "Ask for your first routine",
+        "line": "A report, a newsletter, whatever should run on its own",
+        "brief": "A routine is a job that runs on its own, when you say: a report every Friday, a newsletter every morning or a review of what your competitors are doing.\n\nChoose an idea and send it: Battuta asks for what is missing (who the competitors are, which project the report comes from and which files it leaves), tries it once and proposes it to you; nothing is created until you accept it.",
+        "briefOffice": "A routine is a job that runs on its own, when you say: a report every Friday, a newsletter every morning or a review of what your competitors are doing.\n\nChoose an idea and send it: Battuta asks for what is missing (who the competitors are, which project the report comes from and which documents it leaves), tries it once and proposes it to you; nothing is created until you accept it.",
+        "go": "Create a routine"
+      },
+      "assistant": {
+        "title": "Your assistant and its models",
+        "line": "Choose your assistant and the model it starts with",
+        "brief": "Your assistant is the AI that works in your sessions. Choose which one you use and with which model.\n\n1. Open **Settings › Assistants and providers** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. In **Settings › Models**, choose the model each session starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
+        "briefOffice": "Your assistant is the AI that works in your conversations. Choose which one you use and with which model.\n\n1. Open **Settings › Assistants and providers** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. In **Settings › Models**, choose the model each conversation starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
+        "go": "Open Assistants and providers"
+      },
+      "recipe": {
+        "title": "Try a recipe with something of yours",
+        "line": "Summarise, review or translate a document of yours",
+        "brief": "A recipe is a job launched the same way every time: summarising a file, reviewing a text or translating a contract. It is for repeating it with other files without explaining it again.\n\nChoose an idea and send it: Battuta asks for the file if it is missing (an attachment or a project folder), does it with what you give it and delivers it; if the job can be repeated the same way, it proposes a recipe for you to accept.",
+        "briefOffice": "A recipe is a job launched the same way every time: summarising a document, reviewing a text or translating a contract. It is for repeating it with other documents without explaining it again.\n\nChoose an idea and send it: Battuta asks for the document if it is missing (an attachment or a project folder), does it with what you give it and delivers it; if the job can be repeated the same way, it proposes a recipe for you to accept.",
+        "go": "Open Recipes"
+      }
+    }
   }
 }

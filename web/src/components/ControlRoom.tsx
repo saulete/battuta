@@ -8,7 +8,7 @@ import { canWrite, cardWord, roomCounts, roomProjects, roomTeams, roomTiles, typ
 import { Button, Input } from '../design/primitives.tsx';
 import { doingText } from '../doing.ts';
 import { elapsed, money } from '../format.ts';
-import { askDetail, linesOf, type RoomLine } from '../room-lines.ts';
+import { linesOf, type RoomLine } from '../room-lines.ts';
 import { roomTails, unwatchRoom, watchRoom } from '../room-tails.ts';
 import { appState, go, now, t } from '../store.ts';
 import { placeName, sessions } from '../sessions.ts';
@@ -16,6 +16,7 @@ import { stopTeam, teamOn } from '../team.ts';
 import { showToast } from '../toast.ts';
 import { toolTitle } from '../tool-tag.ts';
 import { answerAsk, askPhrase, planOf, questionsOf } from './AskCard.tsx';
+import { AskShort } from './AskShort.tsx';
 import { InactiveArchiveButton } from './InactiveArchive.tsx';
 import type { OpenStop } from './SessionsColumn.tsx';
 
@@ -65,9 +66,9 @@ function TileBox({ tile }: { tile: RoomTile }): VNode {
 }
 
 /**
- * What a tile that waits asks, short, to answer there (the «sesiones en vivo» mockup): a permission in
- * a sentence with what it works on and «Permitir una vez · Denegar · Ver el chat» («Permitir siempre»
- * small, when the tool has a rule); one single-choice question as a row of its options; a plan's first
+ * What a tile that waits asks, short, to answer there (the «sesiones en vivo» mockup): a permission as
+ * its short card (`AskShort`, the real order and its answers), with «Permitir siempre» small when the
+ * tool has a rule; one single-choice question as a row of its options; a plan's first
  * lines with «Construir». Anything longer opens the chat; the box below always answers in words.
  */
 function RoomAsk({ tile, open, onDone }: { tile: RoomTile; open: () => void; onDone: () => void }): VNode | null {
@@ -78,19 +79,9 @@ function RoomAsk({ tile, open, onDone }: { tile: RoomTile; open: () => void; onD
   const reply = (a: Parameters<typeof answerAsk>[2]) => void answerAsk(session.id, ask, a, onDone);
   const seeChat = <Button variant="ghost" size="sm" onClick={open}>{tr('sessions.room.seeChat')}</Button>;
   if (ask.ask === 'permission') {
-    const detail = askDetail(ask, session.cwd);
     return (
       <div class="bt-room-ask">
-        <p class="bt-room-ask-what"><strong>{tr('ask.kind.permission')}:</strong> {askPhrase(ask, session.cwd)}</p>
-        {detail ? <p class="bt-room-ask-code mono">{detail}</p> : null}
-        <div class="bt-room-ask-actions">
-          <Button variant="primary" size="sm" onClick={() => reply({ kind: 'permission', decision: 'allow' })}>{tr('ask.allowOnce')}</Button>
-          <Button variant="secondary" size="sm" onClick={() => reply({ kind: 'permission', decision: 'deny' })}>{tr('ask.deny')}</Button>
-          {seeChat}
-          {ask.rule ? (
-            <Button variant="link" size="sm" tip={tr('ask.alwaysRule', { rule: ask.rule })} onClick={() => reply({ kind: 'permission', decision: 'always' })}>{tr('sessions.room.allowAlways')}</Button>
-          ) : null}
-        </div>
+        <AskShort key={ask.id} sessionId={session.id} cwd={session.cwd} ask={ask} always open={{ label: tr('sessions.room.seeChat'), go: open }} onDone={onDone} />
       </div>
     );
   }

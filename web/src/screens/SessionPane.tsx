@@ -39,7 +39,7 @@ import { pendingProposals } from '../pending-proposals.ts';
 import { shownPlace } from '../place.ts';
 import { routinesView } from '../routines.ts';
 import { sessionProposals } from '../session-proposals.ts';
-import { sessionDone, sessionLater, sessionLaterDone } from '../session-turn-actions.ts';
+import { sessionDone, sessionLaterDone } from '../session-turn-actions.ts';
 import {
   chats,
   isBusy,
@@ -51,7 +51,7 @@ import {
   sessionsLoaded,
 } from '../sessions.ts';
 import { DetailsDrawer } from '../shell/DetailsDrawer.tsx';
-import type { WorkTabItem } from '../shell/WorkspaceSplit.tsx';
+import { useIsMobile, type WorkTabItem } from '../shell/WorkspaceSplit.tsx';
 import type { OriginBack } from '../session-origin.ts';
 import { appState, chatAnchor, go, now, t, type Tab } from '../store.ts';
 import { showToast } from '../toast.ts';
@@ -63,7 +63,7 @@ import { AutomationMarks, CapStrip, FinishedCard, NextBar, RemoteChip, Scheduled
 import { useAutomateArrival } from './session-pane/automate-arrival.ts';
 import { useAutomationLock } from './session-pane/automation-lock.ts';
 import { useLeaveMarks } from './session-pane/leave-marks.ts';
-import { sessionMenuItems, withGitEntry } from './session-pane/menu.ts';
+import { sessionMenuItems, withGitEntry, type SessionMenuContext } from './session-pane/menu.ts';
 import { useSessionAutomationView } from './session-pane/hooks.ts';
 import { useSessionKeys } from './session-pane/session-keys.ts';
 import './workspace.css';
@@ -112,6 +112,7 @@ export function SessionPane({
   const [answered, setAnswered] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [menu, setMenu] = useState<MenuView | null>(null);
+  const phone = useIsMobile();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [taskPanel, setTaskPanel] = useState(false);
   const paneRef = useRef<HTMLElement>(null);
@@ -185,7 +186,7 @@ export function SessionPane({
   const project = projects.value.find((x) => x.path === s.projectPath);
   const routine = s.routineId ? routinesView.value.routines.find((x) => x.id === s.routineId) : undefined;
   const coordinator = s.parentId ? sessions.value.find((x) => x.id === s.parentId) : undefined;
-  const badge = stateChip(s);
+  const badge = stateChip(s, phone);
   const working = s.status === 'open' && (s.state === 'running' || s.state === 'starting');
   const writable = s.status === 'open' && s.state !== 'orphan' && !s.alsoOutside;
   const readOnly = s.state === 'orphan' ? tr('session.phOrphan') : s.alsoOutside ? tr('session.phAlsoOutside') : null;
@@ -205,14 +206,6 @@ export function SessionPane({
     if (created) automationCreated.value = s.id;
   };
 
-  const menuItems = (): MenuEntry[] => withGitEntry(
-    sessionMenuItems({ s, tr, routine, coordinator, openAutomate, onSelectWork, onOpenSession, onHandedOut, openTaskPanel: () => setTaskPanel(true), setMenu }),
-    git,
-    head.fit.gitInMenu,
-    tr,
-    () => setMenu('git'),
-  );
-
   const waitingProp = pendingProposals(s.id, items ?? []);
   const waitingPropLabel =
     waitingProp.length === 1
@@ -221,7 +214,13 @@ export function SessionPane({
   const autoDraft = automationViews.value[s.id]?.draft;
   const autoUnseen = automationUnseenOf(s);
   const expired = attention(sessions.value, now.value).expired.has(s.id);
-  const canLater = setAsideOnLeave(s, expired);
+  // A turn that ended well is «para ver»: the chat being read says it, no strip over it does.
+  const toSee = setAsideOnLeave(s, expired);
+  const menuItems = (): MenuEntry[] => {
+    const ctx: SessionMenuContext = { s, tr, routine, coordinator, toSee, phone, openAutomate, onSelectWork, onOpenSession, onHandedOut, openTaskPanel: () => setTaskPanel(true), setMenu };
+    return withGitEntry(sessionMenuItems(ctx), git, head.fit.gitInMenu, tr, () => setMenu('git'));
+  };
+  const panel = menu && menu !== 'main' ? menu : null;
 
   return (
     <section class="bt-session-pane" aria-label={s.name} ref={paneRef}>
@@ -266,7 +265,8 @@ export function SessionPane({
         git={git ? <GitPill git={git} short away={head.fit.gitInMenu} onOpenGit={() => onSelectWork('git')} /> : null}
         actions={
           <>
-            {s.status !== 'open' && s.state !== 'orphan' ? (
+            {/* The strip over the chat has «Retomar»; one that did not start has its own notice there, without it. */}
+            {s.status !== 'open' && s.state !== 'orphan' && s.startup ? (
               <Button
                 variant="primary"
                 size="sm"
@@ -285,15 +285,17 @@ export function SessionPane({
                 {tr('session.stop')}
               </Button>
             ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="search"
-              class="bt-session-find-btn"
-              ariaLabel={tr('session.find.open')}
-              tip={tr('session.find.open')}
-              onClick={() => openChatFind(s.id)}
-            />
+            {phone ? null : (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="search"
+                class="bt-session-find-btn"
+                ariaLabel={tr('session.find.open')}
+                tip={tr('session.find.open')}
+                onClick={() => openChatFind(s.id)}
+              />
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -307,13 +309,9 @@ export function SessionPane({
               open={!!menu}
               onClose={() => setMenu(null)}
               align="right"
-              role={menu && menu !== 'main' ? 'dialog' : 'menu'}
-              label={
-                menu && menu !== 'main'
-                  ? tr(menu === 'git' ? 'tabs.gitTitle' : menu === 'reply-to' ? 'life.replyToTitle' : 'life.coordinateTitle')
-                  : tr('life.menu')
-              }
-              class={`bt-session-menu${menu && menu !== 'main' ? ' pick-menu' : ''}`}
+              role={panel ? 'dialog' : 'menu'}
+              label={tr(panel === 'git' ? 'tabs.gitTitle' : panel === 'reply-to' ? 'life.replyToTitle' : panel ? 'life.coordinateTitle' : 'life.menu')}
+              class={`bt-session-menu${panel ? ' pick-menu' : ''}`}
               trigger={
                 <Button
                   variant="ghost"
@@ -327,13 +325,13 @@ export function SessionPane({
                 />
               }
             >
-              {menu === 'git' ? (
+              {panel === 'git' ? (
                 git ? <GitPillPanel git={git} onOpenGit={() => onSelectWork('git')} close={() => setMenu(null)} /> : null
-              ) : menu && menu !== 'main' ? (
+              ) : panel ? (
                 <SessionPick
-                  key={menu}
+                  key={panel}
                   s={s}
-                  view={menu}
+                  view={panel}
                   back={() => setMenu('main')}
                   close={() => setMenu(null)}
                 />
@@ -377,23 +375,16 @@ export function SessionPane({
         {s.alsoOutside ? <BannerBar tone="amber">{tr(officeKey('life.alsoOutside', 'life.alsoOutsideOffice'))}</BannerBar> : null}
         {s.placeWait ? <PlaceWaitBanner s={s} /> : null}
         {s.interrupted !== null ? <CutStrip s={s} /> : null}
-        {s.status === 'open' && s.unseen && !s.asks.length && s.interrupted === null ? (
+        {s.status === 'open' && s.unseen && !s.asks.length && s.interrupted === null && !toSee ? (
           <BannerBar
-            tone={canLater ? 'accent' : 'amber'}
+            tone="amber"
             action={
-              <div class="bt-turn-actions">
-                {canLater ? (
-                  <Button size="sm" onClick={() => void sessionLater(s)}>
-                    {tr('card.later')}
-                  </Button>
-                ) : null}
-                <Button variant="ghost" size="sm" onClick={() => void sessionDone(s)}>
-                  {tr('card.done')}
-                </Button>
-              </div>
+              <Button variant="ghost" size="sm" onClick={() => void sessionDone(s)}>
+                {tr('card.done')}
+              </Button>
             }
           >
-            {tr(canLater ? 'inbox.turnSeeBanner' : 'inbox.turnWaitBanner')}
+            {tr('inbox.turnWaitBanner')}
           </BannerBar>
         ) : null}
         {s.unansweredSince !== null ? (
