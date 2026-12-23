@@ -346,9 +346,11 @@
     },
     "first": {
       "title": "¿Necesitas herramientas de desarrollo?",
-      "yes": "Sí",
-      "no": "No",
-      "hint": "Terminal, git y una copia aparte para cada sesión. Se cambia después en Ajustes › Módulos.",
+      "yes": "Sí, programo",
+      "yesHint": "Todo lo de abajo y, además, Terminal, git y una copia aparte del proyecto para cada sesión.",
+      "no": "No, trabajo con documentos",
+      "noHint": "Proyectos, documentos, tareas, correo y rutinas. Sin Terminal ni git a la vista.",
+      "hint": "Elijas lo que elijas, se cambia después en Ajustes › Módulos sin perder nada.",
       "failed": "No se pudo guardar. Prueba otra vez."
     },
     "gitOffer": {
@@ -419,7 +421,7 @@
       "terminal": "Una terminal en cada proyecto y sesión, y la de Estado.",
       "vcs": "Cambios, commits y ramas del repositorio, iniciar git y clonar.",
       "worktrees": "Cada sesión en su propia copia del repositorio, «Juntar con main» y la limpieza.",
-      "connectors": "Calendario, correo, Drive y más, sin tocar JSON: las sesiones buscan y usan sus herramientas, con permisos.",
+      "connectors": "Notion, GitHub, Linear, Stripe y más, sin tocar JSON: las sesiones buscan y usan sus herramientas, con permisos.",
       "connectedFolders": "Trabajar con carpetas de Drive, SharePoint, OneDrive o un NAS.",
       "mail": "Leer, ordenar y responder el correo de tus cuentas.",
       "tasks": "Apuntar lo que no quieres que se te olvide y ordenarlo en Hoy, Próximo y Algún día."

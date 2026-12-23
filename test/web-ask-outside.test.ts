@@ -54,11 +54,12 @@ test('inside the folder: the path once and relative; «Contenido», not the raw 
 });
 
 for (const place of ['sheet', 'list'] as const) {
-  test(`answered from Te toca (${place}), where no sentence names it: the file is said, inside and outside the folder`, async () => {
+  test(`answered from Te toca (${place}): the file is said once, in its sentence, inside and outside the folder`, async () => {
     appState.value = stateOf({ lang: 'es' });
     const inside: AskView = { ...ask(), input: { file_path: '/w/docs/informe.md', content: '# Hoy' }, toolCall: { kind: 'edit', title: 'Write', locations: [{ path: '/w/docs/informe.md' }] } };
     await act(async () => { render(h(AskActions, { sessionId: 's1', cwd: '/w', ask: inside, place }), box); });
-    assert.equal(text(box.querySelector('.ask-input .code-chip')), 'docs/informe.md', `inside: relative, and there: ${text(box)}`);
+    assert.match(text(box), /Quiere editar docs\/informe\.md\./, `inside: relative, and there: ${text(box)}`);
+    assert.equal(text(box).split('docs/informe.md').length - 1, 1, 'as in the chat, not twice');
     await act(async () => { render(h(AskActions, { sessionId: 's1', cwd: '/w', ask: ask(['/otro/informe.md']), place }), box); });
     assert.ok(text(box).includes('/otro/informe.md'), `outside: the whole path: ${text(box)}`);
     assert.match(text(box.querySelector('.ask-outside')), /Historial no podrá deshacer este cambio/, 'beside the note of Historial');

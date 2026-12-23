@@ -96,6 +96,8 @@ function openPdf(blob: Blob): void {
 export interface FlowCasesDetailProps {
   initial: FlowCardView[];
   onDone?: () => void;
+  /** «Cerrar», with no card left to decide: back to the list (without it, `onDone`). */
+  onClose?: () => void;
   /** One card was decided: the run's register reads again (Ejecuciones); Te toca does not need it. */
   onDecided?: (id: string) => void;
   /** Inside a sheet of another screen: no page padding, background nor its own scroll. */
@@ -104,7 +106,7 @@ export interface FlowCasesDetailProps {
   keys?: boolean;
 }
 
-export function FlowCasesDetail({ initial, onDone, onDecided, embedded = false, keys = true }: FlowCasesDetailProps): VNode {
+export function FlowCasesDetail({ initial, onDone, onClose = onDone, onDecided, embedded = false, keys = true }: FlowCasesDetailProps): VNode {
   const tr = t.value;
   const isMobile = useIsMobile();
   const outer = embedded ? 'bt-turn-detail flow-cases-embedded' : 'bt-turn-detail';
@@ -240,7 +242,7 @@ export function FlowCasesDetail({ initial, onDone, onDecided, embedded = false, 
             {error ? <BannerBar tone="amber" role="alert">{error}</BannerBar> : null}
             <EmptyNotice>{tr('flows.cards.empty')}</EmptyNotice>
             <div class="bt-turn-actions">
-              <Button variant="primary" size="sm" onClick={() => onDone?.()}>{tr('flows.cards.close')}</Button>
+              <Button variant="primary" size="sm" onClick={() => onClose?.()}>{tr('flows.cards.close')}</Button>
             </div>
           </Sheet>
         </div>

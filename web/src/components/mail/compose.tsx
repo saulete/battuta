@@ -1,17 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import type { Key } from '../../../../src/shared/i18n/t.ts';
 import type { MailAccountBrief, MailForwardStart } from '../../../../src/shared/mail.ts';
 import { api, ApiError } from '../../api.ts';
 import { DesignIcon } from '../../design/Icon.tsx';
 import { Button, Checkbox, Dialog, Field, IconButton, Input, Select, useMedia } from '../../design/primitives.tsx';
 import { refreshMail, refreshMailDrafts } from '../../mail.ts';
-import { appState, go, t } from '../../store.ts';
+import { appState, t } from '../../store.ts';
 import { showToast } from '../../toast.ts';
 import { closeCompose, composeWindows, foldCompose, resizeCompose, updateCompose, type ComposeView } from './compose-store.ts';
-import { badAddress, failedKey, formatBytes, MAX_RECIPIENTS, MAX_TEXT, parseAddresses } from './composer-body.ts';
+import { ComposeAsk, type ComposeNote } from './compose-ask.tsx';
+import { bodyOf, hasContent, hasContentOf, outgoingOf, payloadOf, problemOf, withoutSignature, withSignature } from './compose-message.ts';
+import { badAddress, failedKey, formatBytes, parseAddresses } from './composer-body.ts';
 import { AttachmentsBar } from './attachments-bar.tsx';
-import { useDraftKeepalive, useQuietDraftSave, type DraftPayload } from './draft-save.ts';
-import { cleanMailHtml, mailText, plainToHtml, signatureTail } from './rich-text.ts';
+import { useDraftKeepalive, useQuietDraftSave } from './draft-save.ts';
+import { cleanMailHtml, mailText } from './rich-text.ts';
 import { RichEditor } from './RichEditor.tsx';
 import './compose.css';
 import './rich-text.css';
@@ -37,71 +38,6 @@ export function forwardQuote(f: MailForwardStart, lang: string, tr: typeof t.val
     f.text,
   ];
   return lines.join('\n');
-}
-
-/** What the person wrote, in the words of the window: an address wrong, nobody, too many or too long. */
-function problemOf(view: ComposeView, text: string): { key: 'mail.composeBadAddress' | 'mail.composeNoRecipient' | 'mail.composeTooMany' | 'mail.composeEmpty' | 'mail.replyTooLong'; address?: string } | null {
-  const to = parseAddresses(view.to);
-  const cc = parseAddresses(view.cc);
-  const bcc = parseAddresses(view.bcc);
-  const all = [...to, ...cc, ...bcc];
-  const bad = all.find(badAddress);
-  if (bad) return { key: 'mail.composeBadAddress', address: bad };
-  if (!all.length) return { key: 'mail.composeNoRecipient' };
-  if (new Set(all.map((a) => a.toLowerCase())).size > MAX_RECIPIENTS) return { key: 'mail.composeTooMany' };
-  if (!text.trim() && !view.files.length) return { key: 'mail.composeEmpty' };
-  // The textarea had its own cap; the editor has none, so the window says it before anything leaves.
-  if (text.length > MAX_TEXT) return { key: 'mail.replyTooLong' };
-  return null;
-}
-
-/**
- * The person's HTML with the signature Battuta put at its end taken out: what is left is theirs.
- * One that no longer ends with it was touched, and stays as the person left it.
- */
-function withoutSignature(html: string, signature: string): string {
-  if (!signature || !html.endsWith(signature)) return html;
-  return html.slice(0, html.length - signature.length).replace(/<p><br><\/p>$/, '');
-}
-
-/** The person's HTML with the signature at its end, one blank paragraph apart. */
-const withSignature = (html: string, signature: string): string =>
-  signature ? `${withoutSignature(html, signature)}<p><br></p>${signature}` : html;
-
-/**
- * What the message takes with it: the text (with its signature inside), and, when it is included,
- * the quoted message as a `blockquote`. The plain text is made from that HTML, as the server does
- * once more before it leaves.
- */
-function outgoingOf(view: ComposeView): { html: string; text: string } {
-  const quote = view.quote && view.quoteIncluded ? `<blockquote>${cleanMailHtml(view.quote)}</blockquote>` : '';
-  const html = cleanMailHtml([view.html, quote].filter(Boolean).join('<p><br></p>'));
-  return { html, text: mailText(html) };
-}
-
-/** The editor's HTML without the signature: what the window counts as the person's text. */
-const bodyOf = (view: ComposeView): string => withoutSignature(view.html, view.signature);
-
-/** Whether the window has something to keep: the text (not the signature or the quote) or a field. */
-const hasContentOf = (view: ComposeView, text: string): boolean =>
-  !!text.trim() || !!view.subject.trim() || !!view.to.trim() || !!view.cc.trim() || !!view.bcc.trim() || view.files.length > 0;
-
-const hasContent = (view: ComposeView): boolean => hasContentOf(view, mailText(bodyOf(view)));
-
-/** What the server takes for the draft: the same key (or id) is always the same row. */
-function payloadOf(view: ComposeView): DraftPayload {
-  const to = parseAddresses(view.to);
-  const cc = parseAddresses(view.cc);
-  const bcc = parseAddresses(view.bcc);
-  return {
-    ...(view.draftId ? { id: view.draftId } : { key: view.key }),
-    // A forward is a new message with the original quoted: it goes out from the address chosen.
-    ...(view.kind === 'reply' || view.kind === 'reply-all' ? { message: view.message } : { account: view.account, from: view.from }),
-    ...(to.length ? { to } : {}), ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}),
-    subject: view.subject, ...outgoingOf(view),
-    // Always: an empty list clears the files the draft had, one dropped in the editor included.
-    attachments: view.files.map((file) => file.id),
-  };
 }
 
 const hourOf = (lang: string, at: number): string => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(at);
@@ -159,21 +95,19 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
   const richRef = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const draftRef = useRef<string | undefined>(view.draftId);
-  /** The window began with a stored draft: its HTML already carries whatever signature it has. */
-  const startedWithDraft = useRef(!!view.draftId);
   /** The HTML the draft from another program came with: its warning leaves only when this changes. */
   const initialHtml = useRef(view.html);
   const latest = useRef(view);
   latest.current = view;
   const addFiles = useRef<((list: FileList | File[] | null) => void) | null>(null);
-  const saving = useRef(false);
+  const saving = useRef<Promise<string | null> | null>(null);
+  /** The draft was sent or dropped elsewhere: no save of this window will be taken any more. */
+  const decided = useRef(false);
   const sending = useRef(false);
   const [briefs, setBriefs] = useState<MailAccountBrief[]>([]);
   const [written, setWritten] = useState<string[]>([]);
-  const [instruction, setInstruction] = useState('');
-  const [preparing, setPreparing] = useState(false);
   const [phase, setPhase] = useState<'edit' | 'sending' | 'unknown'>('edit');
-  const [note, setNote] = useState<{ key: Key; values?: Record<string, string | number> } | null>(null);
+  const [note, setNote] = useState<ComposeNote | null>(null);
   const [aliasFailed, setAliasFailed] = useState(false);
   /** The thread moved on since the window opened: a new send is the person's choice. */
   const [newer, setNewer] = useState(false);
@@ -214,7 +148,7 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
    * window shown as it is (written elsewhere, or no longer sendable) is not touched.
    */
   useEffect(() => {
-    if (startedWithDraft.current || view.elsewhere || view.unavailable || view.signatureTouched) return;
+    if (view.stored || view.elsewhere || view.unavailable || view.signatureTouched) return;
     const brief = briefs.find((b) => b.id === view.account);
     const signatures = brief?.signatures ?? {};
     const main = (brief?.address ?? view.accountAddress).trim().toLowerCase();
@@ -231,14 +165,21 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
     return addresses.map((address) => ({ address, label: address === view.accountAddress ? address : address }));
   }, [briefs, view.account, view.accountAddress, view.from]);
 
-  /** The draft in the account, right now: the editor's key (or id) is the same row, never a second one. */
+  /**
+   * The draft in the account, right now: the editor's key (or id) is the same row, never a second
+   * one. A save on its way is waited for, and what was written meanwhile goes in the next one.
+   */
   const saveNow = async (): Promise<string | null> => {
-    if (saving.current) return draftRef.current ?? null;
+    while (saving.current) await saving.current;
     const current = latest.current;
     // A draft written elsewhere, or one that can no longer be sent, is shown, never rewritten.
     if (current.elsewhere || current.unavailable) return draftRef.current ?? null;
     if (!hasContent(current) && !draftRef.current) return null;
-    saving.current = true;
+    const run = saveOnce(current);
+    saving.current = run;
+    try { return await run; } finally { saving.current = null; }
+  };
+  const saveOnce = async (current: ComposeView): Promise<string | null> => {
     updateCompose(current.key, { saved: 'pending' });
     try {
       const { draft } = await api.mail.saveDraft(payloadOf(current));
@@ -248,18 +189,21 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
     } catch (e) {
       const code = e instanceof ApiError && e.body && typeof e.body === 'object' ? (e.body as { error?: string }).error : undefined;
       // The draft is no longer pending (sent or decided elsewhere): this window cannot save it again.
+      decided.current = code === 'not-pending';
       updateCompose(current.key, { saved: 'failed' });
       if (code === 'too-big') setNote({ key: 'mail.composeTooBig', values: noteLimitOf(e, lang) });
       else if (code === 'not-pending') setNote({ key: 'mail.draftDecided' });
       else setNote({ key: 'mail.composeSaveFailed' });
       return null;
-    } finally {
-      saving.current = false;
     }
   };
 
-  // Three quiet seconds after the last letter, and the draft is in the account's Drafts folder.
-  useQuietDraftSave(!view.elsewhere && !view.unavailable && hasContent(view), [view.to, view.cc, view.bcc, view.subject, view.html, view.signature, view.quote, view.quoteIncluded, view.from, view.account, view.files.map((file) => file.id).join(',')], () => { void saveNow(); });
+  // Three quiet seconds after the last letter, and the draft is in the account's Drafts folder. A
+  // window that folds, or whose section is left, does not wait for them; one that was sent or
+  // discarded is no longer in the store, and leaves nothing behind.
+  useQuietDraftSave(!view.elsewhere && !view.unavailable && hasContent(view), [view.to, view.cc, view.bcc, view.subject, view.html, view.signature, view.quote, view.quoteIncluded, view.from, view.account, view.files.map((file) => file.id).join(',')], () => {
+    if (composeWindows.peek().some((w) => w.key === view.key)) void saveNow();
+  });
 
   // The tab closing: what the last autosave did not take, within the 64 KB a keepalive request may
   // carry. Over it, the last autosave stands (the person still has it in the account).
@@ -309,62 +253,23 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
     }
   };
 
-  /**
-   * «✦ Preparar borrador»: the chosen model writes the text, with the instructions the person left
-   * under it or without them. A reply's window sends the thread too, so the model answers it; a new
-   * message goes with the one line and its recipient. It only fills the editor: nothing is stored
-   * and nothing is sent.
-   */
-  const prepare = async (): Promise<void> => {
-    if (preparing) return;
-    setPreparing(true);
-    setNote(null);
-    try {
-      const { text } = await api.mail.prepareCompose(view.account, instruction.trim(), {
-        ...(parseAddresses(view.to).length ? { to: parseAddresses(view.to) } : {}),
-        ...(view.subject.trim() ? { subject: view.subject } : {}),
-        ...(view.message ? { message: view.message } : {}),
-      });
-      // The model wrote the text: it goes above the signature, which Battuta keeps as it is (or as
-      // the person left it when they touched it).
-      const current = latest.current;
-      const signature = current.signatureTouched ? signatureTail(current.html, current.signature) : current.signature;
-      updateCompose(view.key, { html: withSignature(plainToHtml(text), signature) });
-      setInstruction('');
-      richRef.current?.focus();
-    } catch (e) {
-      const code = e instanceof ApiError && e.body && typeof e.body === 'object' ? (e.body as { error?: string }).error : undefined;
-      if (code === 'no-model') { closeCompose(view.key); go('settings', 'mail'); return; }
-      const key = code === 'budget' ? 'mail.prepareBudget' : code === 'busy' ? 'mail.prepareBusy' : code === 'provider' ? 'mail.prepareProvider' : 'mail.prepareFailed';
-      setNote({ key });
-    } finally {
-      setPreparing(false);
-    }
-  };
-
-  // «✦ Preparar borrador» was the click that opened this window: the model is asked once, as soon
-  // as it is up, without waiting for another click. A window called back in front by «Responder»
-  // on the same mail runs it again, so «Preparar borrador» writes in the window that is already open.
-  useEffect(() => {
-    if (!view.prepareOnOpen) return;
-    updateCompose(view.key, { prepareOnOpen: false });
-    void prepare();
-  }, [view.bring]);
-
   /** «–» and Esc: the window folds to its bar, and the focus goes back to what opened it. */
   const fold = (): void => {
     foldCompose(view.key, true);
     setTimeout(() => { opener.current?.focus(); }, 0);
   };
 
-  /** The X: with text, the draft stays in the account; empty, it is taken out again. */
+  /**
+   * The X: with text, the draft stays in the account; empty, it is taken out again. A text that could
+   * not be saved keeps its window, with the reason: «Descartar» is the way to let it go.
+   */
   const close = (): void => {
     const current = latest.current;
     // A draft from another program, or one that can no longer be sent, is left as it is: nothing to
     // save, and its own X only closes.
     if (current.elsewhere || current.unavailable) { closeCompose(current.key); return; }
     if (hasContent(current)) {
-      void saveNow().finally(() => closeCompose(current.key));
+      void saveNow().then((id) => { if (id || decided.current) closeCompose(current.key); });
       return;
     }
     if (draftRef.current) void api.mail.discardDraft(draftRef.current).catch(() => { /* nothing to take out */ });
@@ -376,6 +281,8 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
     if (discarding) return;
     setDiscarding(true);
     try {
+      // A save on its way would leave its draft behind: its id first.
+      await saving.current;
       if (draftRef.current ?? latest.current.draftId) await api.mail.discardDraft((draftRef.current ?? latest.current.draftId)!);
       closeCompose(view.key);
     } catch (e) {
@@ -593,25 +500,13 @@ function ComposeWindow({ view }: { view: ComposeView }): preact.JSX.Element {
             <span>{tr('mail.composeForwardSkipped', { names: view.skipped.join(', ') })}</span>
           </p>
         ) : null}
-        {/* The model, under the text and beside its instructions: the field is optional, and the
-            button writes the text even when it is empty. */}
-        {locked ? null : (
-          <div class="bt-mail-compose-ask" role="group" aria-label={tr('mail.prepare')}>
-            <Field label={tr('mail.composePrepareWhat')} hideLabel class="bt-mail-compose-grow">
-              <Input
-                size="sm"
-                value={instruction}
-                disabled={preparing}
-                placeholder={tr('mail.composePrepareWhat')}
-                onInput={(e) => setInstruction(e.currentTarget.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !preparing) { e.preventDefault(); void prepare(); } }}
-              />
-            </Field>
-            <Button size="sm" ai disabled={preparing} ariaBusy={preparing} onClick={() => void prepare()}>
-              {preparing ? tr('mail.preparing') : tr('mail.prepare')}
-            </Button>
-          </div>
-        )}
+        <ComposeAsk
+          view={view}
+          locked={locked}
+          onNote={setNote}
+          onNeedsModel={() => void saveNow()}
+          onWritten={() => richRef.current?.focus()}
+        />
         <p class={`bt-mail-compose-status${note || newer ? ' is-warn' : ''}`} role="status" data-mail-newer={newer ? '' : undefined}>{status}</p>
       </div>
     </Dialog>

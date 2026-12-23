@@ -133,7 +133,7 @@ describe('spatial shell components', () => {
 
     const pill = box.querySelector<HTMLButtonElement>('.bt-topbar-running');
     assert.ok(pill, 'En marcha visible cuando hay sesiones corriendo');
-    assert.match(text(pill).toLowerCase(), /en marcha/);
+    assert.match(text(pill).toLowerCase(), /trabajando/);
     assert.match(text(pill), /2/);
 
     await act(async () => {

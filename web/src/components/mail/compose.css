@@ -76,6 +76,27 @@
   border-top: 1px solid var(--s-border);
 }
 
+/* No model chosen yet: what is missing and its menu, where the person asked for it. */
+.bt-mail-needs-model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--s-accent-border);
+  border-radius: var(--s-radius-md);
+  background: var(--s-accent-soft);
+  font-size: var(--s-text-ui);
+  line-height: var(--s-lh-ui);
+  color: var(--brand-ink);
+}
+
+.bt-mail-needs-model p {
+  margin: 0;
+  font-size: var(--s-text-meta);
+  color: var(--s-ink2);
+}
+
 /* The quoted original: «Incluir el mensaje citado» on, and the message itself folded under «···». */
 .bt-mail-compose-quote {
   display: flex;
@@ -230,6 +251,11 @@
     bottom: 72px;
     z-index: var(--s-z-float);
     display: inline-flex;
+  }
+
+  /* Choosing several: the bar with what to do with them takes its place. */
+  .bt-mail-screen:has(.bt-mail-selbar) ~ .bt-mail-compose-fab {
+    display: none;
   }
 
   .bt-mail-bars {

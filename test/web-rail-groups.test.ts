@@ -36,7 +36,7 @@ const tr = () => appText;
 /** The destinations of the upper nav, in order. */
 const entries = () => [...box.querySelectorAll('.bt-rail-nav .bt-rail-item-label')].map((x) => text(x));
 const entry = (label: string) => [...box.querySelectorAll<HTMLButtonElement>('.bt-rail-nav .bt-rail-item')].find((b) => text(b.querySelector('.bt-rail-item-label')) === label)!;
-/** The «Aplicaciones» group: its apps, in order (their own places apart). */
+/** The «Aplicaciones» group: its apps, in order. */
 const apps = () => [...box.querySelectorAll('.bt-rail-apps > .bt-rail-item .bt-rail-item-label')].map((x) => text(x));
 const app = (label: string) => [...box.querySelectorAll<HTMLButtonElement>('.bt-rail-apps > .bt-rail-item')].find((b) => text(b.querySelector('.bt-rail-item-label')) === label)!;
 /** The rail's project rows (the door to Proyectos is above them, outside the list). */
@@ -124,12 +124,12 @@ test('Automatizar opens Rutinas when no other tab is chosen, and the first tool 
   assert.equal(location.hash, '#/library');
 });
 
-test('Bandeja carries its mark, amber while something waits for the person', async () => {
+test('Te toca carries the number of what waits for the person, in its name and at its right; folded, its amber dot', async () => {
   projects.value = [];
   sessions.value = [];
   await draw();
   const inbox = () => [...box.querySelectorAll<HTMLButtonElement>('.bt-rail-nav .bt-rail-item')][0]!;
-  assert.equal(inbox().getAttribute('aria-label'), tr()('shell.inbox'), 'its name is the destination, never the count');
+  assert.equal(inbox().getAttribute('aria-label'), tr()('shell.inbox'), 'nothing waits: only its name');
   assert.equal(inbox().querySelector('.bt-rail-icon-dot'), null);
 
   sessions.value = [summaryOf({
@@ -137,12 +137,13 @@ test('Bandeja carries its mark, amber while something waits for the person', asy
     asks: [{ id: 'a', ask: 'question', toolName: 'AskUserQuestion', input: {}, createdAt: Date.now() } as never],
   })];
   await draw();
-  assert.equal(inbox().getAttribute('aria-label'), tr()('shell.inbox'), 'the count is the dot, not another name');
-  assert.ok(inbox().querySelector('.bt-rail-icon-dot--amber'), 'amber, for what waits');
+  assert.equal(inbox().getAttribute('aria-label'), tr()('rail.yourTurnN', { n: 1 }));
+  assert.equal(inbox().querySelector('.bt-rail-count')?.textContent, '1');
+  assert.equal(inbox().querySelector('.bt-rail-icon-dot'), null, 'the number says it: no dot too');
   // Folded, the same amber stays on the icon.
   await draw({ collapsed: true });
   assert.ok(inbox().querySelector('.bt-rail-icon-dot--amber'), 'the folded rail keeps the amber dot');
-  assert.equal(inbox().getAttribute('aria-label'), tr()('shell.inbox'));
+  assert.equal(inbox().getAttribute('aria-label'), tr()('rail.yourTurnN', { n: 1 }));
 });
 
 test('Sesiones carries the number of those that work, in its name and its badge, folded too', async () => {
@@ -212,34 +213,22 @@ test('the page on screen is marked', async () => {
   assert.match(current()[0]!, /tienda/);
 });
 
-test('on an app\'s screen its places unfold beneath it, with their dot; away, its number waits on it; folded, a dot on its icon', async () => {
+test('an app is one row: its number waits on it, on its own screen too, where it is marked and nothing unfolds beneath it; folded, a dot on its icon', async () => {
   projects.value = [];
   sessions.value = [];
-  const subs = () => [...box.querySelectorAll('.bt-rail-subs .bt-rail-item-label')].map((x) => text(x));
   try {
-    route.value = 'your-turn';
-    routeId.value = null;
-    await draw();
-    assert.equal(box.querySelector('.bt-rail-subs'), null, 'folded away from its screens');
-    const example = app(tr()('example.name'));
-    assert.equal(example.getAttribute('aria-expanded'), 'false');
-    assert.equal(text(example.querySelector('.bt-rail-count')), '2', 'what waits, on the app itself');
-    assert.equal(example.getAttribute('aria-label'), tr()('example.rail.label', { n: 2 }));
-
-    route.value = 'example';
-    routeId.value = null;
-    await draw();
-    assert.equal(app(tr()('example.name')).getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(subs(), [tr()('example.rail.notes'), tr()('example.rail.waiting')]);
-    assert.deepEqual([...box.querySelectorAll('.bt-rail-subs [aria-current="page"]')].map((x) => text(x)), [tr()('example.rail.notes')]);
-    assert.equal(box.querySelectorAll('.bt-rail-sub-dot.is-waiting').length, 1, 'the place that waits carries its dot');
-    const waiting = [...box.querySelectorAll<HTMLButtonElement>('.bt-rail-subs button')].find((b) => text(b.querySelector('.bt-rail-item-label')) === tr()('example.rail.waiting'))!;
-    await act(async () => { waiting.click(); });
-    assert.equal(location.hash, '#/example/waiting');
-
-    // Folded: the app is its icon, with a dot while something waits; its places stay in the screen.
+    for (const [at, id, current] of [['your-turn', null, null], ['example', null, 'page'], ['example', 'waiting', 'page']] as const) {
+      route.value = at;
+      routeId.value = id;
+      await draw();
+      const example = app(tr()('example.name'));
+      assert.equal(text(example.querySelector('.bt-rail-count')), '2', 'what waits, on the app itself');
+      assert.equal(example.getAttribute('aria-label'), tr()('example.rail.label', { n: 2 }));
+      assert.equal(example.getAttribute('aria-current'), current);
+      assert.equal(example.getAttribute('aria-expanded'), null, 'nothing to unfold');
+      assert.equal(box.querySelectorAll('.bt-rail-apps button').length, apps().length, 'one row per app');
+    }
     await draw({ collapsed: true });
-    assert.equal(box.querySelector('.bt-rail-subs'), null);
     assert.ok(box.querySelector('.bt-rail-apps .bt-rail-icon-dot--amber'));
   } finally {
     route.value = 'your-turn';

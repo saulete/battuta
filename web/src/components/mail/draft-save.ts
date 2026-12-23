@@ -28,16 +28,22 @@ export interface DraftPayload {
   attachments?: string[];
 }
 
-/** Three quiet seconds after `deps` change, `save` runs (only while `active`). */
+/**
+ * Three quiet seconds after `deps` change, `save` runs (only while `active`). An editor taken down
+ * before them (folded, or its section left) saves then: the timer goes with it, the text does not.
+ */
 export function useQuietDraftSave(active: boolean, deps: readonly unknown[], save: () => void): void {
   const latest = useRef(save);
   latest.current = save;
+  const waiting = useRef(false);
   useEffect(() => {
+    waiting.current = active;
     if (!active) return;
-    const timer = setTimeout(() => latest.current(), 3_000);
+    const timer = setTimeout(() => { waiting.current = false; latest.current(); }, 3_000);
     return () => clearTimeout(timer);
     // The caller says what a change is: its fields and, in a reply, its text.
   }, deps);
+  useEffect(() => () => { if (waiting.current) latest.current(); }, []);
 }
 
 /**

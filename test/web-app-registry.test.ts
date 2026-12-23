@@ -6,7 +6,7 @@ import type { AppsView, ProjectView, SessionSummary } from '../src/shared/api.ts
 
 /**
  * The page's apps (docs/spec.md, «Aplicaciones»): an app that only the registry knows reaches every
- * plug point (its screen, the rail with its number and places, «Más», the palette, Te toca with its
+ * plug point (its screen, the rail with its number, «Más», the palette, Te toca with its
  * sheet, its sessions' panel, strip, box and place name, its server's event, the load at start),
  * leaves with its module or when the server says it failed, and its projects stay out of the core's
  * lists. Estado and Módulos say what the server knows of the apps. Drawn in jsdom, made-up data.
@@ -20,7 +20,6 @@ const { appEvent, appOfSession, loadApps, useAppComposer } = await import('../we
 const { SessionPane } = await import('../web/src/screens/SessionPane.tsx');
 const { MobileBar } = await import('../web/src/shell/MobileBar.tsx');
 const { Palette, paletteOpen } = await import('../web/src/components/Palette.tsx');
-const { RailSub } = await import('../web/src/app-kit/RailSub.tsx');
 const { AppProjectParts } = await import('../web/src/app-kit/ProjectParts.tsx');
 const { sessions, projects, placeName } = await import('../web/src/sessions.ts');
 const { turnModel } = await import('../web/src/turn-blocks.ts');
@@ -49,7 +48,8 @@ registerApp({
   rail: {
     count: () => waiting,
     label: () => `Muestras · ${waiting}`,
-    subs: () => h('ul', { class: 'bt-rail-subs', 'aria-label': 'Muestras' }, h(RailSub, { label: 'Portada', active: true, onClick: () => {} })),
+    // What an app made for contract 8 or 9 still hands: places of its own under its row, now ignored.
+    ...{ subs: () => h('p', { class: 'sample-subs' }, 'Portada') },
   },
   load: () => { loads++; },
   onEvent: (data) => { seen.push(data); },
@@ -86,6 +86,7 @@ test('the door an installed app imports (@battuta/app-kit/web): its names are th
     'request', 'routeId', 'routeQuery', 'routeRest', 'saveAs', 'saveResponse', 'sessionDefault', 'sessionHeader', 'showToast', 'showToastActions', 'useMedia',
     'validateRecipe',
   ]);
+  assert.equal(door.RailSub({ label: 'Portada', active: true, onClick: () => {} }), null, 'an app made for contract 9 builds and opens; its submenu is not drawn');
   state();
   assert.equal(door.appText('rail.apps'), tr()('rail.apps'), 'its texts in the person\'s language');
   assert.equal(door.personLang(), 'es');
@@ -122,7 +123,7 @@ test('it shows with its module on and the server not saying it failed', () => {
   state();
 });
 
-test('the rail: under «Aplicaciones» with its number; on its screen its places unfold; off, it leaves', async () => {
+test('the rail: under «Aplicaciones» with its number; an app that still hands places under its row (contract 9) is one row all the same; off, it leaves', async () => {
   state();
   projects.value = [plain, mine];
   sessions.value = [];
@@ -132,7 +133,6 @@ test('the rail: under «Aplicaciones» with its number; on its screen its places
   assert.equal(box.querySelector('.bt-rail-apps')!.getAttribute('aria-label'), tr()('rail.apps'));
   assert.equal(appButton()!.getAttribute('aria-label'), 'Muestras · 2');
   assert.equal(text(appButton()!.querySelector('.bt-rail-count')), '2');
-  assert.equal(box.querySelector('.bt-rail-apps .bt-rail-subs'), null, 'folded away from its screen');
   // Its projects are its own: not among the rail's projects.
   assert.ok(![...box.querySelectorAll('.bt-rail-projects .bt-rail-item-label')].some((x) => text(x) === 'uno'));
   await act(async () => { appButton()!.click(); });
@@ -140,8 +140,10 @@ test('the rail: under «Aplicaciones» with its number; on its screen its places
   assert.equal(route.value, ID);
   assert.equal(location.hash, `#/${ID}`);
   await act(async () => { await settle(); });
-  assert.equal(appButton()!.getAttribute('aria-expanded'), 'true');
-  assert.equal(text(box.querySelector('.bt-rail-apps .bt-rail-subs .bt-rail-sub')), 'Portada');
+  assert.equal(appButton()!.getAttribute('aria-current'), 'page');
+  assert.equal(text(appButton()!.querySelector('.bt-rail-count')), '2', 'its number stays on its own screen');
+  assert.equal(appButton()!.getAttribute('aria-expanded'), null);
+  assert.equal(box.querySelector('.sample-subs'), null, 'its places are not drawn');
   state({ on: false });
   await act(async () => { await settle(); });
   assert.equal(appButton(), undefined, 'off: it leaves the rail');
@@ -259,7 +261,7 @@ test('an app that throws while the page draws takes down only its own part', asy
   const errors = mock.method(console, 'error', () => {});
   registerApp({
     id: BROKEN, icon: 'search', name: boom, screen: () => null,
-    rail: { count: boom, label: boom, subs: boom },
+    rail: { count: boom, label: boom },
     turnRows: boom, placeName: boom, projectPart: boom,
     session: { panel: { label: boom, icon: 'search', view: boom, opensBeside: true }, banner: boom, useComposer: boom },
   });

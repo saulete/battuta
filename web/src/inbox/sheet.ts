@@ -1,5 +1,13 @@
 import { signal } from '@preact/signals';
 
+/** The two ways out of a row's sheet in Te toca. */
+export interface SheetExits {
+  /** It was answered or decided: the next row that waits opens, or «Hoy». */
+  onDone?: () => void;
+  /** Left without deciding (Esc, a file of it opened): back to the list, never on to the next one. */
+  onClose?: () => void;
+}
+
 /**
  * The Bandeja has a sheet open. The phone's bar only asks to close it when there is one: without a
  * sheet, «Bandeja» is ordinary navigation and removes the address's guide or project.

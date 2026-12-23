@@ -619,7 +619,9 @@
       "expectedLine": "What was expected: {text}",
       "noExpected": "It did not say what was expected; the reason it failed is all there is.",
       "outsideMove": "The routine did not start because its order uses a file of the project “{project}”, outside its own. If that file is what has to run, propose the change with projectPath \"{path}\": the routine moves to that project with its history and, when that card is accepted, its code is approved there.",
-      "outsideCode": "The routine did not start because its order uses a file outside its project. If that file is inside another Battuta project, propose the change with projectPath set to that project's path: the routine moves there with its history and, when that card is accepted, its code is approved there. Otherwise, put the file inside the project."
+      "outsideCode": "The routine did not start because its order uses a file outside its project. If that file is inside another Battuta project, propose the change with projectPath set to that project's path: the routine moves there with its history and, when that card is accepted, its code is approved there. Otherwise, put the file inside the project.",
+      "ask": "Ask for a change",
+      "askTitle": "Ask for a change in “{name}”"
     }
   },
   "calendar": {
@@ -817,8 +819,6 @@
       "noRuns": "It has not run yet.",
       "noDocs": "It left no documents.",
       "cannotOpen": "This file cannot be opened from here: the folder it ran in is not among the projects.",
-      "launchTitle": "Launch “{name}”",
-      "closeLaunch": "Close the form and go back to the recipe",
       "copy": "Make my copy",
       "copyDone": "Copied to yours",
       "readOnly": "Read only",
@@ -984,7 +984,6 @@
     "options": "How it works",
     "whereMain": "In the project's folder",
     "whereNew": "In a new worktree",
-    "inSessions": "In sessions",
     "modelMayUse": "The assistant may also use it on its own",
     "modelMayUseHint": "Off, only you launch it. On, the assistant also uses it when it fits.",
     "copyMine": "Make my copy",

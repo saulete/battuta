@@ -107,9 +107,10 @@ const AUTOMATE = ['recipes', GROUP_INFO, ...AUTOMATE_FILTERS, 'routines', 'routi
 // Editar of a piece, on the desk's sheet: its form, or the note that a session is editing it (after
 // «Editar con IA», its draft is open there).
 const EDIT_SHEET = 'article.ds-sheet > :is(form.ac-edit, div.ac-edit-elsewhere)';
-// Correo as its own section; a test-only mailOn keeps it on for axe.
+// Correo as its own section, with no account yet (its list and thread: mail-a11y.test.ts); a test-only
+// mailOn keeps it on for axe.
 const MAIL = 'mail';
-const SHOWS: Record<string, string> = { sessions: 'div.bt-sessions-col', 'project/:id/document': 'div.bt-deliv-reader', 'tasks/:id': 'div.bt-task-page', 'settings/mail': 'section.mst', 'settings/mail > Añadir cuenta': 'div#mst-app-password', 'settings/mail > Crear filtro': '^div.ds-dialog', [MAIL]: 'div.bt-mail-tools', 'session/:id': 'section.bt-session-pane', 'session/:id > $.bt-session-head .bt-session-more-btn > Convertir esta sesión en tarea': '^div.bt-task-panel', 'outside/:id': 'section.bt-session-pane', 'settings/connectors': 'Conectores', 'settings/connectors?name=archivos': 'archivos', 'settings/connectors?name=servicio': 'servicio', 'settings/trust': 'Proyectos de confianza', 'settings/trust > Revisar': '^div.ft-modal', [FILTERS]: 'div.ds-filter-pop-body fieldset', [TASK_FILTERS]: 'div.ds-filter-pop-body fieldset', [GROUP_INFO]: 'div.ds-infotip', ...Object.fromEntries(AUTOMATE_FILTERS.map((r) => [r, 'div.ds-filter-pop-body fieldset'])), 'routines/calendar': 'div.cal-bar', 'session/:id/files': 'div.files','session/:id/history': 'div.hist-tab', 'session/:id/git': 'div.git', 'session/:id/activity': 'div.act-panel', 'project/:id/instructions': 'div.instr-tab','recipes/revisar-contrato': 'Revisar un contrato', 'routines/r-axe': 'div.rc-runs', 'routines/r-axe?tab=runs': 'div.rc-runs', 'routines/r-axe?tab=runs > $[data-flow-run] .ds-sheet-fold': 'div.fr-run-body', 'routines/r-axe > Arreglarla': '^div.ds-dialog', 'routines/r-r-ai > $summary[aria-label="Más acciones"] > Pasarla a pasos': '^div.ds-dialog', 'routines/r-axe?tab=edit': 'article.ds-sheet > .rt-settings', 'routines/r-axe?tab=settings': 'article.ds-sheet > .rt-settings', 'recipes/revisar-contrato?tab=runs': 'div.ac-runs', 'recipes/revisar-contrato?tab=edit': EDIT_SHEET, 'library/informe-semanal?tab=edit': EDIT_SHEET, 'routines/r-axe > Ajustes > Cambiarlo con IA > Vista': '^div.bt-session-canvas', 'recipes/revisar-contrato > Editar con IA > Vista': '^div.bt-session-canvas', 'library/informe-semanal > Editar con IA > Vista': '^div.bt-session-canvas', 'library/informe-semanal': 'informe-semanal', 'routines/new': 'div.an-page', 'recipes/_new': 'div.an-page', 'library/_new': 'div.an-page', 'routines/new?tab=edit': 'div.rn-page', 'recipes/_new?tab=edit': 'div.re-page', 'library/_new?tab=edit': 'div.re-page', 'routines/new?tab=edit > Crear la rutina': 'div.rn-page', 'routines/r-axe > Ajustes > Cambiarlo con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'recipes/revisar-contrato > Editar con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'library/informe-semanal > Editar con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'library/informe-semanal > Editar con IA > $[role="tab"][data-tab="files"] > $.re-kind [role="radio"]:first-child > $button[type="submit"][form="automate-form"]': '^div.ds-dialog[role="alertdialog"]', 'session/:id > $.sp-facts .model-pill': 'button.suggested-model', 'session/:id > $.sp-facts .mode-pill': 'div.mode-menu-body', 'session/:id > $.bt-composer-wrap .bt-model-btn': 'div.bt-model-popover', 'session/:id > $.bt-session-head .bt-session-find-btn': 'div.chat-find', 'session/:id > $.bt-composer-wrap button[aria-label="Más tarde"]': 'div.bt-later-menu', 'session/:id > $.bt-composer-wrap button[aria-label="Comandos"]': 'div.command-menu [role="group"]', 'session/:id > $.bt-session-head .bt-session-more-btn > Que responda a otra sesión…': 'div.pick-body', 'session/:id/files > $li[role="treeitem"]:not([aria-expanded]) .tree-row': 'section.files-main div.bt-reader-head', design: 'div.ds-desk > article.ds-sheet', 'design > Abrir diálogo': '^div.ds-dialog', 'design > Abrir pregunta': '^div.ds-dialog[role="alertdialog"]' };
+const SHOWS: Record<string, string> = { sessions: 'div.bt-sessions-col', 'project/:id/document': 'div.bt-deliv-reader', 'tasks/:id': 'div.bt-task-page', 'settings/mail': 'section.mst', 'settings/mail > Añadir cuenta': 'div#mst-app-password', 'settings/mail > Crear filtro': '^div.ds-dialog', [MAIL]: 'div.bt-mail-welcome', 'session/:id': 'section.bt-session-pane', 'session/:id > $.bt-session-head .bt-session-more-btn > Convertir esta sesión en tarea': '^div.bt-task-panel', 'outside/:id': 'section.bt-session-pane', 'settings/connectors': 'Conectores', 'settings/connectors?name=archivos': 'archivos', 'settings/connectors?name=servicio': 'servicio', 'settings/trust': 'Proyectos de confianza', 'settings/trust > Revisar': '^div.ft-modal', [FILTERS]: 'div.ds-filter-pop-body fieldset', [TASK_FILTERS]: 'div.ds-filter-pop-body fieldset', [GROUP_INFO]: 'div.ds-infotip', ...Object.fromEntries(AUTOMATE_FILTERS.map((r) => [r, 'div.ds-filter-pop-body fieldset'])), 'routines/calendar': 'div.cal-bar', 'session/:id/files': 'div.files','session/:id/history': 'div.hist-tab', 'session/:id/git': 'div.git', 'session/:id/activity': 'div.act-panel', 'project/:id/instructions': 'div.instr-tab','recipes/revisar-contrato': 'Revisar un contrato', 'routines/r-axe': 'div.rc-runs', 'routines/r-axe?tab=runs': 'div.rc-runs', 'routines/r-axe?tab=runs > $[data-flow-run] .ds-sheet-fold': 'div.fr-run-body', 'routines/r-axe > Arreglarla': '^div.ds-dialog', 'routines/r-r-ai > $summary[aria-label="Más acciones"] > Pasarla a pasos': '^div.ds-dialog', 'routines/r-axe?tab=edit': 'article.ds-sheet > .rt-settings', 'routines/r-axe?tab=settings': 'article.ds-sheet > .rt-settings', 'recipes/revisar-contrato?tab=runs': 'div.ac-runs', 'recipes/revisar-contrato?tab=edit': EDIT_SHEET, 'library/informe-semanal?tab=edit': EDIT_SHEET, 'routines/r-axe > Ajustes > Cambiarlo con IA > Vista': '^div.bt-session-canvas', 'recipes/revisar-contrato > Editar con IA > Vista': '^div.bt-session-canvas', 'library/informe-semanal > Editar con IA > Vista': '^div.bt-session-canvas', 'library/informe-semanal': 'informe-semanal', 'routines/new': 'div.an-page', 'recipes/_new': 'div.an-page', 'library/_new': 'div.an-page', 'routines/new?tab=edit': 'div.rn-page', 'recipes/_new?tab=edit': 'div.re-page', 'library/_new?tab=edit': 'div.re-page', 'routines/new?tab=edit > Crear la rutina': 'div.rn-page', 'routines/r-axe > Ajustes > Cambiarlo con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'recipes/revisar-contrato > Editar con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'library/informe-semanal > Editar con IA > $[role="tab"][data-tab="files"]': 'form#automate-form', 'library/informe-semanal > Editar con IA > $[role="tab"][data-tab="files"] > $.re-kind [role="radio"]:first-child > $button[type="submit"][form="automate-form"]': '^div.ds-dialog[role="alertdialog"]', 'session/:id > $.sp-facts .model-pill': 'button.suggested-model', 'session/:id > $.sp-facts .mode-pill': 'div.mode-menu-body', 'session/:id > $.bt-composer-wrap .bt-model-btn': 'div.bt-model-popover', 'session/:id > $.bt-session-head .bt-session-find-btn': 'div.chat-find', 'session/:id > $.bt-session-head .bt-session-more-btn': 'div.menu-foot', 'session/:id > $.bt-composer-wrap button[aria-label="Más tarde"]': 'div.bt-later-menu', 'session/:id > $.bt-composer-wrap button[aria-label="Comandos"]': 'div.command-menu [role="group"]', 'session/:id > $.bt-session-head .bt-session-more-btn > Que responda a otra sesión…': 'div.pick-body', 'session/:id/files > $li[role="treeitem"]:not([aria-expanded]) .tree-row': 'section.files-main div.bt-reader-head', design: 'div.ds-desk > article.ds-sheet', 'design > Abrir diálogo': '^div.ds-dialog', 'design > Abrir pregunta': '^div.ds-dialog[role="alertdialog"]' };
 SHOWS['routines/r-r-facturas?tab=what'] = 'div.flow-what #fw-steps';
 SHOWS.dashboards = 'ul.bt-dash-list';
 // Ajustes › Servidor, only with a public address (`openA11y({ publicUrl })`): its sign-in blocks load after the screen.
@@ -134,7 +135,7 @@ SHOWS['routines/r-r-facturas?tab=what > $[data-flow-step="comparar"] .fv-step-bt
 SHOWS['settings/connectors?name=archivos > Quitar conector'] = '^div.ds-dialog';
 SHOWS['settings/connectors?name=servicio > Cambiar cabecera'] = 'div.cn-key-header';
 SHOWS['tasks > $[data-task]:not(.tk-row--parent) .ds-action-trigger > Borrar'] = '^div.toast';
-SHOWS['tasks/:id > $#tp-history .bt-task-change-toggle'] = 'dl.bt-task-diff';
+SHOWS['tasks/:id > $#tp-history .ds-sheet-fold > $#tp-history .bt-task-change-toggle'] = 'dl.bt-task-diff';
 
 /**
  * A session opened from a routine and from a deliverable (4C): no Bandeja list, «‹ ...» back. The
@@ -204,7 +205,9 @@ export function screenGroups(ids: ScreenIds, mode: 'light' | 'dark' | 'phone' = 
       // Its «Editar»: the form with the title, the project and the rest (one style: the light pass).
       ...(mode === 'light' ? [`tasks/${ids.taskId} > $#tp-edit-${ids.taskId}`] : []),
       // Its history: an edit that kept its texts, opened with its before and after (one style: light).
-      ...(mode === 'light' ? [`tasks/${ids.taskId} > $#tp-history .bt-task-change-toggle`] : []),
+      ...(mode === 'light' ? [`tasks/${ids.taskId} > $#tp-history .ds-sheet-fold > $#tp-history .bt-task-change-toggle`] : []),
+      // Its «Avanzado» open: the assistant, the model and where it works (one style: light).
+      ...(mode === 'light' ? [`tasks/${ids.taskId} > $.bt-task-advanced .ds-sheet-fold`] : []),
       // «Convertir esta sesión en tarea»: the session's ··· and its task panel, with the brief.
       `session/${ids.sessionId} > $.bt-session-head .bt-session-more-btn > Convertir esta sesión en tarea`,
     ],
@@ -249,6 +252,8 @@ export function screenGroups(ids: ScreenIds, mode: 'light' | 'dark' | 'phone' = 
       `session/${ids.emptyId}/automate`, `session/${ids.sessionId}/automate > Crear la rutina`,
       // A recipe's draft and a skill's, also after «Crear» with nothing filled (the list of what is missing).
       `session/${ids.recipeDraftId}/automate`, `session/${ids.skillDraftId}/automate`, `session/${ids.skillDraftId}/automate > Crear la skill`,
+      // «···» itself: its entries, and its foot (Cerrar, Archivar, Borrar) always in sight.
+      `session/${ids.sessionId} > $.bt-session-head .bt-session-more-btn`,
       // «Responde a…» open: its search and the sessions it can pick.
       `session/${ids.sessionId} > $.bt-session-head .bt-session-more-btn > Que responda a otra sesión…`,
       // Long commands: short titles in the chat, and a row unfolded with the whole command.
@@ -336,7 +341,7 @@ export type AppSeed = (s: { post: (path: string, body?: unknown) => Promise<Resp
  * serves by default never gets rebuilt by a test: it is given, so a start never builds it);
  * `modulesOn`: modules turned on after the starting point (an app's); `seed`: the apps' own data.
  */
-export async function openA11y(opts: { firstSteps?: boolean; opencodeOn?: boolean; secrets?: 'env'; turns?: Record<string, FakeStep[]>; publicUrl?: string; apps?: string[]; webRoot?: string; modulesOn?: string[]; seed?: AppSeed } = {}): Promise<A11yPage> {
+export async function openA11y(opts: { opencodeOn?: boolean; secrets?: 'env'; turns?: Record<string, FakeStep[]>; publicUrl?: string; apps?: string[]; webRoot?: string; modulesOn?: string[]; seed?: AppSeed } = {}): Promise<A11yPage> {
   /** What was opened, closed in reverse order even if this function failed half-way. */
   const closers: (() => unknown)[] = [];
   try {
@@ -373,11 +378,6 @@ export async function openA11y(opts: { firstSteps?: boolean; opencodeOn?: boolea
     await mkdir(home, { recursive: true });
     // OpenCode on for the screens that offer what only it serves (the OpenAI-compatible provider).
     if (opts.opencodeOn) await writeFile(join(home, 'assistant-settings.json'), JSON.stringify({ version: 1, opencode: { on: true, freeModels: false } }));
-    // The fixture is an old install (its folder has things), so the welcome is answered already:
-    // the first-steps cover needs it pending to make Mi Espacio and its mark.
-    if (opts.firstSteps) await writeFile(join(home, 'settings.json'), JSON.stringify({
-      version: 1, language: 'es', modules: { start: 'development' }, firstTime: 'pending', prepare: 'done',
-    }));
     // A folder with settings that run a script, untrusted: Ajustes › Proyectos de confianza has a
     // «Revisar» and the dialog shows what it brings and the limits of the fingerprint.
     const foreign = join(root, 'foreign');
@@ -499,9 +499,6 @@ export async function openA11y(opts: { firstSteps?: boolean; opencodeOn?: boolea
     const { session } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: await code() }) })).json()) as { session: string };
     const post = (path: string, body: unknown = {}) => fetch(`${base}${path}`, { method: 'POST', headers: { 'x-battuta-session': session, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     // Past the first-start questions, with a project and a session that has a chat.
-    // A fixture for the cover's first steps: Mi Espacio is made while the welcome waits (its mark is
-    // written), and the profile answer later creates the tasks.
-    if (opts.firstSteps) await post('/api/first-time', { action: 'start' });
     await post('/api/first-time', { action: 'skip' });
     await post('/api/modules/profile', { profile: 'development' });
     // Modules off in both starting points (an installed app's), on here so their screens have their axe cases.

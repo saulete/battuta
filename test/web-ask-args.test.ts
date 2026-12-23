@@ -27,7 +27,7 @@ test('a simple command offers the rule with other arguments, and the answer says
   const args = [...box.querySelectorAll<HTMLButtonElement>('.rule-btn')].find((b) => text(b).includes('con otros argumentos'));
   assert.ok(args, 'the option is on the card');
   assert.doesNotMatch(text(args), /npm test/, 'the scope is on its own line');
-  assert.equal(text(box.querySelector('.rule-scope')!), 'npm test');
+  assert.deepEqual([...box.querySelectorAll('.rule-scope')].map(text), ['Bash(npm test -- login)', 'npm test'], 'each rule under its button');
   assert.ok([...box.querySelectorAll('.rule-btn')].some((b) => text(b).includes('esta orden')), 'and the exact one');
   await act(async () => { args.click(); });
   await act(async () => { await settle(); });

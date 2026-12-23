@@ -646,7 +646,7 @@
   margin: 16px 24px;
 }
 
-/* The form to launch a recipe (or to change a routine, from task 4): a sheet on the desk, in UI type. */
+/* What a scheduled piece says of itself: a sheet, in UI type. */
 .ac-form {
   box-sizing: border-box;
   width: 100%;
@@ -661,12 +661,6 @@
   font-family: var(--brand-font-sans);
   font-size: var(--s-text-ui);
   line-height: var(--s-lh-ui);
-}
-
-.ac-form-title {
-  margin: 0 0 4px;
-  font-size: var(--s-text-heading);
-  font-weight: 600;
 }
 
 .ac-form-lead {

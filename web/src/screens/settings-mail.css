@@ -59,7 +59,6 @@
   .mst-sketch { grid-column: 2; }
 }
 .mst-rule { display: flex; align-items: center; gap: 9px; padding: 4px 0; font-size: var(--s-text-ui); }
-.mst-later { margin: 0; }
 @media (max-width: 640px) {
   .mst-grid { grid-template-columns: 1fr; }
   .mst-account { align-items: flex-start; }

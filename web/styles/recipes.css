@@ -3,9 +3,10 @@
 .rc-how { padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--brand-canvas); }
 .rc-how-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--s-text-ui); }
 .rc-form .btn { display: inline-flex; align-items: center; gap: 6px; }
-.rc-detail { gap: 10px; }
+.rc-detail { font-family: var(--brand-font-sans); font-size: var(--s-text-ui); line-height: var(--s-lh-ui); }
 .rc-form > .h3 { margin: 0; font-size: var(--s-text-ui); font-weight: 600; }
 .rc-form { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--s-border); border-radius: var(--brand-radius); background: var(--brand-canvas); }
+.rc-instructions { margin-top: 16px; }
 .rc-routine-form, .rc-fill { padding: 10px; }
 .rc-fill { background: var(--brand-surface); }
 .rc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px 12px; }

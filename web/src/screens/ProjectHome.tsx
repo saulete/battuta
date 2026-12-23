@@ -16,9 +16,11 @@ import { ArchivedView, confirmDeleteSession } from './project-home/ArchivedView.
 import { ProjectFacts } from './project-home/ProjectFacts.tsx';
 import { ProjectFigures } from './project-home/ProjectFigures.tsx';
 import { ProjectNameEditor } from './project-home/ProjectNameEditor.tsx';
-import { ProjectSessionCard, rootOrder, waitingSessions } from './project-home/ProjectSessionCard.tsx';
+import { ProjectSessionCard, rootOrder } from './project-home/ProjectSessionCard.tsx';
 import { lastProjectDoc, rememberProjectDoc } from './project-home/last-doc.ts';
-import { DeliverablesSheet, VersionRows, WaitingRows } from './project-home/panels.tsx';
+import { AutomationSheet } from './project-home/AutomationSheet.tsx';
+import { DeliverablesSheet, VersionsSheet, WaitingRows } from './project-home/panels.tsx';
+import { ProjectStart } from './project-home/ProjectStart.tsx';
 import { AppProjectParts } from '../app-kit/ProjectParts.tsx';
 import { isPanelOpen, toggleProjectPanel } from '../ui-prefs.ts';
 import { WorktreeRow, bytes } from '../components/WorktreeCard.tsx';
@@ -30,15 +32,15 @@ import { BannerBar, Button, ListRow, Page, ProjectAvatar, Sheet, StatusBadge } f
 import { focusLaunch } from '../first-time.ts';
 import { ago } from '../format.ts';
 import { isOn, officeKey, tabOn } from '../modules.ts';
-import { ConnectorsProjectPanel } from './SettingsConnectors.tsx';
+import { ConnectorsSheet } from './connector-project-panel.tsx';
 import { originKey } from '../outside-look.ts';
 import { FilesPanel } from '../panels/FilesPanel.tsx';
 import { GitPanel } from '../panels/GitPanel.tsx';
 import { InstructionsPanel, closeInstructions } from '../panels/InstructionsPanel.tsx';
 import { TerminalTabs } from '../panels/TerminalTabs.tsx';
-import { cronText, dayTime, entries, launchRoutine, routinesView, when, type Entry } from '../routines.ts';
+import { cronText, dayTime, entries, routinesView, when, type Entry } from '../routines.ts';
 import { aliveBelow, turnBlockOf } from '../session-order.ts';
-import { loadProjects, loadSessions, outsideChanged, projects, sessions, shownExternal } from '../sessions.ts';
+import { loadProjects, loadSessions, outsideChanged, projectCounts, projects, sessions, sessionsLoaded, shownExternal } from '../sessions.ts';
 import { appState, go, now, openSession, repoCreated, routeId, routeQuery, routeRest, tab, t, type Tab } from '../store.ts';
 import { showToast } from '../toast.ts';
 import { shownCloud } from '../usage.ts';
@@ -88,10 +90,10 @@ export function ProjectHome(): VNode {
   const tr = t.value;
   const p = projects.value.find((x) => x.id === routeId.value);
   const [activeTab, setActiveTab] = useState<ProjectTab>(() => tabFromRoute(tab.value, routeRest.value));
-  const [outside, setOutside] = useState<ExternalView[]>([]);
+  const [outside, setOutside] = useState<ExternalView[] | null>(null);
   const [wts, setWts] = useState<WorktreeView[]>([]);
   const [sizes, setSizes] = useState<Awaited<ReturnType<typeof api.sizes>> | null>(null);
-  const [recipes, setRecipes] = useState<RecipesView | null>(null);
+  const [recipes, setRecipes] = useState<Pick<RecipesView, 'recipes'> | null>(null);
   const [week, setWeek] = useState<UsageView | null>(null);
   const [auto, setAuto] = useState<Awaited<ReturnType<typeof api.automatic>> | null>(null);
   const [delivs, setDelivs] = useState<DeliverableRow[]>([]);
@@ -103,8 +105,6 @@ export function ProjectHome(): VNode {
   const [autoOpen, setAutoOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [renaming, setRenaming] = useState(0);
-  // The routine being launched from «Recetas y rutinas»: its button waits, so it never goes twice.
-  const [launching, setLaunching] = useState<string | null>(null);
 
   useEffect(() => {
     const next = tabFromRoute(tab.value, routeRest.value);
@@ -129,12 +129,13 @@ export function ProjectHome(): VNode {
     let live = true;
     setRecipes(null);
     setWeek(null);
-    if (recipesOn) void api.recipes.view().then((v) => { if (live) setRecipes(v); }, () => {});
+    if (recipesOn) void api.recipes.view().then((v) => { if (live) setRecipes(v); }, () => { if (live) setRecipes({ recipes: [] }); });
     if (p) void api.usage('week', { project: p.path }).then((v) => { if (live) setWeek(v); }, () => {});
     return () => { live = false; };
   }, [p?.id, p?.path, recipesOn]);
   useEffect(() => {
     loadAuto();
+    setOutside(null);
     setSubView('none');
     setLog(null);
     setAutoOpen(false);
@@ -290,7 +291,7 @@ export function ProjectHome(): VNode {
     await loadProjects();
   };
 
-  const outsideShown = appState.value?.claudeCode?.on === false ? [] : outside;
+  const outsideShown = appState.value?.claudeCode?.on === false ? [] : outside ?? [];
   const human = outsideShown.filter((x) => !x.automatic);
   const autoRecent = outsideShown.filter((x) => x.automatic);
   const all = sessions.value.filter((s) => s.projectPath === p.path);
@@ -378,7 +379,7 @@ export function ProjectHome(): VNode {
     };
   };
 
-  const recipesHere = recipesOn ? (recipes?.recipes ?? []).filter((r) => r.project?.path === p.path) : [];
+  const recipesHere = recipesOn && recipes ? recipes.recipes.filter((r) => r.project?.path === p.path) : null;
   const weekFacts = week?.totals ? { tokens: week.totals.tokens, costUsd: week.totals.costUsd } : null;
   const totalSize = sizes ? sizes.main.bytes + Object.values(sizes.worktrees).reduce((n, x) => n + x.bytes, 0) : null;
 
@@ -415,13 +416,16 @@ export function ProjectHome(): VNode {
             ? cronText(e.cron.schedule, tr)
             : '';
 
-  // The figures at the top: what waits, what is new, what runs next.
-  // What waits, as «Lo que espera» lists it and the amber cards say: Te toca's rule (session-order.ts).
-  const waitingHere = waitingSessions(open, below, att);
+  // The figures at the top: what is open and what waits (Te toca's number, as the head says), what is new, what runs next.
+  const here = projectCounts(p.path);
   const asksHere = open.flatMap((s) => s.asks);
   const nextUp = projectRoutines.filter((e) => e.next && !e.paused).sort((a, b) => a.next! - b.next!)[0];
+  const newDelivs = isOn('deliverables') ? delivs.filter((d) => d.state === 'new' || d.state === 'glimpsed').length : null;
+  // A card, a figure and the use come with their first content (spec 6): a new project is its box and what to start with.
+  const anySession = all.length > 0 || outsideShown.length > 0 || autoTotal > 0;
+  const fresh = !anySession && sessionsLoaded.value && outside !== null;
+  const anyFigure = here.active > 0 || here.yourTurn > 0 || !!newDelivs || !!nextUp;
   const showWorktreeFacts = showWorktrees && ownWts.length > 0;
-  const routinesOn = isOn('routines');
   // Each panel folds with its title, remembered for this person and this project.
   const fold = (panel: ProjectPanel) => ({ open: isPanelOpen(p.id, panel), onToggle: () => toggleProjectPanel(p.id, panel) });
   // The head shows on every tab; the Worktrees panel lives in the summary.
@@ -474,7 +478,7 @@ export function ProjectHome(): VNode {
             branch={showVcs ? gitBranch : null}
             changes={showVcs ? gitChanged : null}
             worktrees={showWorktreeFacts ? ownWts.length : null}
-            week={weekFacts}
+            week={fresh ? 'none' : weekFacts}
             size={totalSize}
             onGit={() => selectTab('git')}
             onWorktrees={toWorktrees}
@@ -518,29 +522,34 @@ export function ProjectHome(): VNode {
         {effectiveTab === 'summary' && subView === 'none' ? (
           <div class="bt-project-summary">
             {p.system ? <BannerBar tone="neutral">{tr('projects.systemNotIndexed')}</BannerBar> : null}
-            <ProjectFigures
-              active={open.length}
-              waiting={waitingHere.length}
-              permissions={asksHere.filter((a) => a.ask === 'permission').length}
-              questions={asksHere.filter((a) => a.ask !== 'permission').length}
-              onSessions={() => selectTab('sessions')}
-              newDeliverables={isOn('deliverables') ? delivs.filter((d) => d.state === 'new' || d.state === 'glimpsed').length : null}
-              onDeliverables={() => selectTab('deliverables')}
-              nextRoutine={isOn('routines') ? (nextUp ? { name: routineName(nextUp), when: routineWhen(nextUp) } : 'none') : null}
-              onRoutine={() => go('routines', nextUp?.key, undefined, { project: p.id })}
-            />
+            {anyFigure ? (
+              <ProjectFigures
+                active={here.active}
+                waiting={here.yourTurn}
+                permissions={asksHere.filter((a) => a.ask === 'permission').length}
+                questions={asksHere.filter((a) => a.ask !== 'permission').length}
+                onSessions={() => selectTab('sessions')}
+                newDeliverables={newDelivs}
+                onDeliverables={() => selectTab('deliverables')}
+                nextRoutine={isOn('routines') ? (nextUp ? { name: routineName(nextUp), when: routineWhen(nextUp) } : 'none') : null}
+                onRoutine={() => go('routines', nextUp?.key, undefined, { project: p.id })}
+              />
+            ) : null}
             {!p.exists ? <BannerBar tone="amber">{tr('projects.missing')}</BannerBar> : null}
             {p.exists && p.demo ? <DemoTries project={p} /> : null}
 
             <div class="bt-project-grid">
               <div class="bt-project-col-main">
                 {p.exists ? <Composer mode="launch" project={p} fixedProject compact autoFocus={focus} /> : null}
+                {fresh && p.exists && !p.demo ? <ProjectStart p={p} /> : null}
 
-                <Sheet title={tr('projects.panels.waiting')} fold={fold('waiting')} elevated={false} padded={false}>
-                  <WaitingRows waiting={waitingHere} onOpen={(s) => openSession(s.id, { from: { kind: 'project', id: p.id } })} />
-                </Sheet>
+                {here.yourTurn > 0 ? (
+                  <Sheet title={tr('projects.panels.waiting')} fold={fold('waiting')} elevated={false} padded={false}>
+                    <WaitingRows p={p} />
+                  </Sheet>
+                ) : null}
 
-                <Sheet
+                {anySession ? <Sheet
                   title={tr('projects.panels.sessions')}
                   fold={fold('sessions')}
                   actions={
@@ -608,10 +617,6 @@ export function ProjectHome(): VNode {
                       />
                     );
                   })}
-
-                  {roots.length === 0 && closed.length === 0 && human.filter((x) => x.alive).length === 0 ? (
-                    <p class="ds-meta bt-project-empty-pad">{tr('projects.none')}</p>
-                  ) : null}
 
                   {archived.length > 0 ? (
                     <ListRow
@@ -703,9 +708,9 @@ export function ProjectHome(): VNode {
                         : null}
                     </>
                   ) : null}
-                </Sheet>
+                </Sheet> : null}
 
-                {showWorktrees ? (
+                {showWorktrees && (wts.length > 0 || all.length > 0) ? (
                   <Sheet id="bt-project-worktrees" title={tr('worktree.title')} fold={fold('worktrees')} elevated={false} padded={false}>
                     {ownWts.map((w) => (
                       <WorktreeRow key={w.path} w={w} size={sizes?.worktrees[w.path] ?? null} onChange={loadWts} />
@@ -752,101 +757,11 @@ export function ProjectHome(): VNode {
               </div>
 
               <div class="bt-project-col-side">
-                {isOn('deliverables') ? (
-                  <DeliverablesSheet rows={sortedDelivs} open={isPanelOpen(p.id, 'deliverables')} fold={fold('deliverables')} onAll={() => selectTab('deliverables')} onOpen={(d) => go('project', p.id, 'document', { doc: d.id })} />
-                ) : null}
+                {isOn('deliverables') ? <DeliverablesSheet rows={sortedDelivs} fold={fold('deliverables')} onAll={() => selectTab('deliverables')} onOpen={(d) => go('project', p.id, 'document', { doc: d.id })} /> : null}
                 <AppProjectParts project={p} />
-
-                {isOn('connectors') && p.exists ? (
-                  <Sheet
-                    title={tr('projects.panels.connectors')}
-                    fold={fold('connectors')}
-                    actions={
-                      <Button variant="ghost" size="sm" onClick={() => go('settings', 'connectors')}>
-                        {tr('connectors.projectPanelAll')}
-                      </Button>
-                    }
-                    elevated={false}
-                    padded={false}
-                  >
-                    {isPanelOpen(p.id, 'connectors') ? <ConnectorsProjectPanel project={p.path} /> : null}
-                  </Sheet>
-                ) : null}
-
-                {routinesOn || recipesOn ? (
-                  <Sheet
-                    title={tr('projects.panels.automation')}
-                    fold={fold('automation')}
-                    actions={
-                      <Button variant="ghost" size="sm" onClick={() => go(routinesOn ? 'routines' : 'recipes', undefined, undefined, { project: p.id })}>
-                        {tr('projectPanel.seeAll')}
-                      </Button>
-                    }
-                    elevated={false}
-                    padded={false}
-                  >
-                    {routinesOn
-                      ? projectRoutines.slice(0, 5).map((e) => (
-                          <ListRow
-                            key={e.key}
-                            leading={<DesignIcon name="automate" size={14} />}
-                            title={
-                              <button type="button" class="bt-row-title-btn" onClick={() => go('routines', e.key, undefined, { project: p.id })}>
-                                {routineName(e)}
-                              </button>
-                            }
-                            subtitle={e.paused ? tr('projects.paused') : routineWhen(e)}
-                            trailing={
-                              e.cls === 'local' && !e.paused && p.exists ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  ai={e.routine.kind === 'ai'}
-                                  disabled={launching === e.key}
-                                  onClick={() => {
-                                    const r = e.routine;
-                                    setLaunching(e.key);
-                                    void launchRoutine(r).finally(() => setLaunching(null));
-                                  }}
-                                >
-                                  {tr('routines.runNow')}
-                                </Button>
-                              ) : undefined
-                            }
-                          />
-                        ))
-                      : null}
-                    {recipesHere.slice(0, 3).map((r) => (
-                      <ListRow
-                        key={`${r.layer}:${r.name}`}
-                        leading={<DesignIcon name="file-text" size={14} />}
-                        title={r.title || r.name}
-                        meta={r.fields.length > 0 ? tr('projectPanel.stepsN', { n: r.fields.length }) : undefined}
-                        onClick={() => go('recipes', r.name, undefined, { project: p.id })}
-                      />
-                    ))}
-                    {(routinesOn ? projectRoutines.length : 0) + recipesHere.length === 0 ? (
-                      <p class="ds-meta bt-project-empty-pad">{tr('projects.noRoutines')}</p>
-                    ) : null}
-                  </Sheet>
-                ) : null}
-
-                {showVcs ? (
-                  <Sheet
-                    title={tr('tabs.git')}
-                    fold={fold('versions')}
-                    actions={
-                      <Button variant="ghost" size="sm" onClick={() => selectTab('git')}>
-                        {tr('projects.panels.seeVersions')}
-                      </Button>
-                    }
-                    elevated={false}
-                    padded={false}
-                  >
-                    {isPanelOpen(p.id, 'versions') ? <VersionRows projectId={p.id} tick={gitChanged} /> : null}
-                  </Sheet>
-                ) : null}
-
+                {isOn('connectors') && p.exists ? <ConnectorsSheet key={p.id} project={p.path} fold={fold('connectors')} /> : null}
+                <AutomationSheet key={p.id} p={p} routines={projectRoutines} recipes={recipesHere} nameOf={routineName} whenOf={routineWhen} fold={fold('automation')} />
+                {showVcs ? <VersionsSheet key={p.id} projectId={p.id} tick={gitChanged} fold={fold('versions')} onAll={() => selectTab('git')} /> : null}
               </div>
             </div>
           </div>

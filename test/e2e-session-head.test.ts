@@ -25,7 +25,7 @@ const SHORT = 'Fix login';
 interface Head {
   pane: number; height: number; nameW: number; nameFull: number; ch12: number; truncated: boolean; nameLine1: boolean;
   metaLine2: boolean; childLine2: boolean; tabsLine2: boolean; tabsShown: boolean; folded: boolean; out: string[];
-  badgeW: number; badgeMin: number;
+  badgeW: number; badgeMin: number; badgeFull: number; badgeMax: number;
 }
 
 /** The header of the session on screen, measured. */
@@ -55,6 +55,8 @@ const measure = `(() => {
     tabsLine2: line2('.bt-session-panels'), tabsShown: shown(head.querySelector('.bt-session-panels')), folded: shown(head.querySelector('.bt-work-tabs-fold')), out,
     badgeW: head.querySelector('.bt-session-head-title > .ds-badge')?.getBoundingClientRect().width ?? 0,
     badgeMin: parseFloat(getComputedStyle(head.querySelector('.bt-session-head-title > .ds-badge') ?? head).minWidth) || 0,
+    badgeFull: (() => { const b = head.querySelector('.bt-session-head-title > .ds-badge'); const t = b?.querySelector('.bt-session-state'); return b && t ? b.getBoundingClientRect().width + t.scrollWidth - t.clientWidth : 0; })(),
+    badgeMax: parseFloat(getComputedStyle(head.querySelector('.bt-session-head-title > .ds-badge') ?? head).maxWidth) || Infinity,
     line1: [...head.querySelector('.bt-session-head-top').querySelectorAll(':scope > * > *')].map((k) => (k.className || k.tagName) + ' ' + Math.round(k.getBoundingClientRect().width)).join(', ') };
 })()`;
 
@@ -111,7 +113,13 @@ const fits = (where: string, f: Head) => {
   assert.ok(f.nameLine1, `${where}: the name on the first line: ${JSON.stringify(f)}`);
   assert.ok(f.nameW >= Math.min(f.ch12, f.nameFull) - 1, `${where}: the name keeps at least 12 characters: ${JSON.stringify(f)}`);
   assert.deepEqual(f.out, [], `${where}: nothing pokes out of the header: ${JSON.stringify(f)}`);
-  // The name gives way last: cut only once the state is down to its least (its dot and a few letters).
+  // On a narrow header (560 px or less, a phone) a long name goes down to its 12 characters before the
+  // state is cut, up to the state's share: «Te toca…» or «P…» says nothing.
+  if (f.pane <= 560) {
+    if (f.badgeW < Math.min(f.badgeFull, f.badgeMax) - 1) assert.ok(!f.truncated || f.nameW <= f.ch12 + 2, `${where}: the state is cut while the name still has ${f.nameW} px: ${JSON.stringify(f)}`);
+    return;
+  }
+  // Wider, the name gives way last: cut only once the state is down to its least (its dot and a few letters).
   if (f.truncated) assert.ok(f.badgeW <= f.badgeMin + 2, `${where}: the name is cut while the state still has ${f.badgeW} px: ${JSON.stringify(f)}`);
 };
 
@@ -234,6 +242,15 @@ test('a phone: the same two lines, the name kept (a short one whole), the tabs o
     await goTo(b.page, `#/session/${short}`);
     await b.page.waitFor(`document.querySelector('.bt-session-head .session-name')?.textContent === ${JSON.stringify(SHORT)}`, 'the short-named session');
     shortWhole('390 px phone, short name', await headAt(b.page, null));
+
+    // A turn that ended well, in a session with a longer name: its state is whole.
+    const plain = await s.session(await s.project('otro'), 'hola');
+    await s.post(`/api/sessions/${plain}/rename`, { name: 'refactor-webhooks-de-pagos' });
+    await goTo(b.page, `#/session/${plain}`);
+    await b.page.waitFor(`document.querySelector('.bt-session-head .bt-session-state')?.textContent === 'Para ver'`, 'the session to see');
+    const p = await headAt(b.page, null);
+    fits('390 px phone, to see', p);
+    assert.ok(p.badgeW >= p.badgeFull - 0.5, `phone: «Para ver» whole: ${JSON.stringify(p)}`);
   } finally {
     await b.close();
     await s.close();
@@ -295,6 +312,41 @@ test('the git pill never pokes out of the header: a long coordinator, laptop wid
         const l = await b.page.eval<{ scroll: number; past: string[]; pillShown: boolean }>(lineFit);
         assert.ok(l.scroll <= 0 && !l.past.length, `${where}: the second line never overflows: ${JSON.stringify(l)}`);
       }
+    }
+  } finally {
+    await b.close();
+    await s.close();
+  }
+});
+
+test('«···» keeps Cerrar, Archivar and Borrar in sight on a phone and in a low window', { skip, timeout: 300_000 }, async () => {
+  const { s, sid } = await scene();
+  const b = await openBrowser(chrome!, s.dir, 1280, 420);
+  try {
+    await signIn(b.page, s);
+    for (const [w, h] of [[1280, 420], [1280, 900], [390, 844], [844, 390]] as const) {
+      await b.page.setViewport(w, h);
+      await goTo(b.page, `#/session/${sid}`);
+      await b.page.waitFor(`document.querySelector('.bt-session-head .bt-session-more-btn') && innerWidth === ${w}`, `the session at ${w}×${h}`);
+      await b.page.eval(`document.querySelector('.bt-session-head .bt-session-more-btn').click(); true`);
+      await b.page.waitFor(`document.querySelector('.bt-session-menu .menu-foot')`, 'the menu');
+      const seen = `(() => [...document.querySelectorAll('.bt-session-menu .menu-foot [role="menuitem"]')].map((el) => {
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return el.firstChild.textContent + ':' + (r.top >= 0 && r.bottom <= innerHeight && !!at && el.contains(at));
+      }))()`;
+      await b.page.waitFor(`(${seen}).join() === 'Cerrar la sesión:true,Archivar:true,Borrar…:true'`, `the foot in sight at ${w}×${h}`);
+      // What scrolls above it reaches its last entry with the keyboard, never under the foot.
+      const last = await b.page.eval<boolean>(`(() => {
+        const list = document.querySelector('.bt-session-menu .menu-scroll');
+        const el = [...list.querySelectorAll('[role="menuitem"]')].at(-1);
+        el.focus();
+        const r = el.getBoundingClientRect();
+        return r.bottom <= document.querySelector('.bt-session-menu .menu-foot').getBoundingClientRect().top + 1;
+      })()`);
+      assert.ok(last, `${w}×${h}: the last entry above the foot`);
+      await b.page.eval(`document.querySelector('.bt-session-head .bt-session-more-btn').click(); true`);
+      await b.page.waitFor(`!document.querySelector('.bt-session-menu')`, 'the menu closed');
     }
   } finally {
     await b.close();

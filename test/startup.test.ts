@@ -244,3 +244,11 @@ test('a container whose copy of Claude Code is downloading, or could not be, blo
   assert.equal(deriveStartup(input({ engine: engine({ source: 'path', ok: false, pathFailed: 'broken' }), sdkDownload: 'failed' })).code, 'engine-download-failed');
   assert.equal(deriveStartup(input()).code, 'ready-account', 'without a copy to wait for (desktop), as before');
 });
+
+test('covering keys and addresses is quick on a long run without spaces, and covers the same', () => {
+  const at = performance.now();
+  for (const run of ['A'.repeat(20_000), 'a-'.repeat(10_000)]) assert.equal(redactDetail(run), run.slice(0, 4000));
+  assert.ok(performance.now() - at < 1000);
+  assert.equal(redactDetail('a@b.co+d@e.test --api-key=abc x-my-secret: abc ñpassword=abc "auth_token": "abc"'),
+    '[correo][correo] --api-key=… x-my-secret: … ñpassword=… "auth_token": "…"');
+});

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useId, useState } from 'preact/hooks';
 import { toolTitle } from '../tool-tag.ts';
 import type { ComponentChildren } from 'preact';
 import { t, inboxOrigin, openSession, appState, now } from '../store.ts';
@@ -6,10 +6,13 @@ import { Button, Field, Input, StatusBadge, TextArea, badgeTone } from '../desig
 import { api, type AskAnswer } from '../api.ts';
 import { showToast } from '../toast.ts';
 import { relativeTo, ago } from '../format.ts';
+import { askFields, assistantSays, battutaWords } from '../../../src/shared/ask-fields.ts';
+import { askReading, isLong, onlyInView, type AskReading } from '../ask-shown.ts';
 import { DesignIcon, type IconName } from '../design/Icon.tsx';
 import type { AskView } from '../../../src/shared/api.ts';
 import type { ChatItem } from '../../../src/shared/chat.ts';
-import { fileOf, isWebSearch, viewOf, writesNew } from '../../../src/shared/tool-view.ts';
+import { markHidden } from '../../../src/shared/hidden-text.ts';
+import { fileOf, isWebSearch, shortTitle, viewOf, writesNew } from '../../../src/shared/tool-view.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { lettersOn } from '../ui-prefs.ts';
 import { sessionById } from '../sessions.ts';
@@ -26,8 +29,6 @@ export const questionsOf = (ask: Pick<AskView, 'input'>): Question[] => (Array.i
 export const planOf = (ask: Pick<AskView, 'input'>): string => String(ask.input.plan ?? '');
 
 const MAIN_FIELD = ['command', 'file_path', 'notebook_path', 'url'] as const;
-/** Shown elsewhere: the description is the card's sentence. */
-const QUIET = new Set(['description']);
 /** A field said in words instead of its raw key. */
 const FIELD_WORD: Record<string, Key> = { content: 'ask.field.content' };
 
@@ -71,9 +72,10 @@ export const askIcon = (kind: AskView['ask']): IconName => (kind === 'permission
 /**
  * What the call wants, in one sentence: its own description, or what it does with what. `fileName`:
  * a file outside the session's folder by its name only and marked as outside, where the card is not
- * beside it (Hoy, an IDE row).
+ * beside it (Hoy, an IDE row). `own`: Battuta's own sentence, where the permission is answered: there
+ * the assistant's description is said apart, as its words (`AskSaid`), never in the place of the order.
  */
-export function askPhrase(ask: Pick<AskView, 'ask' | 'toolName' | 'input' | 'toolCall' | 'source' | 'sources'>, cwd: string, o: { fileName?: boolean } = {}): string {
+export function askPhrase(ask: Pick<AskView, 'ask' | 'toolName' | 'input' | 'toolCall' | 'source' | 'sources'>, cwd: string, o: { fileName?: boolean; own?: boolean } = {}): string {
   const tr = t.value;
   if (ask.sources) {
     const read = ask.sources.flatMap((g) => g.sources);
@@ -88,7 +90,7 @@ export function askPhrase(ask: Pick<AskView, 'ask' | 'toolName' | 'input' | 'too
   const v = viewOf({ name: ask.toolName, toolCall: ask.toolCall });
   // A subagent's call says whose it is (OpenCode's).
   const by = v.detail?.byAgent;
-  const what = callPhrase(v, cwd, ask.toolName, !!o.fileName);
+  const what = markHidden((o.own && battutaWords(ask)) || callPhrase(o.own ? { ...v, detail: { ...v.detail, description: undefined } } : v, cwd, ask.toolName, !!o.fileName));
   return by ? tr('ask.byAgent', { agent: by, what }) : what;
 }
 
@@ -149,34 +151,69 @@ function planSteps(rest: string): string[] | null {
   return lines.map((l) => l.replace(/^\s*(\d+[.)]|[-*])\s+/, ''));
 }
 
+/** What the assistant says a call is for, as its words: they may not be what the order does. `short`: in one line. */
+export function AskSaid({ ask, short }: { ask: Pick<AskView, 'toolName' | 'input' | 'toolCall'>; short?: boolean }) {
+  const said = assistantSays(ask);
+  return said ? <p class="wait-phrase">{t.value('ask.says', { what: markHidden(short ? shortTitle(said) : said) })}</p> : null;
+}
+
+/** What to know before allowing: an order that is long (its box may scroll), one with characters that do not show, or none said. */
+export function AskWarnings({ reading }: { reading: AskReading }) {
+  const tr = t.value;
+  return (
+    <>
+      {reading.hidden && <p class="danger-line">{tr('ask.hidden')}</p>}
+      {reading.noOrder && <p class="danger-line">{tr('ask.noOrder')}</p>}
+      {reading.long && <p class="ask-long">{tr('ask.long', { n: reading.chars.toLocaleString(appState.value?.lang ?? 'es') })}</p>}
+    </>
+  );
+}
+
 /**
  * What the call wants to do, in full: nothing is approved blind. The main field big
  * (a command on dark in the chat, as a light chip in Te toca), then every other field; a disabled
- * sandbox in red.
+ * sandbox in red. Characters that do not show are marked where they are.
  */
-export function AskInput({ ask, cwd, light, named }: { ask: Pick<AskView, 'toolName' | 'input'>; cwd: string; light?: boolean; named?: string | null }) {
+export function AskInput({ ask, cwd, light, named }: { ask: Pick<AskView, 'toolName' | 'input' | 'toolCall'>; cwd: string; light?: boolean; named?: string | null }) {
   const i = ask.input;
   const main = MAIN_FIELD.find((k) => typeof i[k] === 'string');
   const fileMain = main === 'file_path' || main === 'notebook_path';
   // The path the sentence already says is not said twice.
   const pathSaid = !!named && fileMain && i[main] === named;
-  const rest = Object.entries(i).filter(([k, v]) => k !== main && !QUIET.has(k) && v !== undefined && v !== null && v !== '');
+  const rest = askFields(ask).filter(([k]) => k !== main);
+  const viewOnly = onlyInView(ask);
+  // A box that scrolls is reached with the keyboard.
+  const chip = (text: string) => <code class="code-chip" tabIndex={isLong(text) ? 0 : undefined}>{markHidden(text)}</code>;
+  const order = (text: string) => (light ? chip(text)
+    : <pre class="code mono" role="group" aria-label={t.value('ask.order')} tabIndex={0}>{markHidden(text)}</pre>);
   return (
     <div class="ask-input">
       {i.dangerouslyDisableSandbox === true && <p class="danger-line">{t.value('ask.noSandbox')}</p>}
-      {main === 'command' && (light ? <code class="code-chip">{String(i.command)}</code> : <pre class="code mono">{String(i.command)}</pre>)}
-      {fileMain && !pathSaid && <code class="code-chip">{relativeTo(cwd, String(i[main]))}</code>}
-      {main === 'url' && <code class="code-chip">{String(i.url)}</code>}
+      {main === 'command' && order(String(i.command))}
+      {fileMain && !pathSaid && chip(relativeTo(cwd, String(i[main])))}
+      {main === 'url' && chip(String(i.url))}
+      {viewOnly && viewOnly !== named && order(viewOnly)}
       {rest.length > 0 && (
         <dl class="ask-fields">
           {rest.map(([k, v]) => (
             <div key={k}>
-              {FIELD_WORD[k] ? <dt class="meta">{t.value(FIELD_WORD[k])}</dt> : <dt class="meta mono">{k}</dt>}
-              <dd>{typeof v === 'string' && !v.includes('\n') && v.length < 80 ? <code class="code-chip">{v}</code> : <pre class="code mono small">{typeof v === 'string' ? v : JSON.stringify(v, null, 2)}</pre>}</dd>
+              {FIELD_WORD[k] ? <dt class="meta">{t.value(FIELD_WORD[k])}</dt> : <dt class="meta mono">{markHidden(k)}</dt>}
+              <dd>{typeof v === 'string' && !v.includes('\n') && v.length < 80 ? <code class="code-chip">{markHidden(v)}</code> : <pre class="code mono small" tabIndex={0}>{markHidden(typeof v === 'string' ? v : JSON.stringify(v, null, 2))}</pre>}</dd>
             </div>
           ))}
         </dl>
       )}
+    </div>
+  );
+}
+
+/** «Permitir siempre» with what it will let through written under it: never only in a tooltip. */
+export function RuleButton({ rule, tip, ariaLabel, link, onClick, children }: { rule: string; tip: string; ariaLabel?: string; link?: boolean; onClick: () => void; children: ComponentChildren }) {
+  const id = useId();
+  return (
+    <div class="rule-any">
+      <Button wrap class="rule-btn" type="button" {...(link ? { variant: 'link' as const, size: 'sm' as const } : {})} tip={markHidden(tip)} ariaLabel={ariaLabel} ariaDescribedby={id} onClick={onClick}>{children}</Button>
+      <span class="mono rule-scope" id={id} tabIndex={isLong(rule) ? 0 : undefined}>{markHidden(rule)}</span>
     </div>
   );
 }
@@ -303,6 +340,8 @@ export function AskActions({ sessionId, cwd, ask, place, onDone }: { sessionId: 
   if (ask.ask === 'question') {
     return (
       <WaitBody>
+        {/* The chat's card says it in its head; several say each its own. */}
+        {place !== 'chat' && questionsOf(ask).length === 1 && <p class="wait-phrase">{askPhrase(ask, cwd)}</p>}
         <QuestionForm sessionId={sessionId} ask={ask} onDone={onDone} />
         <span class="meta">{tr('ask.questionFoot', { n: Math.min(9, (questionsOf(ask)[0]?.options ?? []).length) })}</span>
       </WaitBody>
@@ -336,27 +375,27 @@ export function AskActions({ sessionId, cwd, ask, place, onDone }: { sessionId: 
     const answer = (allow: boolean) => send(sessionId, ask, { kind: 'permission', decision: allow ? 'allow' : 'deny' }, allow ? OUT.source : OUT.deny, onDone);
     return <WaitBody><SourcesApproval groups={ask.sources} answer={answer} /></WaitBody>;
   }
-  // Only the chat's card says the file in its sentence; Te toca's details have no sentence, so there it stays.
-  const named = place === 'chat' ? namedFile(ask) : null;
+  const named = namedFile(ask);
   return (
     <WaitBody>
+      {/* The chat's card says it in its head. */}
+      {place !== 'chat' && <p class="wait-phrase">{askPhrase(ask, cwd, { own: true })}</p>}
+      <AskSaid ask={ask} />
       <AskInput ask={ask} cwd={cwd} light={place !== 'chat'} named={named} />
+      <AskWarnings reading={askReading(ask)} />
       <OutsideNote outside={ask.outside} named={named} />
       <div class="actions">
         <Button variant="danger" type="button" onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'deny' }, OUT.deny, onDone)}>{tr('ask.deny')}</Button>
         <Button variant="primary" type="button" onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'allow' }, OUT.allow, onDone)}>{tr('ask.allowOnce')}</Button>
         {ask.rule && (
-          <Button wrap class="rule-btn" type="button" tip={tr('ask.alwaysRule', { rule: ask.rule })} onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'always' }, OUT.always, onDone)}>
-            {tr('ask.allowAlwaysThis')}<span class="mono rule-text">{ask.rule}</span>
-          </Button>
+          <RuleButton rule={ask.rule} tip={tr('ask.alwaysRule', { rule: ask.rule })} onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'always' }, OUT.always, onDone)}>
+            {tr('ask.allowAlwaysThis')}
+          </RuleButton>
         )}
         {ruleAny && (
-          <div class="rule-any">
-            <Button wrap class="rule-btn" type="button" tip={tr('ask.alwaysArgsRule', { rule: ruleAny.prefix })} ariaLabel={tr('ask.alwaysArgsRule', { rule: ruleAny.prefix })} onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'always-any' }, OUT.alwaysAny, onDone)}>
-              {tr('ask.allowAlwaysArgs')}
-            </Button>
-            <span class="mono rule-scope">{ruleAny.prefix}</span>
-          </div>
+          <RuleButton rule={ruleAny.prefix} tip={tr('ask.alwaysArgsRule', { rule: ruleAny.prefix })} ariaLabel={tr('ask.alwaysArgsRule', { rule: ruleAny.prefix })} onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'always-any' }, OUT.alwaysAny, onDone)}>
+            {tr('ask.allowAlwaysArgs')}
+          </RuleButton>
         )}
         {ask.acceptEdits && <Button wrap class="rule-btn" type="button" onClick={() => void send(sessionId, ask, { kind: 'permission', decision: 'accept-edits' }, OUT.edits, onDone)}>{tr('ask.acceptEdits')}</Button>}
         {/* A trial has no box to write in and nothing to open: there, its buttons are the only answer. */}
@@ -371,7 +410,7 @@ export function AskCard({ sessionId, cwd, ask, onDone }: { sessionId: string; cw
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
   return (
-    <WaitCard icon={askIcon(ask.ask)} tone="attn" class="in-chat" title={<strong class="wait-kind">{tr(`ask.kind.${ask.ask}`)}</strong>} meta={ago(lang, ask.createdAt, now.value)} phrase={askPhrase(ask, cwd)}>
+    <WaitCard icon={askIcon(ask.ask)} tone="attn" class="in-chat" title={<strong class="wait-kind">{tr(`ask.kind.${ask.ask}`)}</strong>} meta={ago(lang, ask.createdAt, now.value)} phrase={askPhrase(ask, cwd, { own: true })}>
       <AskActions sessionId={sessionId} cwd={cwd} ask={ask} place="chat" onDone={onDone} />
     </WaitCard>
   );

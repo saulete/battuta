@@ -4,7 +4,7 @@ import { useRef } from 'preact/hooks';
 import { DesignIcon } from '../design/Icon.tsx';
 import { Button, ColumnSearch, GroupHead, GroupHeading, ListColumn, ListRow, ProjectAvatar } from '../design/primitives.tsx';
 import { InactiveArchiveButton } from './InactiveArchive.tsx';
-import { placeName, projects, projectsPending } from '../sessions.ts';
+import { placeName, projects, projectsPending, sessionsWaiting, workingNow } from '../sessions.ts';
 import { appOfProject } from '../app-kit/shown.ts';
 import {
   FILTER_SHOWN, columnProjects, filterHits, groupName,
@@ -19,13 +19,16 @@ const dot = (tone: DotTone, pulse: boolean) => (
   <span class={`bt-sc-dot bt-inbox-dot bt-inbox-dot--${tone}${pulse ? ' is-pulse' : ''}`} aria-hidden="true" />
 );
 
-/** «2 activas», «1 te espera», «3 recientes»: what a project's head says. */
+/** «2 trabajando · 1 sesión te espera»: the two numbers, in the words of every other place. */
+const countWords = (working: number, waiting: number): string[] => [
+  ...(working > 0 ? [t.value(working === 1 ? 'sessions.room.workingOne' : 'sessions.room.workingN', { n: working })] : []),
+  ...(waiting > 0 ? [t.value(waiting === 1 ? 'sessions.waitingOne' : 'sessions.waitingN', { n: waiting })] : []),
+];
+
+/** What a project's head says: what works and what waits there (a child too, maybe deep down), or its recent ones. */
 function projectCount(p: ColumnProject): string {
   const tr = t.value;
-  const parts: string[] = [];
-  if (p.live > 0) parts.push(tr(p.live === 1 ? 'sessions.activeOne' : 'sessions.activeN', { n: p.live }));
-  // What waits is said on the head, always: a child waits in its tree, maybe deep down or folded away.
-  if (p.waiting > 0) parts.push(tr(p.waiting === 1 ? 'sessions.waitingOne' : 'sessions.waitingN', { n: p.waiting }));
+  const parts = countWords(p.working, p.waiting);
   if (p.live === 0 && p.recents > 0) parts.push(tr(p.recents === 1 ? 'sessions.recentOne' : 'sessions.recentN', { n: p.recents }));
   return parts.join(' · ');
 }
@@ -203,11 +206,7 @@ export function SessionsColumn({ level = 1, above, onOpen = goTo, chosenProject 
   const list = columnProjects();
   const { total } = q ? filterHits(q) : { total: 0 };
   const live = list.reduce((n, p) => n + p.live, 0);
-  const waiting = list.reduce((n, p) => n + p.waiting, 0);
-  const summary = [
-    live > 0 ? tr(live === 1 ? 'sessions.activeOne' : 'sessions.activeN', { n: live }) : '',
-    waiting > 0 ? tr(waiting === 1 ? 'sessions.waitingOne' : 'sessions.waitingN', { n: waiting }) : '',
-  ].filter(Boolean).join(' · ');
+  const summary = countWords(workingNow().count, sessionsWaiting.value.length).join(' · ');
   // Always there, so a screen reader hears each change, the first find and the emptying too.
   const said = !q ? '' : total === 0 ? tr('sessions.filterNone')
     : total > FILTER_SHOWN ? tr('sessions.filterCapped', { n: FILTER_SHOWN, total })

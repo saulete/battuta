@@ -710,12 +710,16 @@ ahí, la usa tal cual. Si `~/Battuta` es la propia carpeta de Battuta (en un Mac
 `git clone` en `~/battuta` es la misma carpeta) o un repositorio git, usa `~/Battuta-workspace`. Se puede mover o quitar después, y si lo quitas, la tarjeta de Proyectos lo
 crea otra vez con un clic. Un Mi Espacio de antes se queda con su nombre y su carpeta.
 
-La primera vez, Battuta deja también en Mi Espacio unas tareas de **Primeros pasos**: configurar
-Battuta (tu asistente y sus modelos, el correo y los avisos, cada una solo si su módulo está
-encendido), crear tu primer proyecto, pedir tu primera rutina y probar una receta con algo tuyo.
-Cada una lleva sus pasos y el enlace a la pantalla exacta; las de rutina y receta se empiezan con
-«Lanzar sesión» y la sesión pregunta lo que falte, lo prueba una vez y te lo propone. Se marcan a mano y
-se crean una sola vez: una que borres no vuelve.
+La primera vez, Te toca enseña unos **Primeros pasos**, en este orden: pedir algo tuyo (con cuatro
+ejemplos que se escriben en la caja, sin enviarse), crear un proyecto, conectar tu correo, encender los
+avisos y pedir una rutina; los de un módulo apagado no salen. Cada uno abre su pantalla y se marca
+solo cuando ya está hecho: hay algo pedido (ni el ejemplo ni una rutina cuentan), un proyecto tuyo
+aparte de Mi Espacio y el de ejemplo, una cuenta de correo, los avisos encendidos o una rutina. Hechos
+todos, se van. **Quitar** los quita de Te toca, solo para ti, y **Ver los pasos** abre la guía entera,
+que está siempre en Ajustes › Acerca de › **Primeros pasos**: qué es cada cosa, cómo se hace, ideas para
+pedir, tu asistente y sus modelos, probar una receta y el botón para volver a mostrarlos en Te toca. Si
+vienes de una versión que dejaba tareas de «Primeros pasos» en Mi Espacio, siguen en Tareas como
+estaban; mientras quede una abierta, Te toca enseña también los pasos nuevos.
 
 Cada proyecto puede tener una **descripción** en Markdown, arriba en su página: se escribe desde «⋯» ›
 «Descripción…», con vista previa. Battuta la guarda entre sus datos, nunca en la carpeta del
@@ -723,8 +727,9 @@ proyecto. Mi Espacio y el proyecto demo traen la suya; si la vacías, se queda v
 
 En un ordenador, una instalación nueva empieza **sin herramientas de desarrollo** y no lo pregunta: al
 abrir un proyecto con git se ofrecen (lo cuenta más abajo). En un servidor, quien lo instala contesta
-después de esa pantalla **¿Necesitas herramientas de desarrollo?** (la terminal, git y una copia aparte para
-cada sesión). «Sí» las enciende y «No» las deja apagadas. Es solo el punto de partida de los módulos;
+después de esa pantalla **¿Necesitas herramientas de desarrollo?** con lo que
+cambia en cada respuesta: «Sí, programo» añade la terminal, git y una copia aparte para cada sesión;
+«No, trabajo con documentos» las deja apagadas. Es solo el punto de partida de los módulos;
 después puedes encender y apagar piezas en Ajustes › Módulos, que dice de cuál partiste («Con
 herramientas de desarrollo», «Sin herramientas de desarrollo» o «Personalizado» si cambiaste algo).
 Manda el módulo: lo que necesita git, worktrees o una terminal se va con el suyo, y nada lo enciende
@@ -768,14 +773,18 @@ en tu idioma, con los nombres de los ficheros también en tu idioma, y un `LEEME
 En la lista se llama «Proyecto demo». Sin la casilla, o con «Ahora no», no crea nada. Cada persona responde
 por sí misma, y quien ya usaba Battuta antes no recibe la pregunta: lo tiene en Recetas y en Ajustes.
 
-Para empezar, pulsa **Nueva sesión**, elige una carpeta y escribe. La sesión se abre en esa carpeta,
+Para empezar, pulsa **Nueva sesión** y escribe. El proyecto ya está elegido: el que tienes delante o,
+si no vienes de ninguno, el último en el que empezaste una sesión (la primera vez, Mi Espacio). El
+botón lo dice («Empezar en ventas») y se cambia en la misma caja. La sesión se abre en esa carpeta,
 con su propio chat, sus permisos y su coste.
 
 ## El día a día
 
 - **Te toca** reúne lo que espera por ti en tres bloques. **Te esperan**: un permiso, una pregunta,
   un plan, un fallo; cada fila abre una ficha a la derecha con lo que pide, lo que dijo la última
-  vez, lo que dejó y «Ver en el chat →»; se contesta en la ficha y la sesión sigue. Cada fila dice
+  vez, lo que dejó y «Ver en el chat →»; se contesta en la ficha y la sesión sigue. Al contestar se
+  abre sola la siguiente que espera, y con ninguna vuelve Hoy; durante un instante la ficha nueva no
+  acepta respuestas, para que una tecla o un clic de más no conteste otra cosa. Cada fila dice
   a la derecha qué te toca hacer (Contestar, Arreglar, Decidir o Ver), y van en ese
   orden: arriba siempre lo que tiene una sesión parada. **Para ver**: lo que está listo, como una
   sesión que terminó, el informe que dejó una rutina o un documento que te enseñó una sesión (dentro
@@ -807,13 +816,15 @@ con su propio chat, sus permisos y su coste.
   líneas: **Correo importante** (remitente, asunto y hora; nunca el
   cuerpo, y mirarlo aquí no lo marca como leído), **Trabajando ahora**, **Lo próximo** (rutinas y
   mensajes de hoy y mañana) y **Entregado desde ayer**. Un bloque vacío no sale, ni el de un módulo
-  apagado. Mientras queden primeros pasos abiertos, debajo va **Primeros pasos · n de 4**: su barra,
-  el primero que falta con su línea y un botón que abre la tarea, y **Ver los pasos**, que lleva a
-  Tareas filtrada por Mi Espacio. No sale si no hay esos pasos o si todos están hechos o borrados;
-  con el acta, va debajo de «Ahora, con tus cosas:». Abajo está la caja de la Guía (⌘J). Si no
+  apagado. Mientras queden, debajo van tus **Primeros pasos · n de 5**: su barra, el primero que
+  falta con su línea y **Empezar**, que abre su pantalla, **Ver los pasos** (la guía entera, en Ajustes ›
+  Acerca de) y **Quitar**; con el acta, van debajo de «Ahora, con tus cosas:». Abajo está la caja de la Guía (⌘J). Si no
   hay nada que esperar ni trabajar dice **Todo
   al día**, sin alarma; tras el ejemplo, **Tu primera acta está lista**, con el enlace a su
-  documento, aunque ya hayas visto la sesión del acta. En el móvil la lista sigue primero, con una
+  documento, aunque ya hayas visto la sesión del acta. Sin ningún
+  asistente listo dice **Falta tu asistente**, con los mismos botones que Nueva sesión para tener uno. En
+  el móvil la lista sigue primero: con tres filas o menos, Hoy va debajo; con más, una línea de resumen
+  encima cuyas partes llevan a su bloque o a su sección, y «Primeros pasos n/5» cuando quedan.
   línea de resumen encima cuyas partes llevan a su bloque o a su sección, y «Primeros pasos n/4»
   cuando quedan.
 - **Una sola caja para escribir:** la misma en Nueva sesión, en la portada de un proyecto, en la
@@ -821,7 +832,7 @@ con su propio chat, sus permisos y su coste.
   esfuerzo, permisos) para Claude Code y para OpenCode. Cada mensaje admite hasta 10 ficheros de
   50 MB, y la caja lo dice junto a los ficheros en cuanto adjuntas uno. Al lanzar pregunta «¿Qué
   necesitas?», arriba dice dónde (proyecto, motor, main o worktree, y a qué sesión responde, solo si
-  hay alguna abierta a la que pueda responder) y abajo pone «✦ Empezar»; en una sesión, «Enviar».
+  hay alguna abierta a la que pueda responder) y abajo pone «✦ Empezar en» y el proyecto; en una sesión, «Enviar».
   Si falta un proyecto o el texto, «Empezar» está apagado y la caja dice qué falta. Debajo, una línea
   dice «Enter envía · Mayús+Enter, línea nueva» (y «· Esc para» mientras trabaja); los demás atajos
   están en Ajustes › Atajos. Esc con un menú
@@ -851,10 +862,14 @@ con su propio chat, sus permisos y su coste.
   Las sugerencias solo salen de los proveedores que tengas configurados y del asistente de la pestaña;
   un modelo que no exista en sus catálogos no se propone, y nada se cambia sin que lo elijas.
 - **Correo**, una sección propia en la barra lateral y en la paleta, reúne las cuentas conectadas.
+  Mientras no haya ninguna, dice qué es, y **Añadir cuenta** abre directamente el alta.
   En el móvil ocupa el hueco de Entregables, que pasa a «Más». Es un cliente de correo: a la
   izquierda, la columna de carpetas con el selector **Todas las cuentas**; a la derecha, una hoja
   con las pestañas **Todos · Importantes · Normales · Boletines** y la lista debajo, a todo el
-  ancho. Abre en **Importantes**, y cada pestaña dice cuántos correos quedan sin leer; el selector
+  ancho. Abre en **Importantes**; si no hay modelo que clasifique el correo, o no hay nada importante
+  y sí hay otro correo, abre en **Todos**. El número de Correo en el menú es el de la pestaña en la
+  que abre. La pestaña que elijas se queda, y no cambia sola mientras la usas. Cada pestaña dice
+  cuántos correos quedan sin leer; el selector
   de cuentas dice también los de cada cuenta (sin contar el spam). Las carpetas son **Recibidos**
   (la bandeja, con la pestaña que elijas), **Destacados** (lo que lleva estrella, también lo
   archivado), **Borradores** (llega con la ventana de redactar), **Enviados**, **Todos los correos**
@@ -887,8 +902,8 @@ con su propio chat, sus permisos y su coste.
   línea: la casilla para elegirlo, la estrella, el remitente, el asunto con su primer fragmento en
   gris y la hora; lo no leído va en negrita. La estrella se pone o se quita con un clic, sin abrir
   el correo. La etiqueta de
-  clasificación (Importante, Normal, Boletín o Spam) solo aparece en **Todos**, donde la pestaña no
-  la dice; la de la cuenta, solo con **Todas las cuentas** y más de una cuenta. El motivo de la
+  clasificación (Importante, Boletín o Spam) solo aparece en **Todos**, donde la pestaña no
+  la dice; un correo normal no lleva ninguna en la lista, y al abrirlo lo dice y se puede cambiar. La de la cuenta, solo con **Todas las cuentas** y más de una cuenta. El motivo de la
   regla que la puso va en gris junto al asunto. La casilla abre la barra de abajo para
   **Archivar**, **Papelera**, **Mover a** una carpeta, **Clasificar como** o **Marcar como leído** o
   **no leído** varios a la vez;
@@ -943,7 +958,7 @@ con su propio chat, sus permisos y su coste.
   **Responder**. El correo con formato conserva sus tablas, colores, márgenes, tipografía y
   alineación de forma segura, y crece dentro del hilo para que solo haya un scroll en la pantalla. Un hilo de cinco mensajes o más lleva **Resumir el hilo**: solo pregunta al pulsarlo,
   y el recuadro guarda el resumen con el hilo («Resumir otra vez» cuando llega otro mensaje); sin
-  modelo de respuestas elegido te lleva a Ajustes › Correo. Leer el resumen no marca nada.
+  modelo de respuestas elegido, el recuadro lo dice y se elige ahí mismo. Leer el resumen no marca nada.
   **Comprobar**, un botón en la barra de la lista, aparte de la casilla de seleccionar, lee la cuenta elegida (o todas) en
   ese momento y dice cuántos mensajes llegaron o por qué no pudo. **Enviados** enseña lo que has
   mandado, con «Para» y quién lo envió; si el hilo tiene una respuesta tuya, el lector dice
@@ -986,10 +1001,10 @@ con su propio chat, sus permisos y su coste.
   columna enseña **Archivados en Battuta** (con **Mover ahora**) mientras quede alguno. Si al
   moverlos tu servidor falla un momento, no se pierde ninguno: siguen ahí y **Mover ahora** lo
   vuelve a intentar.
-  En el móvil se ve una cosa a la vez: la lista, la lectura a todo el ancho con las acciones abajo
-  (44 px) y las carpetas en el menú ☰; «‹ Recibidos» vuelve a la lista. Con el dedo no se enseñan
+  En el móvil se ve una cosa a la vez: la lista, la lectura a todo el ancho con **Responder** y
+  **Responder a todos** abajo (44 px) y el resto de las acciones arriba, y las carpetas en el menú ☰; «‹ Recibidos» vuelve a la lista. Con el dedo no se enseñan
   los números de las teclas junto a las etiquetas.
-  **Redactar**, arriba de la columna de carpetas (en el móvil, un botón flotante), abre abajo a la
+  **Redactar**, arriba de la columna de carpetas (en el móvil, un botón flotante sobre la lista), abre abajo a la
   derecha la ventana de un mensaje nuevo, con «–» para plegarla, «⤢» para agrandarla y «×» para
   cerrarla; en el móvil ocupa la pantalla. Elige **Desde** (la cuenta o uno de sus alias), escribe
   **Para** y, si los pulsas, **Cc** y **Cco**, el asunto y el texto. Sobre el texto hay una barra
@@ -1002,7 +1017,8 @@ con su propio chat, sus permisos y su coste.
   en «···», con **Incluir el mensaje citado** encendido: un clic lo quita. Mientras escribes, el borrador
   se guarda en la carpeta Borradores de tu cuenta unos segundos después de dejar de escribir, y la
   ventana dice «Guardado en Borradores · 10:51» o «Solo en Battuta»; cerrarla con texto o con
-  ficheros lo deja ahí.
+  ficheros lo deja ahí. Plegarla, ir a otra sección o cerrar la pestaña guarda antes lo que falte, y si
+  no se puede guardar, la «×» no la cierra: lo dice y tu texto sigue en la ventana.
   **Adjuntar** (el clip, o arrastrando ficheros a la ventana) suma ficheros hasta el tope que
   admite tu servidor (25 MB por mensaje si no lo dice), que está a la vista junto al botón; si uno
   no cabe, la ventana lo dice antes de subirlo. Cada uno se ve como una etiqueta con su tamaño y
@@ -1016,7 +1032,8 @@ con su propio chat, sus permisos y su coste.
   modelo de respuestas. Las instrucciones no hacen falta: sin nada escrito, escribe con lo que se
   sabe (en una respuesta, leyendo el hilo y contestándolo; el texto del correo le llega como dato,
   nunca como orden), y lo que no sabe lo deja entre corchetes o lo pregunta en una línea. Sin modelo
-  elegido, te lleva a Ajustes. En el correo
+  elegido, la ventana se queda abierta con tu texto guardado, lo dice y deja elegirlo ahí. Si ya
+  habías escrito algo, el aviso trae **Deshacer** para recuperarlo. En el correo
   abierto, **Responder** y **Responder a todos** (el remitente en Para y el resto en Cc, sin tus
   direcciones ni tus alias y sin repetir a nadie) abren esa misma ventana con la respuesta ya puesta
   y el clip; **Reenviar** cita el original con sus cabeceras y trae sus adjuntos, que puedes quitar.
@@ -1051,7 +1068,7 @@ con su propio chat, sus permisos y su coste.
   **Enviar con la principal**, que es otro clic. En Gmail, un alias que no esté verificado en «Enviar
   como» puede salir con la dirección principal sin error. Si no se sabe si salió, te pide mirar
   Enviados en vez de reintentar. **Preparar borrador** pide al modelo de respuestas un texto para que
-  lo revises en esa ventana (sin modelo elegido, te lleva a Ajustes › Correo). Cuando llega un
+  lo revises en esa ventana (sin modelo elegido, se elige en la propia ventana). Cuando llega un
   importante y hay modelo, Battuta deja un **borrador de respuesta** en el correo: **Enviar**,
   **Editar** (lo abre en la ventana y se envía lo que dejes), **Lo contesto yo** o **Descartar**. Nada se
   envía solo. Los borradores están también en la carpeta **Borradores de tu cuenta**: el automático
@@ -1170,7 +1187,7 @@ con su propio chat, sus permisos y su coste.
   correo nuevo, no a la clasificación ni a los borradores. En **Respuestas** eliges el modelo de los borradores («Ninguno: sin borradores automáticos» de
   serie; los gratuitos van marcados y no se eligen solos), escribes tus instrucciones (tono, firma) y
   apagas o enciendes los borradores automáticos de los importantes; en su Avanzado, cuántos borradores
-  por remitente y hora, la espera tras una ráfaga y el tope diario de tokens. Los permisos del buzón llegan después, en su sitio.
+  por remitente y hora, la espera tras una ráfaga y el tope diario de tokens.
 - **Lo programado** (las rutinas, también las de la nube, los mensajes programados y las tareas
   programadas de las sesiones) está en un solo sitio, Automatizar › Rutinas, en Hoy, Próximos días,
   Más adelante y En pausa. Cuando Te toca está vacío dice qué viene y lleva allí. Los mensajes y las
@@ -1289,27 +1306,32 @@ con su propio chat, sus permisos y su coste.
   solo propone sobre las tareas de su proyecto o sobre la suya (actual o de origen), aunque el
   proyecto de esa tarea haya cambiado; nunca sobre las de otro proyecto.
   Abre una tarea con el título de su fila en la tabla o con el de su tarjeta en el tablero. El panel
-  abre en lectura: proyecto, asistente, modelo, Cuándo, etapa, sesión, el encargo y el criterio completos
-  (en Markdown, con sus enlaces) e historial con la acción, quién y cuándo. Una edición del título,
-  el encargo o el criterio guarda el texto de antes y el de después: en el historial completo,
+  abre en lectura: proyecto, Cuándo, etapa, sesión, el encargo y el criterio completos (en Markdown, con
+  sus enlaces) y, plegados, **Avanzado** (asistente, modelo y dónde trabaja; lo que no es lo de serie se
+  lee sin abrirlo) e **Historial**, uno solo y entero, con lo que pasó, quién y cuándo. Una edición del título,
+  el encargo o el criterio guarda el texto de antes y el de después: en el historial,
   **Ver cambios** los enseña lado a lado y **Recuperar el anterior** vuelve a poner el de antes, como
   cualquier otra edición (si alguien lo cambió mientras tanto, se avisa y no se pisa). Las ediciones
   de antes de esto no guardaron el texto y se ven como siempre. **Editar**, o pulsar un
   campo, muestra los formularios, con **Guardar** y **Cancelar**. El proyecto, el asistente, el modelo,
-  el encargo y el criterio se cambian en Por empezar; Cuándo, en cualquier etapa abierta. El **título**
+  el encargo y el criterio se cambian en Por empezar (el modelo, con el mismo selector que en una sesión,
+  y «El de por defecto» lo quita; **Otro modelo**, debajo, admite el identificador de uno que no salga
+  ahí); Cuándo, en cualquier etapa abierta. El **título**
   también se edita en el formulario, con su etiqueta y su foco; si lo dejas vacío o pasa del máximo,
   el aviso se anuncia y el foco sigue en el campo. **Guardar** manda solo lo que cambiaste: si otra
   pestaña o una sesión cambió ese mismo campo mientras editabas, no se pisa; el panel lo avisa,
   recarga la tarea y deja lo que escribiste en el campo, para guardarlo otra vez encima o copiarlo.
-  Lo mismo hace `update_task` con una sesión que manda lo que leyó (`before`). Con un proyecto
-  elegido —una tarea personal sin proyecto no lanza sesión— pulsa **Empezar**: se abre una sesión
+  Lo mismo hace `update_task` con una sesión que manda lo que leyó (`before`). **Lanzar sesión**
+  abre una sesión en el proyecto de la tarea; si no tiene, un menú pregunta en cuál, con Mi Espacio
+  primero, y al elegirlo la lanza. Queda
   enlazada a la tarea y la primera vuelta lleva el encargo y el criterio. Cuando el
   asistente llama a `deliver_task`, la tarea **no pasa a revisión por sí sola**: guarda la entrega y sigue
   en su etapa, con el resumen y los entregables visibles en la tabla y en el panel, hasta que alguien
   la complete. Va a **En revisión** solo si la sesión lo pide con `deliver_task({ …, review: true })`,
   si pulsas **Pasar a revisión**, o si la tarea la empezaste tú con **Empezar**; una tarea que tomó o
   empezó una sesión se queda en marcha. Allí, o en el panel, **Aceptar** la da por hecha y cierra su
-  sesión. En Tareas, **Marcar hecha** llega a lo mismo sin aceptar y conservando la entrega; la ficha de
+  sesión. En la página de una tarea en revisión, la entrega va lo primero, con **Aceptar** y **Pedir
+  cambios** debajo. En Tareas, **Marcar hecha** llega a lo mismo sin aceptar y conservando la entrega; la ficha de
   Te toca solo ofrece Aceptar, con esa frase, y nombra el proyecto, no su carpeta. **Pedir cambios** se
   activa al escribir el motivo (la ficha lo dice) y devuelve la tarea a la misma sesión con ese motivo (si esa sesión ya no puede, se abre una nueva con el encargo y
   la entrega anterior) y **Descartar** la aparta conservando su historial y cierra la sesión. Si acaba sin entrega, la tarjeta dice **Sin entregar**, también tras pedir cambios y al cerrar la
@@ -1326,7 +1348,7 @@ con su propio chat, sus permisos y su coste.
   propio asistente, encargo, criterio, sesión y revisión. La **tarea principal** no lanza sesión: enseña su progreso («2/5 subtareas»), se cierra a
   mano con **Marcar hecha** y no tiene una revisión final; con subtareas no se quita, se descarta. Una
   tarea principal **sin proyecto** también admite subtareas como lista de pasos: se marcan hechas a
-  mano y Empezar pide un proyecto. Si la principal recibe un proyecto, sus subtareas sin sesión lo heredan, en cualquier etapa; si
+  mano, y lanzar una pregunta en qué proyecto. Si la principal recibe un proyecto, sus subtareas sin sesión lo heredan, en cualquier etapa; si
   alguna ya tiene sesión, no se cambia. Cada subtarea
   necesita su espacio: con git y Worktrees y Control de versiones encendidos, su propio worktree de
   Battuta; si no, la carpeta del proyecto, y dos subtareas sin worktree la comparten. El panel dice
@@ -1358,7 +1380,9 @@ con su propio chat, sus permisos y su coste.
   nombre de la sesión (pulsa en él para cambiarlo), su estado y, a la derecha, la acción que toca, ⓘ
   y «···». Debajo, en pequeño, el asistente, el modelo, dónde trabaja y a quién responde, y a la
   derecha las pestañas. El nombre no desaparece nunca: si falta sitio se acortan antes los datos de
-  abajo y el proyecto, y un nombre muy largo se corta con «…» (entero al pasar el ratón). Si el chat
+  abajo y el proyecto, y un nombre muy largo se corta con «…» (entero al pasar el ratón). En el móvil
+  el estado se lee entero salvo que sea muy largo, y «Buscar en el chat» está en «···». Una sesión
+  cerrada o archivada tiene «Retomar» encima del chat y en «···»; escribirle también la retoma. Si el chat
   queda muy estrecho (con el lienzo al lado o la ventana partida), las pestañas se juntan en un botón
   con el icono del panel abierto que despliega todas.
 - **Las pestañas de la sesión:** Ficheros, Terminal, Versiones, Automatizar e Instrucciones están
@@ -1368,17 +1392,19 @@ con su propio chat, sus permisos y su coste.
   tenías al cerrarla; su botón la despliega mientras tanto, sin cambiar lo que tienes guardado.
 - **Menús «···»:** una opción por línea. Lo que hay que saber de ella (por qué está apagada, si
   tiene coste) sale al pasar el ratón o al llegar con el teclado; en el móvil, al pulsar una
-  apagada te dice por qué. El de una sesión va en grupos, cada uno con su título: **Esta sesión**
-  (Renombrar, Fijar arriba, Programar un mensaje), **Trabajar con otras** (Que responda a otra sesión
-  y Coordinar, solo si hay otra sesión; «Puede crear sus ayudantes y contestar por ellas»; Convertir
-  en tarea), **Automatizar** y **Llevar a otro sitio** (la app de Claude, solo si el asistente la
-  tiene; la terminal, solo con su módulo). Al final, Cerrar (para lo que hace y se puede retomar),
-  Archivar (la cierra, sale de la lista y sigue en Archivadas) y Borrar (a la papelera de Battuta 7 días; solo
-  una sesión cerrada). En una pantalla táctil, sin tooltips, esas tres frases van escritas debajo de su
+  apagada te dice por qué. El de una sesión va en grupos, cada uno con su título:
+  «Para luego» y «Listo» arriba (solo si acabó y no lo habías mirado), **Esta sesión** (Renombrar, Fijar
+  arriba, Programar un mensaje), **Trabajar con otras** (Que responda a otra sesión y Coordinar, solo si
+  hay otra sesión; «Puede crear sus ayudantes y contestar por ellas»; Convertir en tarea),
+  **Automatizar** y **Llevar a otro sitio** (la app de Claude, solo si el asistente la tiene; la
+  terminal, solo con su módulo). Al pie, siempre a la vista aunque la ventana sea baja o estés en el
+  móvil, Cerrar (para lo que hace y se puede retomar), Archivar (la cierra, sale de la lista y sigue en Archivadas) y
+  Borrar (a la papelera de Battuta 7 días; solo una sesión cerrada). En una pantalla táctil, sin tooltips, esas tres frases van escritas debajo de su
   opción. Un lector de pantalla dice el título de cada grupo al entrar en él.
-- **Encima del chat** sale como mucho una franja que solo informa, «Terminó: míralo». Las que protegen
-  o explican por qué no puedes escribir (abierta también fuera, respuesta cortada, acabando fuera,
-  tope de mensajes, esperando sitio) salen siempre. La oferta de herramientas de desarrollo está en
+- **Encima del chat** solo salen franjas que piden algo o explican por qué no puedes escribir: un turno
+  que falló, una respuesta cortada, abierta también fuera, acabando fuera, tope de mensajes, esperando
+  sitio. Un turno que acabó bien no pone ninguna: ya lo estás leyendo, y al salir queda visto. Para
+  apartarlo a propósito, «Para luego» en «···». La oferta de herramientas de desarrollo está en
   la página del proyecto, y si las skills de Battuta no se cargaron lo dicen Estado y Recetas, no
   cada sesión.
 - **Detalles de la sesión:** el botón «Detalles» (ⓘ) de la cabecera del chat abre un panel a la derecha.
@@ -1418,9 +1444,10 @@ con su propio chat, sus permisos y su coste.
   Claude Code y con OpenCode. Una suelta dice también su proyecto y a quién responde; dentro de una
   coordinación, su proyecto solo si es otro. Las líneas se piden al abrir la sala y siguen en vivo mientras
   la tienes a la vista; las de una sesión de fuera se leen de nuevo cada pocos segundos.
-- **La que te espera** se contesta en la tesela, corta: un permiso dice qué quiere hacer y en qué, con
-  «Permitir una vez», «Denegar» y «Ver el chat» («Permitir siempre», pequeño, si la orden admite
-  regla); una pregunta de una sola respuesta con pocas opciones, sus opciones como botones; un plan,
+- **La que te espera** se contesta en la tesela, corta: un permiso dice qué quiere hacer, lo que el
+  asistente dice de ello y la orden, el fichero o la dirección de verdad, con «Denegar», «Permitir una
+  vez» y «Ver el chat» («Permitir siempre», pequeño y con su regla debajo, si la orden admite regla).
+  Una orden larga se lee entera en su caja, que se desplaza; una pregunta de una sola respuesta con pocas opciones, sus opciones como botones; un plan,
   sus primeras líneas con «Adelante con el plan». Lo más largo se contesta en el chat. La caja de abajo manda un
   mensaje a la sesión, como su propia caja; en la que te espera, escribir ahí es contestar otra cosa
   con tus palabras. Las sesiones de fuera no tienen caja (se contestan donde viven), ni las que están
@@ -1470,9 +1497,11 @@ con su propio chat, sus permisos y su coste.
   el suyo y dice «responde a X · proyecto».
 - **Plegar un proyecto:** la flecha de su cabecera lo pliega y lo despliega. Un proyecto sin nada vivo sale
   plegado en una línea («2 recientes»). Lo que pliegas o despliegas a mano se recuerda para ti. La
-  cabecera dice siempre lo que te espera («6 activas · 1 te espera»), también plegado, así que no se te
-  escapa. En «N activas» solo cuentan las sesiones que trabajan o esperan a la persona; las demás de
-  un equipo abierto no suman. «Te toca» y «te espera» son solo para lo que te pide algo (un permiso, una pregunta, un plan,
+  cabecera dice siempre lo que trabaja y lo que te espera («2 trabajando · 1 sesión te espera»), también
+  plegado, así que no se te escapa. «Trabajando» es lo que gasta ahora mismo, y es el mismo número
+  arriba, en el menú, en Te toca, en la sala y en cada proyecto; una tarea de fondo se dice aparte,
+  «En segundo plano». Donde solo se cuentan sesiones lo dice («4 sesiones te esperan»): Te toca suma
+  además rutinas y propuestas. «Te toca» y «te espera» son solo para lo que te pide algo (un permiso, una pregunta, un plan,
   un turno que falló o se cortó, una coordinadora en su tope): una sesión que acabó bien y no has
   mirado dice «para ver», en gris, y no cuenta, como en Te toca. La página del proyecto cuenta igual.
 - **Filtrar sesiones:** el campo de arriba de la columna deja solo las sesiones cuyo nombre contiene
@@ -1551,8 +1580,8 @@ con su propio chat, sus permisos y su coste.
   plegada, «Razonamiento ▸». Al desplegarla ves el texto entero, tal cual, con «Copiar». Si piensa
   entre dos órdenes seguidas, va dentro de su fila plegada, en su orden. Igual con Claude Code y con
   OpenCode; si el modelo no deja texto de su razonamiento, no sale nada.
-- **Buscar en el chat:** ⌘F (Ctrl+F en Windows y Linux), o la lupa de la cabecera (en una sesión de
-  fuera de Battuta, «Buscar en el chat» en su «···»), abre una barra encima del chat de la sesión que
+- **Buscar en el chat:** ⌘F (Ctrl+F en Windows y Linux), o la lupa de la cabecera (en el móvil y en una
+  sesión de fuera de Battuta, «Buscar en el chat» en su «···»), abre una barra encima del chat de la sesión que
   tienes delante. Busca en toda la conversación, sin fijarse en
   mayúsculas ni acentos, también en lo plegado (razonamiento, órdenes y su resultado) y en los
   mensajes más antiguos que aún no se ven. Dice cuántas hay («3 de 12»), resalta todas y salta a cada
@@ -1598,7 +1627,11 @@ con su propio chat, sus permisos y su coste.
   el momento actual. Si haces zoom, te desplazas hacia atrás o abres una ventana desde una tarjeta,
   tu vista se queda quieta y aparece «Ir a ahora» para volver. Cuando la sesión para, la vista se
   queda como está.
-- **Permisos, preguntas y plan:** la tarjeta de «Te toca» con sus opciones. La ruta del fichero sale
+- **Permisos, preguntas y plan:** la tarjeta de «Te toca» con sus opciones. En el chat, en la ficha de
+  Te toca, en la sala y en la campana sale lo mismo: lo que explica el asistente, dicho como suyo («El
+  asistente dice: …»), porque puede no ser lo que hace la orden; y la orden de verdad, entera. Una
+  orden larga avisa de que lo es y se desplaza dentro de su caja, y los caracteres que no se ven salen
+  marcados (`⟨U+200B⟩`). La ruta del fichero sale
   una vez, en la frase: relativa dentro de la carpeta de la sesión y entera fuera de ella, con la nota
   de que Historial no podrá deshacerlo; el texto que va a escribir sale como «Contenido». En el móvil
   los botones caben, uno por línea si hace falta. «Permitir siempre» se
@@ -1607,7 +1640,7 @@ con su propio chat, sus permisos y su coste.
   exactamente las mismas opciones (lo que empieza por `-`, con `--` incluido), solo si son una sola
   orden (nunca `;`, `&&`, `|`, `$(…)`, comillas invertidas, `>` ni saltos de línea) y los argumentos
   sueltos no son una ruta absoluta, `~`, `..` ni llevan `=`; una opción nueva vuelve a preguntar. Es
-  una heurística, no un intérprete de shell. El botón muestra el prefijo que apruebas: otro argumento
+  una heurística, no un intérprete de shell. Debajo de cada botón se lee la regla que guarda; en ese, el prefijo que apruebas: otro argumento
   suelto puede cambiar el objetivo (`make test` → `make deploy`) o lo que se publica
   (`git push origin :rama` borra la rama). No se ofrece para un lanzador de paquetes (`npx`, `pnpx`,
   `bunx`, `pnpm dlx`, `yarn dlx`), ni con `compose`, `tsx` o `ts-node` como segunda palabra, ni para
@@ -1659,13 +1692,15 @@ con su propio chat, sus permisos y su coste.
   pasar el ratón, o «Añadir una descripción») y una línea de datos: la rama, los cambios y los
   worktrees (solo con git), lo que lleva esta semana en coste (lleva a Uso) y lo que ocupa; los
   tokens de la semana los dice el coste al pasar por encima, y Uso los enseña.
-  Debajo, tres cifras que se pulsan: las sesiones activas y lo que te espera, los entregables nuevos y
+  Debajo, tres cifras que se pulsan: las sesiones abiertas y lo que te espera, los entregables nuevos y
   la próxima rutina. La caja para lanzar ocupa una línea y se despliega al escribir. Los paneles: lo
   que espera en el proyecto, las últimas sesiones, los worktrees (con git), los últimos entregables
   (las imágenes con miniatura), recetas y rutinas («Lanzar ahora» en un clic) y las últimas
   versiones (con git y Control de versiones). Cada panel se pliega desde su título y Battuta lo
   recuerda en ese proyecto, para ti. Sin un módulo, su cifra o su panel no salen; en el móvil, todo
-  va en una columna. Su pestaña **Sesiones** es una lista filtrable de las sesiones del proyecto,
+  va en una columna. Una cifra o un panel salen cuando tienen algo: en un proyecto nuevo se ven la caja,
+  unos ejemplos que se escriben en ella (sin enviarse) y **Añadir documentos**, y, al lado, cómo hacer lo
+  primero de cada cosa: Nuevo panel, Añadir un conector, Nueva rutina y Nueva receta. Su pestaña **Sesiones** es una lista filtrable de las sesiones del proyecto,
   con las abiertas (también las de fuera vivas de esa carpeta), las cerradas y «Automáticas · N»
   (las ejecuciones de rutina y las sesiones de fuera); lo que espera sale primero y marcado, y las
   archivadas siguen en «Todas las sesiones».
@@ -1738,7 +1773,12 @@ con su propio chat, sus permisos y su coste.
   también hereda en ese paso, y después cualquier cambio pregunta. Si ya usabas proyectos así,
   Battuta te los enseña una vez para que digas si sigues confiando en ellos. OpenCode no lee esos
   ajustes y nunca pregunta.
-- **Buscar:** dentro de las conversaciones y de los documentos de tus proyectos.
+- **Buscar:** por el nombre y dentro de las conversaciones y de los documentos de tus proyectos.
+  Lo que se llama como lo que escribes sale primero: sesiones, tareas (también las hechas hace
+  tiempo), rutinas y flujos, recetas y entregables; debajo, lo que se dijo en las conversaciones y
+  los documentos. Los filtros de proyecto y de fecha valen para todo, y cada tipo tiene su filtro
+  cuando hay algo de él. La paleta ⌘K busca lo mismo, con lo mejor de cada tipo, y abre lo que eliges;
+  «Buscar … en todo» lleva allí. Lo de un módulo apagado no sale.
 - **Historial:** versiones de cada fichero sin git, con «Volver a esta».
 - **Entregables:** lo que producen las sesiones y las rutinas, con «Pedir un cambio».
   Lo que una sesión te enseña en el chat queda guardado en la carpeta de datos de Battuta, aunque
@@ -1748,7 +1788,8 @@ con su propio chat, sus permisos y su coste.
   móvil. Arriba eliges el origen (Todos, Sesiones o Rutinas) y en «Filtros» el tipo (documentos o
   imágenes) y uno o varios proyectos, con un buscador si tienes más de ocho; lo que filtras sale
   debajo en etiquetas que quitas con su ×, y se queda en la dirección, así que una recarga o un
-  enlace lo conservan. El documento que abres también se escribe en la dirección (`?doc=<id>`):
+  enlace lo conservan. **Buscar en Entregables**, encima de la lista, los encuentra por su nombre entre
+  todos, no solo entre los que ya se ven, y se combina con esos filtros. El documento que abres también se escribe en la dirección (`?doc=<id>`):
   recargar lo vuelve a abrir, cambiar de filtro no lo cierra y elegir otra fila reemplaza el paso
   (Atrás sale de Entregables, no de un documento a otro). Una versión de «Superados» tiene su propia
   dirección. Un enlace a una versión que no está en la página abre su documento con esa versión
@@ -2008,9 +2049,9 @@ icono (✦ con IA, `>_` de automática (sin IA) o el de receta, con su nombre al
 («Cada día a las 7:00») o «En pausa», su proyecto y sus últimas cinco ejecuciones a la derecha. Las
 rutinas de la nube, los mensajes programados y las tareas programadas de una sesión se leen igual.
 La fila solo elige. El detalle es un **lienzo** con aspecto de documento y sus pestañas: **Ejecuciones**
-(la primera y la que abre: las de una rutina, por días, y las de una receta, con sus documentos),
-**Vista** (el documento de la pieza) y **Editar** (el formulario a mano), solo las que aplican. Arriba,
-en su barra, están la acción principal («Lanzar ahora» en una rutina, «Lanzar en…» en una receta) y, en
+(la primera y la que abre en una rutina, por días; en una receta, las sesiones lanzadas con ella y sus documentos),
+**Vista** (lo que es la pieza; una receta abre en ella, con su formulario) y **Editar** (el formulario a mano), solo las que aplican. Arriba,
+en su barra, están la acción principal («Lanzar ahora» en una rutina; en una receta, «Lanzar en…» está al final de su formulario, y desde las otras pestañas un botón en la barra lleva a él) y, en
 «···», el resto; en una receta o skill tuya, «✦ Editar con IA» abre el chat al lado. En el móvil se ve
 una cosa cada vez: la lista y, al elegir, el detalle, con «Volver a Rutinas» (o a Flujos, a Recetas, a Skills)
 para volver. Abrir una sesión desde aquí —«Abrir la conversación entera» de una ejecución, «Abrir la
@@ -2332,8 +2373,8 @@ esas cifras salen solo después de probar, nunca calculadas antes. La rutina de 
 que pulsas **Pasarla a pasos** en la tarjeta: entonces la nueva pasa a Flujos y la de ahora queda en
 pausa, con «Deshacer».
 
-**Arreglarla y cambiarla.** En un flujo, **Arreglarla** (en cada ejecución, y en rojo si
-quedaron casos que fallaron) abre una sesión con el flujo, la ejecución, los casos que fallaron y el
+**Arreglarla y cambiarla.** En un flujo, **Arreglarla** (en rojo, en una ejecución con casos que
+fallaron; si fue bien, el mismo enlace dice **Pedir un cambio**) abre una sesión con el flujo, la ejecución, los casos que fallaron y el
 paso donde fallaron; **Editar con IA**, en el «···» de la ficha, abre una con lo que quieres cambiar. La
 sesión arregla o cambia el flujo, lo prueba con tus ejemplos (y te pregunta qué debía salir si añade
 los casos que fallaron) y te propone la versión nueva. Su tarjeta dice **Aplicar el cambio** y vuelve
@@ -2457,8 +2498,8 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   rutina a mano», en «···», el mismo lienzo con el formulario a mano, sin asistente ni gasto; para probarla después,
   «Lanzar ahora» en su ficha. «Ver lo que ha entregado», en esa ficha, abre Entregables con solo lo de
   esa rutina (con Entregables encendido; un flujo no lo tiene: sus ficheros salen en cada ejecución), y su pestaña Ejecuciones las tiene todas, con sus documentos.
-  Cada ejecución lleva «Arreglarla» en la pestaña Ejecuciones; en Te toca, también la ficha de una
-  ejecución de script. Es un enlace discreto si fue bien y un botón rojo si falló. Abre un diálogo que
+  Cada ejecución lleva «Arreglarla» en la pestaña Ejecuciones, y «Pedir un cambio» si fue bien; en Te
+  toca, también la ficha de una ejecución de script. Es un enlace discreto si fue bien y un botón rojo si falló. Abre un diálogo que
   pregunta qué esperabas —se puede dejar en blanco si falló, porque el motivo ya va dentro, y es
   obligatorio si terminó bien— y abre una sesión en el proyecto de la rutina con la ejecución, su
   registro o su conversación, los ficheros que dejó, la definición de la rutina y lo que esperabas. La
@@ -2501,7 +2542,8 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   cuándo usarla. Las instrucciones se escriben en Markdown, con «Insertar un dato». A la derecha ves
   el formulario tal como lo verá quien la use, lo que recibirá la sesión y los ficheros que se
   guardarán. Lo que el servidor rechaza al lanzar o al guardar se dice junto a su campo, y el foco va
-  al primero; un dato de la receta que falta, también. Su pestaña **Ejecuciones** lista las sesiones
+  al primero; un dato de la receta que falta, también. Una receta se abre en su formulario, con
+  «Lanzar en…» al final; debajo, plegadas en **Instrucciones**, su orden y lo que hará la sesión. Su pestaña **Ejecuciones** lista las sesiones
   que has lanzado desde ella, con su estado y sus documentos, y «Abrir la sesión» va a cada una. «Editar», en una receta o skill tuya, abre la
   pestaña del mismo lienzo: el nombre no cambia; si
   quitas un dato, cambias su tipo o la pasas a skill, te lo dice antes de guardar con cuántas
@@ -2619,7 +2661,7 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   Conectores, Servidor (solo en un servidor) y Acerca de; al elegir uno, el título dice su nombre y
   sus secciones salen en pestañas —por ejemplo, IA reúne Modelos, Niveles y Asistentes y
   proveedores, y Sesiones coordinadoras va plegada debajo, en «Avanzado»—. Ajustes se abre en IA ›
-  Asistentes y proveedores, igual para todos. Acerca de lleva también Proyecto de ejemplo. Correo,
+  Asistentes y proveedores, igual para todos. Acerca de lleva también Primeros pasos y Proyecto de ejemplo. Correo,
   Conectores y Servidor, con una sola sección, no llevan pestañas. Correo y Conectores salen si su
   módulo está encendido. En el móvil, un selector elige el grupo y las pestañas van debajo. La dirección de cada sección no cambia.
 - **Modelos, proveedores y permisos:** modelos con su proveedor, esfuerzo, valores por defecto y los
@@ -2806,6 +2848,8 @@ conector que solo lee no pregunta.
   todo: ahí el ajuste no se hace cumplir para ellos.
   Encendidos o apagados, Battuta nunca abre este equipo ni la dirección de metadatos de una nube.
   Solo los cambia quien administra Battuta; con varias personas, los demás los ven como están.
+- **Primeros pasos** (en Acerca de): la guía de lo básico, con lo que ya tienes hecho y el botón para
+  mostrarlos o quitarlos de Te toca.
 - **Proyecto de ejemplo** (en Acerca de): crear, abrir, dejar como nuevo o quitar el proyecto demo,
   con cualquier módulo encendido.
 - **Uso:** coste y límites del plan, con los tokens y su gráfico por día plegados en «Detalles de

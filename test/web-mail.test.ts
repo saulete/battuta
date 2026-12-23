@@ -787,7 +787,9 @@ test('an archived or discarded row keeps its label and shows the grey mark', asy
   await settle();
   await until(() => /Factura archivada/.test(text(root)), 'the archived row');
   const row = (subject: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('.bt-mail-row')].find((r) => text(r).includes(subject))!;
-  assert.match(text(row('Factura archivada')), /Normal/);
+  // «Normal» is what a mail is when nothing says otherwise: the row does not repeat it, the thread does.
+  assert.equal([...row('Factura archivada').querySelectorAll('.ds-badge, .ds-status')].filter((b) => text(b) === 'Normal').length, 0);
+  assert.match(text(row('Factura archivada').querySelector('.bt-mail-row-actions')!), /Importante/, 'and it changes from the row too');
   assert.match(text(row('Factura archivada')), /Archivado/);
   assert.match(text(row('Oferta descartada')), /Boletín/);
   assert.match(text(row('Oferta descartada')), /Descartado/);

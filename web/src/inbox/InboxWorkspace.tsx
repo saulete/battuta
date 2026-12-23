@@ -22,6 +22,7 @@ import { flowCardsView, loadFlowCards } from '../flows-cards.ts';
 import { FlowCasesDetail } from './FlowCasesDetail.tsx';
 import { InboxList, type ListOpen } from './InboxList.tsx';
 import { SessionTurnDetail, type SessionTurnItem } from './SessionTurnDetail.tsx';
+import { useNextWaiting } from './next-waiting.ts';
 import { inboxListRequest, inboxSheetOpen } from './sheet.ts';
 import { TodayCover, TodaySummaryLine } from './today/index.ts';
 import { SHOWN_ROWS, buildTurnRows, type TurnEntry } from './turn-rows.ts';
@@ -32,6 +33,9 @@ import { MailSendDetail } from './MailSendDetail.tsx';
 import type { AppTurnRow } from '../app-kit/list.ts';
 import type { MailRoutineAskView } from '../../../src/shared/mail-routine-send.ts';
 import '../screens/workspace.css';
+
+/** The rows a phone's list may have with «Hoy» still in sight under it. */
+const PHONE_COVER_ROWS = 3;
 
 /** A row's sheet: a session of Battuta, one of outside Battuta, or another detail of Te toca. */
 type SheetItem =
@@ -73,10 +77,14 @@ export function InboxWorkspace(): VNode {
 
   const [sheet, setSheet] = useState<SheetItem | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  /** The block the open row was in: only what waited gives way to the next. */
+  const [openBlock, setOpenBlock] = useState<TurnEntry['block']>('waiting');
   /** The row a closed sheet came from: the focus goes back to it once the list is drawn again. */
   const focusRowKey = useRef<string | null>(null);
   /** A detail asked for the focus on its own first action while its sheet opened. */
   const focusClaim = useRef(false);
+  /** The open sheet came on its own after answering another: it starts at its title, whatever it asks for. */
+  const cameAlone = useRef(false);
   const [delegatedOpen, setDelegatedOpen] = useState(false);
   // «Para ver» and «Para luego» show ten rows and «Ver N más» (spec 6); opened, all of them.
   const [seeOpen, setSeeOpen] = useState(false);
@@ -167,12 +175,16 @@ export function InboxWorkspace(): VNode {
   // signal that lands between two events).
   const navRef = useRef({ turnNav, selectedKey, guide });
   navRef.current = { turnNav, selectedKey, guide };
+  const nextWaiting = useNextWaiting(waitingEntries, selectedKey);
 
-  const activateTurnEntry = (entry: TurnEntry) => {
+  const activateTurnEntry = (entry: TurnEntry, alone = false) => {
     if (guide) {
       go('your-turn', undefined, undefined, project ? { project: project.id } : undefined);
     }
     focusClaim.current = false;
+    cameAlone.current = alone;
+    if (!alone) nextWaiting.chosen();
+    setOpenBlock(entry.block);
     setSelectedKey(entry.key);
     if (entry.target.kind === 'session') {
       setSheet({ kind: 'session', sessionId: entry.target.sessionId, askId: entry.target.askId });
@@ -197,8 +209,24 @@ export function InboxWorkspace(): VNode {
     setSheet({ kind: 'detail', item: entry.target.detail });
   };
 
+  /**
+   * The row `key` is done with. One that waited gives way to the next that waits, and to «Hoy» when
+   * none is left; what was to see, or set aside, goes back to «Hoy». A sheet that is no longer the
+   * open one (its answer came back late) changes nothing.
+   */
+  const finish = (key: string | null) => {
+    if (navRef.current.selectedKey !== key) return;
+    const next = key !== null && openBlock === 'waiting' ? nextWaiting.take(key) : undefined;
+    if (next) activateTurnEntry(next, true);
+    else closeSheet();
+  };
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+
   const openDelegated = (sessionId: string) => {
     focusClaim.current = false;
+    cameAlone.current = false;
+    nextWaiting.chosen();
     setSelectedKey(null);
     setSheet({ kind: 'session', sessionId });
   };
@@ -264,12 +292,12 @@ export function InboxWorkspace(): VNode {
       const ask = cur.askCard;
       if (ask && k === 'a') {
         e.preventDefault();
-        answerShortcut(ask.session.id, ask.ask, 'allow');
+        answerShortcut(ask.session.id, ask.ask, 'allow', () => finishRef.current(cur.key));
         return;
       }
       if (ask && k === 'd') {
         e.preventDefault();
-        answerShortcut(ask.session.id, ask.ask, 'deny');
+        answerShortcut(ask.session.id, ask.ask, 'deny', () => finishRef.current(cur.key));
         return;
       }
       if (ask && /^[0-9]$/.test(k)) {
@@ -362,6 +390,8 @@ export function InboxWorkspace(): VNode {
 
   // Nothing waiting or to see: what works and what comes next (spec 5.4); filtered, only what waits there.
   const nothing = waitingEntries.length === 0 && seeEntriesList.length === 0;
+  // A phone has one pane: with few rows, «Hoy» goes under them instead of leaving the screen empty.
+  const phoneCover = isMobile && !scope && waitingEntries.length + seeEntriesList.length + laterEntriesList.length <= PHONE_COVER_ROWS;
   const turnWorking = scope ? 0 : counts.value.running;
   // Proposals nobody has to answer any more: the ones of this project (or all), discarded in one click.
   const staleNow = () => staleTurnProposals(turnProposals(sessions.value)).filter((p) => !scope || p.projectPath === scope);
@@ -403,10 +433,21 @@ export function InboxWorkspace(): VNode {
         ? { kind: 'outside', id: resolvedSheet.outsideId }
         : null;
 
+  const done = () => finish(selectedKey);
   const detailSlot = guide ? (
     <GuideWelcome onSessionCreated={(id) => openSession(id)} />
   ) : resolvedSheet ? (
-    <div class="bt-inbox-sheet">
+    // One row, one sheet: nothing chosen or typed in one is kept for the next (its key). A click that
+    // was for the one before does not count; going back always does.
+    <div
+      key={selectedKey ?? 'delegated'}
+      class="bt-inbox-sheet"
+      onClickCapture={(e) => {
+        if (!nextWaiting.settling() || (e.target as HTMLElement).closest('.bt-inbox-sheet-back')) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
       {isMobile ? (
         <Button
           variant="ghost"
@@ -420,17 +461,18 @@ export function InboxWorkspace(): VNode {
         </Button>
       ) : null}
       {resolvedSheet.kind === 'session' || resolvedSheet.kind === 'outside' ? (
-        <SessionTurnDetail item={resolvedSheet} onDone={closeSheet} />
+        <SessionTurnDetail item={resolvedSheet} onDone={done} />
       ) : resolvedSheet.kind === 'flow-cards' ? (
-        <FlowCasesDetail initial={resolvedSheet.cards} onDone={closeSheet} />
+        <FlowCasesDetail initial={resolvedSheet.cards} onDone={done} onClose={closeSheet} />
       ) : resolvedSheet.kind === 'mail-send' ? (
-        <MailSendDetail ask={resolvedSheet.ask} onDone={closeSheet} />
+        <MailSendDetail ask={resolvedSheet.ask} onDone={done} />
       ) : resolvedSheet.kind === 'app' ? (
         // Drawn inside its app's own part (app-kit/shown.ts): one that breaks leaves the list as it is.
+        // Its `done` closes it, as the app contract says; it never opens the next one.
         resolvedSheet.row.sheet(closeSheet)
       ) : (
-        <SheetFocusContext.Provider value={() => { focusClaim.current = true; }}>
-          <YourTurnDetail item={resolvedSheet.item} onDone={closeSheet} />
+        <SheetFocusContext.Provider value={() => { if (cameAlone.current) return false; focusClaim.current = true; return true; }}>
+          <YourTurnDetail item={resolvedSheet.item} onDone={done} onClose={closeSheet} />
         </SheetFocusContext.Provider>
       )}
     </div>
@@ -471,7 +513,8 @@ export function InboxWorkspace(): VNode {
           onMoreSee={() => setSeeOpen(true)}
           onMoreLater={() => setLaterOpen(true)}
           onToggleDelegated={() => setDelegatedOpen((v) => !v)}
-          mobileSummary={isMobile ? <TodaySummaryLine scope={scope} /> : null}
+          mobileSummary={isMobile && !phoneCover ? <TodaySummaryLine scope={scope} /> : null}
+          mobileCover={phoneCover ? <TodayCover phone onActivate={activateTurnEntry} onOpenGuide={openGuide} /> : undefined}
         />
       }
       work={null}

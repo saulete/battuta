@@ -9,8 +9,8 @@ import { Button, Dialog, Field, TextArea } from '../design/primitives.tsx';
 import { FlowAskDialog } from './FlowAskDialog.tsx';
 
 /**
- * «Arreglarla» on a run: a session looks at it and proposes the change. It is a discreet link when
- * the run went well and a danger button when it failed, always in the same place; the dialog asks
+ * «Arreglarla» on a run: a session looks at it and proposes the change. It is a danger button when it
+ * failed and, with nothing to fix, a discreet «Pedir un cambio», always in the same place; the dialog asks
  * what was expected (optional after a failure, required after a good run). A run with a fix keeps a
  * link to that session. A mark saved before this (issue 64) is not shown; it stays with the run.
  * A routine with steps opens its own session (`FlowAskDialog`): the flow, the run, its failed cases
@@ -28,6 +28,7 @@ export function RunFixActions({ run, routine, from, failed: failedNow }: { run: 
   const failed = failedNow ?? run.status === 'failed';
   const fixed = justFixed ?? run.fix?.sessionId;
   const fixedName = fixed ? sessions.value.find((s) => s.id === fixed)?.name || tr('routines.fix.unnamedSession') : '';
+  const action = tr(failed ? 'routines.fix.action' : 'routines.fix.ask');
   const fieldId = `run-fix-expected-${run.id}`;
   const close = () => { if (!busy) setOpen(false); };
   const accept = async () => {
@@ -48,20 +49,20 @@ export function RunFixActions({ run, routine, from, failed: failedNow }: { run: 
         </Button>
       )}
       <Button variant={failed ? 'danger' : 'link'} size="sm" type="button" disabled={busy} onClick={() => { setExpected(''); setOpen(true); }}>
-        {tr('routines.fix.action')}
+        {action}
       </Button>
       {open && routine.kind === 'flow' && (
         <FlowAskDialog routine={routine} purpose="fix" run={run.id} failed={failed} onClose={() => setOpen(false)} onOpened={setJustFixed} />
       )}
       {open && routine.kind !== 'flow' && (
         <Dialog
-          title={tr('routines.fix.title', { name: routine.name })}
+          title={tr(failed ? 'routines.fix.title' : 'routines.fix.askTitle', { name: routine.name })}
           onClose={close}
           initialFocus={() => document.getElementById(fieldId)}
           actions={<>
             <Button type="button" disabled={busy} onClick={close}>{tr('common.cancel')}</Button>
             <Button variant="primary" type="button" disabled={busy || (!failed && !expected.trim())} onClick={() => void accept()}>
-              {tr('routines.fix.action')}
+              {action}
             </Button>
           </>}
         >

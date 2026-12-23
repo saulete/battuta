@@ -1,9 +1,9 @@
 import type { VNode } from 'preact';
 import { Button } from '../../design/primitives.tsx';
-import { turnOf } from '../../sessions.ts';
+import { openFirstStepsGuide, shownFirstSteps, useFirstSteps } from '../../first-steps/index.ts';
+import { turnOf, workingNow } from '../../sessions.ts';
 import { appState, go, t } from '../../store.ts';
-import { openImportantMail, todayMail, useTodayMail, workingNow } from './today-data.ts';
-import { openFirstSteps, todayFirstSteps, useTodayFirstSteps } from './today-steps.ts';
+import { openImportantMail, todayMail, useTodayMail } from './today-data.ts';
 
 interface Part {
   key: 'waiting' | 'see' | 'mail' | 'working' | 'steps';
@@ -22,13 +22,13 @@ function focusGroup(name: 'waiting' | 'see'): void {
 
 /**
  * The line above the list on a phone: the same numbers as «Hoy», each part taking the person to its
- * place. The cover itself lives on the second pane, which a phone does not draw with nothing open.
+ * place. A long list on a phone hides the cover (InboxWorkspace), and this line says it instead.
  * `withSteps` is the phone's own part: the cover already has the steps block.
  */
 export function todaySummaryParts(scope: string | null = null, withSteps = false): Part[] {
   const tr = t.value;
   const turn = turnOf(scope);
-  const working = workingNow().count;
+  const working = workingNow(scope).count;
   const mail = todayMail.value;
   const office = appState.value?.modules?.profile === 'office';
   const parts: Part[] = [];
@@ -63,12 +63,12 @@ export function todaySummaryParts(scope: string | null = null, withSteps = false
       onClick: () => go('sessions'),
     });
   }
-  const steps = todayFirstSteps();
-  if (withSteps && steps) {
+  const steps = withSteps ? shownFirstSteps() : null;
+  if (steps) {
     parts.push({
       key: 'steps',
-      label: tr('inbox.today.summaryFirstSteps', { done: steps.done, total: steps.total }),
-      onClick: () => openFirstSteps(steps.space.path),
+      label: tr('inbox.today.summaryFirstSteps', { done: steps.done, total: steps.steps.length }),
+      onClick: openFirstStepsGuide,
     });
   }
   return parts;
@@ -76,7 +76,7 @@ export function todaySummaryParts(scope: string | null = null, withSteps = false
 
 export function TodaySummaryLine({ scope = null }: { scope?: string | null }): VNode | null {
   useTodayMail();
-  useTodayFirstSteps();
+  useFirstSteps();
   const tr = t.value;
   const parts = todaySummaryParts(scope, true);
   if (!parts.length) return null;

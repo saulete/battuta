@@ -8,7 +8,7 @@ import { patiently, retryable } from './patient.ts';
 import type { SessionSummary, AskView, ProjectView, ExternalLive, ExternalView, RunView } from '../../src/shared/api.ts';
 import { applyChat, type ChatItem, type ChatInput } from '../../src/shared/chat.ts';
 import { routinesView, failedScheduled, repoTrustPending } from './routines.ts';
-import { newShown, turnModel, type ShownDoc, type TurnModel } from './turn-blocks.ts';
+import { cardBlock, newShown, turnModel, type ShownDoc, type TurnModel } from './turn-blocks.ts';
 import { flowWaitingGroups } from './flows-cards.ts';
 import { mailRoutineAsks } from './mail-routine-asks.ts';
 import { appOfProject, appTurnRows } from './app-kit/shown.ts';
@@ -246,6 +246,26 @@ export const isBusy = (s: SessionSummary) => s.state === 'running' || s.state ==
 export const runningSessions = () => [...sessions.value, ...Object.values(trialSessions.value)]
   .filter((s) => (s.status === 'open' && (s.state === 'running' || s.state === 'starting')) || s.state === 'orphan');
 
+/** What works now: Battuta's sessions and the outside ones that are busy. */
+export interface WorkingNow { sessions: SessionSummary[]; outside: ExternalLive[]; count: number }
+
+/**
+ * «Trabajando», the only source of that number (the bar on top, the rail, Te toca, Sesiones' column
+ * and room, a project): what spends now, everywhere or in one project (its path). A background task
+ * is not in it (`backgroundOnly`), nor Battuta's own processes (`sdk-`), nor twice a session of
+ * Battuta that is also open outside.
+ */
+export function workingNow(path: string | null = null): WorkingNow {
+  const mine = runningSessions().filter((s) => path === null || s.projectPath === path);
+  const outside = shownExternal.value.filter((x) => x.status === 'busy' && !(x.entrypoint ?? '').startsWith('sdk-') &&
+    !sessions.value.some((s) => s.id === x.id) && (path === null || insideProject(path, x.cwd)));
+  return { sessions: mine, outside, count: mine.length + outside.length };
+}
+
+/** The open sessions whose turn is over and still have a background task: listed apart so it can be stopped, never counted. */
+export const backgroundOnly = (): SessionSummary[] => [...sessions.value, ...Object.values(trialSessions.value)]
+  .filter((s) => s.status === 'open' && s.tasks.length > 0 && !runningSessions().some((r) => r.id === s.id));
+
 /** Adoptions this tab asked for: only this tab follows them to the session. */
 export const myAdoptions = new Set<string>();
 
@@ -276,6 +296,19 @@ export const builderAskCards = (at = now.value): Card[] =>
   Object.values(trialSessions.value)
     .flatMap((s): Card[] => s.asks.map((ask) => ({ kind: 'ask', id: ask.id, session: s, ask, at: ask.createdAt })))
     .sort((a, b) => a.at - b.at);
+
+/**
+ * The sessions of «Te esperan», each once: the part of Te toca's number that Sesiones can show. Te
+ * toca also holds proposals, routines and tasks, so a place that shows this number says «sesiones».
+ */
+export const sessionsWaiting = computed((): SessionSummary[] => {
+  const all = sessions.value;
+  const at = now.value;
+  const { expired } = attention(all, at);
+  const cards = [...yourTurnCards(all, all, at), ...builderAskCards(at)].filter((c) => cardBlock(c, expired.has(c.session.id)) === 'waiting');
+  const list = [...cards.map((c) => c.session), ...waitingForSeguir(all, coordinatorCap.value).map((w) => w.s)];
+  return [...new Map(list.map((s) => [s.id, s])).values()];
+});
 
 /** Inside a project: its own folder or one below it (an outside session's `cwd`). */
 export const insideProject = (path: string, cwd: string): boolean => cwd === path || cwd.startsWith(`${path}/`) || cwd.startsWith(`${path}\\`);
@@ -330,8 +363,7 @@ export const counts = computed(() => {
   return {
     yourTurn: turn.waiting,
     toSee: turn.see,
-    // Battuta's own processes (`sdk-`) are no session of the person's, here as in Sesiones' column and room.
-    running: runningSessions().length + shownExternal.value.filter((x) => x.status === 'busy' && !(x.entrypoint ?? '').startsWith('sdk-')).length,
+    running: workingNow().count,
     // Rutinas (spec 7): runs of a routine that are in Te toca.
     routines: routinesView.value.attention.length,
   };

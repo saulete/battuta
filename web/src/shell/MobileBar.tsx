@@ -6,6 +6,7 @@ import { DesignIcon } from '../design/Icon.tsx';
 import { AiIcon, Button, PopoverMenu } from '../design/primitives.tsx';
 import { inboxSheetOpen, returnToInboxList } from '../inbox/index.ts';
 import { loadMailUnread, mailUnread, openMail } from '../mail.ts';
+import { openNewSession } from '../new-session.ts';
 import { originSection, sessionHome } from '../session-origin.ts';
 import { counts } from '../sessions.ts';
 import { go, route, sessionOrigin, t } from '../store.ts';
@@ -107,7 +108,7 @@ export function MobileBar({ onOpenGuide }: { onOpenGuide: () => void }): VNode {
           class="ds-menu-item ds-menu-item--ai"
           onClick={() => {
             closePlus();
-            go('new');
+            openNewSession();
           }}
         >
           <AiIcon icon="plus" size={14} />

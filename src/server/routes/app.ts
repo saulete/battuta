@@ -89,7 +89,7 @@ export function appRoutes(d: AppRouteDeps): Route[] {
         }
         // Tareas is one block saved field by field: an older page's view, a filter or an order alone
         // keeps what this person already has.
-        page.ui = { ...page.ui, version: 1, sidebar: next.sidebar ?? page.ui.sidebar, context: next.context ?? page.ui.context, folds: next.folds ?? page.ui.folds, keys: next.keys ?? page.ui.keys, recents: next.recents ?? page.ui.recents, files: next.files ?? page.ui.files, skin: next.skin ?? page.ui.skin, gitOfferDismissed: next.gitOfferDismissed ?? page.ui.gitOfferDismissed, projectFolds: next.projectFolds ?? page.ui.projectFolds, sessionFolds: next.sessionFolds ?? page.ui.sessionFolds, tasks: next.tasks ? { view: next.tasks.view ?? page.ui.tasks.view, filters: next.tasks.filters ?? page.ui.tasks.filters, order: next.tasks.order ?? page.ui.tasks.order } : page.ui.tasks };
+        page.ui = { ...page.ui, version: 1, sidebar: next.sidebar ?? page.ui.sidebar, context: next.context ?? page.ui.context, folds: next.folds ?? page.ui.folds, keys: next.keys ?? page.ui.keys, recents: next.recents ?? page.ui.recents, files: next.files ?? page.ui.files, skin: next.skin ?? page.ui.skin, gitOfferDismissed: next.gitOfferDismissed ?? page.ui.gitOfferDismissed, projectFolds: next.projectFolds ?? page.ui.projectFolds, sessionFolds: next.sessionFolds ?? page.ui.sessionFolds, tasks: next.tasks ? { view: next.tasks.view ?? page.ui.tasks.view, filters: next.tasks.filters ?? page.ui.tasks.filters, order: next.tasks.order ?? page.ui.tasks.order } : page.ui.tasks, ...(next.firstSteps ? { firstSteps: next.firstSteps } : {}) };
         await writeJsonAtomic(page.file, page.ui);
         hub.publish('ui', page.view());
         sendEmpty(res, 204);

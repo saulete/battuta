@@ -18,14 +18,16 @@ const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  *
  * What is there is read before the question, never after: a link whose target has another path is
  * refused (replacing through it would write somewhere the dialog did not name), and the tag that
- * the question was asked about is the one «Reemplazar» checks.
+ * the question was asked about is the one «Reemplazar» checks. `onChanged` gets how many were left there.
  */
-export async function uploadInto(kind: string, id: string, dir: string, files: FileList | null, onChanged: () => void): Promise<void> {
+export async function uploadInto(kind: string, id: string, dir: string, files: FileList | null, onChanged: (saved: number) => void): Promise<void> {
   if (!files?.length) return;
+  let saved = 0;
   for (const file of Array.from(files)) {
     const path = dir ? `${dir}/${file.name}` : file.name;
     try {
       await api.panel.upload(kind, id, path, file);
+      saved++;
       continue;
     } catch (e) {
       if (!isTaken(e)) { showToast(fileFailed(e)); continue; }
@@ -47,16 +49,17 @@ export async function uploadInto(kind: string, id: string, dir: string, files: F
     try {
       const r = await api.panel.replace(kind, id, there.path, file, there.etag);
       showToast('conflict' in r ? t.value('files.uploadChanged', { name: file.name }) : t.value('files.replaced', { path }));
+      if (!('conflict' in r)) saved++;
     } catch (e) { showToast(fileFailed(e)); }
   }
-  onChanged();
+  onChanged(saved);
 }
 
 /**
  * The one file picker of «Subir aquí»: it remembers which folder asked for it, so the phone's
  * selector and the keyboard's Enter on the button open it for that folder and no other.
  */
-export function useUpload(kind: string, id: string, onChanged: () => void): {
+export function useUpload(kind: string, id: string, onChanged: (saved: number) => void): {
   /** Opens the picker for `dir` (the root when empty). */
   pick(dir: string): void;
   /** A drop on `dir`: the same upload, with no picker (a shortcut, never the only way). */

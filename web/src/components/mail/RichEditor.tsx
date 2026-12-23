@@ -65,11 +65,14 @@ export function RichEditor({ value, onChange, label, placeholder, readOnly = fal
     // way, so this one does not empty the editor.
     if (reported.current !== null && value === shown.current) return;
     shown.current = value;
+    // What the person had written is no longer in the DOM: «Deshacer» may bring that very text back.
+    reported.current = null;
     const next = cleanMailHtml(value);
     if (el.innerHTML !== next) el.innerHTML = next;
+    drawn.current = el.innerHTML;
   }, [value]);
 
-  const report = (): void => { if (!area.current) return; reported.current = area.current.innerHTML; onChange(area.current.innerHTML); };
+  const report = (): void => { if (!area.current) return; drawn.current = reported.current = area.current.innerHTML; onChange(area.current.innerHTML); };
 
   // The text is read by listening on the element itself: the browser, an IME and the tests all
   // deliver `input` to it, and a blur takes what an IME left.
@@ -77,6 +80,11 @@ export function RichEditor({ value, onChange, label, placeholder, readOnly = fal
   latest.current = onChange;
   /** The HTML the editor last gave its caller: what the person wrote, not a change from outside. */
   const reported = useRef<string | null>(null);
+  /**
+   * The text as last painted or reported. The focus leaving with nothing new says nothing: a text
+   * from outside may be waiting to be painted, and the old one would take its place.
+   */
+  const drawn = useRef<string | null>(null);
   /** The value the caller last gave, to tell a late render of the old one from a change. */
   const shown = useRef(value);
   const wired = useRef<HTMLDivElement | null>(null);
@@ -85,7 +93,11 @@ export function RichEditor({ value, onChange, label, placeholder, readOnly = fal
     if (editorRef) editorRef.current = el;
     if (!el || wired.current === el) return;
     wired.current = el;
-    const read = (): void => { reported.current = el.innerHTML; latest.current(el.innerHTML); };
+    const read = (): void => {
+      if (el.innerHTML === drawn.current) return;
+      drawn.current = reported.current = el.innerHTML;
+      latest.current(el.innerHTML);
+    };
     for (const name of ['input', 'keyup', 'focusout']) el.addEventListener(name, read);
   };
 

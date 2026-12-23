@@ -30,11 +30,6 @@
    "axe: «Borrar el panel» asks with its name and the trash (light, desktop)"
   ]
  },
- "test/a11y-axe-first-steps.test.ts": {
-  "tests": [
-   "axe: the cover with Primeros pasos, light desktop"
-  ]
- },
  "test/a11y-axe-flow-cases.test.ts": {
   "tests": [
    "the flow card sheet passes axe in one style"
@@ -101,6 +96,13 @@
  "test/a11y-axe-page-sources.test.ts": {
   "tests": [
    "the one card of a page's new sources passes axe in one style"
+  ]
+ },
+ "test/a11y-axe-permission.test.ts": {
+  "tests": [
+   "axe: a permission waiting, in the chat, the sheet, the room and the bell (desktop, dark)",
+   "axe: a permission waiting, in the chat, the sheet, the room and the bell (desktop, light)",
+   "axe: a permission waiting, in the chat, the sheet, the room and the bell (phone, light)"
   ]
  },
  "test/a11y-axe-phone.test.ts": {
@@ -641,11 +643,13 @@
    "a proposal that replaces a routine saved without an assistant, applied with OpenCode first ready: «Probar» runs Claude Code and the model offered saves",
    "a routine saved without an assistant is Claude Code's: changed from «Automatizar» with OpenCode first ready, it stays Claude Code's",
    "a save or a try with data the server cannot parse names its field, never a 500",
+   "a script moved from the tab without a proposal binds no code, and a tab from before a change elsewhere is refused",
    "a script passes the page checks too: its own project only, worktree without git, module off",
    "a script proposal is not saved as a script when the form says text: the person's text wins",
    "a script routine in a forbidden place is refused; with Routines off, module_disabled",
    "a script routine saves its name and schedule without a proposal, and keeps its command",
    "a script saved without a proposal with a schedule the core rejects says its field, not 500",
+   "a script's change saved from the tab with its proposal: the code is approved where the proposal said it goes, never in a project picked by hand on the form",
    "a script: the order in the body is refused; the stored proposal is the one saved",
    "a stale proposal id never saves the old version",
    "after a restart, the session lists the routine its draft made, and never makes a second one",
@@ -659,6 +663,7 @@
  "test/api-automation-script-try.test.ts": {
   "tests": [
    "a change tries the routine's saved order, also with a newer proposal not applied",
+   "a change whose form says another project is tried there, where its save would move it; a folder not the person's is refused",
    "a change with a proposal applied runs that one, also after a newer one comes and is not applied",
    "a failing trial tells the chat with its exit code; «Cancelar» stops its whole group; one at a time",
    "a folder that became a forbidden place is refused before anything runs",
@@ -816,7 +821,8 @@
  "test/api-cloud-runs.test.ts": {
   "tests": [
    "over HTTP: the saved run is served from cloud-routines.json, never with a service session; gated with Rutinas",
-   "the route on its own: cached, not cached, not found, and ids checked as parseRuns does"
+   "the route on its own: cached, not cached, not found, and ids checked as parseRuns does",
+   "«Actualizar» of the cloud list: the page's own says `auto`, and one that has to wait is 429 `backoff`, not a failure to show"
   ]
  },
  "test/api-commit-author.test.ts": {
@@ -874,6 +880,7 @@
  },
  "test/api-deliverables-projects.test.ts": {
   "tests": [
+   "`q` finds a document by its name through the route; an empty or endless one is a bad query",
    "an unknown project in the list is ignored, not an error",
    "deliverables filtered by two projects return rows of both and only those",
    "one project still works as before",
@@ -923,7 +930,7 @@
  "test/api-first-time.test.ts": {
   "tests": [
    "Mi Espacio deleted and made again from the card is a live one, with nothing of the deletion",
-   "Mi Espacio leaves its Primeros pasos once on a new install; an install that was already there gets none",
+   "Mi Espacio opens Primeros pasos for that person on a new install, with no task on the board; taken away, they stay away",
    "a Mi Espacio taken out of Battuta is offered back, never turned into a second one",
    "a retry after the answer could not be saved: the same space, marked done, never a second one",
    "a space whose folder is gone keeps no mark when another one is made",
@@ -1398,7 +1405,8 @@
  },
  "test/api-routine-code.test.ts": {
   "tests": [
-   "a script routine with changed code: refused, its code shown, approved by the print the card showed"
+   "a script routine with changed code: refused, its code shown, approved by the print the card showed",
+   "with «Confiar en lo que hago en mi ordenador» on, a changed code runs and its log says why; turned off, the next change asks again"
   ]
  },
  "test/api-routine-create.test.ts": {
@@ -1412,6 +1420,21 @@
    "a routine written before versions reads as 0, and says which session is editing it",
    "a text saved over the value it was written over: another field changed meanwhile does not refuse it, the same field does",
    "routine edits over HTTP: preview, what may change and what may not"
+  ]
+ },
+ "test/api-routine-move.test.ts": {
+  "tests": [
+   "a script routine whose file is in another project: it fails there, moved from its Ajustes it keeps its id and runs, asks for the card in the new project and runs after «Permitir»",
+   "a worktree routine moved to a project without git is refused as «Crear» refuses it; the same project is no move",
+   "moved from Ajustes, a recipe that does not launch in the new project is refused and it stays; a recipe's files are left behind",
+   "propose_routine with projectPath: a change in the tab carries it, saving moves the same routine; a folder not the person's is refused; the same project is no move",
+   "«Arreglarla»: inside a change of a routine, a proposal with projectPath and no replaces names that routine, and saving moves it"
+  ]
+ },
+ "test/api-routine-notice.test.ts": {
+  "tests": [
+   "a scheduled AI run whose turn fails is told once: by its session's «Ha fallado», never a second time by the routine",
+   "a scheduled run refused for its changed code is told once on the stream; «Lanzar ahora» is not; a run that fails later is told too"
   ]
  },
  "test/api-routine-notify-files.test.ts": {
@@ -1573,6 +1596,12 @@
    "«Probar» on a key Anthropic refuses says the key is refused, never that there is no key"
   ]
  },
+ "test/api-task-export.test.ts": {
+  "tests": [
+   "GET /api/tasks/:id/export?to=docx: the existing Word converter returns the task document, in Spanish or English, and never writes files",
+   "exporting another person’s task by id answers 404 and leaves their task untouched"
+  ]
+ },
  "test/api-tasks.test.ts": {
   "tests": [
    "GET /api/tasks/:id/events/:eventId: what an edit kept of the brief; another task or an old event is 404",
@@ -1675,11 +1704,24 @@
    "its cases after the update: closed with their data until the app is installed again, then its own and held to its limits"
   ]
  },
+ "test/apps-install.test.ts": {
+  "tests": [
+   "a copy left on its way out comes back, never deleted: when the next one is copied, and at start",
+   "a data folder from before, or an installed.json that cannot be read: the installation's apps load as before",
+   "a manifest rewritten between the first look and the reading: refused, nothing outside the copies folder touched",
+   "each refusal is said when installing, and nothing is copied",
+   "installed from the page: copied, loaded at the next start with BATTUTA_APP_PATHS, updated from its folder, removed with its projects kept closed",
+   "the copy holds no link: one to a file inside becomes the file, any other refuses it; .git stays out",
+   "with an extension, the page installs nothing: refused on the server"
+  ]
+ },
  "test/apps-kit.test.ts": {
   "tests": [
    "a link in its folder that leads out: no session there, nor a file of it kept; nor a project Battuta finds above it",
    "an installed app cannot erase a project outside its folder, nor open a session there; it hears what its own sessions do",
    "the kit's network: an address of this computer or its network is refused as written, with code `address`",
+   "the kit: a document as a PDF written by Battuta, too big or with a picture it cannot read refused; a page as one HTML file, checked first",
+   "the kit: a page as a neutral file, the engine's words that name the product say «el sistema», its script still the one its policy allows",
    "the kit: a session opened with Battuta's context after the person's words; a request's language; a page's recipe checked by the core's rules",
    "the kit: it erases in its own projects folder, the one the core says; none without one",
    "the kit: sessions and Entregables only in the projects the app owns"
@@ -1996,9 +2038,11 @@
    "a Battuta started with a BATTUTA_* the job does not carry is not handed to the job",
    "a restart outside launchd goes back to the installed job only when that job runs this same Battuta",
    "autostart is prepared per system, with no secrets and quoted paths",
+   "installing on macOS replaces the job apart: written first, then unloaded and loaded in a process of its own",
    "supervised: only launchd running our job, or a systemd unit, start Battuta again after a non-zero exit",
    "the autostart file carries BATTUTA_EXTENSION, and only as an absolute path",
-   "the command Estado types in its terminal for «Instalar»: this node and this Battuta, quoted for the shell"
+   "the command Estado types in its terminal for «Instalar»: this node and this Battuta, quoted for the shell",
+   "the launchd replacement waits until launchd lets the old job go before loading the new one"
   ]
  },
  "test/backup-format.test.ts": {
@@ -2072,6 +2116,12 @@
    "the page never imports server code",
    "the register of ACP extensions stays within its limit (spec 3)",
    "the system layer does not take values from the core"
+  ]
+ },
+ "test/browser-press.test.ts": {
+  "tests": [
+   "a press a frame took is aimed again once the element is free, and reaches it once",
+   "a press an element of the page took fails with that element named"
   ]
  },
  "test/builder-prompts.test.ts": {
@@ -2257,6 +2307,8 @@
  },
  "test/chart-series-layout.test.ts": {
   "tests": [
+   "a mark at a category falls on its centre, and between two it is interpolated between their centres",
+   "a mark outside the categories, or not a number, is not drawn",
    "a right axis takes as many steps as the left, so their rules fall on the same lines",
    "an inverted axis for marks that stand on the floor keeps a step under the worst value",
    "columns side by side: the drawing of before, and thin columns that never spill into the next slot",
@@ -2460,6 +2512,7 @@
  },
  "test/check-public-text.test.ts": {
   "tests": [
+   "a tool does not sign: no co-author line for an AI, no «Generated with» line; a person co-author passes",
    "as a hook it denies a publishing command that breaks a rule, and stays silent otherwise",
    "built-in rules: a machine path, a personal email, a token and a missing document; neutral text passes",
    "by hand it checks files or stdin and fails with what it found",
@@ -2683,11 +2736,13 @@
    "a bare array answer parses (list_runs may give one); an object first is still read as before",
    "a cloud answer cut at the source is an error with its reason, never parsed as if whole",
    "a saved runs part that was tampered with: bad entries and links are dropped, the routines still load",
+   "an automatic refresh after a failure waits, longer each time; «Actualizar» by hand always asks, and a success clears the wait",
    "cloud routines: a service session with only RemoteTrigger; list, run, pause checked by listing again; any other call refused",
    "parse: the API list, validated; odd entries left out; JSON with a line after it",
    "parseRuns (cloud run screen): a summary, how long, the branch and its pull request, only if present",
    "parseRuns: hostile values are left out or cut, never passed on",
-   "the runs read are kept in cloud-routines.json with when; a file from before loads; the run screen reads only them"
+   "the runs read are kept in cloud-routines.json with when; a file from before loads; the run screen reads only them",
+   "the wait never grows past a day"
   ]
  },
  "test/code-around.test.ts": {
@@ -3105,6 +3160,12 @@
    "runs due in a window (for missed runs after sleeping)"
   ]
  },
+ "test/daily-check-print.test.ts": {
+  "tests": [
+   "its approved print changes with the launcher or a manifest, never with another file of scripts/",
+   "the launcher is alone in its folder and loads only Node's own modules"
+  ]
+ },
  "test/dashboards.test.ts": {
   "tests": [
    "Paneles lists the pages already kept whose template belongs to it: title, project, sheet, when it was read, whether the sheet is there",
@@ -3194,6 +3255,14 @@
    "the register keeps far more than 500 rows: none of the old ones is lost",
    "the same content shown again is not copied again, also from another session or another day",
    "two projects with the same name never share a folder; each keeps its folder after a restart"
+  ]
+ },
+ "test/deliverables-by-name.test.ts": {
+  "tests": [
+   "a page is found by its title, which is the name its row shows; a caption of another file is not a name",
+   "by name, every word, without accents; the count and the page are of what matches",
+   "the suggested ones and the superseded count follow it too",
+   "what does not match is not looked at on disk"
   ]
  },
  "test/deliverables-changed.test.ts": {
@@ -3769,7 +3838,8 @@
  "test/docs-stale-phrases.test.ts": {
   "tests": [
    "the documents read first do not repeat what is no longer true",
-   "the stale phrases are found, also across a line break, and today's wording is not"
+   "the stale phrases are found, also across a line break, and today's wording is not",
+   "the texts of the interface about mail and connectors do not repeat it either"
   ]
  },
  "test/doctor.test.ts": {
@@ -3930,7 +4000,8 @@
    "a computer: the name whole in 1280, 1470 and 1920 px windows and in a 900 px pane, context and tabs on the second line, the header not much taller; the same for a session from outside Battuta",
    "a phone: the same two lines, the name kept (a short one whole), the tabs on the second line, nothing out of the header",
    "a very narrow header folds the tabs into one button and unfolds them when it widens; the focus follows; a menu by keyboard; the name stays",
-   "the git pill never pokes out of the header: a long coordinator, laptop widths from 1280 to 400 px"
+   "the git pill never pokes out of the header: a long coordinator, laptop widths from 1280 to 400 px",
+   "«···» keeps Cerrar, Archivar and Borrar in sight on a phone and in a low window"
   ]
  },
  "test/e2e-session-origin.test.ts": {
@@ -3984,6 +4055,11 @@
    "page tabs keep their words in the middle of their strip, away from the line above",
    "the tabs of open files and of the Terminal are one piece: the name level with its ×",
    "under a finger every page tab is 44 px tall"
+  ]
+ },
+ "test/e2e-task-export-touch.test.ts": {
+  "tests": [
+   "on a phone a finger opens the task menu and every option is a 44 px target"
   ]
  },
  "test/e2e-tasks-board.test.ts": {
@@ -4213,6 +4289,7 @@
    "first view: own views and media open in them; plain text on its changes only when changed",
    "mail: encoded headers, multipart, quoted-printable, base64, charsets and attachments",
    "mail: parameters and encoded words",
+   "page: a run of comments is read in linear time",
    "page: its own policy goes before anything the document says"
   ]
  },
@@ -4398,19 +4475,6 @@
    "with an assistant ready and the demo checked, its minutes start by themselves in «Aceptar ediciones», and the page opens them",
    "«Cancelar» drops the order",
    "«Descargar y empezar» keeps the order on the server; once OpenCode is ready, «Empezar» runs by itself with it"
-  ]
- },
- "test/first-steps.test.ts": {
-  "tests": [
-   "Spanish and English: the language of Battuta when the tasks are written",
-   "a module that is off takes its task with it",
-   "a pending mark left by a stop before the profile is answered finishes once on the next start",
-   "a server waits for its profile: nothing is written before it, and then in its words",
-   "a stop in the middle leaves what it left and never makes it again",
-   "an install with no mark gets nothing; a broken mark never makes the tasks twice",
-   "leaves the four first steps once, in the order the list shows them",
-   "the profile words: Oficina speaks of conversations and documents, Desarrollo of sessions and files",
-   "two tabs or two processes at once leave one set, not two"
   ]
  },
  "test/first-time-parent.test.ts": {
@@ -5352,7 +5416,7 @@
   "tests": [
    "Claude Code is named as the engine, never as Battuta's, and no text sells a subscription",
    "English asks for changes one way, as the glossary says: “Ask for changes”",
-   "Mi Espacio points at its first steps in Tasks",
+   "Mi Espacio points at the first steps in Settings",
    "Tareas says Subtareas and Tarea principal; the first stage is «Por empezar», and Tabla and Tablero stay",
    "a key is found by its name, whichever chunk holds it",
    "a provider 400 that carries no known field has words, not its code",
@@ -5870,6 +5934,7 @@
  "test/mail-body.test.ts": {
   "tests": [
    "a body ticket lasts 60 s and names its person, message and images",
+   "a crafted inline style is judged in linear time, and quoted values and colour functions still pass",
    "a deeply nested body is bounded: no quadratic unwrap and no stack overflow",
    "a newsletter keeps its tables, colours, spacing, type and alignment without classes, ids or positions",
    "inline styles keep only the safe properties and values: no URLs, positioning, expressions or CSS escapes",
@@ -6187,6 +6252,11 @@
    "ten callers at once share one refresh; a refused refresh means signing in again and drops the token",
    "the code is exchanged once with PKCE; the refresh goes to the store in pieces, the access token stays in memory",
    "the sign-in address carries the application, PKCE S256, the mail scopes, the callback and the address"
+  ]
+ },
+ "test/mail-old-marks.test.ts": {
+  "tests": [
+   "more old marks than one store batch: the inbox fills them all and reads"
   ]
  },
  "test/mail-outgoing-html.test.ts": {
@@ -6836,6 +6906,12 @@
    "settings: modules is additive; missing, unknown or broken never fails the file",
    "texts that hold for any assistant do not name Claude",
    "the profiles are starting points: Desarrollo has everything built, Oficina no Terminal, Control de versiones or Worktrees"
+  ]
+ },
+ "test/name-match.test.ts": {
+  "tests": [
+   "a name that starts with what was typed goes before one that only holds it",
+   "every word has to be in the name, in any order, without accents or capitals"
   ]
  },
  "test/navigation-doors.test.ts": {
@@ -7496,6 +7572,7 @@
  "test/pages-period.test.ts": {
   "tests": [
    "a chart by a column in the order asked, cut with «Others»; by time, in date order",
+   "a panel over today or yesterday: each source its own day, and a day without data has no figure",
    "a period is counted from the data: relative, fixed and named, the year by months as always",
    "a period written wrong says which field, what was written and what may be, in English and Spanish",
    "a period, a range filter, an order and «Others» written well have no warnings",
@@ -7506,6 +7583,7 @@
    "one filter chooses the period; the months only in the year; by hour needs times",
    "stretches of time: ISO weeks from Monday, quarters, years",
    "the last 30 days up to yesterday: 30 days in date order; up to the latest, each source its own last day",
+   "today and yesterday are one whole day of the calendar, counted from the day the source was read",
    "«today» is the day a source was read in its own zone: up to yesterday never takes a day half read"
   ]
  },
@@ -7655,6 +7733,18 @@
    "without a file there is no password; a broken one is set aside and does not open anything"
   ]
  },
+ "test/pdf.test.ts": {
+  "tests": [
+   "a cover without header or footer, the contents with the page each part landed on, and every other page numbered «n / total»",
+   "a picture bigger than the writer reads is refused from its header, and image data longer than its size says too",
+   "a table repeats its header on every page it crosses, and a row taller than a page goes on in slices",
+   "accents written apart come out whole; a covered name in a drawing, the header and the footer is a box, never a «?»",
+   "an empty document is one blank page; a letter-size one has its own size",
+   "pictures: a JPEG as it is, a PNG with transparency with its mask, one without; a drawing cuts what goes out of its box",
+   "text: Spanish and typographic characters as they are, a long word cut, a line break and a tab, links that open, a covered name as a box",
+   "the same document gives the same bytes; too many pages, too many bytes and a picture it cannot read are refused"
+  ]
+ },
  "test/peer-messages.test.ts": {
   "tests": [
    "a forwarded answer of a child is recognised by its fixed words, in Spanish and English",
@@ -7736,6 +7826,13 @@
    "rules are per assistant: another assistant's never applies; an unknown one's are kept in the file, never applied nor listed",
    "rules: exact Bash command with spaces normalised, domains, MCP; none for file tools",
    "the reads switch: inside by the real path, never a link out, a secret-looking name or git's folder"
+  ]
+ },
+ "test/person-notice.test.ts": {
+  "tests": [
+   "a tab listening: the page shows it, the system does not",
+   "no tab: the system shows it when notifications are on; off, nothing",
+   "with an engine, native notices only where it allows them"
   ]
  },
  "test/placement.test.ts": {
@@ -7849,6 +7946,7 @@
    "a change made here is in the next list: the readers wait for the pass that sees it, not for an old one",
    "a deleted space never takes the mark from the one the lists can show",
    "a file with the original space taken out gives the mark to the one in sight",
+   "a folder added inside another added one is its own project, whichever was added first",
    "a home kept in git (its dotfiles): a folder inside it is its own project, never the home",
    "a home the person starred, named or described before stays in Proyectos",
    "a project made or added by hand counts as activity until it has conversations",
@@ -8243,6 +8341,11 @@
    "«Lanzar»: one click is the command alone; with the form, the values in text after it"
   ]
  },
+ "test/reduced-motion.test.ts": {
+  "tests": [
+   "less motion: no transition at all, never a short one for every property"
+  ]
+ },
  "test/refusal.test.ts": {
   "tests": [
    "a module and the detail of missing recipe data",
@@ -8578,6 +8681,7 @@
   "tests": [
    "E1: a proposal sets the routine it replaces, and one without it does not inherit the last one",
    "E1: undo puts back the routine it replaced and what was applied, and that proposal is not applied again",
+   "a change that moves its routine writes the project, marked; «Deshacer» takes it back",
    "a recipe says which one and its data; a script says its order and clears the text",
    "formOf sends the form the route takes, with the recipe's data when there is one",
    "only what the proposal says is written; the rest stays as the person had it",
@@ -8626,6 +8730,15 @@
    "folding never splits a UTF-8 character",
    "names with commas, semicolons, backslashes, accents and line breaks are escaped and folded at 75 octets",
    "the same scheduled instants come out in UTC whatever the server time zone is"
+  ]
+ },
+ "test/routine-notices.test.ts": {
+  "tests": [
+   "a failed run the clock started is told once, with the routine's name and what it waits for",
+   "a run the clock starts is marked so; «Lanzar ahora» is not",
+   "an AI run whose session's turn failed is not told again here; one that failed without a turn is",
+   "never a run by hand, one that went well or still goes, one seen, skipped, or from before this start",
+   "the watcher tells each failure once, also after its routine left the list and came back («Eliminar», «Deshacer»)"
   ]
  },
  "test/routine-run.test.ts": {
@@ -8678,11 +8791,34 @@
    "«Actualizar» posts the refresh"
   ]
  },
+ "test/routines-code-trust.test.ts": {
+  "tests": [
+   "off: everything as before; turned off half way, a code changed after that asks again",
+   "on: a changed code runs, is bound as it is, and the run says it was taken by trust; once bound, the next run asks nothing",
+   "on: a routine with no print yet runs and is bound",
+   "on: code that cannot be watched is never let through, and its door is never asked",
+   "on: moved by hand to a project whose code cannot be watched, trust is not asked (nothing written down) and nothing is bound",
+   "on: moved by hand, its code in the new project is approved; off, it asks there as before",
+   "on: the approval happens before any refusal: a changed code never shows, even for a moment, as a run waiting for its permission"
+  ]
+ },
  "test/routines-later.test.ts": {
   "tests": [
    "a run set aside is never cut with the oldest runs of its routine",
    "a run that went fine goes to «Para luego» and back out with «Ya está»; it survives a restart",
    "what waits for the person cannot be set aside; an unknown run is not found"
+  ]
+ },
+ "test/routines-move.test.ts": {
+  "tests": [
+   "a move only as a change of a routine: the core refuses projectPath without replaces, and a stored proposal like that makes nothing",
+   "a run keeps the project it ran in: an AI run that ends after a move looks for what it left there",
+   "a script routine moved by hand keeps its id and runs, binds nothing, and its first run there asks for the card",
+   "an AI routine moved: its next run opens in the new project",
+   "moved by hand and back (A→B→A): a changed code waiting in Te toca is never approved by the moves",
+   "moving by hand forgets the approval and what a refused worktree run found, and the same project is no move",
+   "never to a forbidden place, and never a flow",
+   "«Crear» on a change that names another project moves the routine; one that names its own changes nothing else"
   ]
  },
  "test/routines-notify-files.test.ts": {
@@ -8759,7 +8895,8 @@
  "test/run-files.test.ts": {
   "tests": [
    "a file a run left opens where it is: its session, the project, or the project through its worktree",
-   "a file that cannot be reached from the project opens nowhere: a monorepo's worktree at the repository's top, an unknown project or routine"
+   "a file that cannot be reached from the project opens nowhere: a monorepo's worktree at the repository's top, an unknown project or routine",
+   "a run from before the routine moved opens its file in the project it ran in, never the same path in the new one"
   ]
  },
  "test/run-results.test.ts": {
@@ -9731,6 +9868,7 @@
    "an «overage included» rejection warns unless the request ran on extra usage",
    "another engine on PATH does not matter when Claude Code is installed",
    "claudeAuth key: ready with a key, blocked without it",
+   "covering keys and addresses is quick on a long run without spaces, and covers the same",
    "no engine at all blocks and says so",
    "only another engine on PATH is said the truth and still blocks",
    "the detail hides other providers' keys and a key written as a setting or a header",
@@ -9801,6 +9939,25 @@
    "the focus goes to the next card of the same column, with the filter applied"
   ]
  },
+ "test/task-export.test.ts": {
+  "tests": [
+   "Markdown has title, stage, project, empty brief and criteria, delivery, subtasks and history in Spanish",
+   "Markdown includes the delivery, all 20 subtasks with their stage and each history event with date and action",
+   "the export document speaks English in the English page",
+   "the export file name carries a short, safe title and the date",
+   "the full history of 500 events is written in full",
+   "the history uses the zone the page sent, and missing or invalid zones fall back to a labelled UTC"
+  ]
+ },
+ "test/task-history-words.test.ts": {
+  "tests": [
+   "a place by its name, the reasons and the fields in words; ids and repeated titles are not read",
+   "the exported document says it with the same words",
+   "what somebody wrote stays whole, and every action has its words",
+   "what the person did with the state, and a state nobody knows yet",
+   "what the session was doing is said in words, once"
+  ]
+ },
  "test/task-project-deps.test.ts": {
   "tests": [
    "a wiring without a project resolver fails closed for a session write, take and list",
@@ -9824,6 +9981,7 @@
    "the one control over every main task counts the rows drawn with a «2/5», and only those",
    "the order is stage, project or last activity; the newest first inside each",
    "the project filter offers the projects the tasks name, with no project as a choice of its own",
+   "the search also looks in the criteria and the delivery, with every word in its normalized text",
    "the search combines with the stage, the project and «Cuándo»",
    "the search looks in the title and the brief, without accents or capitals, and every word has to appear",
    "the stages ui.json accepts are the ones the table offers, plus every stage",
@@ -9947,6 +10105,16 @@
    "taskWorktreeOf ignores another tool's worktree and reads the id, not the whole title",
    "the session path picks the Battuta worktree with that name, not another tool's",
    "without a real merge the history gets no merge event"
+  ]
+ },
+ "test/tasks-old-search.test.ts": {
+  "tests": [
+   "5,000 done tasks with full texts and discarded rows: the old search reads fixed pages and nothing per row",
+   "a search stops its scan when its signal aborts, and a new search aborts the previous one for the person",
+   "discarded rows with the same dates keep a stable newest-by-id order in the list and the old search",
+   "the old search answers with the newest 50 matches and says how many there are; filters and the owner apply",
+   "the old search finds done and discarded tasks the list did not load, in title, brief, criteria and delivery",
+   "the service searches through the same person's store and refuses another actor"
   ]
  },
  "test/tasks-opencode.test.ts": {
@@ -10089,6 +10257,25 @@
    "answer_ask says what is missing for each kind, and when the request is gone"
   ]
  },
+ "test/team-ask-order.test.ts": {
+  "tests": [
+   "Battuta's own tool keeps Battuta's words, not put in the assistant's mouth",
+   "a change whose files and text are only in the neutral view is read too",
+   "a character that does not show is marked",
+   "a connector's call is read with every field that says something, the short ones first",
+   "a content longer than the cap never leaves its path out, wherever the path comes",
+   "a description that lies never takes the order's place, whichever the assistant",
+   "a file to write is read with its path and its content, whichever the assistant",
+   "a question and a plan are said as before, without their text",
+   "a secret stays covered, also far into a long order, and what is covered is said",
+   "an address, a path and a long quoted text are read as they are",
+   "an order of over 600 characters is read to its end; the record stays short and says it was cut",
+   "an order of over 6000 characters is read to its end; the record stays short and says it was cut",
+   "an order past the cap says it is cut, how long it is and what to do",
+   "what a command asks for besides, as to run outside the sandbox, is read before the order",
+   "with only a description, it is said as the assistant's words and not as the order"
+  ]
+ },
  "test/team-close-tool.test.ts": {
   "tests": [
    "a kept worktree says why, without its path, and the close is in Activity",
@@ -10229,6 +10416,7 @@
  "test/test-launcher.test.ts": {
   "tests": [
    "--only runs those files instead of the whole suite, with the same guards",
+   "BATTUTA_TEST_ONLY runs only those files, as --only does",
    "BATTUTA_TEST_RECORD: the usual output and the record in that file; a suite a test starts does not write over it",
    "BATTUTA_TEST_SHARD with times kept: each part runs the files the times give it, every file once; with none, Node's parts",
    "BATTUTA_TEST_SHARD «i/n» runs one part of the suite, with the same guards; anything else is the whole suite",
@@ -10250,6 +10438,11 @@
    "the times kept cover today's suite well enough, and the real parts take every file once",
    "the times kept: missing, broken or empty is none (Node's own parts); a value that is not a time is left out",
    "the times of the records: each file's median, rounded, sorted by file"
+  ]
+ },
+ "test/text-match.test.ts": {
+  "tests": [
+   "the shared text norm keeps its broad diacritic stripping for the palette and the rail"
   ]
  },
  "test/tmp-dir.test.ts": {
@@ -10745,7 +10938,7 @@
    "its strip above its sessions' chat, its box, its row in «Más» and in the palette",
    "the door an installed app imports (@battuta/app-kit/web): its names are the contract's",
    "the door of the box an installed app's template views import (@battuta/app-kit/page): its names are the contract's",
-   "the rail: under «Aplicaciones» with its number; on its screen its places unfold; off, it leaves"
+   "the rail: under «Aplicaciones» with its number; an app that still hands places under its row (contract 9) is one row all the same; off, it leaves"
   ]
  },
  "test/web-app-template.test.ts": {
@@ -10772,9 +10965,83 @@
    "a change outside the folder: the path once, whole, and the note that History cannot undo it (en)",
    "a change outside the folder: the path once, whole, and the note that History cannot undo it (es)",
    "another file outside, besides the one the card names: the note lists it",
-   "answered from Te toca (list), where no sentence names it: the file is said, inside and outside the folder",
-   "answered from Te toca (sheet), where no sentence names it: the file is said, inside and outside the folder",
+   "answered from Te toca (list): the file is said once, in its sentence, inside and outside the folder",
+   "answered from Te toca (sheet): the file is said once, in its sentence, inside and outside the folder",
    "inside the folder: the path once and relative; «Contenido», not the raw key; the long button may take two lines"
+  ]
+ },
+ "test/web-ask-real-order.test.ts": {
+  "tests": [
+   "a card of Battuta's own tool: its words are Battuta's, whole, never put in the assistant's mouth",
+   "chat: a change outside the folder says Historial cannot undo it",
+   "chat: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, en)",
+   "chat: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, es)",
+   "chat: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, en)",
+   "chat: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, es)",
+   "chat: a file and an address, the real ones",
+   "chat: a view with the order and no input still shows the order",
+   "chat: an order of many lines is never cut where it can be allowed",
+   "chat: an order of one long line is never cut where it can be allowed",
+   "chat: another server's tool with a «description» says which tool it is, and shows the field as one more",
+   "chat: characters that do not show are marked",
+   "chat: without the sandbox, it says so",
+   "chat: «Permitir siempre» has its rule in sight, apart from its words",
+   "the bell: a change outside the folder says Historial cannot undo it",
+   "the bell: a command that is not said cannot be allowed there: it is denied or opened",
+   "the bell: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, en)",
+   "the bell: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, es)",
+   "the bell: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, en)",
+   "the bell: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, es)",
+   "the bell: a file and an address, the real ones",
+   "the bell: a page's sources are answered there, with what each one reads",
+   "the bell: a view with the order and no input still shows the order",
+   "the bell: an order of many lines is never cut where it can be allowed",
+   "the bell: an order of one long line is never cut where it can be allowed",
+   "the bell: another server's tool with a «description» says which tool it is, and shows the field as one more",
+   "the bell: characters that do not show are marked",
+   "the bell: without the sandbox, it says so",
+   "the bell: «Denegar» denies",
+   "the control room: a change outside the folder says Historial cannot undo it",
+   "the control room: a command that is not said cannot be allowed there: it is denied or opened",
+   "the control room: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, en)",
+   "the control room: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, es)",
+   "the control room: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, en)",
+   "the control room: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, es)",
+   "the control room: a file and an address, the real ones",
+   "the control room: a long order keeps «Permitir siempre»",
+   "the control room: a page's sources are answered there, with what each one reads",
+   "the control room: a view with the order and no input still shows the order",
+   "the control room: an order of many lines is never cut where it can be allowed",
+   "the control room: an order of one long line is never cut where it can be allowed",
+   "the control room: another server's tool with a «description» says which tool it is, and shows the field as one more",
+   "the control room: characters that do not show are marked",
+   "the control room: without the sandbox, it says so",
+   "the control room: «Permitir siempre» has its rule in sight, apart from its words",
+   "the sheet of Te toca: a change outside the folder says Historial cannot undo it",
+   "the sheet of Te toca: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, en)",
+   "the sheet of Te toca: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, es)",
+   "the sheet of Te toca: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, en)",
+   "the sheet of Te toca: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, es)",
+   "the sheet of Te toca: a file and an address, the real ones",
+   "the sheet of Te toca: a view with the order and no input still shows the order",
+   "the sheet of Te toca: an order of many lines is never cut where it can be allowed",
+   "the sheet of Te toca: an order of one long line is never cut where it can be allowed",
+   "the sheet of Te toca: another server's tool with a «description» says which tool it is, and shows the field as one more",
+   "the sheet of Te toca: characters that do not show are marked",
+   "the sheet of Te toca: without the sandbox, it says so",
+   "the sheet of Te toca: «Permitir siempre» has its rule in sight, apart from its words",
+   "the sheet of a trial: a change outside the folder says Historial cannot undo it",
+   "the sheet of a trial: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, en)",
+   "the sheet of a trial: a description that lies is said as the assistant's words, and the order is there in full (Claude Code, es)",
+   "the sheet of a trial: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, en)",
+   "the sheet of a trial: a description that lies is said as the assistant's words, and the order is there in full (OpenCode, es)",
+   "the sheet of a trial: a file and an address, the real ones",
+   "the sheet of a trial: a view with the order and no input still shows the order",
+   "the sheet of a trial: an order of many lines is never cut where it can be allowed",
+   "the sheet of a trial: an order of one long line is never cut where it can be allowed",
+   "the sheet of a trial: another server's tool with a «description» says which tool it is, and shows the field as one more",
+   "the sheet of a trial: characters that do not show are marked",
+   "the sheet of a trial: without the sandbox, it says so"
   ]
  },
  "test/web-assistant-legacy.test.ts": {
@@ -11465,7 +11732,7 @@
    "a child in another project: in its own project's column, in its coordinator's team",
    "a project chosen: its tiles grouped by coordinator, «× project» back to all, a link to its page",
    "a request without a rule does not offer «Permitir siempre»",
-   "a session that has just answered keeps its tile until it is read: «1 para ver», when it ended, and its box",
+   "a session that has just answered keeps its tile until it is read: «1 sesión para ver», when it ended, and its box",
    "a team: its coordinator's own tile on top, each child indented under it; a working tile says how long, what it does and its cost",
    "a tile's lines: the last things its session did, from one request when the room opens, then the live events; gone when the room goes",
    "an idle coordinator with a child working: its own tile, first in its team, its name opens it; grey, never counted",
@@ -11632,6 +11899,13 @@
    "«Imprimir» in the bar prints the document alone, and focus comes back to it"
   ]
  },
+ "test/web-deliverables-search.test.ts": {
+  "tests": [
+   "the box filters by name on the server; nothing with that name is said, and clearing it brings them back",
+   "the document that is open stays open while another is looked for, on a phone too",
+   "with no deliverable at all there is nothing to search"
+  ]
+ },
  "test/web-deliverables-suggested.test.ts": {
   "tests": [
    "10 or fewer: all of them, no button",
@@ -11689,6 +11963,10 @@
    "lines and areas › less is better: the area stands on the floor under the line",
    "lines and areas › piled areas: each band from the top of the one below, the line on its top",
    "lines and areas › the period before is a dashed line with no points, day 1 under day 1",
+   "marks across the categories",
+   "marks across the categories › columns: a dashed line at its place with its label above, said to a screen reader, the tip still walking",
+   "marks across the categories › lines: a dashed line at its place with its label above, said to a screen reader, the tip still walking",
+   "marks across the categories › with no marks, nothing is drawn and the label is as given",
    "the legend of a chart of series",
    "the legend of a chart of series › a dot per series, the comparison as it is drawn, and each axis said",
    "the legend of a chart of series › nine channels: six by name, «Otros» in grey, legible as a list",
@@ -11854,6 +12132,7 @@
    "a reset on a live stream: each pending wait no tab notified gets its notice once; one told, in front or told by another tab, none",
    "a reset reloads the state and only the chat on screen; the others stay as they are, one gone is dropped",
    "a routines event keeps this page's editing and reads the list again",
+   "a scheduled run that failed: one notice per run, whatever tabs or replays bring it again; the routine in front gets none; its click opens the run",
    "a worktree the server put in the trash waits behind the user's Deshacer, and its own Deshacer takes it back",
    "after a restart the chats loaded take the new server's events, whose numbers start again from 0",
    "events that arrive while a chat loads are applied over its snapshot when newer; older ones are already in it",
@@ -11951,6 +12230,22 @@
    "«Tengo una clave»: Anthropic and the providers with a key that serve Claude Code, each with where to get one"
   ]
  },
+ "test/web-first-steps.test.ts": {
+  "tests": [
+   "a new install: none of the five done, and the first is to ask for something, with examples",
+   "a step is ticked by its fact, in order: asking, a project of your own, mail, notifications, a routine",
+   "all done: they go by themselves and do not come back when a fact is lost later",
+   "an install from before: only while it keeps one of its old tasks open, and those are left alone",
+   "each step opens its own screen, never a task",
+   "nothing is drawn until the lists have come: a step never looks undone for a moment",
+   "the guide in Ajustes keeps every instruction, with the way to each screen and its ideas",
+   "the mail step follows an account added meanwhile",
+   "the steps of a module that is off are not there, and its data is not asked for",
+   "without developer tools the words are the office ones, and English has them all",
+   "«Quitar» is this person's and says where they are now; Deshacer brings them back",
+   "«Ver los pasos» opens the whole guide in Ajustes"
+  ]
+ },
  "test/web-first-time.test.ts": {
   "tests": [
    "a server's profile question asks whether developer tools are needed and starts from the matching profile",
@@ -11961,6 +12256,12 @@
    "«Empezar» that started the demo's minutes opens their chat; one answered by the server alone says where in its event"
   ]
  },
+ "test/web-fix-run-move.test.ts": {
+  "tests": [
+   "outside-code with the file in no project of Battuta: the general hint; another failure: none",
+   "outside-code: the message names the project its file is in and the projectPath to move it with"
+  ]
+ },
  "test/web-fix-run.test.ts": {
   "tests": [
    "a mark saved before",
@@ -11969,7 +12270,7 @@
    "a run that remembers its fix › from Te toca’s script run sheet: the same change session, with its log and the expectation",
    "a run that remembers its fix › shows «Se arregló en …» after a reload, beside its buttons",
    "the button on every card",
-   "the button on every card › is «Arreglarla» in the same place: a link when it went well, a danger button when it failed",
+   "the button on every card › is in the same place: «Pedir un cambio», a link, when it went well; «Arreglarla», a danger button, when it failed",
    "the dialog",
    "the dialog › asks what was expected: optional after a failure and required after a good run",
    "the session that fixes it",
@@ -12302,17 +12603,14 @@
  "test/web-inbox-today.test.ts": {
   "tests": [
    "Oficina says conversations where the other profile says sessions",
-   "Primeros pasos disappears when every step is done or discarded",
-   "Primeros pasos does not appear on an install without those tasks",
-   "Primeros pasos follows a task marked done in another tab",
-   "Primeros pasos still shows an open subtask when its configuration is done",
-   "Primeros pasos: progress, the next step and «Ver los pasos», filtered by Mi Espacio",
+   "Primeros pasos sit on the cover while this person has them open",
    "a day stops looking calm without reloading when its last row goes",
    "a module that is off is not read and its block does not exist",
    "a normal day: date, summary, the one that waits with «Abrir», and the blocks with something",
    "all done: no alarm and only the blocks with something",
    "empty blocks do not appear and a block stops at three rows",
    "lo próximo: routines and scheduled messages of today and tomorrow, and nothing later",
+   "no assistant ready: the cover says so with the ways to have one, never «Todo al día»",
    "only the important unread threads count: «Por revisar» stays out of the cover",
    "reading mail from the cover only opens it: it never marks the thread as read",
    "the cover reads mail again when the tab hears that mail changed",
@@ -12322,6 +12620,7 @@
    "the first acta stays after its session is seen: the document is the only delivery",
    "the one that waits never shows a path of the system: relative to its project, or the file's name",
    "the phone keeps the list first, with one line above it whose parts go where they say",
+   "the phone with an empty list or a short one shows the cover under it: what to ask and the next step",
    "wide screens put the blocks in two columns, the box’s words at the left and the phone’s links within reach"
   ]
  },
@@ -12551,6 +12850,19 @@
    "⌘K takes the selection into the link, and a javascript: one is refused with its message"
   ]
  },
+ "test/web-mail-draft-loss.test.ts": {
+  "tests": [
+   "closing or reloading the tab before the autosave sends the text with the page",
+   "discarding or sending before the autosave leaves no draft behind",
+   "folding the window before the autosave saves the text",
+   "going to another section before the autosave saves the text, and coming back finds it",
+   "the X does not close a window whose text could not be saved",
+   "the X during a save waits for it and saves what was written after",
+   "the way to Ajustes › Correo from the notice closes nothing: the window waits in Correo",
+   "«Preparar borrador» over an empty window replaces nothing and says nothing",
+   "«Preparar borrador» without a model keeps the window and its text, saves it and offers the model there"
+  ]
+ },
  "test/web-mail-drafts.test.ts": {
   "tests": [
    "a draft written elsewhere with attachments is shown whole, with no «Enviar» nor «Editar»",
@@ -12599,8 +12911,23 @@
    "the folders of the phone open in their drawer, with the focus inside, and Esc gives it back",
    "the tabs are walked with the arrow keys, and the chosen one changes",
    "with the reader open the keys follow it: J opens the next and A archives the one in front",
-   "without accounts the list says so and offers Ajustes › Correo",
    "«Todas las cuentas» and each one: picking an account reads it alone"
+  ]
+ },
+ "test/web-mail-opening.test.ts": {
+  "tests": [
+   "Importantes empty and mail in Todos: it opens in Todos, with its rows and its number in the menu",
+   "mail that arrives does not move the tab under the person; the next time they come in, it does",
+   "no model, or a model without criteria: nothing classifies, so it opens in Todos",
+   "the first account added: coming back shows the mail, not the welcome",
+   "the first read failing does not leave the screen waiting: the list says it and offers to retry",
+   "the tab the person chooses is kept when they leave and come back, even the one it had opened in",
+   "with important mail and a model, it opens in Importantes and the menu counts them",
+   "with no mail at all it stays in Importantes, as ever",
+   "without accounts: one screen with what it is and a button straight to adding one",
+   "«Por revisar» is something to show: it opens in Importantes",
+   "«Redactar» right on coming in opens the window: the accounts came with the read of the tab",
+   "«Ver los importantes» of Te toca goes to Importantes even when nothing classifies"
   ]
  },
  "test/web-mail-relocate.test.ts": {
@@ -12620,7 +12947,7 @@
    "an earlier reply to the same message is said on the window",
    "the alias refused is offered with the main address, and the window sends that same draft with it",
    "the draft of the thread says from where it goes out and offers the main address when the alias is refused",
-   "without a reply model, «Preparar borrador» leads to Ajustes › Correo",
+   "without a reply model, «Preparar borrador» opens the reply and offers the model in it",
    "«Descartar» on the window of the automatic draft takes it out of Borradores too",
    "«Editar» on the automatic draft opens the window on that same row of the account",
    "«Responder» opens the window with the reply's recipient and subject, the quote on and the text focused; «Enviar» sends that draft",
@@ -12649,7 +12976,7 @@
   "tests": [
    "a thread of five shows the summary only when asked, and the text stays with the thread",
    "a thread of four has no summary button",
-   "without a reply model, «Resumir el hilo» leads to Ajustes and asks no model"
+   "without a reply model, «Resumir el hilo» offers it there, stays in the mail and asks no model"
   ]
  },
  "test/web-mail-tags.test.ts": {
@@ -12753,6 +13080,27 @@
    "one label, one reference: the Fable variants give way to the alias that answers"
   ]
  },
+ "test/web-modules-apps.test.ts": {
+  "tests": [
+   "a copy offers «Actualizar desde su carpeta» and «Desinstalar»; an app of BATTUTA_APP_PATHS says where it comes from",
+   "an update whose folder is gone says so in plain words",
+   "what changed waits for a restart, with the prepared restart; with an extension nothing is installed here"
+  ]
+ },
+ "test/web-names-search.test.ts": {
+  "tests": [
+   "Buscar: an old done task the page did not load is found; the server only answers by name",
+   "Buscar: by name first, each with its group and its count; a kind shows only its own",
+   "Buscar: the conversations failing does not hide what is found by name",
+   "Buscar: the project filter holds for them too, and with a time only what has one",
+   "⌘K in English",
+   "⌘K with nothing typed is as it was: «Nueva sesión» first, nothing by name asked",
+   "⌘K: a module that is off offers nothing and asks nothing",
+   "⌘K: each one opens where it lives",
+   "⌘K: tasks, routines, flows, recipes and deliverables by name, before what was said; without accents",
+   "⌘K: the deliverables that come late do not take the row chosen, and an answer to an older text is not shown"
+  ]
+ },
  "test/web-new-project.test.ts": {
   "tests": [
    "a folder already there: «Usar <name>-2» creates that one with the typed name, «Abrir la que hay» adds the existing one",
@@ -12773,6 +13121,18 @@
    "launching makes the session, saying what it is for; the server makes its draft before the first turn",
    "with Recetas off, ?automate=recipe is none: no recipe notice, no draft",
    "with no project in the address, choosing one in the box keeps the recipe's notice and draft"
+  ]
+ },
+ "test/web-new-session-project.test.ts": {
+  "tests": [
+   "changing it is one click and keeps what was written",
+   "coming from a project, that one, not the last used; and it can be changed too",
+   "in English",
+   "nothing started yet: Mi Espacio; without it, the first project; with none, it asks for one",
+   "the last project a session was started in: write and Enter, with its name in the button",
+   "the lists not here yet: nothing is chosen before knowing; once chosen, news from another tab do not move it",
+   "what the person did not start does not count: a routine's run, a helper, a session of an app, a hidden or missing project",
+   "«Nueva sesión» of the rail takes the project in front: its page, one of its sessions, or Te toca filtered by it"
   ]
  },
  "test/web-next-turn.test.ts": {
@@ -12814,6 +13174,18 @@
    "the commit author, Clonar and the worktree in Permisos wait for their module",
    "the system notification of an outside session follows the same rule on the server",
    "without the developer tools the IDE is «tu editor», in both languages, in every state of an outside session"
+  ]
+ },
+ "test/web-one-count.test.ts": {
+  "tests": [
+   "a project's page: its head, its figure and what it lists are Te toca's, never «2 te esperan» over «Nada te espera»",
+   "a session that works and still has a failed turn to look at counts in both, once in each place",
+   "in English and in Oficina: the same numbers, with their words",
+   "only a background task: it can still be stopped from on top, and no number says it works",
+   "the trial of a draft counts the same everywhere, though the column has no row for it",
+   "what waits: Te toca's number on top, in the rail and in Te toca; a place that counts only sessions says so",
+   "what works: the same number on top, in the rail, in Te toca, in the column and in the room",
+   "with a project filtered, Te toca's line counts what works there, not everywhere"
   ]
  },
  "test/web-open-command.test.ts": {
@@ -12937,6 +13309,7 @@
    "a panel over its period",
    "a panel over its period › a block keeps a period of its own, whatever the person chooses",
    "a panel over its period › draws the sessions of the last 30 days up to yesterday, one column a day, in date order",
+   "a panel over its period › offers today and yesterday first, and draws the day chosen, or says it has no data",
    "a panel over its period › orders a chart by a column alphabetically and keeps «Otros» after the ones it shows",
    "a panel over its period › recomputes every block when the person chooses 7, 30 or 90 days, and on two days of their own",
    "a panel over its period › writes the period in English for an English reader"
@@ -13184,6 +13557,18 @@
    "a project folder that ends in a separator still names its project"
   ]
  },
+ "test/web-project-new.test.ts": {
+  "tests": [
+   "a module that is off offers nothing of its own",
+   "an example is written in this project's box, not sent",
+   "documents added are said, with the way to them",
+   "each card comes with its first content, and the start goes with the first session",
+   "nothing at zero and no empty card: the box, examples, documents and the first of each thing",
+   "the first of each thing opens where it is made, for this project",
+   "until the lists come nothing says it is new",
+   "with developer tools the examples are about code; without an assistant there are none, and documents can still be added"
+  ]
+ },
  "test/web-projects-space.test.ts": {
   "tests": [
    "Proyectos: Mi Espacio has its own card first, quiet or not, with its mark and its own actions",
@@ -13339,13 +13724,13 @@
  "test/web-rail-groups.test.ts": {
   "tests": [
    "Automatizar opens Rutinas when no other tab is chosen, and the first tool that is on otherwise",
-   "Bandeja carries its mark, amber while something waits for the person",
    "Proyectos is the destination of its list, of the add form and of a project the rail does not show",
    "Sesiones carries the number of those that work, in its name and its badge, folded too",
    "Sesiones is marked on its page, on a session with no origin and on one from the Bandeja",
+   "Te toca carries the number of what waits for the person, in its name and at its right; folded, its amber dot",
+   "an app is one row: its number waits on it, on its own screen too, where it is marked and nothing unfolds beneath it; folded, a dot on its icon",
    "each entry leaves with its module; without its tools, Automatizar goes with the last one",
    "in English too",
-   "on an app's screen its places unfold beneath it, with their dot; away, its number waits on it; folded, a dot on its icon",
    "the foot has only the fold button: Uso, Ajustes, Estado and add are not rail rows",
    "the page on screen is marked",
    "the rail draws its icons and project initials big enough to read, in the same rail and rows",
@@ -13561,6 +13946,12 @@
    "«Pregunta antes» says it waits for an answer, and «Edita sin preguntar» changes the mode"
   ]
  },
+ "test/web-routine-move.test.ts": {
+  "tests": [
+   "a proposal that moves its routine says «Pasa al proyecto…»; one that names its own project does not",
+   "the form of a saved routine offers its project; another one says where it goes and clears the old attachments"
+  ]
+ },
  "test/web-routine-new.test.ts": {
   "tests": [
    "a recipe is created with its values and the assistant through the routines' route; «Descartar» forgets the draft",
@@ -13605,12 +13996,13 @@
    "a run card for every class of run › one that did not start: the whole reason and what it lacked, under «Qué hizo»",
    "a run card for every class of run › one that is running: said so, with its latest steps and the whole conversation",
    "a run card for every class of run › what a script said does not repeat a document its card already names",
-   "a run card for every class of run › with AI: state, hour and duration, the cost, the documents, «Arreglarla» and «Qué hizo»",
+   "a run card for every class of run › with AI: state, hour and duration, the cost, the documents, «Pedir un cambio» and «Qué hizo»",
    "the cards by day",
    "the cards by day › group by Hoy, Ayer and the date after, and a long said text offers «más»",
    "the cards by day › the day label is the weekday within a week and the date after, in the page language",
    "«Qué hizo» for a run with AI",
    "«Qué hizo» for a run with AI › a turn that failed stays among the steps",
+   "«Qué hizo» for a run with AI › before the list of sessions has loaded, it does not say the conversation is gone",
    "«Qué hizo» for a run with AI › one card at a time unfolds",
    "«Qué hizo» for a run with AI › one whose session is gone says so, instead of opening an empty conversation",
    "«Qué hizo» for a run with AI › shows the last steps of its session and opens the whole conversation"
@@ -13622,17 +14014,22 @@
    "saving a field by itself › a change with AI accepted that rewrote the text: what was typed stays unsaved, never written over it, and leaving asks",
    "saving a field by itself › a change with AI discarded: what was typed while it was open is saved by itself; closing before asks first",
    "saving a field by itself › a change with AI opened elsewhere before the pause: what was typed waits, leaving asks, and it is saved once the change closes",
+   "saving a field by itself › a change with AI opened while typing: the refusal keeps what was typed, and says why",
    "saving a field by itself › a failed save puts the field back and says it",
+   "saving a field by itself › a routine with steps shows no project to change",
    "saving a field by itself › a selector saves at once, and «Deshacer» puts the old value back with the new version",
    "saving a field by itself › an empty instruction is never saved; the field says what is missing",
    "saving a field by itself › an empty instruction left behind is not saved on the way out either",
    "saving a field by itself › another tab: the version goes with the change; a 409 keeps what was typed and does not save it over the other tab",
    "saving a field by itself › closed while a selector's save still waits for its answer: the text is saved, not refused for the older version",
+   "saving a field by itself › closed with more than the browser keeps alive (64 KB): sent anyway, without keepalive, rather than refused",
    "saving a field by itself › reloaded or closed before the pause: what was typed goes with keepalive, not lost",
+   "saving a field by itself › reloaded or closed with two fields waiting: one request with both, with keepalive",
    "saving a field by itself › the instruction, after the typing stops, without leaving the field",
    "saving a field by itself › the instruction, when the field loses the focus, with the version it read",
    "saving a field by itself › the name and «si se pierde» save by themselves",
    "saving a field by itself › the permissions and the assistant save at once",
+   "saving a field by itself › the project: another of the person's moves the same routine, with «Deshacer»; a refusal says why and puts it back",
    "saving a field by itself › the schedule saves the cron the picker writes",
    "saving a field by itself › typed and gone before the pause (another routine, another tab): what was typed is saved, not dropped",
    "saving a field by itself › where each run works saves at once",
@@ -13680,7 +14077,9 @@
    "Claude Code ready: opening Rutinas reads the cloud list, as before",
    "a stored error from a past visit is not shown when Rutinas opens again",
    "asked by hand and failed with Claude Code blocked: one short banner, with the way to fix it and «Reintentar»",
-   "nothing ready at all: opening Rutinas does not read the cloud either"
+   "asked by hand and failed, then Rutinas left and opened again: the line does not come back by itself",
+   "nothing ready at all: opening Rutinas does not read the cloud either",
+   "the page's own refresh says `auto`, and when it fails no line covers the list: only one asked for by hand says why"
   ]
  },
  "test/web-routines-filter-counts.test.ts": {
@@ -13841,6 +14240,17 @@
    "the session header chip says the signal with its tone, in both languages; a pending ask wins"
   ]
  },
+ "test/web-session-top.test.ts": {
+  "tests": [
+   "a closed or archived session offers «Retomar» once on screen, and in «···»",
+   "a turn that ended well has no strip over the chat, with either assistant, in both languages and profiles",
+   "on a phone the header leaves its room to the state: «Buscar en el chat» is in «···»",
+   "the life of the session stays at the foot of «···», out of what scrolls",
+   "what asks for something keeps its strip: a turn that failed, one that was cut",
+   "«Para luego» and «Listo» are in «···» while the turn is to see, and set it aside or end it",
+   "«···» shows working with others and Automatizar at once, with nothing to open first"
+  ]
+ },
  "test/web-session-view.test.ts": {
   "tests": [
    "SessionView, the session as a piece",
@@ -13918,7 +14328,7 @@
    "a quiet coordinator with a quiet child is an open team: both in sight, not active, and not a recent one",
    "a routine run that is not in sight does not keep a coordinator in the column",
    "a routine's run shows while it works or waits; finished, or with Rutinas off, it does not",
-   "an idle session to see or pinned does not count as active; what waits for the person does",
+   "an idle session to see or pinned is in no number; what waits for the person is in its own",
    "an open team keeps its whole open branch: a grandchild older than the window is in sight too",
    "an open team that moved lately is always shown, after the pinned ones and before the recent, and takes no recent slot",
    "an open team where nothing moved within the recent hours stays out with the old ones",
@@ -13926,7 +14336,7 @@
    "nothing is folded or saved: the project of the open session shows its rows too",
    "the head of a project whose only session waits says it, as before",
    "waits · pinned in their order · works · recent ones, 5 at most, and «N más» to the project's Sesiones",
-   "«N activas» counts the ones working for their team or waiting for the person, never the idle head or idle helpers"
+   "«N trabajando» counts the ones working for their team, never the idle head or idle helpers"
   ]
  },
  "test/web-sessions-workspace.test.ts": {
@@ -13987,8 +14397,10 @@
    "the form cannot be saved until what it needs is there, says what is missing, and every field has its help",
    "the free-model warning appears only when a free model is chosen",
    "the rich editor gives every change to its caller",
+   "the rich editor losing the focus before it paints a text from outside does not bring the old one back",
    "the signature of each address is edited with the basic format and saved alone in its account",
-   "with a read-only secret store the screen says so and cannot add an account"
+   "with a read-only secret store the screen says so and cannot add an account",
+   "«Añadir cuenta» of Correo without accounts comes straight to the form; with the keys read-only, to the notice"
   ]
  },
  "test/web-settings-modules.test.ts": {
@@ -14172,6 +14584,15 @@
    "the details drawer lists the session's subagents: running, finished and failed"
   ]
  },
+ "test/web-task-export.test.ts": {
+  "tests": [
+   "Oficina, es: «Exportar» in «···» downloads the task as Markdown with the dated, safe file name; «Exportar a Word» is the next option",
+   "by keyboard: the menu opens on its first action, arrows reach the export option and it downloads; focus returns to «···»",
+   "es and en: a Word task download asks the server for docx in the page language and saves the Word file name",
+   "es and en: a discarded task without brief still has the export menu; no brief and stage read in the downloaded Markdown",
+   "the menu piece gives every touch menu 44 px options, not a screen stylesheet"
+  ]
+ },
  "test/web-task-from-session.test.ts": {
   "tests": [
    "the session’s ··· opens the task panel with its name and last message, its project and agent",
@@ -14195,7 +14616,8 @@
  "test/web-task-panel.test.ts": {
   "tests": [
    "Coordinar without a project says so and does not ask the server",
-   "Empezar starts with the project and agent of the panel; without a project it asks for one",
+   "Empezar starts with the project and agent of the panel; without a project it opens the menu to choose it",
+   "Estado › En marcha without a project opens the same menu; with no project at all it says where to add one",
    "Guardar after a failed reload reads the task again, and only the stale field becomes read: a brief changed meanwhile is stale, not overwritten",
    "Marcar hecha from review closes the task without accepting",
    "a coordinate error shows its reason",
@@ -14210,15 +14632,16 @@
    "a reopened task finds its worktree by the id in the name, after the title changed",
    "a repository without trust shows its why when the task merge is refused",
    "a running task with a delivery shows it in the panel, not the review actions",
-   "a subtask without a project says that Empezar needs one",
+   "a subtask without a project chooses one too",
    "a task delivery with Entregables off opens the original in Ficheros",
    "a task with a worktree offers Juntar con main and merges through the task route, leaving its event",
    "an old task whose project is not listed edits its brief without sending the project",
+   "another assistant drops a model it does not serve, and keeps one it might",
    "editing Cuándo in the ficha moves the table filter with the task",
    "pressing a field opens its form; Cancelar leaves it as it was; the Cuándo is edited in the side column",
    "the actions of each stage: review accepts or asks for changes with a reason, done undoes, a failed turn continues",
    "the focus of the ficha: the first field, the field or Editar, and the stage after an action",
-   "the model written in the side column keeps what it read: a live change from another tab gives stale, not an overwrite",
+   "the model is chosen with the same menu as everywhere, folded in Avanzado with the assistant and the place",
    "the page copies its own link from a button and keeps the focus there",
    "the panel opens in reading: title, fields, the full brief and criteria as Markdown, delivery and history",
    "the panel says where a session works, with its label, only when there is a session",
@@ -14226,8 +14649,9 @@
    "the side column sends what it showed; a value another tab changed is reloaded, not overwritten",
    "the stage is a select that moves with the loop action and saves at once",
    "the title is edited from the panel, with its label, focus, trim and errors",
-   "two tabs: the model written in the side column stays after a stale, and leaving the field again saves it",
+   "two tabs: the model menu keeps what it read when it opened; a change from the other tab meanwhile is stale, never overwritten",
    "two tabs: the second that saves gets the notice, keeps its words and overwrites nothing; a second Guardar applies them",
+   "two tabs: «Otro modelo» does not overwrite a model changed while writing, and keeps what was written",
    "when the task cannot be read again after a stale, the notice says so and the next Guardar reads it and saves",
    "while an action is in flight the ficha does not open its forms or its subtask form",
    "with the form open, a change of the side column is saved and what the person is writing stays",
@@ -14235,7 +14659,10 @@
    "with the form open, a stale change of the side column gives the column's notice and keeps the form",
    "with the form open, a stale side-column save reads again only its field: a brief another tab changed is stale on Guardar",
    "without a clipboard the page leaves the link selected in a dialog and gives the focus back",
+   "«Editar» has the same selector in its own Avanzado, and Guardar sends it",
+   "«Editar» has «Otro modelo» too, and Guardar sends it",
    "«Editar» opens the forms; Guardar writes them and returns to reading",
+   "«Otro modelo» saves an identifier the selector does not offer, and the selector shows it",
    "«Sesión de origen» is the one the task came from when it is not the session that works it, whatever wrote the text"
   ]
  },
@@ -14258,6 +14685,17 @@
    "Descartar answers the proposal without making a task",
    "Editar changes the title, brief and criteria before accepting",
    "a task proposal says who proposes it and what it asks; Aceptar creates it in Backlog and opens it"
+  ]
+ },
+ "test/web-tasks-old-search.test.ts": {
+  "tests": [
+   "English: the line and its fold speak English",
+   "Oficina: the old matches come from the server with the search, say how many there are and show at most 50",
+   "a task that is already loaded is not repeated among the old matches",
+   "the old fold stays open across a task page and the focus returns to its row",
+   "the search says «hechas» with the Hecha filter, and sends the project the table applies",
+   "typing within the wait sends one request, with the latest text, and a new search aborts the previous request",
+   "zero old matches: no line, and the table says nothing matches the search"
   ]
  },
  "test/web-tasks-table.test.ts": {
@@ -14643,6 +15081,17 @@
    "«Para luego» and «Listo» on a file in «Para ver» move it, and Deshacer puts it back",
    "«Ya está con todas» counts rows, not files: a chat with its files is one, the files of one session alone are one",
    "«Ya está con todas» takes the files set aside too"
+  ]
+ },
+ "test/web-your-turn-next.test.ts": {
+  "tests": [
+   "a row the person opens right after answers at once",
+   "a task proposal that comes next does not take the focus to «Aceptar» on its own",
+   "answered, the next one that waits opens at its title; after the last, «Hoy»",
+   "on a phone too, with the way back to the list always there",
+   "right after the change neither A, D nor a second click answers the new one; a moment later they do",
+   "what was picked in one question never travels to the next",
+   "«Listo» on something to see goes back to «Hoy», as before"
   ]
  },
  "test/web-your-turn-proposals.test.ts": {

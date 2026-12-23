@@ -143,7 +143,7 @@
   },
   "state": {
     "waitingShort": "Espera a {n}",
-    "backgroundShort": "Trabajando · {n} en segundo plano",
+    "backgroundShort": "En segundo plano · {n}",
     "delegatedShort": "Acabó · la recoge «{name}»",
     "closedShort": "Cerrada",
     "orphanLong": "Acabando fuera de Battuta",
@@ -398,6 +398,11 @@
   },
   "ask": {
     "byAgent": "{agent} (subagente): {what}",
+    "says": "El asistente dice: «{what}»",
+    "long": "Es larga ({n} caracteres): léela entera antes de permitirla; su caja se desplaza.",
+    "hidden": "Lleva caracteres que no se ven. Aquí salen marcados, como ⟨U+200B⟩.",
+    "noOrder": "El asistente no ha dicho qué orden es.",
+    "order": "La orden",
     "deny": "Denegar",
     "allowOnce": "Permitir una vez",
     "alwaysRule": "Guardará la regla {rule} para este proyecto",
@@ -642,10 +647,8 @@
   "sessions": {
     "title": "Sesiones",
     "navN": "Sesiones, {n} trabajando",
-    "activeOne": "1 activa",
-    "activeN": "{n} activas",
-    "waitingOne": "1 te espera",
-    "waitingN": "{n} te esperan",
+    "waitingOne": "1 sesión te espera",
+    "waitingN": "{n} sesiones te esperan",
     "recentOne": "1 reciente",
     "recentN": "{n} recientes",
     "archived": "Archivada",
@@ -670,10 +673,10 @@
     "chooseProjectEar": "en Sesiones",
     "room": {
       "title": "Sesiones",
-      "workingOne": "1 trabaja",
-      "workingN": "{n} trabajan",
-      "doneOne": "1 para ver",
-      "doneN": "{n} para ver",
+      "workingOne": "1 trabajando",
+      "workingN": "{n} trabajando",
+      "doneOne": "1 sesión para ver",
+      "doneN": "{n} sesiones para ver",
       "doneFor": "acabó hace {time}",
       "waitsFor": "te espera {time}",
       "answeringOne": "1 le responde",
@@ -846,8 +849,59 @@
     "placeholderIn": "¿En qué trabajamos en {name}? / para comandos, @ para ficheros",
     "noAssistant": "Para empezar hace falta un asistente.",
     "setupClaude": "Configurar Claude Code",
-    "newSubtitle": "Elige un proyecto y escribe tu tarea, o abre la Guía si prefieres ideas para empezar.",
-    "recentProjects": "Últimos proyectos"
+    "newSubtitle": "Escribe qué necesitas. Cambia el proyecto si no es este, o abre la Guía si prefieres ideas para empezar.",
+    "recentProjects": "Últimos proyectos",
+    "examples": {
+      "label": "Ejemplos",
+      "letter": {
+        "title": "Escribir una carta",
+        "prompt": "Escríbeme una carta para [a quién va]. Quiero conseguir [qué]. Hazme antes las preguntas que necesites."
+      },
+      "summary": {
+        "title": "Resumir un documento",
+        "prompt": "Resúmeme el documento que te adjunto: lo esencial, las cifras y las fechas."
+      },
+      "sheet": {
+        "title": "Ordenar unos datos",
+        "prompt": "Ordena estos datos en una tabla y entrégamela en Excel: [pega los datos o adjunta el documento]."
+      },
+      "meeting": {
+        "title": "Preparar una reunión",
+        "prompt": "Prepárame la reunión del [día] con [quién]: orden del día, preguntas y lo que tengo que llevar."
+      },
+      "folder": {
+        "title": "Ver qué hay en la carpeta",
+        "prompt": "Mira los documentos de esta carpeta y dime qué hay y para qué sirve cada uno. No cambies nada."
+      },
+      "explain": {
+        "title": "Explicar el proyecto",
+        "prompt": "Explícame qué hace este proyecto y cómo está organizado. No cambies nada."
+      },
+      "bugs": {
+        "title": "Buscar fallos",
+        "prompt": "Busca fallos en este proyecto y dime primero los más importantes. No cambies nada todavía."
+      },
+      "weekly": {
+        "title": "Un informe cada viernes",
+        "prompt": "Créame un informe todos los viernes a las 13:00 con los hitos de la semana y las tareas importantes para la semana que viene."
+      },
+      "news": {
+        "title": "Noticias cada mañana",
+        "prompt": "Todos los días a las 8 de la mañana, prepárame un boletín con las noticias más importantes del día."
+      },
+      "rivals": {
+        "title": "Vigilar a la competencia",
+        "prompt": "Revisa cada día a mis competidores y dime qué novedades tienen."
+      },
+      "review": {
+        "title": "Revisar un texto",
+        "prompt": "Revisa este texto antes de mandarlo: ortografía, claridad y tono."
+      },
+      "translate": {
+        "title": "Traducir un contrato",
+        "prompt": "Traduce este contrato al inglés y entrégamelo en Word."
+      }
+    }
   },
   "later": {
     "button": "Más tarde",
@@ -951,6 +1005,7 @@
     "ultracodeBadge": "UC",
     "enqueue": "Encolar",
     "create": "Empezar",
+    "createIn": "Empezar en {name}",
     "creating": "Empezando…",
     "worktreeMode": "Dónde trabaja",
     "replyToLabel": "Responde a",

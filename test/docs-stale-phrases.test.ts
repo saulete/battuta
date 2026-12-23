@@ -27,6 +27,9 @@ const STALE: { phrase: RegExp; now: string }[] = [
   { phrase: /encierro en Windows llegará más adelante|aquí no pueden correr flujos|`409 shared-unenclosed`|Battuta no les da tus claves/i, now: 'loose with the box, warned with several people; without an enclosure a step can read the keys kept on this computer' },
   // Windows is tested and git works there (gitNowhere in src/system/git-head.ts).
   { phrase: /Windows is in beta|Windows está en\s+pruebas \(beta\)|funciones de git no funcionan( aún)?\s+ahí|git features \(Version control, fetch and push\) do not work/i, now: 'Windows is tested, git works there' },
+  // Correo archives, moves, marks and sends in the account; there is no «mailbox permissions» screen to come.
+  { phrase: /permisos del buzón llegan después|Correo solo lee y marca|El correo se lee, no se modifica en el servidor/i, now: 'opening, archiving, moving and sending change the mailbox too' },
+  { phrase: /mailbox permissions arrive later|Mail only reads and marks|Mail is read, never changed on the server/i, now: 'opening, archiving, moving and sending change the mailbox too' },
   // «(today, Claude Code)» as the only assistant; «today, Claude Code and OpenCode» is fine.
   { phrase: /\((hoy|today), Claude Code\)/i, now: 'Claude Code and OpenCode' },
   { phrase: /OpenCode (llega después|comes later)/i, now: 'OpenCode is an assistant' },
@@ -35,6 +38,8 @@ const STALE: { phrase: RegExp; now: string }[] = [
   { phrase: /(herramienta independiente|independent tool) para Claude Code|independent tool for Claude Code/i, now: 'an independent tool, Claude Code optional' },
   { phrase: /No guarda credenciales en ficheros|stores no credentials in files/i, now: 'keys encrypted where there is no secret store' },
   { phrase: /especificación pública \(monousuario\)|public specification \(single-user\)/i, now: 'the core, one person per core' },
+  // First steps are facts of the page, not tasks left in Mi Espacio; the server's question says what each answer changes.
+  { phrase: /deja (también )?en (él|Mi Espacio) (las|unas) tareas de (\*\*|«)Primeros pasos|Primeros pasos · n de 4|crea en exclusiva\s+`claimed\.json`/i, now: 'Te toca shows the first steps and ticks them by facts; Ajustes keeps the guide' },
   // A routine changes project from its Ajustes and through a proposal (spec 6).
   { phrase: /cómo corren sus ejecuciones; el proyecto, la\s+receta/i, now: 'Ajustes changes its project too' },
   // A routine is also made from the page, «Nueva rutina» (spec 6).
@@ -210,6 +215,19 @@ test('the stale phrases are found, also across a line break, and today\'s wordin
     '`npm run check:licenses` falla con una licencia que no esté en la lista (MIT, ISC, BSD, Apache 2.0).',
     'el SDK de Agent Client Protocol (Apache-2.0)',
   ].join('\n')), []);
+});
+
+test('the texts of the interface about mail and connectors do not repeat it either', () => {
+  const found: string[] = [];
+  for (const lang of ['es', 'en']) {
+    for (const theme of ['mail', 'library']) {
+      const body = readFileSync(join(ROOT, `src/shared/i18n/messages/${lang}/${theme}.json`), 'utf8');
+      // No connector for a calendar, a mailbox or Drive is offered (`src/core/connectors.ts`).
+      if (/"connectors": "(Calendario, correo, Drive|Calendar, mail, Drive)/.test(body)) found.push(`${lang}/${theme}.json: a connector that is not offered`);
+      for (const s of stale(body)) found.push(`${lang}/${theme}.json:${s}`);
+    }
+  }
+  assert.deepEqual(found, []);
 });
 
 test('the documents read first do not repeat what is no longer true', () => {

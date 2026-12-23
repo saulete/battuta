@@ -9,9 +9,7 @@ import type { BattutaTool } from '../engine/engine.ts';
 import type { TaskTexts, TaskMergeOutcome, TaskTeam, TaskLimits } from '../core/tasks/index.ts';
 import type { Team } from '../core/team/index.ts';
 import type { WorktreeView } from '../core/worktrees.ts';
-import { taskServiceFor, deliverTaskFor, freeTaskToolsFor, proposeTaskFor, proposeTaskRemovalFor, proposeTaskUpdateFor, cleanTaskBlock, TaskStore, TaskProposals, holdTaskTools } from '../core/tasks/index.ts';
-import type { FirstStepsAdd, FirstStepsAddSlice } from '../core/first-steps/index.ts';
-import { TASK_BRIEF_MAX } from '../shared/tasks.ts';
+import { taskServiceFor, deliverTaskFor, freeTaskToolsFor, proposeTaskFor, proposeTaskRemovalFor, proposeTaskUpdateFor, TaskProposals, holdTaskTools } from '../core/tasks/index.ts';
 import { taskRoutes } from './routes/tasks.ts';
 import type { Route } from './http.ts';
 import type { Exporter } from '../system/export/exporter.ts';
@@ -76,9 +74,6 @@ export function taskWiring(o: {
   /** The existing Word/Excel converter, for «Exportar a Word»; read lazily, after the assistants are wired. */
   exporter?: () => Exporter | null;
 }): {
-  /** The two doors «Primeros pasos» uses, never the whole service. */
-  add: FirstStepsAdd | null;
-  addSlice: FirstStepsAddSlice | null;
   routes: () => Route[];
   tools: (sessionId: string) => BattutaTool[];
   proposals: TaskProposals;
@@ -118,23 +113,6 @@ export function taskWiring(o: {
       ? { merge: { worktrees: o.worktrees ?? null, mergeWorktree: o.mergeWorktree ?? null } }
       : {}),
   }) : null;
-  /**
-   * The first steps get a store of their own so their placedAt follows the creation order, one
-   * millisecond apart: Tareas lists the newest first and the guide creates them backwards.
-   */
-  let stepAt = 0;
-  const stepNow = () => {
-    if (!stepAt) stepAt = Date.now();
-    return stepAt++;
-  };
-  const stepStore = o.store ? new TaskStore({ store: o.store, person: o.person, now: stepNow }) : null;
-  const stepBrief = (text: string) => cleanTaskBlock(text).slice(0, TASK_BRIEF_MAX);
-  const add: FirstStepsAdd | null = stepStore ? async (text, x) => stepStore.add(text, {
-    ...(x.id ? { id: x.id } : {}), project: x.project, brief: stepBrief(x.brief),
-  }) : null;
-  const addSlice: FirstStepsAddSlice | null = stepStore ? async (parentId, text, x) => stepStore.add(text, {
-    ...(x.id ? { id: x.id } : {}), parentId, project: x.project, brief: stepBrief(x.brief),
-  }) : null;
   const proposals = new TaskProposals({ newId: randomUUID, ...(o.persistProposals ? { persist: o.persistProposals } : {}) });
   proposals.onChange(() => o.publish('task-proposals', proposals.list()));
   const changed = () => o.publish('tasks', {});
@@ -145,8 +123,6 @@ export function taskWiring(o: {
     void p.then(() => writing.delete(p), () => writing.delete(p));
   };
   return {
-    add,
-    addSlice,
     routes: () => taskRoutes({ tasks: () => service, proposals: () => proposals, changed, ...(o.exporter ? { exporter: o.exporter } : {}) }),
     tools: (sessionId) => {
       const wrap = (tool: BattutaTool): BattutaTool => ({

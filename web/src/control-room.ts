@@ -4,7 +4,7 @@ import { attention } from './attention.ts';
 import { routineNameOf } from './builder/address.ts';
 import { coordinatorCap, waitingForSeguir } from './coordinator-cap.ts';
 import { outsideWord, projectFor } from './session-column.ts';
-import { builderAskCards, isTrialSession, projectName, runningSessions, sessions, shownExternal, yourTurnCards, type Card } from './sessions.ts';
+import { builderAskCards, isTrialSession, projectName, sessions, shownExternal, workingNow, yourTurnCards, type Card } from './sessions.ts';
 import { now } from './store.ts';
 import { cardBlock } from './turn-blocks.ts';
 
@@ -44,13 +44,15 @@ export interface RoomTile {
   idle?: true;
   /** It ended and the turn is yours to read («Para ver»): a calm tile until you look at it. */
   done?: true;
+  /** It works now («trabajando», the number of `workingNow`), whether or not it also waits for the person. */
+  works?: true;
   /** Active, but shown in a chosen project's room only as the head of one of its own: not counted there. */
   otherProject?: true;
 }
 
 const projectNameOf = (path: string): string => projectName(projectFor(path)?.path ?? path);
 
-const sessionTile = (s: SessionSummary, all: readonly SessionSummary[], extra: Pick<RoomTile, 'waits' | 'since'> & Partial<Pick<RoomTile, 'card' | 'cap' | 'done'>>): RoomTile => {
+const sessionTile = (s: SessionSummary, all: readonly SessionSummary[], extra: Pick<RoomTile, 'waits' | 'since'> & Partial<Pick<RoomTile, 'card' | 'cap' | 'done' | 'works'>>): RoomTile => {
   const trial = isTrialSession(s);
   const parent = s.parentId ? all.find((x) => x.id === s.parentId) : undefined;
   return {
@@ -72,31 +74,34 @@ export function roomTiles(projectPath?: string | null): RoomTile[] {
   // Te toca's «Te esperan» for a session (its trials too): one tile each, with its oldest card.
   const cards = [...yourTurnCards(all, all, at), ...builderAskCards(at)].sort((a, b) => a.at - b.at);
   const reads: RoomTile[] = [];
+  const working = workingNow();
+  const worksNow = new Set(working.sessions.map((s) => s.id));
+  const alsoWorks = (id: string): { works?: true } => (worksNow.has(id) ? { works: true } : {});
   for (const c of cards) {
     // What waits blocks an answer; what ended well and is unseen only waits to be read.
     if (cardBlock(c, expired.has(c.session.id)) === 'waiting') {
-      if (!waiting.has(c.session.id)) waiting.set(c.session.id, sessionTile(c.session, all, { waits: true, since: c.at, card: c }));
-    } else if (!waiting.has(c.session.id) && !reads.some((x) => x.id === c.session.id)) {
+      if (!waiting.has(c.session.id)) waiting.set(c.session.id, sessionTile(c.session, all, { waits: true, since: c.at, card: c, ...alsoWorks(c.session.id) }));
+    } else if (!worksNow.has(c.session.id) && !waiting.has(c.session.id) && !reads.some((x) => x.id === c.session.id)) {
       reads.push(sessionTile(c.session, all, { waits: false, since: c.session.lastTurnAt ?? c.at, card: c, done: true }));
     }
   }
   for (const w of waitingForSeguir(all, coordinatorCap.value)) {
-    if (!waiting.has(w.s.id)) waiting.set(w.s.id, sessionTile(w.s, all, { waits: true, since: w.s.lastTurnAt ?? w.s.updatedAt, cap: true }));
+    if (!waiting.has(w.s.id)) waiting.set(w.s.id, sessionTile(w.s, all, { waits: true, since: w.s.lastTurnAt ?? w.s.updatedAt, cap: true, ...alsoWorks(w.s.id) }));
   }
-  const outside = shownExternal.value.filter((x) => !(x.entrypoint ?? '').startsWith('sdk-') && !all.some((s) => s.id === x.id));
-  const outsideTile = (x: (typeof outside)[number], waits: boolean): RoomTile => {
+  const outsideWaiting = shownExternal.value.filter((x) => x.status === 'waiting' && !(x.entrypoint ?? '').startsWith('sdk-') && !all.some((s) => s.id === x.id));
+  const outsideTile = (x: (typeof outsideWaiting)[number], waits: boolean): RoomTile => {
     const path = projectFor(x.cwd)?.path ?? x.cwd;
     return {
       key: `outside:${x.id}`, kind: 'outside', id: x.id, name: x.name ?? x.id.slice(0, 8),
       projectPath: path, projectName: projectNameOf(x.cwd), waits, since: null, trial: false,
-      answersTo: null, answering: 0, outsideWord: outsideWord(x),
+      answersTo: null, answering: 0, outsideWord: outsideWord(x), ...(waits ? {} : { works: true as const }),
     };
   };
-  const waits = [...waiting.values(), ...outside.filter((x) => x.status === 'waiting').map((x) => outsideTile(x, true))];
+  const waits = [...waiting.values(), ...outsideWaiting.map((x) => outsideTile(x, true))];
   // What works: the same set as En marcha and the rail's number, without what already waits.
   const works = [
-    ...runningSessions().filter((s) => !waiting.has(s.id)).map((s) => sessionTile(s, all, { waits: false, since: s.busySince ?? null })),
-    ...outside.filter((x) => x.status === 'busy').map((x) => outsideTile(x, false)),
+    ...working.sessions.filter((s) => !waiting.has(s.id)).map((s) => sessionTile(s, all, { waits: false, works: true, since: s.busySince ?? null })),
+    ...working.outside.map((x) => outsideTile(x, false)),
   ];
   const bySince = (a: RoomTile, b: RoomTile) => (a.since ?? Infinity) - (b.since ?? Infinity);
   // What waits, then what just ended and is yours to read (the newest first), then what works.
@@ -136,11 +141,14 @@ const openParent = (all: readonly SessionSummary[], s: SessionSummary | undefine
 /** A session can be written to from a tile: not finishing outside Battuta, nor open there too. */
 export const canWrite = (t: RoomTile): boolean => !!t.session && !t.trial && t.session.state !== 'orphan' && !t.session.alsoOutside;
 
-/** How many wait for the person, and how many work: what the room's head says. */
+/**
+ * What the room's head says: the sessions that wait for the person (one that waits in its own IDE is
+ * read here and answered there, so Te toca does not count it either), those to read and those that work.
+ */
 export const roomCounts = (tiles: readonly RoomTile[]): { waiting: number; done: number; working: number } => ({
-  waiting: tiles.filter((x) => x.waits && !x.otherProject).length,
+  waiting: tiles.filter((x) => x.waits && x.kind === 'session' && !x.otherProject).length,
   done: tiles.filter((x) => x.done && !x.otherProject).length,
-  working: tiles.filter((x) => !x.waits && !x.done && !x.idle && !x.otherProject).length,
+  working: tiles.filter((x) => x.works && !x.otherProject).length,
 });
 
 /** One project's column of the board: its tiles, in the room's order, and what they count. */

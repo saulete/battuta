@@ -12,8 +12,6 @@ import type { Projects } from '../core/projects.ts';
 import type { Library } from '../core/library.ts';
 import type { Modules } from '../core/modules.ts';
 import type { Recipes } from '../core/recipes.ts';
-import { firstStepsFor, type FirstStepsAdd, type FirstStepsAddSlice } from '../core/first-steps/index.ts';
-import type { T } from '../shared/i18n/t.ts';
 import type { DemoTryFound } from '../shared/demo-tries.ts';
 
 export interface FirstRunDeps {
@@ -33,12 +31,8 @@ export interface FirstRunDeps {
   /** A server (a container, a public address, several people): its profile is asked of whoever installs it. */
   server: boolean;
   recipes: Pick<Recipes, 'launch'>;
-  /** This person's data folder: the mark of the first steps lives there. */
-  dataHome: string;
-  /** Tareas' two doors, and the language of the moment, for the tasks «Primeros pasos» leaves. */
-  add: FirstStepsAdd | null;
-  addSlice: FirstStepsAddSlice | null;
-  texts: () => T;
+  /** Opens «Primeros pasos» for this person, once (their ui.json). */
+  openFirstSteps: () => Promise<void>;
   /** The program «Probar gratis» downloads: its state now, and a look on disk for one already there. */
   program: { state: () => string | null; peek: () => Promise<void> };
   /** Tests only: what the demo's folder offers to try. */
@@ -68,7 +62,6 @@ type Answer = Awaited<ReturnType<FirstTimeRoutes['begin']>>;
  */
 export function firstRun(d: FirstRunDeps): FirstTimeRoutes {
   const { settings, settingsFile } = d;
-  const firstSteps = firstStepsFor({ home: d.dataHome, add: d.add, addSlice: d.addSlice, modules: d.modules, t: d.texts });
   /** One «Empezar» at a time: the page's and the kept order's never both start a session. */
   let queue: Promise<unknown> = Promise.resolve();
   const one = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -133,9 +126,6 @@ export function firstRun(d: FirstRunDeps): FirstTimeRoutes {
     // On a desktop the profile is not asked: Oficina, and opening a folder with git offers the
     // developer tools (GitOffer). Before the welcome is saved: a stop in between shows the screen again.
     if (!d.server && d.modules.view().ask) await d.modules.choose('office');
-    // The profile is known now on a desktop: the tasks of Mi Espacio take its words. On a server
-    // they wait for the profile question, which comes after this screen.
-    await firstSteps.settle();
     // «Probar gratis» starts the minutes with what it downloaded, never with another assistant ready.
     const assistant = (o.try ? TRY : d.ready()[0]) as AssistantId | undefined;
     // Saved before the minutes start: a retry, or a restart in between, never starts them twice.
@@ -180,9 +170,6 @@ export function firstRun(d: FirstRunDeps): FirstTimeRoutes {
     } else if (!settings.firstRunOrder && stop) { stop(); stop = null; }
   };
   watch();
-  // A mark left by a stop in the middle of the first run (Mi Espacio made, answer pending) creates
-  // its tasks here if the profile is already known: the same call finds the claim and adds nothing.
-  void firstSteps.settle();
   // At start, an order whose program is ready already runs; one left with neither a download nor a
   // program (Battuta stopped in the middle) goes.
   resume();
@@ -197,11 +184,10 @@ export function firstRun(d: FirstRunDeps): FirstTimeRoutes {
     parent: d.parent,
     parentHasContent: d.parentHasContent,
     done: () => save(() => { settings.firstTime = 'done'; }),
-    spaceMade: async (space) => {
-      // Only a new install: one that was already there has no welcome pending and gets no tasks.
-      if (settings.firstTime === 'pending') await firstSteps.start(space);
+    spaceMade: async () => {
+      // Only a new install: one that was already there has no welcome pending.
+      if (settings.firstTime === 'pending') await d.openFirstSteps();
     },
-    settle: () => firstSteps.settle(),
     begin,
     order: async (demo) => {
       await save(() => { if (demo === null) delete settings.firstRunOrder; else settings.firstRunOrder = { demo }; });

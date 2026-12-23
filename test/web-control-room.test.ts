@@ -99,11 +99,11 @@ test('a request without a rule does not offer «Permitir siempre»', async () =>
   assert.equal(labels.includes('Permitir siempre'), false, 'the card offers only what the request admits');
 });
 
-test('a session that has just answered keeps its tile until it is read: «1 para ver», when it ended, and its box', async () => {
+test('a session that has just answered keeps its tile until it is read: «1 sesión para ver», when it ended, and its box', async () => {
   sessions.value = [at('acabo', { unseen: true, lastTurnOk: true, lastTurnAt: NOW - 2 * MIN })];
   await draw();
   const t = tile('acabo');
-  assert.match(text(box.querySelector('.bt-room-head')), /1 para ver/);
+  assert.match(text(box.querySelector('.bt-room-head')), /1 sesión para ver/);
   assert.match(text(t.querySelector('.bt-room-tile-time')), /acabó hace 2 min/);
   assert.equal(t.classList.contains('is-waiting'), false, 'a calm tile, not the amber of one that blocks you');
   assert.ok(t.querySelector('form'), 'the box, to answer it');
@@ -137,8 +137,8 @@ test('an outside session: its state in words, no box; the head counts what waits
   assert.equal(t.querySelector('form'), null, 'no box: it is answered where it lives');
   const head = text(box.querySelector('.bt-room-head'));
   assert.match(head, /Sesiones/);
-  assert.match(head, /1 te espera/);
-  assert.match(head, /2 trabajan/);
+  assert.match(head, /1 sesión te espera/);
+  assert.match(head, /2 trabajando/);
 });
 
 test('a project chosen: its tiles grouped by coordinator, «× project» back to all, a link to its page', async () => {
@@ -223,7 +223,7 @@ test('the board: a column per project, its name and its own counts; the project 
   const cols = [...box.querySelectorAll<HTMLElement>('.bt-room-col')];
   assert.equal(cols.length, 2);
   assert.equal(text(cols[0]!.querySelector('.bt-room-col-title')!), 'blog', 'what waits first');
-  assert.match(text(cols[0]!.querySelector('.bt-room-col-counts')!), /^1 te espera$/, 'only what it has counts');
+  assert.match(text(cols[0]!.querySelector('.bt-room-col-counts')!), /^1 sesión te espera$/, 'only what it has counts');
   assert.equal(text(cols[1]!.querySelector('.bt-room-col-title')!), 'tienda');
   assert.deepEqual([...cols[1]!.querySelectorAll('.bt-room-tile-name')].map((x) => text(x)), ['tienda-1'], 'each tile in one column only');
 });
@@ -270,7 +270,7 @@ test('the waiting tile, short: one single-choice question as its options to choo
   const always = buttons('pide').find((b) => text(b) === 'Permitir siempre')!;
   assert.ok(always.classList.contains('ds-btn--link') && always.classList.contains('ds-btn--sm'), 'a small link, not a third button');
   assert.equal(buttons('sin-regla').find((b) => text(b) === 'Permitir siempre'), undefined);
-  assert.match(text(tile('sin-regla').querySelector('.bt-room-ask-code')), /rm -rf dist/);
+  assert.match(text(tile('sin-regla').querySelector('.ask-input code')), /rm -rf dist/);
 });
 
 test('an idle coordinator with a child working: its own tile, first in its team, its name opens it; grey, never counted', async () => {

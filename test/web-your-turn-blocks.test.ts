@@ -210,17 +210,18 @@ test('«Para ver» lists every result; nothing waiting: no group for it, and the
   assert.equal(counts.value.yourTurn, 0, 'nothing asks the person to act');
   assert.equal(counts.value.toSee, 12);
   assert.equal(text(block('see')!.querySelector('.ds-group-heading-title')).split(' · ').pop(), '12', '«Para ver» says how many, itself');
-  // The title in the Bandeja: nothing to act on, no number. The rail keeps one name per destination.
+  // The title in the Bandeja: nothing to act on, no number; nor in the rail.
   const title = box.querySelector('.bt-inbox-pane .ds-col-title')!;
   assert.equal(title.querySelector('.ds-col-count'), null);
   await draw(h('div', {}, h(InboxWorkspace, {}), h(NavRail, { collapsed: false, onToggle: () => {} })));
   const inboxItem = () => box.querySelector<HTMLButtonElement>('.bt-rail-item')!;
-  assert.equal(inboxItem().getAttribute('aria-label'), tr('shell.inbox'), 'the count is the dot, not another name');
+  assert.equal(inboxItem().getAttribute('aria-label'), tr('shell.inbox'), 'nothing waits: no number');
   assert.ok(inboxItem().querySelector('.bt-rail-icon-dot--accent'), 'not urgent: accent');
   // Something waits: urgent.
   sessions.value = [...sessions.value, summaryOf({ id: 'pide', name: 'pide', state: 'requires_action', asks: [perm('a9', NOW)], updatedAt: NOW })];
   await settled();
-  assert.ok(inboxItem().querySelector('.bt-rail-icon-dot--amber'));
+  assert.equal(inboxItem().getAttribute('aria-label'), tr('rail.yourTurnN', { n: 1 }));
+  assert.equal(inboxItem().querySelector('.bt-rail-count')?.textContent, '1');
   await clear();
 });
 

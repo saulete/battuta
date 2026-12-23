@@ -143,7 +143,7 @@
   },
   "state": {
     "waitingShort": "Waiting on {n}",
-    "backgroundShort": "Working · {n} in the background",
+    "backgroundShort": "In the background · {n}",
     "delegatedShort": "Finished · {name} has it",
     "closedShort": "Closed",
     "orphanLong": "Finishing outside Battuta",
@@ -398,6 +398,11 @@
   },
   "ask": {
     "byAgent": "{agent} (subagent): {what}",
+    "says": "The assistant says: “{what}”",
+    "long": "It is long ({n} characters): read it whole before allowing it; its box scrolls.",
+    "hidden": "It has characters that do not show. They are marked here, like ⟨U+200B⟩.",
+    "noOrder": "The assistant has not said which command it is.",
+    "order": "The command",
     "deny": "Deny",
     "allowOnce": "Allow once",
     "alwaysRule": "Will save the rule {rule} for this project",
@@ -642,10 +647,8 @@
   "sessions": {
     "title": "Sessions",
     "navN": "Sessions, {n} working",
-    "activeOne": "1 active",
-    "activeN": "{n} active",
-    "waitingOne": "1 waiting for you",
-    "waitingN": "{n} waiting for you",
+    "waitingOne": "1 session waits for you",
+    "waitingN": "{n} sessions wait for you",
     "recentOne": "1 recent",
     "recentN": "{n} recent",
     "archived": "Archived",
@@ -672,8 +675,8 @@
       "title": "Sessions",
       "workingOne": "1 working",
       "workingN": "{n} working",
-      "doneOne": "1 to see",
-      "doneN": "{n} to see",
+      "doneOne": "1 session to see",
+      "doneN": "{n} sessions to see",
       "doneFor": "finished {time} ago",
       "waitsFor": "waiting for you {time}",
       "answeringOne": "1 answers to it",
@@ -846,8 +849,59 @@
     "placeholderIn": "What shall we work on in {name}? / for commands, @ for files",
     "noAssistant": "To start you need an assistant.",
     "setupClaude": "Set up Claude Code",
-    "newSubtitle": "Choose a project and write your task, or open the Guide if you prefer some ideas to start.",
-    "recentProjects": "Recent projects"
+    "newSubtitle": "Write what you need. Change the project if it is not this one, or open the Guide if you prefer some ideas to start.",
+    "recentProjects": "Recent projects",
+    "examples": {
+      "label": "Examples",
+      "letter": {
+        "title": "Write a letter",
+        "prompt": "Write me a letter to [who it is for]. I want to get [what]. Ask me first whatever you need to know."
+      },
+      "summary": {
+        "title": "Summarise a document",
+        "prompt": "Summarise the document I attach: the essentials, the figures and the dates."
+      },
+      "sheet": {
+        "title": "Tidy up some data",
+        "prompt": "Put this data in order in a table and give it to me in Excel: [paste the data or attach the document]."
+      },
+      "meeting": {
+        "title": "Prepare a meeting",
+        "prompt": "Prepare the meeting on [day] with [who]: agenda, questions and what I have to bring."
+      },
+      "folder": {
+        "title": "See what is in the folder",
+        "prompt": "Look at the documents in this folder and tell me what is there and what each one is for. Change nothing."
+      },
+      "explain": {
+        "title": "Explain the project",
+        "prompt": "Explain what this project does and how it is organised. Change nothing."
+      },
+      "bugs": {
+        "title": "Look for bugs",
+        "prompt": "Look for bugs in this project and tell me the most important ones first. Change nothing yet."
+      },
+      "weekly": {
+        "title": "A report every Friday",
+        "prompt": "Create a report every Friday at 13:00 with the week's milestones and the important tasks for next week."
+      },
+      "news": {
+        "title": "News every morning",
+        "prompt": "Every day at 8 in the morning, prepare a newsletter with the day's most important news."
+      },
+      "rivals": {
+        "title": "Watch the competition",
+        "prompt": "Check my competitors every day and tell me what is new."
+      },
+      "review": {
+        "title": "Review a text",
+        "prompt": "Review this text before I send it: spelling, clarity and tone."
+      },
+      "translate": {
+        "title": "Translate a contract",
+        "prompt": "Translate this contract into Spanish and give it to me in Word."
+      }
+    }
   },
   "later": {
     "button": "Later",
@@ -951,6 +1005,7 @@
     "ultracodeBadge": "UC",
     "enqueue": "Enqueue",
     "create": "Start",
+    "createIn": "Start in {name}",
     "creating": "Starting…",
     "worktreeMode": "Workspace",
     "replyToLabel": "Answers to",

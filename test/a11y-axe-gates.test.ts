@@ -16,7 +16,7 @@ import type { Secrets } from '../src/system/secrets.ts';
 
 /**
  * The pages that are shown before the shell: no session (the way in), the first time without
- * skipping, Battuta closed and a module that is off. Each one needs its own state; `screenGroups`
+ * skipping, Battuta closed and a module that is off; and what a new install shows first inside it. Each one needs its own state; `screenGroups`
  * starts past all of them, so it can never visit them. axe looks at each state in light, dark and
  * on a phone, and the module that is off also with the Office profile.
  */
@@ -145,6 +145,51 @@ test('the gate pages pass axe in light, dark and on a phone, and Office for a mo
       } finally { await s.close(); }
     }
 
+    // A server's question of the developer tools: two answers, each with what it changes.
+    {
+      const s = await start({ modules: { version: 1, profile: 'development', overrides: {}, pending: true } });
+      try {
+        await page.goto(await s.signIn());
+        await page.waitFor('document.querySelectorAll(".first-profile .prepare-choice").length === 2', 'the developer tools question');
+        await at(page, 1280, 860, 'light', 'Herramientas de desarrollo');
+        await at(page, 1280, 860, 'dark', 'Herramientas de desarrollo');
+        await at(page, 390, 844, 'light', 'Herramientas de desarrollo');
+      } finally { await s.close(); }
+    }
+
+    // A new install past its welcome: «Primeros pasos» on the cover, their guide in Ajustes and a
+    // project nobody has worked in (Mi Espacio, just made).
+    {
+      const s = await start({ firstTime: 'pending' });
+      try {
+        const space = (await (await s.post('/api/first-time', { action: 'start' })).json()) as { id: string };
+        assert.equal((await s.post('/api/first-time', { action: 'begin', demo: false })).ok, true, 'the welcome is answered');
+        await page.setViewport(1280, 860);
+        await page.goto(await s.signIn());
+        for (const [route, shows, what] of [
+          ['your-turn', '.bt-today .bt-first-steps', 'Primeros pasos'],
+          ['settings/firstSteps', '.bt-guide-steps .bt-task-md p', 'La guía de Primeros pasos'],
+          [`project/${space.id}`, '.bt-project-start .bt-ask-examples', 'Un proyecto nuevo'],
+        ] as const) {
+          await page.eval(`location.hash = ${JSON.stringify(route)}; true`);
+          await page.waitFor(`!!document.querySelector(${JSON.stringify(shows)})`, what);
+          await at(page, 1280, 860, 'light', what);
+          await at(page, 390, 844, 'light', what);
+        }
+      } finally { await s.close(); }
+    }
+
+    // Te toca with no assistant ready: what is missing, on a computer and on a phone.
+    {
+      const s = await start({}, { signedOut: true });
+      try {
+        await page.goto(await s.signIn());
+        await page.waitFor('!!document.querySelector(".bt-today .bt-launch-none")', 'the cover without an assistant');
+        await at(page, 1280, 860, 'light', 'Te toca sin asistente');
+        await at(page, 390, 844, 'light', 'Te toca sin asistente');
+      } finally { await s.close(); }
+    }
+
     // Closed: the close tells the page and the server is kept alive here.
     {
       const s = await start();
@@ -176,7 +221,7 @@ test('the gate pages pass axe in light, dark and on a phone, and Office for a mo
         assert.equal((await s.post('/api/modules/profile', { profile: 'office' })).ok, true, 'the Office profile starts');
         // Office turns the office modules on: Correo appears where development had it off. That is
         // the page's signal that the profile is on before mail is turned off again for the check.
-        await page.waitFor('!!document.querySelector(".bt-mail-tools")', 'the mail screen that only Office opens');
+        await page.waitFor('!!document.querySelector(".bt-mail-welcome")', 'the mail screen that only Office opens');
         assert.equal((await s.post('/api/modules', { id: 'mail', on: false })).ok, true, 'mail goes off in Office');
         await page.waitFor('!!document.querySelector(".module-off .ds-page-title")', 'the module-off page in Office');
         await at(page, 1280, 860, 'light', 'Módulo apagado en Oficina');

@@ -92,6 +92,9 @@ test('Ajustes › Correo reads and saves accounts, classification, rules and lim
     assert.equal(three.classify.budget.maxTokens, 120_000);
     assert.equal(three.classify.ask, 'normal', 'the amount of doubt is Normal by default');
     assert.equal(three.classify.reviewDays, 14, '«Por revisar» expires after fourteen days by default');
+    assert.equal(three.rules.written, true, '«Gente a la que he escrito» is on by default');
+    const unwritten = await post('/api/mail/settings', { rules: { written: false } });
+    assert.equal((await unwritten.json() as MailSettingsView).rules.written, false, 'and its switch is kept');
     const asked = await post('/api/mail/settings', { classify: { ask: 'much', reviewDays: 30 } });
     assert.equal(asked.status, 200);
     const asking = await asked.json() as MailSettingsView;

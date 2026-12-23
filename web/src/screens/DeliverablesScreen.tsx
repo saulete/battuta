@@ -7,6 +7,7 @@ import { projectName, projects, projectsLoaded } from '../sessions.ts';
 import {
   deliverablesTick,
   deliverablesQuery,
+  withName,
   rememberDeliverableName,
   rowName,
   ORIGIN_FILTERS,
@@ -18,7 +19,7 @@ import { rowTime, routinesView } from '../routines.ts';
 import { loadRecipes, recipesView } from '../recipes.ts';
 import { discardedEntries, rowOpened, undoDiscard } from '../deliverables-turn.ts';
 import { showToast } from '../toast.ts';
-import { BannerBar, Button, Checkbox, EmptyPane, FilterChip, GroupHeading, IconButton, FilterPopover, Input, ListRow, MasterDetail, StatusBadge, type ColumnHeadProps } from '../design/primitives.tsx';
+import { BannerBar, Button, ColumnSearch, EmptyPane, FilterChip, GroupHeading, IconButton, FilterPopover, ListRow, MasterDetail, StatusBadge, type ColumnHeadProps } from '../design/primitives.tsx';
 import { DeliverableReader, hasLiveBattutaSession } from '../components/DeliverableReader.tsx';
 import { DeliverablesBack } from '../components/DeliverablesBack.tsx';
 import { DeliverablesSuperseded } from '../components/DeliverablesSuperseded.tsx';
@@ -27,6 +28,7 @@ import { DELIVERABLES_PROJECTS_MAX, DELIVERED_PAGE, type DeliverableRow, type De
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import '../components/deliverables-reader.css';
 import { officeKey } from '../modules.ts';
+import { ProjectChoices } from './deliverables-projects.tsx';
 
 const lang = () => appState.value?.lang ?? 'es';
 const withVersions = (rows: readonly DeliverableRow[]): DeliverableRow[] => rows.flatMap((r) => [r, ...(r.versions ?? [])]);
@@ -48,13 +50,8 @@ const KIND_KEYS: Record<KindFilter, Key> = {
 /** What the address says, or everything when it says nothing Entregables knows. */
 const originOf = (v: string | null): OriginFilter => (v === 'session' || v === 'routine' ? v : 'all');
 const kindOf = (v: string | null): KindFilter => (v === 'document' || v === 'image' ? v : 'all');
-/** From this many projects to choose from (more than 8), the filter has a search box. */
-const PROJECT_SEARCH_FROM = 9;
 /** How many suggested documents show before «Ver los N». */
 export const SUGGESTED_FIRST = 10;
-/** For the search: without accents and case, so «diseno» finds «Diseño». */
-const folded = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang());
-
 function rowSubtitle(row: DeliverableRow, tr: (k: Key, v?: Record<string, string | number>) => string): string {
   const origin = row.routineId
     ? row.routineName
@@ -88,6 +85,9 @@ export function DeliverablesScreen(): VNode {
   const [loadedWith, setLoadedWith] = useState('');
   const [failed, setFailed] = useState(false);
   const [limit, setLimit] = useState(DELIVERED_PAGE);
+  // Its box, as Rutinas' and Recetas': by name, never in the address.
+  const [search, setSearch] = useState('');
+  const name = search.trim();
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [selectedId, setSelectedId] = useState<string | null>(() => routeQuery.value.get('doc'));
@@ -175,11 +175,11 @@ export function DeliverablesScreen(): VNode {
   useEffect(() => {
     let gone = false;
     const read = () =>
-      void api.deliverables(deliverablesQuery(origin, projectPaths, kind, limit, true, false, false, false, routine, recipe)).then(
+      void api.deliverables(withName(deliverablesQuery(origin, projectPaths, kind, limit, true, false, false, false, routine, recipe), name)).then(
         (v) => {
           if (gone) return;
           setView(v);
-          setLoadedWith(deliverablesQuery(origin, projectPaths, kind, undefined, true, true, false, false, routine, recipe));
+          setLoadedWith(withName(deliverablesQuery(origin, projectPaths, kind, undefined, true, true, false, false, routine, recipe), name));
           setFailed(false);
           setNow(Date.now());
         },
@@ -192,7 +192,7 @@ export function DeliverablesScreen(): VNode {
       gone = true;
       clearTimeout(timer);
     };
-  }, [tick, retry, origin, projectsKey, kind, limit, routine, recipe?.name, recipe?.layer]);
+  }, [tick, retry, origin, projectsKey, kind, limit, routine, recipe?.name, recipe?.layer, name]);
 
   const delivered = view?.delivered ?? [];
   const suggested = view?.suggested ?? [];
@@ -222,7 +222,7 @@ export function DeliverablesScreen(): VNode {
   const triedSuperseded = useRef<string | null>(null);
   useEffect(() => {
     const doc = addressDoc;
-    if (!view || !doc || mainMatch || !loadedWith || triedSuperseded.current === doc) return;
+    if (!view || !doc || mainMatch || addressRow || !loadedWith || triedSuperseded.current === doc) return;
     triedSuperseded.current = doc;
     let gone = false;
     void api.deliverables(loadedWith).then(
@@ -244,7 +244,7 @@ export function DeliverablesScreen(): VNode {
   const triedId = useRef<string | null>(null);
   useEffect(() => {
     const doc = addressDoc;
-    if (!view || !doc || mainMatch || triedId.current === doc) return;
+    if (!view || !doc || mainMatch || addressRow || triedId.current === doc) return;
     triedId.current = doc;
     let gone = false;
     void api.deliverables(`?id=${encodeURIComponent(doc)}&group=1`).then(
@@ -272,9 +272,18 @@ export function DeliverablesScreen(): VNode {
     if (!selectedRow) setMobilePane('list');
   }, [view, selectedRow?.id, selectedId]);
 
+  // Looking for another one never closes the document that is open: it stays as a row of its own.
+  const find = (text: string) => {
+    setSearch(text);
+    setLimit(DELIVERED_PAGE);
+    setAllSuggested(false);
+    setAddressRow(selectedRow);
+    setAddressVersion(initialVersionId ?? null);
+  };
+
   const pickRow = (r: DeliverableRow) => {
     setSupersededRow(null);
-    setAddressRow(null);
+    setAddressRow(name ? r : null);
     setAddressVersion(null);
     setSelectedId(r.id);
     setMobilePane('doc');
@@ -321,6 +330,7 @@ export function DeliverablesScreen(): VNode {
       showToast(tr('files.failed', { detail: e instanceof Error ? e.message : '' }));
       return;
     }
+    setAddressRow(null);
     deliverablesTick.value++;
     const versions = (row.versions ?? []).filter((v) => v.path === row.path).length;
     if (!ids.length) {
@@ -339,7 +349,7 @@ export function DeliverablesScreen(): VNode {
   const deliveredTotal = view?.deliveredTotal ?? 0;
   const places = view?.projects ?? [];
   const left = Math.max(0, deliveredTotal - limit);
-  const filtered = origin !== 'all' || chosen.length > 0 || kind !== 'all' || routine !== null || recipe !== null;
+  const filtered = origin !== 'all' || chosen.length > 0 || kind !== 'all' || routine !== null || recipe !== null || !!name;
   const routineName = routine
     ? routinesView.value.routines.find((r) => r.id === routine)?.name ??
       delivered.find((r) => r.routineId === routine)?.routineName ??
@@ -422,6 +432,7 @@ export function DeliverablesScreen(): VNode {
           onChange: (o: string) => setFilters({ origin: o as OriginFilter }),
         }
       : undefined,
+    tools: showFilters ? <ColumnSearch value={search} placeholder={tr('deliverables.search')} onInput={find} /> : undefined,
     chips: filterCount > 0 ? (
       <>
         {kind !== 'all' ? (
@@ -508,7 +519,7 @@ export function DeliverablesScreen(): VNode {
                   ))
                 ) : (
                   <p class="ds-meta bt-deliv-empty-list">
-                    {tr(filtered ? 'deliverables.filteredEmpty' : 'deliverables.deliveredEmpty')}
+                    {name ? tr('deliverables.noMatch', { q: name }) : tr(filtered ? 'deliverables.filteredEmpty' : 'deliverables.deliveredEmpty')}
                   </p>
                 )}
                 {left > 0 ? (
@@ -608,49 +619,5 @@ export function DeliverablesScreen(): VNode {
         />
       )}
     />
-  );
-}
-
-/** «Proyecto» in the filters: a box per project, with a search box when there are many. */
-function ProjectChoices({
-  choices,
-  chosen,
-  onToggle,
-}: {
-  choices: readonly { id: string; name: string }[];
-  chosen: readonly string[];
-  onToggle: (id: string) => void;
-}): VNode {
-  const tr = t.value;
-  const [search, setSearch] = useState('');
-  const words = folded(search.trim());
-  const shown = words ? choices.filter((p) => folded(p.name).includes(words)) : choices;
-  // As many as the server takes: the rest cannot be ticked until one is unticked.
-  const full = chosen.length >= DELIVERABLES_PROJECTS_MAX;
-  return (
-    <fieldset class="ds-filter-group">
-      <legend>{tr('deliverables.projectLabel')}</legend>
-      {choices.length >= PROJECT_SEARCH_FROM ? (
-        <Input
-          type="search"
-          class="ds-filter-search"
-          aria-label={tr('deliverables.projectSearch')}
-          placeholder={tr('deliverables.projectSearch')}
-          value={search}
-          onInput={(e) => setSearch((e.target as HTMLInputElement).value)}
-        />
-      ) : null}
-      {full ? <p class="ds-meta">{tr('deliverables.projectCap', { n: DELIVERABLES_PROJECTS_MAX })}</p> : null}
-      {shown.map((p) => {
-        const on = chosen.includes(p.id);
-        return (
-          <label key={p.id} class="ds-filter-option">
-            <Checkbox checked={on} disabled={full && !on} onChange={() => onToggle(p.id)} />
-            <span title={p.name}>{p.name}</span>
-          </label>
-        );
-      })}
-      {!shown.length ? <p class="ds-meta">{tr('deliverables.projectNone')}</p> : null}
-    </fieldset>
   );
 }

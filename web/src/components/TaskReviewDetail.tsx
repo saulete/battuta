@@ -20,7 +20,7 @@ const failed = (e: unknown) =>
  * goes to the same session, written first) or discard. «Marcar hecha» reaches the same end by
  * another door, so it stays in Tareas only. One card per task: its session's card is not shown beside it.
  */
-export function TaskReviewDetail({ task, onDone }: { task: TaskView; onDone?: () => void }): VNode {
+export function TaskReviewDetail({ task, onDone, onClose = onDone }: { task: TaskView; onDone?: () => void; onClose?: () => void }): VNode {
   const tr = t.value;
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,7 @@ export function TaskReviewDetail({ task, onDone }: { task: TaskView; onDone?: ()
             <ul class="bt-task-review-files">
               {task.delivery.files.map((f) => (
                 <li key={f.id ?? f.path}>
-                  <TaskDeliveryLink file={f} session={task.session} fallbackSessionId={task.sessionId} onOpened={onDone} />
+                  <TaskDeliveryLink file={f} session={task.session} fallbackSessionId={task.sessionId} onOpened={onClose} />
                 </li>
               ))}
             </ul>

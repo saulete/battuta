@@ -5,7 +5,6 @@ import { readFile } from 'node:fs/promises';
 import { firstRun, type FirstRunDeps } from '../src/wiring/first-run.ts';
 import { DemoError } from '../src/core/demo-project.ts';
 import { defaultSettings, type Settings } from '../src/core/prefs.ts';
-import { makeT } from '../src/shared/i18n/t.ts';
 import { EventHub } from '../src/server/events.ts';
 import { tempDir } from './helpers.ts';
 import { until } from './until.ts';
@@ -50,10 +49,7 @@ async function make(o: { blocked?: boolean; ready?: string[]; program?: string; 
     modules: { view: () => ({ ask }) as never, choose: async (p) => { chosen.push(p); ask = false; return {} as never; }, on: (id) => id !== 'recipes' || (o.recipesOn ?? true) },
     server: o.server ?? false,
     recipes: { launch: async (x) => { launches.push(x); return o.launch ? o.launch(x) : { sessionId: 's1' }; } },
-    dataHome: dir,
-    add: async () => ({ id: 'task' }),
-    addSlice: async () => ({ slice: { id: 'slice' } }),
-    texts: () => makeT('es'),
+    openFirstSteps: async () => {},
     tries: async () => [{ id: 'minutes', files: ['notas-reunion.docx'] }],
   };
   return { ft: firstRun(d), settings, hub, state, published, chosen, launches, answered: () => answered, file: d.settingsFile, cleanup };

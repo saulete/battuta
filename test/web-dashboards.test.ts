@@ -148,7 +148,8 @@ test('a project\'s summary lists its own panels by their sheet, with the way to 
   await act(async () => { render(null, box); });
   await act(async () => { render(h(ProjectDashboards, { project: shop, fold: { open: true, onToggle: () => {} } }), box); });
   for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
-  assert.match(text(box), new RegExp(tr()('dashboards.projectEmpty')));
+  assert.equal(box.querySelector('.ds-sheet'), null, 'with none there is no card');
+  assert.ok(button(box, tr()('dashboards.new.button')), 'only the way to make the first');
   render(null, box);
 });
 

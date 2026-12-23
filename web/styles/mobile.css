@@ -21,8 +21,8 @@
   .wait-card .code-chip { background: var(--s-code-bg); color: var(--s-code-ink); border-radius: var(--s-radius-sm); padding: 8px 10px; font-size: var(--s-text-meta); align-self: stretch; }
   .wait-card .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .wait-card .actions .btn { min-height: 44px; border-radius: var(--s-radius-md); white-space: normal; }
-  .wait-card .actions .btn:nth-child(n+3) { grid-column: 1 / -1; }
-  .wait-card .actions .rule-text, .wait-card .actions > .meta, .wait-body > .meta { display: none; }
+  .wait-card .actions .btn:nth-child(n+3), .wait-card .actions .rule-any { grid-column: 1 / -1; }
+  .wait-card .actions > .meta, .wait-body > .meta { display: none; }
   .opt { min-height: 44px; border-radius: var(--s-radius-md); padding: 6px 12px; }
   .opt .key { display: none; }
   .plan-steps { padding-left: 22px; font-size: var(--s-text-doc); }

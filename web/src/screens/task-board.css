@@ -199,6 +199,7 @@
 
 .bt-tasks-page .tk-stage {
   flex: none;
+  white-space: nowrap;
   font-size: var(--s-text-meta);
   color: var(--s-ink2);
   background: var(--s-soft);

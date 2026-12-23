@@ -41,15 +41,16 @@ function initialValues(p: TaskProposalView): Values {
  * accepts it as it is, edits the proposed values first, or discards the proposal. Nothing is written
  * to a task until «Aceptar»: the agent never creates, changes or removes one.
  */
-export function TaskProposalDetail({ proposal, onDone }: { proposal: TaskProposalView; onDone?: () => void }): VNode {
+/** `onClose`: Esc, which leaves it undecided (without it, `onDone`). */
+export function TaskProposalDetail({ proposal, onDone, onClose = onDone }: { proposal: TaskProposalView; onDone?: () => void; onClose?: () => void }): VNode {
   const live = (taskProposals.value ?? []).find((x) => x.id === proposal.id);
   useEffect(() => {
     if (!live) onDone?.();
   }, [!live]);
-  return live ? <TaskProposalSheet p={live} onDone={onDone} /> : <></>;
+  return live ? <TaskProposalSheet p={live} onDone={onDone} onClose={onClose} /> : <></>;
 }
 
-function TaskProposalSheet({ p, onDone }: { p: TaskProposalView; onDone?: () => void }): VNode {
+function TaskProposalSheet({ p, onDone, onClose }: { p: TaskProposalView; onDone?: () => void; onClose?: () => void }): VNode {
   const claimFocus = useSheetFocusClaim();
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
@@ -72,8 +73,7 @@ function TaskProposalSheet({ p, onDone }: { p: TaskProposalView; onDone?: () => 
     setError(null);
     const raf = requestAnimationFrame(() => {
       const accept = document.getElementById(`tpp-accept-${p.id}`) as HTMLButtonElement | null;
-      if (!accept || accept.disabled) return;
-      claimFocus();
+      if (!accept || accept.disabled || !claimFocus()) return;
       accept.focus();
     });
     return () => cancelAnimationFrame(raf);
@@ -93,11 +93,11 @@ function TaskProposalSheet({ p, onDone }: { p: TaskProposalView; onDone?: () => 
       e.preventDefault();
       e.stopPropagation();
       if (editing) { cancel(); return; }
-      onDone?.();
+      onClose?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editing, p.id, onDone]);
+  }, [editing, p.id, onClose]);
 
   const edit = (field: TaskProposalField, value: string) => setValues((v) => ({ ...v, [field]: value }));
   const closeTask = (task: { id: string } | null) => {

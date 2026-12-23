@@ -39,10 +39,6 @@ function toolDetail(item: Extract<ChatItem, { kind: 'tool' }>, cwd: string): str
   return '';
 }
 
-/** What a permission asks to work on, short: the file, the command (a tile's compact question). */
-export const askDetail = (ask: { toolName: string; input: Record<string, unknown>; toolCall?: Extract<ChatItem, { kind: 'tool' }>['toolCall'] }, cwd: string): string =>
-  toolDetail({ kind: 'tool', id: '', name: ask.toolName, input: ask.input, ...(ask.toolCall ? { toolCall: ask.toolCall } : {}), running: false }, cwd);
-
 function lineOf(x: ChatItem, cwd: string): RoomLine | null {
   const tr = t.value;
   switch (x.kind) {

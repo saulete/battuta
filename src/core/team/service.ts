@@ -3,7 +3,7 @@ import type { TeamLimits, TeamSettings, TeamView } from '../../shared/team.ts';
 import type { Settings } from '../prefs.ts';
 import { isActiveChild, limitsOf } from './limits.ts';
 import { createDaughter, type TeamCreateInput, type TeamCreateResult, type TeamLaunch } from './create.ts';
-import { answerAsk, askWhat, asksOf, type AnswerDeps, type TeamTextKey } from './answer.ts';
+import { answerAsk, askToRead, asksOf, type AnswerDeps, type TeamTextKey } from './answer.ts';
 import { archiveDaughter, closeDaughter, type LifecycleDeps, type TeamEndResult } from './lifecycle.ts';
 import { teamActivity } from './record.ts';
 import type { ActivityEvent } from '../../shared/activity.ts';
@@ -108,7 +108,7 @@ export class Team {
     if (!child || !parentId || !this.enabled(parentId)) return;
     const parent = this.d.session(parentId);
     if (!parent || parent.status !== 'open' || parent.state === 'orphan' || parent.alsoOutside) return;
-    const what = askWhat(ask);
+    const what = askToRead(ask);
     const text = `A daughter asks for ${ask.ask === 'permission' ? 'permission' : ask.ask === 'plan' ? 'a plan approval' : 'an answer'}: «${child.name}» · ${what} (request ${ask.id}). Answer it with answer_ask, or leave it to the person.`;
     if (!this.d.cap.spend(parentId)) return;
     try { await this.d.send(parentId, text, child.name); } catch { this.d.cap.refund(parentId); }

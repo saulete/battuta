@@ -44,6 +44,8 @@ export interface ComposeView {
   /** The message answered to all or forwarded: the draft saved from here is a reply to it. */
   message?: string;
   draftId?: string;
+  /** It opened on a draft that was already stored, not on one its own saves made. */
+  stored: boolean;
   /** The draft is in the account's Drafts folder; false: only in Battuta. */
   saved: 'unsaved' | 'pending' | 'saved' | 'local' | 'failed';
   /** When the account's copy was last written, for «Guardado en Borradores · hh:mm». */
@@ -149,7 +151,7 @@ export function openCompose(o: ComposeOpen): string {
     signatureTouched: false,
     quote: cleanMailHtml(o.quote ?? ''), quoteIncluded: o.quoteIncluded !== false, quoteOpen: o.quoteOpen === true,
     foreignRich: o.foreignRich === true, ...(o.message ? { message: o.message } : {}),
-    ...(o.draftId ? { draftId: o.draftId } : {}),
+    ...(o.draftId ? { draftId: o.draftId } : {}), stored: !!o.draftId,
     saved: o.saved ?? 'unsaved', savedAt: o.savedAt ?? null, minimized: false, big: false,
     files: o.files ?? [], limit: o.limit ?? null, skipped: o.skipped ?? [], noFiles: o.noFiles === true,
     pendingFiles: o.pendingFiles ?? [],

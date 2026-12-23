@@ -204,7 +204,7 @@ test('a server\'s profile answer, after trying, asks nothing more: the warning w
     appState.value = tryState({ opencode: { on: true, allowed: true, why: 'allowed', freeModels: true, canTry: true }, modules: { profile: 'development', start: 'development', on: [], ask: true } });
     await draw(h(FirstStart, {}));
     server.calls.length = 0;
-    await click(button(box, tr(answer)));
+    await click([...box.querySelectorAll('button')].find((b) => text(b).startsWith(tr(answer)))!);
     assert.equal(server.to('POST /api/modules/profile').length, 1, answer);
     assert.equal(confirmState.value, null, `${answer}: no question`);
     assert.equal(server.to('POST /api/settings/opencode').length, 0, `${answer}: the free models stay as they are`);

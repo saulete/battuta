@@ -4,6 +4,7 @@ import { DesignIcon } from '../design/Icon.tsx';
 import { LAYOUT } from '../design/layout.ts';
 import { Button, ProjectAvatar } from '../design/primitives.tsx';
 import { loadMailUnread, mailUnread, openMail } from '../mail.ts';
+import { openNewSession } from '../new-session.ts';
 import { originSection, sessionHome } from '../session-origin.ts';
 import { counts, projectCounts, projects, railProjects } from '../sessions.ts';
 import { go, route, routeId, sessionOrigin, t } from '../store.ts';
@@ -42,6 +43,7 @@ export function NavRail({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const isSessionsActive = route.value === 'sessions' || route.value === 'new' || home === 'sessions';
   const isMailActive = route.value === 'mail';
   const isProjectsActive = route.value === 'projects' || (!!activeProjectId && !activeProjectShown);
+  const inboxName = c.yourTurn > 0 ? tr('rail.yourTurnN', { n: c.yourTurn }) : tr('shell.inbox');
   const sessionsName = c.running > 0 ? tr('sessions.navN', { n: c.running }) : tr('sessions.title');
   const isAutomateActive = route.value === 'recipes' || route.value === 'routines' || route.value === 'flows' || route.value === 'library' || section === 'automate';
   const isDeliverablesActive = route.value === 'deliverables' || section === 'deliverables';
@@ -64,7 +66,7 @@ export function NavRail({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         class="bt-rail-new"
         ariaLabel={tr('rail.newSession')}
         tip={collapsed ? tr('rail.newSession') : undefined}
-        onClick={() => go('new')}
+        onClick={openNewSession}
       >
         {!collapsed ? <span>{tr('rail.newSession')}</span> : null}
       </Button>
@@ -74,17 +76,18 @@ export function NavRail({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           type="button"
           class={`bt-rail-item${isInboxActive ? ' is-active' : ''}`}
           aria-current={isInboxActive ? 'page' : undefined}
-          aria-label={tr('shell.inbox')}
-          data-tip={collapsed ? tr('shell.inbox') : undefined}
+          aria-label={inboxName}
+          data-tip={collapsed ? inboxName : undefined}
           onClick={() => go(DESTINATIONS.inbox.route)}
         >
           <span class="bt-rail-icon">
             <DesignIcon name={DESTINATIONS.inbox.icon} size={20} />
-            {c.yourTurn > 0 || c.toSee > 0 ? (
+            {(collapsed && c.yourTurn > 0) || (!c.yourTurn && c.toSee > 0) ? (
               <span class={`bt-rail-icon-dot${c.yourTurn > 0 ? ' bt-rail-icon-dot--amber' : ' bt-rail-icon-dot--accent'}`} aria-hidden="true" />
             ) : null}
           </span>
           {!collapsed ? <span class="bt-rail-item-label">{tr('shell.inbox')}</span> : null}
+          {!collapsed && c.yourTurn > 0 ? <span class="bt-rail-count bt-rail-count--amber ds-tnum" aria-hidden="true">{c.yourTurn}</span> : null}
         </button>
 
         {/* Sesiones (issue 189): always there, with the number of those that work. */}

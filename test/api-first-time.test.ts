@@ -590,80 +590,44 @@ test('«Empezar» without the demo lands in Mi Espacio and answers the demo; on 
   } finally { await c.app.close(); await cleanup(); }
 });
 
-test('Mi Espacio leaves its Primeros pasos once on a new install; an install that was already there gets none', async () => {
+test('Mi Espacio opens Primeros pasos for that person on a new install, with no task on the board; taken away, they stay away', async () => {
   const { dir, cleanup } = await tempDir();
   const base = await realpath(dir);
   const user = join(base, 'user');
   await mkdir(user);
+  type Ui = { ui: { firstSteps?: string } };
   let c = await open(base, user);
+  const steps = async () => (await c.json<Ui>(await c.get('/api/state'))).ui.firstSteps;
   try {
-    const space = await c.json<View>(await c.post('/api/first-time', { action: 'start' }));
-    // The profile is still to be answered: nothing is written yet.
-    assert.equal((await c.json<Tasks>(await c.get('/api/tasks'))).open.length, 0);
+    assert.equal(await steps(), undefined, 'not before Mi Espacio');
+    // Two tabs at once: one Mi Espacio, one block.
+    await Promise.all([c.post('/api/first-time', { action: 'start' }), c.post('/api/first-time', { action: 'start' })]);
     await c.post('/api/first-time', { action: 'begin', demo: false });
-    const first = (await c.json<Tasks>(await c.get('/api/tasks'))).open;
-    assert.deepEqual(first.map((t) => t.text), [
-      'Configura Battuta',
-      'Tu asistente y sus modelos',
-      'Conecta tu correo',
-      'Que te avise cuando una conversación te necesita',
-      'Crea tu primer proyecto',
-      'Pide tu primera rutina',
-      'Prueba una receta con algo tuyo',
-    ], 'the list reads them as the sketch');
-    assert.deepEqual(first.map((t) => t.id), [
-      'first-step-config', 'first-step-assistant', 'first-step-mail', 'first-step-notifications',
-      'first-step-project', 'first-step-routine', 'first-step-recipe',
-    ], 'the tasks keep the catalog ids');
-    const config = first[0]!;
-    assert.equal(config.project, space.path);
-    assert.deepEqual(first.filter((t) => t.parentId === config.id).map((t) => t.text), [
-      'Tu asistente y sus modelos', 'Conecta tu correo', 'Que te avise cuando una conversación te necesita',
-    ]);
-    for (const task of first) assert.equal(task.project, space.path, task.text);
+    assert.equal(await steps(), 'open');
+    assert.deepEqual((await c.json<Tasks>(await c.get('/api/tasks'))).open, [], 'the board starts empty');
+    assert.equal((await c.post('/api/ui', { firstSteps: 'hidden' })).status, 400);
+    assert.equal((await c.post('/api/ui', { firstSteps: 'closed' })).status, 204);
+    assert.equal((await c.post('/api/ui', { firstSteps: 'open' })).status, 204);
+    assert.equal(await steps(), 'open', 'Ajustes brings them back');
+    assert.equal((await c.post('/api/ui', { firstSteps: 'closed' })).status, 204);
+    assert.equal(await steps(), 'closed');
+    await c.post('/api/first-time', { action: 'start' });
+    assert.equal(await steps(), 'closed', 'another «start» does not bring them back');
     await c.app.close();
-    // A restart finds the mark already taken: the same seven, no more.
     c = await open(base, user);
-    assert.equal((await c.json<Tasks>(await c.get('/api/tasks'))).open.length, 7);
+    assert.equal(await steps(), 'closed', 'a restart does not either');
   } finally { await c.app.close(); await cleanup(); }
 
-  // On a server the profile question comes after «Empezar»: the tasks wait for its words.
-  const srv = await tempDir();
-  const srvBase = await realpath(srv.dir);
-  const srvUser = join(srvBase, 'user');
-  await mkdir(srvUser);
-  const srvApp = await open(srvBase, srvUser, { BATTUTA_PUBLIC_URL: 'https://battuta.example.com' });
-  try {
-    const space = await srvApp.json<View>(await srvApp.post('/api/first-time', { action: 'start' }));
-    await srvApp.post('/api/first-time', { action: 'begin', demo: false });
-    assert.equal((await srvApp.json<Tasks>(await srvApp.get('/api/tasks'))).open.length, 0, 'the profile is still to answer');
-    await srvApp.post('/api/modules/profile', { profile: 'office' });
-    const tasks = (await srvApp.json<Tasks>(await srvApp.get('/api/tasks'))).open;
-    assert.deepEqual(tasks.map((t) => t.text), [
-      'Configura Battuta',
-      'Tu asistente y sus modelos',
-      'Conecta tu correo',
-      'Que te avise cuando una conversación te necesita',
-      'Crea tu primer proyecto',
-      'Pide tu primera rutina',
-      'Prueba una receta con algo tuyo',
-    ]);
-    assert.equal(tasks[0]!.project, space.path);
-    const project = tasks.find((t) => t.text === 'Crea tu primer proyecto')!;
-    const detail = await srvApp.json<{ task: { brief: string } }>(await srvApp.get(`/api/tasks/${project.id}`));
-    assert.ok(detail.task.brief.includes('expediente'), 'the office profile words');
-  } finally { await srvApp.app.close(); await srv.cleanup(); }
-
-  // An install from before (the welcome is answered) that makes Mi Espacio later gets no tasks.
+  // An install from before (the welcome is answered) that makes Mi Espacio later gets none.
   const old = await tempDir();
   const oldBase = await realpath(old.dir);
   const oldUser = join(oldBase, 'user');
   const oldHome = join(oldUser, '.battuta');
   await mkdir(oldHome, { recursive: true });
   await writeFile(join(oldHome, 'settings.json'), JSON.stringify({ version: 1, firstTime: 'done', theme: 'system' }));
-  const oldApp = await open(oldBase, oldUser);
+  c = await open(oldBase, oldUser);
   try {
-    await oldApp.post('/api/first-time', { action: 'start' });
-    assert.equal((await oldApp.json<Tasks>(await oldApp.get('/api/tasks'))).open.length, 0);
-  } finally { await oldApp.app.close(); await old.cleanup(); }
+    await c.post('/api/first-time', { action: 'start' });
+    assert.equal(await steps(), undefined);
+  } finally { await c.app.close(); await old.cleanup(); }
 });

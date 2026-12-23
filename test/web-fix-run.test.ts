@@ -53,7 +53,7 @@ const draw = async (r: RoutineView) => {
   await flush();
 };
 const cards = () => [...box.querySelectorAll<HTMLElement>('.rc-run')];
-const fixOf = (card: Element) => [...card.querySelectorAll<HTMLButtonElement>('.rc-run-actions button')].find((b) => text(b) === tr('routines.fix.action'));
+const fixOf = (card: Element) => [...card.querySelectorAll<HTMLButtonElement>('.rc-run-actions button')].find((b) => text(b) === tr('routines.fix.action') || text(b) === tr('routines.fix.ask'));
 const whatOf = (card: Element) => [...card.querySelectorAll<HTMLButtonElement>('.rc-run-actions button')].find((b) => text(b) === tr('automate.canvas.whatDid'));
 const dialog = () => document.querySelector<HTMLElement>('.ds-dialog');
 const dialogButton = (label: string) => [...dialog()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === label)!;
@@ -72,7 +72,7 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => { render(null, box); }); });
 
 describe('the button on every card', () => {
-  it('is «Arreglarla» in the same place: a link when it went well, a danger button when it failed', async () => {
+  it('is in the same place: «Pedir un cambio», a link, when it went well; «Arreglarla», a danger button, when it failed', async () => {
     const now = Date.now();
     await draw(routine({ runs: [
       run({ id: 'ok1', at: now }),
@@ -83,6 +83,8 @@ describe('the button on every card', () => {
     const ok = byState(tr('routines.run.ok'));
     const bad = byState(tr('routines.run.failed'));
     const going = byState(tr('routines.run.running'));
+    assert.equal(text(fixOf(ok)!), 'Pedir un cambio', 'nothing to fix');
+    assert.equal(text(fixOf(bad)!), 'Arreglarla');
     assert.ok(fixOf(ok)!.classList.contains('ds-btn--link'), 'discreet when it went well');
     assert.ok(fixOf(bad)!.classList.contains('ds-btn--danger'), 'in red when it failed');
     for (const card of [ok, bad]) {
@@ -113,10 +115,11 @@ describe('the dialog', () => {
     await act(async () => { render(null, box); });
     await draw(routine({ runs: [run({ id: 'run1', status: 'ok', said: 'Hecho.' })] }));
     await click(fixOf(cards()[0]!)!);
+    assert.ok(text(dialog()).includes('Pedir un cambio en «informe-ventas»'));
     const required = dialog()!.querySelector<HTMLTextAreaElement>('textarea')!;
-    assert.equal(dialogButton(tr('routines.fix.action')).disabled, true, 'required after a good run');
+    assert.equal(dialogButton('Pedir un cambio').disabled, true, 'required after a good run');
     await type(required, 'Las pruebas lentas');
-    assert.equal(dialogButton(tr('routines.fix.action')).disabled, false);
+    assert.equal(dialogButton('Pedir un cambio').disabled, false);
   });
 });
 
@@ -152,9 +155,9 @@ describe('the session that fixes it', () => {
     await draw(routine({ runs: [run({ id: 'run1', status: 'ok', sessionId: 's-run', durationMs: 3_000, said: 'He dejado el informe.' })] }));
     await click(fixOf(cards()[0]!)!);
     const field = dialog()!.querySelector<HTMLTextAreaElement>('textarea')!;
-    assert.equal(dialogButton(tr('routines.fix.action')).disabled, true);
+    assert.equal(dialogButton(tr('routines.fix.ask')).disabled, true);
     await type(field, 'Quería también las pruebas lentas');
-    await click(dialogButton(tr('routines.fix.action')));
+    await click(dialogButton(tr('routines.fix.ask')));
     await until(() => server.to('POST /api/runs/run1/fix').length === 1, 'the run remembers its fix');
     const sent = server.to('POST /api/sessions/s-fix/messages').at(-1)!.body as { text: string; automation: { form: { projectPath: string; prompt: string } } };
     assert.equal(server.to('GET /api/session-tails').at(-1)?.query.get('ids'), 's-run');

@@ -5,9 +5,9 @@ import { until } from './until.ts';
 import type { MailInboxView, MailThreadRow, MailThreadView } from '../src/shared/mail.ts';
 
 /**
- * The screen's own cases: no accounts, two accounts together, an empty tab, going back to the list
- * where it was, a thread by its address, the next thread after moving the open one, and the phone's
- * folders in their drawer with the focus inside.
+ * The screen's own cases: two accounts together, an empty tab, going back to the list where it was, a
+ * thread by its address, the next thread after moving the open one, and the phone's folders in their
+ * drawer with the focus inside. Without an account, web-mail-opening.test.ts.
  */
 const row = (id: string, over: Partial<MailThreadRow> = {}): MailThreadRow => ({
   id, account: 'a1', accountName: 'Trabajo', accountAddress: 'ana@example.com',
@@ -80,16 +80,6 @@ async function draw(): Promise<void> {
   await settle(4);
 }
 
-test('without accounts the list says so and offers Ajustes › Correo', async () => {
-  inbox = { ...base, accounts: [], threads: [], unread: 0 };
-  await at('#/mail');
-  await draw();
-  await until(() => /Sin cuentas de correo/.test(text(box)), 'the no-accounts state');
-  assert.match(text(box), /Añade una cuenta/);
-  assert.match(text(box), /Abrir Ajustes/);
-  assert.ok(box.querySelector('.ds-md-nav'), 'the folders column is still there');
-});
-
 test('«Todas las cuentas» and each one: picking an account reads it alone', async () => {
   inbox = {
     ...base,
@@ -98,7 +88,7 @@ test('«Todas las cuentas» and each one: picking an account reads it alone', as
   };
   await at('#/mail');
   await draw();
-  await until(() => !!box.querySelector('.ds-md-nav select'), 'the account picker');
+  await until(() => box.querySelectorAll('.ds-md-nav select option').length === 3, 'the account picker, with its accounts');
   const select = box.querySelector<HTMLSelectElement>('.ds-md-nav select')!;
   assert.deepEqual([...select.options].map((o) => o.textContent), ['Todas las cuentas', 'Trabajo', 'Casa']);
   select.value = 'a2';

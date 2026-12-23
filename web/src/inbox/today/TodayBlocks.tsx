@@ -5,12 +5,12 @@ import { Button, ListRow } from '../../design/primitives.tsx';
 import { rowName } from '../../deliverables.ts';
 import { doingText } from '../../doing.ts';
 import { elapsed } from '../../format.ts';
-import { mailAccount, mailFilter, openMail } from '../../mail.ts';
+import { mailAccount, openMail, pickMailTab } from '../../mail.ts';
 import { rowTime, type Entry } from '../../routines.ts';
 import { entryTitle } from '../../routines.ts';
-import { projectName } from '../../sessions.ts';
+import { projectName, type WorkingNow } from '../../sessions.ts';
 import { appState, go, inboxOrigin, now, openSession, t } from '../../store.ts';
-import { openImportantMail, type TodayMail, type WorkingNow } from './today-data.ts';
+import { openImportantMail, type TodayMail } from './today-data.ts';
 
 const Dot = ({ tone }: { tone: 'amber' | 'accent' | 'green' }) => (
   <span class={`bt-today-dot bt-today-dot--${tone}`} aria-hidden="true" />
@@ -34,7 +34,7 @@ export function MailBlock({ mail }: { mail: TodayMail }): VNode {
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
   const openThread = (row: MailThreadRow) => {
-    mailFilter.value = 'important';
+    pickMailTab('important', 'link');
     mailAccount.value = row.account;
     openMail(row.id);
   };

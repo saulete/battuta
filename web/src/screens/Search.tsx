@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, appState, openSession, routeId, openInProject, now } from '../store.ts';
 import { api, ApiError } from '../api.ts';
@@ -8,17 +9,21 @@ import { BannerBar, Button, ColumnSearch, EmptyNotice, Page, PopoverMenu, Segmen
 import { ago } from '../format.ts';
 import { isOn } from '../modules.ts';
 import { splitPath } from '../file-paths.ts';
+import { NAMED_KINDS, useNamed, type NamedKind } from '../named.ts';
 import type { SearchHit, ProjectView, DocHit } from '../../../src/shared/api.ts';
 import './search-usage.css';
 
-type Kind = 'all' | SearchHit['kind'] | 'documents' | 'files';
+type Kind = 'all' | NamedKind | SearchHit['kind'] | 'documents' | 'files';
 type Status = 'all' | 'open' | 'closed' | 'archived';
 type When = 'any' | 'today' | 'week' | 'month';
-const KINDS: Kind[] = ['all', 'battuta', 'outside', 'automatic', 'documents', 'files'];
+const KINDS: Kind[] = ['all', ...NAMED_KINDS, 'battuta', 'outside', 'automatic', 'documents', 'files'];
 const WHENS: When[] = ['any', 'today', 'week', 'month'];
 const STATUSES: Status[] = ['all', 'open', 'closed', 'archived'];
 /** How many projects «Ficheros» looks in when none is chosen: the active ones of the rail. */
 const FILE_PROJECTS = 6;
+/** How many deliverables «by name» asks for. */
+const NAMED_LIMIT = 50;
+const isNamed = (k: Kind): k is NamedKind => (NAMED_KINDS as readonly Kind[]).includes(k);
 
 interface FileHit { project: ProjectView; path: string }
 
@@ -40,7 +45,7 @@ function decodeQuery(raw: string | null): string {
 }
 
 /**
- * Buscar (spec 6): every conversation, inside the projects' documents (Documental) and the
+ * Buscar (spec 6): tasks, routines, recipes and deliverables by name, every conversation, inside the projects' documents (Documental) and the
  * projects' files by name, with filters by project, time, kind and state.
  */
 export function Search() {
@@ -95,17 +100,20 @@ export function Search() {
   const base = (hits ?? []).filter((h) => (!project || h.projectPath === project) && (status === 'all' || h.status === status) && h.at >= from);
   // A document has no state of its own: like a file, it follows the project and the time.
   const baseDocs = docsOn ? docs.filter((d) => (!project || d.projectPath === project) && d.at >= from) : [];
-  const count = (k: Kind) => (k === 'files' ? files.length : k === 'documents' ? baseDocs.length : k === 'all' ? base.length + baseDocs.length + files.length : base.filter((h) => h.kind === k).length);
-  const shown = kind === 'files' || kind === 'documents' ? [] : base.filter((h) => kind === 'all' || h.kind === kind);
+  // By name, first and at once: nothing of the server's search holds it. With a time, only what has one.
+  const named = useNamed(q.trim().length < 2 ? '' : q, { limit: NAMED_LIMIT, project, old: true }).filter((x) => !from || (x.at !== null && x.at >= from));
+  const count = (k: Kind) => (isNamed(k) ? named.filter((x) => x.kind === k).length : k === 'files' ? files.length : k === 'documents' ? baseDocs.length : k === 'all' ? named.length + base.length + baseDocs.length + files.length : base.filter((h) => h.kind === k).length);
+  const shown = kind === 'files' || kind === 'documents' || isNamed(kind) ? [] : base.filter((h) => kind === 'all' || h.kind === kind);
   const shownDocs = kind === 'all' || kind === 'documents' ? baseDocs : [];
+  const shownNamed = kind === 'all' ? named : named.filter((x) => x.kind === kind);
   const shownFiles = kind === 'all' || kind === 'files' ? files : [];
   const open = (h: SearchHit) => openSession(h.sessionId, { outside: !sessions.value.some((s) => s.id === h.sessionId) });
   const projectName = (path: string | null) => projects.value.find((p) => p.path === path)?.name ?? path ?? '';
   const visible = projects.value.filter((p) => !p.hidden);
   const check = (on: boolean) => (on ? <DesignIcon name="check" size={13} /> : null);
-  const nothing = hits !== null && !failed && shown.length === 0 && shownDocs.length === 0 && shownFiles.length === 0;
+  const nothing = hits !== null && !failed && shownNamed.length === 0 && shown.length === 0 && shownDocs.length === 0 && shownFiles.length === 0;
   const kinds = KINDS.filter((k) => k !== 'documents' || docsOn);
-  const visibleKinds = kinds.filter((k) => k === 'all' || k === kind || hits === null || count(k) > 0);
+  const visibleKinds = kinds.filter((k) => k === 'all' || k === kind || (hits === null && !isNamed(k)) || count(k) > 0);
   const deniedDocs = (appState.value?.unreadable?.folders ?? []).filter((f) => f.by.includes('documents') && (!project || f.path === project)).map((f) => f.path);
   const projectLabel = tr('search.projectPill', { name: project ? projectName(project) : tr('search.allLower') });
   const whenLabel = tr('search.whenPill', { when: tr(`search.when.${whenF}`) });
@@ -203,7 +211,7 @@ export function Search() {
             class="bt-search-kinds ds-num"
             value={kind}
             options={visibleKinds.map((k) => {
-              const name = tr(k === 'files' ? 'search.files' : k === 'documents' ? 'search.documents' : `search.kind.${k}`);
+              const name = tr(isNamed(k) ? `search.${k}` : k === 'files' ? 'search.files' : k === 'documents' ? 'search.documents' : `search.kind.${k}`);
               return {
                 value: k,
                 label: hits !== null ? `${name} · ${count(k)}` : name,
@@ -214,7 +222,7 @@ export function Search() {
         </>
       }
     >
-      {hits === null && <p class="ds-meta">{tr('search.hint')}</p>}
+      {hits === null && !named.length && <p class="ds-meta">{tr('search.hint')}</p>}
       {indexing && !failed && hits !== null && (
         <BannerBar tone="accent" icon="search">
           {tr('search.indexing')}
@@ -239,8 +247,24 @@ export function Search() {
         <p class="ds-banner ds-banner--amber search-note" role="note">{tr(appState.value?.unreadable?.mac ? 'search.unreadableMac' : 'search.unreadable', { paths: deniedDocs.join(', ') })}</p>
       )}
       {nothing && <EmptyNotice>{tr('search.none')}</EmptyNotice>}
-      {hits !== null && !nothing && (
+      {(hits !== null || named.length > 0) && !nothing && (
         <div class="search-results bt-search-results">
+          {NAMED_KINDS.map((k) => ({ k, items: shownNamed.filter((x) => x.kind === k) })).filter((g) => g.items.length > 0).map((g) => (
+            <Fragment key={g.k}>
+              {kind === 'all' && <h2 class="search-group bt-search-group">{tr(`search.${g.k}`)}</h2>}
+              {g.items.map((x) => (
+                <button key={x.key} type="button" class="panel search-row bt-search-row" onClick={x.open}>
+                  <span class="search-line">
+                    <span class="search-title">{x.name}</span>
+                    <span class="meta">{x.note}</span>
+                    <span class="spacer" />
+                    {x.at !== null && <span class="meta ds-num">{ago(lang, x.at, now.value)}</span>}
+                  </span>
+                </button>
+              ))}
+            </Fragment>
+          ))}
+          {shown.length > 0 && shownNamed.length > 0 && <h2 class="search-group bt-search-group">{tr('search.conversations')}</h2>}
           {shown.map((h) => (
             <button key={h.sessionId} type="button" class="panel search-row bt-search-row" onClick={() => open(h)}>
               <span class="search-line">

@@ -10,7 +10,6 @@
     "createdAgo": "Creada {when}",
     "taskData": "Datos de la tarea",
     "data": "Datos",
-    "seeAllHistory": "Ver todo",
     "launchSession": "Lanzar sesión",
     "openOne": "1 abierta",
     "openN": "{n} abiertas",
@@ -209,7 +208,6 @@
       "continue": "La persona quiere que sigas con esta tarea de Battuta. Termina lo que falte y entrega otra vez con deliver_task."
     },
     "turnFailed": "Falló",
-    "modelHint": "Referencia del modelo (`claude/…` o `proveedor/modelo`); vacío, el de por defecto.",
     "continue": "Continuar",
     "slices": "Subtareas",
     "slice": "Subtarea",
@@ -307,55 +305,6 @@
     "schedule": "Programar",
     "scheduleTo": "Programar «{text}» para {group}",
     "fieldsLocked": "Los campos se cambian en «Por empezar»; aquí solo el Cuándo.",
-    "firstSteps": {
-      "doItYourself": "Esto lo haces tú; no hace falta lanzar una sesión. Al terminar, márcala en «⋯» › «Marcar hecha».",
-      "config": {
-        "title": "Configura Battuta",
-        "brief": "Tres ajustes para que Battuta trabaje como quieres. Cada uno se hace en su pantalla y se marca como hecho al terminar."
-      },
-      "assistant": {
-        "title": "Tu asistente y sus modelos",
-        "brief": {
-          "development": "Tu asistente es la IA que trabaja en tus sesiones. Elige cuál usas y con qué modelo.\n\n1. Abre **Ajustes › Asistentes y proveedores** y entra con tu cuenta de Claude o añade una clave de Anthropic, OpenRouter, DeepSeek u otro proveedor.\n2. En **Ajustes › Modelos**, elige el modelo con el que empieza cada sesión y el esfuerzo.\n3. Los modelos gratuitos de OpenCode sirven para probar, pero no para el trabajo de cada día: van más lentos, tienen límites y pueden cambiar o desaparecer. Para lo importante, usa tu cuenta o una clave.\n\n[Abrir Ajustes › Asistentes y proveedores](#/settings/providers)",
-          "office": "Tu asistente es la IA que trabaja en tus conversaciones. Elige cuál usas y con qué modelo.\n\n1. Abre **Ajustes › Asistentes y proveedores** y entra con tu cuenta de Claude o añade una clave de Anthropic, OpenRouter, DeepSeek u otro proveedor.\n2. En **Ajustes › Modelos**, elige el modelo con el que empieza cada conversación y el esfuerzo.\n3. Los modelos gratuitos de OpenCode sirven para probar, pero no para el trabajo de cada día: van más lentos, tienen límites y pueden cambiar o desaparecer. Para lo importante, usa tu cuenta o una clave.\n\n[Abrir Ajustes › Asistentes y proveedores](#/settings/providers)"
-        }
-      },
-      "mail": {
-        "title": "Conecta tu correo",
-        "brief": "Battuta lee tu correo, separa lo importante y te lo enseña en **Correo**. No envía nada por su cuenta.\n\n1. Abre **Ajustes › Correo** y elige Gmail, Outlook u otro proveedor.\n2. Entra con tu cuenta y acepta el permiso de leer el correo.\n3. En unos minutos, lo importante saldrá en **Correo**.\n\n[Abrir Ajustes › Correo](#/settings/mail)"
-      },
-      "notifications": {
-        "title": {
-          "development": "Que te avise cuando una sesión te necesita",
-          "office": "Que te avise cuando una conversación te necesita"
-        },
-        "brief": {
-          "development": "Battuta te avisa cuando algo te toca: un permiso, una pregunta, un plan o una sesión que falla. Así puedes estar en otra cosa sin perderte lo importante.\n\n1. Abre **Ajustes › Avisos**.\n2. Activa los avisos y permite que el navegador o el sistema te los muestre.\n3. Cuando una sesión te necesite, verás el aviso; lo que solo hay que ver no avisa.\n\n[Abrir Ajustes › Avisos](#/settings/notifications)",
-          "office": "Battuta te avisa cuando algo te toca: un permiso, una pregunta, un plan o una conversación que falla. Así puedes estar en otra cosa sin perderte lo importante.\n\n1. Abre **Ajustes › Avisos**.\n2. Activa los avisos y permite que el navegador o el sistema te los muestre.\n3. Cuando una conversación te necesite, verás el aviso; lo que solo hay que ver no avisa.\n\n[Abrir Ajustes › Avisos](#/settings/notifications)"
-        }
-      },
-      "project": {
-        "title": "Crea tu primer proyecto",
-        "brief": {
-          "development": "Un proyecto es una carpeta de trabajo: un cliente, un informe, una web. Sus sesiones, ficheros, entregables y tareas quedan juntos, y el asistente lee lo que hay dentro.\n\n[Añadir un proyecto](#/projects/add)",
-          "office": "Un proyecto es una carpeta para cada trabajo: un cliente, un expediente, un informe. Sus conversaciones, documentos, entregables y tareas quedan juntos, y el asistente lee lo que hay dentro.\n\n[Añadir un proyecto](#/projects/add)"
-        }
-      },
-      "routine": {
-        "title": "Pide tu primera rutina",
-        "brief": {
-          "development": "Una rutina es un trabajo que se hace solo, cuando digas: un informe cada viernes, un boletín cada mañana o una revisión de lo que hace la competencia.\n\n**Ideas**\n\n- Créame un informe todos los viernes a las 13:00 con los hitos de la semana y las tareas importantes para la semana que viene.\n- Todos los días a las 8 de la mañana, prepárame un boletín con las noticias más importantes del día.\n- Revisa cada día a mis competidores y dime qué novedades tienen.\n\nCon «Lanzar sesión», la sesión te pregunta qué quieres, con estas ideas como ejemplo. Pide lo que falte (quiénes son los competidores, de qué proyecto sale el informe y qué ficheros deja), la prueba una vez y te la propone; no se crea hasta que la aceptas.",
-          "office": "Una rutina es un trabajo que se hace solo, cuando digas: un informe cada viernes, un boletín cada mañana o una revisión de lo que hace la competencia.\n\n**Ideas**\n\n- Créame un informe todos los viernes a las 13:00 con los hitos de la semana y las tareas importantes para la semana que viene.\n- Todos los días a las 8 de la mañana, prepárame un boletín con las noticias más importantes del día.\n- Revisa cada día a mis competidores y dime qué novedades tienen.\n\nCon «Lanzar sesión», la sesión te pregunta qué quieres, con estas ideas como ejemplo. Pide lo que falte (quiénes son los competidores, de qué proyecto sale el informe y qué documentos deja), la prueba una vez y te la propone; no se crea hasta que la aceptas."
-        }
-      },
-      "recipe": {
-        "title": "Prueba una receta con algo tuyo",
-        "brief": {
-          "development": "Una receta es un trabajo que se lanza igual cada vez: resumir un fichero, revisar un texto o traducir un contrato. Sirve para repetirlo con otros ficheros sin explicarlo otra vez.\n\n**Ideas**\n\n- Resúmeme este documento: lo esencial, las cifras y las fechas.\n- Revisa este texto antes de mandarlo: ortografía, claridad y tono.\n- Traduce este contrato al inglés y entrégamelo en Word.\n\nCon «Lanzar sesión», la sesión te pregunta qué necesitas, con estas ideas como ejemplo. Pide el fichero si hace falta (adjunto o una carpeta del proyecto), lo hace con lo que le des y te lo entrega; si el trabajo se puede repetir igual, te propone una receta para que la aceptes.",
-          "office": "Una receta es un trabajo que se lanza igual cada vez: resumir un documento, revisar un texto o traducir un contrato. Sirve para repetirlo con otros documentos sin explicarlo otra vez.\n\n**Ideas**\n\n- Resúmeme este documento: lo esencial, las cifras y las fechas.\n- Revisa este texto antes de mandarlo: ortografía, claridad y tono.\n- Traduce este contrato al inglés y entrégamelo en Word.\n\nCon «Lanzar sesión», la sesión te pregunta qué necesitas, con estas ideas como ejemplo. Pide el documento si hace falta (adjunto o una carpeta del proyecto), lo hace con lo que le des y te lo entrega; si el trabajo se puede repetir igual, te propone una receta para que la aceptes."
-        }
-      }
-    },
     "export": "Exportar",
     "exportWord": "Exportar a Word",
     "exportWorking": "Preparando «{name}»…",
@@ -366,6 +315,28 @@
       "noDelivery": "Sin entrega.",
       "noSubtasks": "Sin subtareas.",
       "noHistory": "Sin historial."
-    }
+    },
+    "startWhere": "¿En qué proyecto?",
+    "startAddProject": "Añadir un proyecto",
+    "happened": {
+      "starting": "La sesión arranca",
+      "working": "La sesión se pone a trabajar",
+      "asking": "La sesión espera tu respuesta",
+      "turnEnded": "La sesión acaba su turno",
+      "turnFailed": "El turno de la sesión falla",
+      "sessionCloses": "La sesión se cierra",
+      "done": "Marcada como hecha",
+      "open": "Vuelta a abrir",
+      "continued": "Se le pide que siga",
+      "review": "Pasa a revisión",
+      "stage": "Cambia de estado",
+      "in": "en {name}",
+      "detail": "detalle: {detail}",
+      "sessionGone": "su sesión ya no está",
+      "sessionClosed": "su sesión se cerró antes de empezar"
+    },
+    "advanced": "Avanzado",
+    "otherModel": "Otro modelo",
+    "otherModelHint": "El identificador de uno que no salga en el selector (`claude/…` o `proveedor/modelo`)."
   }
 }

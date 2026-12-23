@@ -1105,14 +1105,15 @@ describe('InboxWorkspace, GuideWelcome and YourTurnDetail', () => {
     await settle(4);
     assert.equal(server.to('POST /api/sessions/s-1/asks/a-1').length, 1, 'the sheet answers the permission');
 
-    // Answered, its row leaves: J goes to the first row that is there (Permiso Dos).
+    // Answered, the next one that waits is already open; J goes on from it.
+    assert.match(text(box.querySelector('.bt-session-turn')), /Permiso Dos/, 'the next one that waits');
     sessions.value = [s2, s3];
     await settle(4);
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
     });
     await settle(6);
-    assert.match(text(box.querySelector('.bt-session-turn')), /Permiso Dos/, 'J opens the first row left');
+    assert.match(text(box.querySelector('.bt-session-turn')), /Permiso Tres/, 'J goes on from the open row');
 
     // The shown deliverable has its own sheet, and discarding the last file closes it.
     pendingDeliverables.value = [row1, row2];
@@ -1183,6 +1184,7 @@ describe('InboxWorkspace, GuideWelcome and YourTurnDetail', () => {
     await act(async () => { row.click(); });
     await settle(4);
     assert.ok(box.querySelector('.bt-session-turn [data-ask="q-ask"]'), 'the question is in the sheet');
+    assert.equal(box.querySelector('.bt-session-turn .wait-phrase')?.textContent, '¿Qué hago?', 'and what it asks is read there');
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true })); });
     await settle(4);
     const calls = server.to('POST /api/sessions/q1/asks/q-ask');

@@ -185,7 +185,8 @@ test('«Responder» twice on the same mail brings its window back in front, with
   assert.equal(box.querySelector('.bt-mail-bar'), null, 'and nothing folded behind it');
   assert.match(again.querySelector<HTMLElement>('.bt-mail-rich-text')!.innerHTML, /Hola, Bea: lo miro\./, 'with the text already written');
   assert.equal(server.to('GET /api/mail/messages/m1/reply').length, 1, 'the recipient was not asked for twice');
-  assert.equal(server.to('POST /api/mail/drafts').length, 0, 'and no second draft was opened for it');
+  // Folding saved what was written, once: the same window goes on with that same draft.
+  assert.equal(server.to('POST /api/mail/drafts').length, 1, 'and no second draft was opened for it');
 });
 
 test('«✦ Preparar borrador» under the message opens the window and asks the model without instructions', async () => {
@@ -217,13 +218,16 @@ test('a refusal of the model is said on the window, and the person can still wri
   assert.equal(win.querySelector<HTMLElement>('.bt-mail-rich-text')!.getAttribute('contenteditable'), 'true', 'the person can still write it');
 });
 
-test('without a reply model, «Preparar borrador» leads to Ajustes › Correo', async () => {
+test('without a reply model, «Preparar borrador» opens the reply and offers the model in it', async () => {
   server.routes['GET /api/mail/thread/t1'] = { ...thread, canDraft: false };
+  server.routes['POST /api/mail/compose/draft'] = () => failure(409, 'no-model');
   await draw();
+  const before = location.hash;
   await click(btn(box.querySelector('.bt-mail-message-actions')!, 'Preparar borrador'), 'Preparar borrador');
-  await until(() => /settings\/mail/.test(location.hash), 'Ajustes › Correo');
-  assert.equal(server.to('POST /api/mail/compose/draft').length, 0);
-  location.hash = '';
+  const win = await until(() => box.querySelector<HTMLElement>('.bt-mail-compose'), 'the window');
+  await until(() => win.querySelector('[data-mail-needs-model]'), 'the model, offered in the window');
+  assert.equal(location.hash, before, 'nobody is taken to Ajustes');
+  assert.equal(win.querySelector<HTMLElement>('.bt-mail-rich-text')!.getAttribute('contenteditable'), 'true', 'the person can still write it');
 });
 
 test('an earlier reply to the same message is said on the window', async () => {

@@ -28,8 +28,8 @@
     },
     "figures": {
       "label": "Cifras del proyecto",
-      "activeOne": "{n} activa",
-      "activeN": "{n} activas",
+      "activeOne": "{n} sesión abierta",
+      "activeN": "{n} sesiones abiertas",
       "waitingOne": "{n} te espera",
       "waitingN": "{n} te esperan",
       "nothingWaits": "nada te espera",
@@ -56,7 +56,7 @@
       "failed": "No se pudo guardar. Prueba otra vez.",
       "loading": "Leyendo la descripción…",
       "loadFailed": "No se pudo leer la descripción: no se puede cambiar ahora. Cierra y vuelve a intentarlo.",
-      "space": "**Mi Espacio** es tu sitio para preguntas sueltas, borradores y pruebas.\n\n**[Primeros pasos en Tareas](#/tasks)**: configurar Battuta, crear un proyecto y probar una rutina o una receta. Lo que hagas aquí queda en esta carpeta y sus entregables, en Entregables.",
+      "space": "**Mi Espacio** es tu sitio para preguntas sueltas, borradores y pruebas.\n\n**[Primeros pasos](#/settings/firstSteps)**: configurar Battuta, crear un proyecto y probar una rutina o una receta. Lo que hagas aquí queda en esta carpeta y sus entregables, en Entregables.",
       "demo": "**Proyecto demo**: los papeles de Papelería Alba, una tienda inventada. Sirve para probar Battuta sin tocar tus documentos: empieza por «Prueba esto» o por el `LEEME.md`. «Dejar como nuevo» lo deja como al principio."
     },
     "demo": {
@@ -170,7 +170,7 @@
     "star": "Marcar con estrella",
     "unstar": "Quitar la estrella",
     "missing": "La carpeta ya no existe",
-    "none": "Aún no has trabajado aquí. Escribe arriba lo que necesitas o lanza una de sus recetas.",
+    "none": "Aún no has trabajado aquí. Escribe arriba lo que necesitas o empieza por un ejemplo.",
     "notFound": "Ese proyecto no existe.",
     "newInProject": "Nueva sesión en {name}",
     "badFolder": "Esa carpeta no existe o no es una ruta completa.",
@@ -296,7 +296,6 @@
     "logTest": "Modo prueba: solo apunta, no quita nada.",
     "logReal": "Modo real: quita lo que cumple todas las condiciones.",
     "logEmpty": "Nada que apuntar todavía.",
-    "noRoutines": "Ninguna receta ni rutina en este proyecto.",
     "paused": "en pausa",
     "state": {
       "plan": "plan para aprobar",
@@ -394,7 +393,6 @@
     "restoredToast": "{name}, de vuelta en su carpeta",
     "spaceMark": "Tu espacio",
     "recentlyAdded": "recién añadido",
-    "noDeliverables": "Sin entregables todavía.",
     "deliverablesEmptyHint": "Los entregables generados en este proyecto aparecerán aquí.",
     "pickerFileTitle": "Elegir un fichero",
     "pickerChooseFile": "Elegir este fichero",
@@ -403,7 +401,13 @@
     "pickerChosen": "Elegido",
     "delPlain": "Hay cambios que no están guardados en otro sitio.",
     "delPlainUnchecked": "No se pudo comprobar si hay cambios que no están guardados en otro sitio.",
-    "waitsIdeNOffice": "{n} espera en tu editor"
+    "waitsIdeNOffice": "{n} espera en tu editor",
+    "start": {
+      "addDocs": "Añadir documentos",
+      "addedOne": "1 documento añadido. Está en Ficheros.",
+      "addedN": "{n} documentos añadidos. Están en Ficheros.",
+      "seeFiles": "Ver Ficheros"
+    }
   },
   "projectSearch": {
     "open": "Buscar en el proyecto ({keys})",
@@ -721,8 +725,8 @@
   },
   "search": {
     "title": "Buscar",
-    "placeholder": "Busca en todas las conversaciones",
-    "hint": "Busca en tus conversaciones, documentos y ficheros. Escribe dos letras o más; da igual con acentos o sin ellos.",
+    "placeholder": "Busca por nombre y en todas las conversaciones",
+    "hint": "Busca en tus conversaciones, documentos y ficheros, y todo lo demás por su nombre. Escribe dos letras o más; da igual con acentos o sin ellos.",
     "none": "Nada encontrado.",
     "indexing": "El índice se está construyendo; puede faltar algo todavía.",
     "allProjects": "Todos los proyectos",
@@ -764,11 +768,16 @@
     "archivedOne": "archivada",
     "documents": "Documentos",
     "passages": "{n} pasajes",
-    "placeholderDocs": "Busca en todas las conversaciones y dentro de los documentos",
+    "placeholderDocs": "Busca por nombre, en las conversaciones y dentro de los documentos",
     "unreadableMac": "No se pueden leer los documentos de {paths}: macOS no da permiso a Battuta. Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas.",
     "unreadable": "No se pueden leer los documentos de {paths}: el sistema no da permiso a Battuta.",
     "unavailable": "La búsqueda no está disponible ahora",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "conversations": "En las conversaciones",
+    "tasks": "Tareas",
+    "routines": "Rutinas",
+    "recipes": "Recetas",
+    "deliverables": "Entregables"
   },
   "terminal": {
     "open": "Abrir la terminal",
@@ -804,7 +813,6 @@
     "closeAction": "Cerrar la terminal"
   },
   "projectPanel": {
-    "nothingWaiting": "Nada te espera.",
     "seeAll": "Ver todas",
     "seeAllDeliverables": "Ver todos",
     "stepsN": "{n} pasos"

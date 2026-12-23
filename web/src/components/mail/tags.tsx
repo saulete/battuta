@@ -132,7 +132,7 @@ export function MailTagMenu({ threads, iconOnly = false, disabled = false, onCha
       class={['bt-mail-tagmenu', cls ?? ''].filter(Boolean).join(' ')}
       trigger={iconOnly ? (
         <IconButton
-          icon="pin"
+          icon="tag"
           size="sm"
           label={tr('mail.tagAction')}
           disabled={disabled}
@@ -144,7 +144,7 @@ export function MailTagMenu({ threads, iconOnly = false, disabled = false, onCha
         <Button
           size="sm"
           variant="ghost"
-          icon="pin"
+          icon="tag"
           disabled={disabled}
           ariaExpanded={open}
           ariaHaspopup="dialog"

@@ -481,8 +481,6 @@ const STILL_NAMES: Record<string, { names: number; until: string }> = {
   'web/src/screens/SettingsLevels.tsx': { names: 5, until: 'Asistentes · later: levels per assistant' },
   'web/src/screens/SettingsModels.tsx': { names: 59, until: 'Asistentes · later: the page\'s switch and the default model menu' },
   'web/src/screens/Status.tsx': { names: 18, until: 'Asistentes · later: the status card from the table' },
-  'web/src/screens/task-page/TaskForm.tsx': { names: 4, until: 'Asistentes · later: the task\'s assistant from the table' },
-  'web/src/screens/task-page/TaskMeta.tsx': { names: 4, until: 'Asistentes · later: the task\'s assistant from the table' },
   'web/src/screens/Usage.tsx': { names: 8, until: 'Asistentes · later: usage by assistant' },
   'web/src/sessions.ts': { names: 5, until: 'Asistentes · later: page on/off from the table' },
   'web/src/startup.ts': { names: 8, until: 'Asistentes · later: the page\'s switch' },

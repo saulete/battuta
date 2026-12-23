@@ -9,6 +9,26 @@
   flex-direction: column;
 }
 
+/* No account yet: one sentence and its two buttons in the middle of the sheet. */
+.bt-mail-welcome {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-mail-welcome .ds-empty-pane-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-col-gap);
+}
+
+.bt-mail-opening {
+  margin: 0;
+  padding: var(--s-desk-pad);
+}
+
 /* The folders of the column: compact rows, the chosen one in the accent, no line under each. */
 .bt-mail-nav {
   flex: 1;
@@ -983,6 +1003,11 @@
     padding: 6px 12px;
   }
 
+  /* The last row scrolls up to where «Redactar» does not cover it. */
+  .bt-mail-listbody {
+    padding-bottom: calc(var(--s-control-touch) + var(--s-control-touch));
+  }
+
   .bt-mail-updated {
     margin-left: 0;
   }
@@ -1131,7 +1156,8 @@
     flex: 1;
   }
 
-  .bt-mail-message-actions .bt-mail-reply-here {
+  /* The latest message's answers are the ones of the thread's foot; an older one keeps its own. */
+  .bt-mail-message-actions .bt-mail-reply-foot {
     display: none;
   }
 }

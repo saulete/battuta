@@ -346,9 +346,11 @@
     },
     "first": {
       "title": "Do you need developer tools?",
-      "yes": "Yes",
-      "no": "No",
-      "hint": "Terminal, git and a separate copy for each session. You can change it later in Settings › Modules.",
+      "yes": "Yes, I write code",
+      "yesHint": "Everything below and, besides, Terminal, git and a separate copy of the project for each session.",
+      "no": "No, I work with documents",
+      "noHint": "Projects, documents, tasks, mail and routines. No Terminal or git in sight.",
+      "hint": "Whatever you choose, it can be changed later in Settings › Modules, with nothing lost.",
       "failed": "It could not be saved. Try again."
     },
     "gitOffer": {
@@ -419,7 +421,7 @@
       "terminal": "A terminal in each project and session, and Status's.",
       "vcs": "Changes, commits and branches of the repository, git init and cloning.",
       "worktrees": "Each session in its own copy of the repository, “Merge into main” and the cleanup.",
-      "connectors": "Calendar, mail, Drive and more, without touching JSON: sessions find and use their tools, with permissions.",
+      "connectors": "Notion, GitHub, Linear, Stripe and more, without touching JSON: sessions find and use their tools, with permissions.",
       "connectedFolders": "Work with folders from Drive, SharePoint, OneDrive or a NAS.",
       "mail": "Read, sort and answer the mail of your accounts.",
       "tasks": "Write down what you do not want to forget and sort it into Today, Next and Someday."

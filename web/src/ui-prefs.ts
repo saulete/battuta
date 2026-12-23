@@ -5,7 +5,7 @@ import { api } from './api.ts';
 import { isOpen } from './context-lists.ts';
 
 /** One block, never two and never none: the server refuses an empty patch. */
-export type UiPrefsPatch = { sidebar: UiPrefs['sidebar'] } | { context: UiPrefs['context'] } | { folds: PanelFolds } | { keys: { letters: boolean } } | { recents: { hours: number } } | { files: { showHidden: boolean } } | { skin: { id: SkinId } } | { gitOfferDismissed: string[] } | { projectFolds: ProjectFolds } | { sessionFolds: SessionFolds } | { tasks: Partial<NonNullable<UiPrefs['tasks']>> };
+export type UiPrefsPatch = { sidebar: UiPrefs['sidebar'] } | { context: UiPrefs['context'] } | { folds: PanelFolds } | { keys: { letters: boolean } } | { recents: { hours: number } } | { files: { showHidden: boolean } } | { skin: { id: SkinId } } | { gitOfferDismissed: string[] } | { projectFolds: ProjectFolds } | { sessionFolds: SessionFolds } | { firstSteps: NonNullable<UiPrefs['firstSteps']> } | { tasks: Partial<NonNullable<UiPrefs['tasks']>> };
 
 const VALID_SKINS = new Set<SkinId>(['warm', 'corp', 'terra']);
 const isSkinId = (v: unknown): v is SkinId => typeof v === 'string' && VALID_SKINS.has(v as SkinId);

@@ -61,7 +61,7 @@ const expand = async () => {
 };
 
 describe('a run card for every class of run', () => {
-  it('with AI: state, hour and duration, the cost, the documents, «Arreglarla» and «Qué hizo»', async () => {
+  it('with AI: state, hour and duration, the cost, the documents, «Pedir un cambio» and «Qué hizo»', async () => {
     sessions.value = [summaryOf({ id: 's1', name: 'Sesión', cwd: '/w/informes', projectPath: '/w/informes', totalCostUsd: 0.42 })];
     const r = routine({ runs: [run({ sessionId: 's1', durationMs: 301_000, said: 'He dejado el informe.', files: [{ path: 'informe.md', at: 1 }] })] });
     await draw(h(LocalRuns, { r }));
@@ -72,8 +72,8 @@ describe('a run card for every class of run', () => {
     assert.match(text(c.querySelector('.rc-run-cost')), /0,42/);
     assert.match(text(c.querySelector('.rc-run-said-text')), /He dejado el informe/);
     assert.ok(c.querySelector('.rc-run-docs .run-left-file'), 'its document');
-    assert.ok(c.querySelector('.rc-run-actions .run-fix'), '«Arreglarla», where it was');
-    assert.equal(text(c.querySelector('.rc-run-actions .run-fix button')), tr('routines.fix.action'));
+    assert.ok(c.querySelector('.rc-run-actions .run-fix'), '«Pedir un cambio», where «Arreglarla» is');
+    assert.equal(text(c.querySelector('.rc-run-actions .run-fix button')), tr('routines.fix.ask'));
     assert.ok(whatButton(), '«Qué hizo»');
   });
 

@@ -46,8 +46,20 @@ export interface MenuEntry {
   heading?: string;
   /** Its `tip` is also written under it on a touch screen, where no tooltip opens (what Cerrar, Archivar and Borrar do). */
   note?: boolean;
+  /** At the menu's foot, always in sight: in a low window or on a phone only the entries above it scroll. */
+  foot?: boolean;
 }
 export function MenuItems({ items, close }: { items: MenuEntry[]; close: () => void }) {
+  const at = items.findIndex((m) => m.foot);
+  if (at <= 0) return <MenuRuns items={items} close={close} />;
+  return (
+    <>
+      <div class="menu-scroll"><MenuRuns items={items.slice(0, at)} close={close} /></div>
+      <div class="menu-foot"><MenuRuns items={items.slice(at)} close={close} /></div>
+    </>
+  );
+}
+function MenuRuns({ items, close }: { items: MenuEntry[]; close: () => void }) {
   const base = useId();
   return (
     <>

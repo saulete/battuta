@@ -9,8 +9,7 @@ import type { Key } from '../../../../src/shared/i18n/t.ts';
 import { api, ApiError } from '../../api.ts';
 import type { TaskAction } from '../../tasks.ts';
 import { closeTask, takeTaskTitleFocus } from '../../tasks.ts';
-import { ASSISTANT_NAMES } from '../../../../src/shared/assistants.ts';
-import { BannerBar, Button, IconButton, Page, Sheet, StatusBadge } from '../../design/primitives.tsx';
+import { BannerBar, IconButton, Page, Sheet, StatusBadge } from '../../design/primitives.tsx';
 import { projects } from '../../sessions.ts';
 import { appState, now, t } from '../../store.ts';
 import { ago } from '../../format.ts';
@@ -19,6 +18,7 @@ import { TaskMarkdown } from '../../components/TaskMarkdown.tsx';
 import { TaskMeta, type TaskMetaChange } from './TaskMeta.tsx';
 import { TaskActions } from './TaskActions.tsx';
 import { TaskDelivery } from './TaskDelivery.tsx';
+import { TaskReview } from './TaskReview.tsx';
 import { TaskSlices } from './TaskSlices.tsx';
 import { useTaskWorktree } from './use-task-worktree.ts';
 import { isOn } from '../../modules.ts';
@@ -34,14 +34,12 @@ type Tr = (key: Key, vars?: Record<string, string | number>) => string;
 const UNREAD = Symbol('unread');
 
 /** A field of the page that can be opened for editing. */
-type EditField = 'title' | 'project' | 'agent' | 'model' | 'brief' | 'criteria' | 'when';
+type EditField = 'title' | 'project' | 'brief' | 'criteria' | 'when';
 
 /** Where each field's control lives in the form, by its id prefix. */
 const FIELD_CONTROL: Record<EditField, string> = {
   title: '#tp-title-',
   project: '#tp-project-',
-  agent: '#tp-assistant-',
-  model: '#tp-model-',
   brief: '#tp-brief-',
   criteria: '#tp-criteria-',
   when: '#tp-when-',
@@ -76,11 +74,6 @@ const detailOf = (e: unknown, tr: Tr): string => {
   return e instanceof Error ? e.message : '';
 };
 
-const assistantLabel = (value: string | null): string => {
-  if (!value) return '';
-  return (ASSISTANT_NAMES as Record<string, string>)[value] ?? value;
-};
-
 /** The project's name as the person reads it; a project that is gone keeps the last part of its path. */
 function projectLabel(path: string | null): string {
   if (!path) return '';
@@ -103,8 +96,8 @@ const stageTone = (stage: TaskView['stage']): 'neutral' | 'accent' | 'amber' | '
         : 'neutral';
 
 /**
- * A task's own page (spec 6): its brief and criteria in the main column, its data and the short
- * history in the side one. The address names it (`#/tasks/<id>`), and `openTask`/`closeTask` are the
+ * A task's own page (spec 6): its brief and criteria in the main column, with its history folded
+ * under them, and its data in the side one. The address names it (`#/tasks/<id>`), and `openTask`/`closeTask` are the
  * only doors. It is not a drawer: a long brief is read at the page's width.
  */
 export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
@@ -120,10 +113,10 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
   const [fields, setFields] = useState<TaskFields>(() => ({
     text: '', project: '', assistant: '', model: '', brief: '', criteria: '', group: 'unsorted',
   }));
-  const [note, setNote] = useState('');
   const [sliceText, setSliceText] = useState('');
   const [adding, setAdding] = useState(false);
-  const [changesOpen, setChangesOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [choosingPlace, setChoosingPlace] = useState(false);
   const [detail, setDetail] = useState<TaskDetailView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +125,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
   const taskWorktree = useTaskWorktree(task, isOn('worktrees') && isOn('vcs'));
   const opened = useRef<string | null>(null);
   const key = useRef<string>(crypto.randomUUID());
-  const changesBox = useRef<HTMLTextAreaElement>(null);
   /** The field that opened the forms, or null when «Editar» did; and where the focus returns. */
   const editingField = useRef<EditField | null>(null);
   const focusAfterRead = useRef<EditField | 'edit' | null>(null);
@@ -180,10 +172,10 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
       unread.current = null;
       reset(task);
       setMode('read');
-      setNote('');
       setSliceText('');
       setAdding(false);
-      setChangesOpen(false);
+      setChoosingPlace(false);
+      setHistoryOpen(false);
       setError(null);
       setErrorField(null);
       key.current = crypto.randomUUID();
@@ -208,8 +200,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     return () => { alive = false; };
   }, [task.id, task.stage, task.delivery?.at, task.placedAt, task.sliceCount, task.slicesDone, task.text, task.brief, task.criteria, detailEpoch]);
 
-  useEffect(() => { if (changesOpen) changesBox.current?.focus(); }, [changesOpen]);
-
   const isParent = !!task.isParent;
   const slices = detail?.slices ?? [];
   const parent = detail?.parent ?? null;
@@ -230,8 +220,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
   const canEdit = canEditFields || canSchedule;
   // A subtask inherits its main task's project; a main task may receive one and pass it on.
   const canEditProject = canEditFields && !task.parentId;
-  const assistant = assistantLabel(task.assistant);
-  const changesNote = note.trim();
   const refreshDetail = () => setDetailEpoch((n) => n + 1);
   const startError = startErrorText(task, tr);
 
@@ -241,7 +229,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     reset(task);
     setError(null);
     setErrorField(null);
-    setChangesOpen(false);
     setMode('edit');
   };
   const cancel = () => {
@@ -343,14 +330,11 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     }
   };
 
-  const start = async () => {
+  /** `place`: the project just chosen for a task without one. With none known, the menu asks for it. */
+  const start = async (place?: string) => {
     if (busy) return;
-    const where = task.parentId ? task.project ?? '' : mode === 'edit' ? fields.project.trim() : task.project ?? '';
-    if (!where) {
-      setMode('edit');
-      setError(tr('tasks.startNeedsProject'));
-      return;
-    }
+    const where = place ?? (mode === 'edit' && !task.parentId ? fields.project.trim() : task.project ?? '');
+    if (!where) { setChoosingPlace(true); return; }
     setBusy(true);
     setError(null);
     try {
@@ -385,7 +369,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
       onChanged(next);
       reset(next);
       setMode('read');
-      setChangesOpen(false);
       focusStage();
       return true;
     } catch (e) {
@@ -410,11 +393,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
       return;
     }
     if (target === 'discarded') void act(() => api.discardTask(task.id));
-  };
-
-  const sendChanges = async () => {
-    if (!changesNote) return;
-    if (await act(() => api.changesTask(task.id, changesNote))) setNote('');
   };
 
   const addSlice = async (e: Event) => {
@@ -472,13 +450,6 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
     onOpenTask?.(parent.id);
   };
 
-  const showHistory = () => {
-    const sheet = document.getElementById('tp-history');
-    if (!sheet) return;
-    sheet.scrollIntoView({ block: 'start' });
-    sheet.focus();
-  };
-
   return (
     <Page
       class="bt-task-page"
@@ -506,16 +477,11 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
             busy={busy}
             slices={slices}
             events={events}
-            changesOpen={changesOpen}
-            note={note}
-            changesBox={changesBox}
+            choosingPlace={choosingPlace}
+            onChoosePlace={setChoosingPlace}
             onEdit={() => edit()}
-            onStart={() => void start()}
+            onStart={(place) => void start(place)}
             onRemove={() => void remove()}
-            onChanges={() => setChangesOpen((x) => !x)}
-            onCloseChanges={() => setChangesOpen(false)}
-            setNote={setNote}
-            onSendChanges={() => void sendChanges()}
             onAct={act}
             onCoordinated={() => refreshDetail()}
             onError={(message) => setError(message)}
@@ -525,32 +491,26 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
         ),
         foldLabel: tr('tasks.data'),
         children: (
-          <>
-            <Sheet title={tr('tasks.data')}>
-              <TaskMeta
-                task={task}
-                projects={list}
-                projectName={projectName}
-                canEditProject={canEditProject}
-                canEditFields={canEditFields}
-                canSchedule={canSchedule}
-                busy={busy}
-                assistant={assistant}
-                worktree={taskWorktree}
-                onSave={saveField}
-                onStage={moveStage}
-                onRefresh={refreshDetail}
-              />
-            </Sheet>
-            <Sheet title={tr('tasks.history')} actions={<Button variant="link" size="sm" onClick={showHistory}>{tr('tasks.seeAllHistory')}</Button>}>
-              <TaskHistory events={events.slice(0, 3)} />
-            </Sheet>
-          </>
+          <TaskMeta
+            task={task}
+            projects={list}
+            projectName={projectName}
+            canEditProject={canEditProject}
+            canEditFields={canEditFields}
+            canSchedule={canSchedule}
+            busy={busy}
+            worktree={taskWorktree}
+            onSave={saveField}
+            onStage={moveStage}
+            onRefresh={refreshDetail}
+          />
         ),
       }}
     >
       {startError ? <BannerBar tone="red" role="alert">{startError}</BannerBar> : null}
       {error ? <BannerBar tone="red" role="alert">{error}</BannerBar> : null}
+
+      {review ? <TaskReview key={task.id} task={task} busy={busy} onAct={act} /> : null}
 
       {mode === 'edit' ? (
         <Sheet title={tr('tasks.edit')}>
@@ -604,13 +564,13 @@ export function TaskPage({ task, onClose, onChanged, onRemove, onOpenTask }: {
         </Sheet>
       ) : null}
 
-      {task.delivery || review ? (
+      {task.delivery && !review ? (
         <Sheet title={tr('tasks.delivery')}>
           <TaskDelivery task={task} />
         </Sheet>
       ) : null}
 
-      <Sheet id="tp-history" title={tr('tasks.history')}>
+      <Sheet id="tp-history" title={tr('tasks.history')} fold={{ open: historyOpen, onToggle: () => setHistoryOpen(!historyOpen) }}>
         <TaskHistory
           events={events}
           edits={{

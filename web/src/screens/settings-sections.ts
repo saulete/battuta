@@ -12,7 +12,7 @@ export const tracingEnabled = signal(false);
 /**
  * Ajustes' sections, in one place: the desk's menu, the phone's picker and the address read it.
  * The list follows the menu's groups and each group's tabs; a group is a place in the menu, never an
- * address. Proyecto de ejemplo sits in Acerca de; no other section moved.
+ * address. Primeros pasos and Proyecto de ejemplo sit in Acerca de; no other section moved.
  */
 
 /** A section, by the id the address names (`#/settings/<id>`). */
@@ -20,7 +20,7 @@ export type Section =
   | 'models' | 'levels' | 'providers' | 'connectors' | 'permissions' | 'modules' | 'mail'
   | 'coordination' | 'notifications' | 'network' | 'cleanup' | 'trash' | 'history' | 'backup' | 'tracing'
   | 'appearance' | 'shortcuts' | 'folders' | 'connectedFolders' | 'trust'
-  | 'server' | 'about' | 'demo';
+  | 'server' | 'about' | 'firstSteps' | 'demo';
 
 /**
  * A menu group. Its id is internal and never an address: the address names sections, and several
@@ -68,6 +68,7 @@ export const SECTIONS: readonly SectionEntry[] = [
   { id: 'connectors', label: 'settings.connectors', group: 'connectors', module: 'connectors' },
   { id: 'server', label: 'settings.server', group: 'server', server: true },
   { id: 'about', label: 'settings.about', group: 'about' },
+  { id: 'firstSteps', label: 'firstSteps.name', group: 'about' },
   { id: 'demo', label: 'settings.demo', group: 'about' },
 ];
 

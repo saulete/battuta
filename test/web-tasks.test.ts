@@ -473,8 +473,7 @@ test('the task page opens with its stage, asks for a project and returns the foc
     assert.equal(page.querySelectorAll('textarea').length, 0, 'the page opens in reading, without forms');
     await act(() => { start.click(); });
     await settle();
-    assert.ok(text(page).includes('Elige un proyecto para empezar'), 'Lanzar sesión asks for the project it needs');
-    assert.ok(page.querySelector<HTMLSelectElement>('select[data-field="project"]'), 'and shows the field to choose it');
+    assert.ok(page.querySelector('[role="menu"][aria-label="¿En qué proyecto?"]'), 'Lanzar sesión asks for the project it needs in a menu');
     await act(async () => { location.hash = '#/tasks'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
     await until(async () => { await settle(); return document.querySelector('.bt-task-page') === null; }, 'the list again');
     await until(async () => {

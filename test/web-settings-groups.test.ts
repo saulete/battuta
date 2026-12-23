@@ -96,7 +96,7 @@ test('Ajustes with no section opens IA › Asistentes y proveedores, and Acerca 
   assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.models'), tr()('settings.levels'), tr()('settings.providers')], 'the tabs keep their order');
   assert.equal(text(tabs().find((t) => t.getAttribute('aria-selected') === 'true')!), tr()('settings.providers'));
   await showSettings('about');
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.about'), tr()('settings.demo')]);
+  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.about'), tr()('firstSteps.name'), tr()('settings.demo')]);
 });
 
 test('the old address of Apariencia lands on General › Apariencia, and a hidden section on its group\'s first tab', async () => {

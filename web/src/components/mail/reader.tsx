@@ -3,7 +3,7 @@ import type { MailDraftView, MailMessageView, MailThreadView } from '../../../..
 import type { MailMoveLabel, MailRelocateTarget } from '../../../../src/shared/mail.ts';
 import { api, ApiError } from '../../api.ts';
 import { Button, DetailHeader, IconButton, SegmentedControl, Sheet, StatusBadge } from '../../design/primitives.tsx';
-import { appState, go, now, t } from '../../store.ts';
+import { appState, now, t } from '../../store.ts';
 import { showToast } from '../../toast.ts';
 import { loadMailUnread, mailDraftsTick, mailDraftsView, mailFilter, mailFolder, mailTag, refreshMail, refreshMailDrafts } from '../../mail.ts';
 import { MAIL_LABEL_KEY, MAIL_WHY_KEY } from '../../mail-labels.ts';
@@ -17,6 +17,7 @@ import { plainToHtml } from './rich-text.ts';
 import { folderLabelOf } from './folders.tsx';
 import { markThreads } from './marks.ts';
 import { MailMoveMenu } from './move-menu.tsx';
+import { MailNeedsModel } from './needs-model.tsx';
 import { ARCHIVE, relocateThreads, TRASH } from './relocate.ts';
 import { MailStar } from './star.tsx';
 import { MailTagMenu, MailTagPills } from './tags.tsx';
@@ -47,6 +48,8 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
   const [moving, setMoving] = useState(false);
   /** «Resumir el hilo» is asking the model now. */
   const [summaryBusy, setSummaryBusy] = useState(false);
+  /** «Resumir el hilo» was asked for and no model is chosen: it is chosen there. */
+  const [needsModel, setNeedsModel] = useState(false);
   const [reload, setReload] = useState(0);
   const [drafts, setDrafts] = useState<MailDraftView[]>([]);
   const [draftAction, setDraftAction] = useState<'send' | 'take' | 'ignore' | null>(null);
@@ -79,6 +82,7 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
     setOpenOld(null);
     setFocusReply(null);
     setSummaryBusy(false);
+    setNeedsModel(false);
     return () => cancelAnimationFrame(frame);
   }, [id]);
 
@@ -102,7 +106,7 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
    * text the person had, instead of a second one for the same message (and the same draft).
    */
   const bringOpenReply = (messageId: string, kind: 'reply' | 'reply-all', prepare: boolean): boolean => {
-    const open = composeWindows.value.find((w) => w.message === messageId && w.kind === kind && !w.draftId);
+    const open = composeWindows.value.find((w) => w.message === messageId && w.kind === kind && !w.stored);
     if (!open) return false;
     bringCompose(open.key);
     // «Preparar borrador» on it asks the model in that same window, over the signature as it is.
@@ -112,8 +116,6 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
 
   const openReply = async (message: MailMessageView, prepare = false): Promise<void> => {
     if (!view || opening.current) return;
-    // No reply model yet: «Preparar borrador» leads to where it is chosen.
-    if (prepare && !view.canDraft) { go('settings', 'mail'); return; }
     if (bringOpenReply(message.id, 'reply', prepare)) return;
     opening.current = true;
     try {
@@ -176,19 +178,23 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
   };
 
   /**
-   * «Resumir el hilo»: only this click, never in the background. Without a reply model it goes to
-   * where it is chosen; the summary is saved with the thread and a new message asks for a new one.
-   */  const summarize = async (): Promise<void> => {
+   * «Resumir el hilo»: only this click, never in the background. Without a reply model it is chosen
+   * right there; the summary is saved with the thread and a new message asks for a new one.
+   */
+  const summarize = async (): Promise<void> => {
     if (!view || summaryBusy) return;
-    if (!view.summaryModel) { go('settings', 'mail'); return; }
+    if (!view.summaryModel) { setNeedsModel(true); return; }
     setSummaryBusy(true);
     try {
       const summary = await api.mail.summarizeThread(view.thread.id);
       setView({ ...view, summary });
+      setNeedsModel(false);
     } catch (e) {
       const code = e instanceof ApiError && e.body && typeof e.body === 'object' ? (e.body as { error?: unknown }).error : undefined;
-      const key = code === 'budget' ? 'mail.summaryBudget' : code === 'no-model' ? 'mail.summaryModel' : code === 'too-short' ? 'mail.summaryShort' : 'mail.summaryFailed';
-      showToast(t.value(key), undefined, { alert: code !== 'no-model' && code !== 'too-short' });
+      // The model was taken out in another tab since the thread was read.
+      if (code === 'no-model') { setNeedsModel(true); return; }
+      const key = code === 'budget' ? 'mail.summaryBudget' : code === 'too-short' ? 'mail.summaryShort' : 'mail.summaryFailed';
+      showToast(t.value(key), undefined, { alert: code !== 'too-short' });
     } finally { setSummaryBusy(false); }
   };
 
@@ -381,13 +387,15 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
     if (messages.slice(0, -1).some((m) => m.id === target)) setOpenOld(target);
     setFocusReply(target);
   };
+  /** On a phone the foot answers the latest message: its own two buttons would say it twice. */
+  const inFoot = (m: MailMessageView): string | undefined => (m === latest && !thread.sent ? 'bt-mail-reply-foot' : undefined);
   const replyActions = (m: MailMessageView): preact.JSX.Element | null => (
     m.sent ? null : (
       <>
         {m.filter ? <MailFilterLine applied={m.filter} message={m.id} onUndone={readAgain} /> : null}
         <div class="bt-mail-message-actions">
-          <Button size="sm" class="bt-mail-reply-here" onClick={() => void openReply(m, false)}>{tr('mail.reply')}</Button>
-          <Button size="sm" onClick={() => void openReplyAll(m)}>{tr('mail.composeReplyAll')}</Button>
+          <Button size="sm" class={inFoot(m)} onClick={() => void openReply(m, false)}>{tr('mail.reply')}</Button>
+          <Button size="sm" class={inFoot(m)} onClick={() => void openReplyAll(m)}>{tr('mail.composeReplyAll')}</Button>
           <Button size="sm" onClick={() => void openForward(m)}>{tr('mail.composeForward')}</Button>
           <Button size="sm" onClick={() => void openReply(m, true)}>{tr('mail.prepare')}</Button>
         </div>
@@ -438,7 +446,7 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
         {messages.length >= 5 ? (
           <Sheet
             elevated={false}
-            padded={!!view.summary}
+            padded={!!view.summary || needsModel}
             class="bt-mail-summary"
             title={tr('mail.summaryTitle')}
             actions={(
@@ -453,6 +461,7 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
               </Button>
             )}
           >
+            {needsModel ? <MailNeedsModel title={tr('mail.needsModelSummary')} action={tr(view.summary ? 'mail.summaryAgain' : 'mail.summaryAction')} onChosen={() => setView({ ...view, summaryModel: true, canDraft: true })} /> : null}
             {view.summary ? <p class="bt-mail-summary-text">{view.summary.text}</p> : null}
           </Sheet>
         ) : null}
@@ -494,8 +503,6 @@ export function MailReader({ id, onBack, nav }: { id: string; onBack: () => void
         <div class="bt-mail-reader-foot">
           <Button variant="primary" onClick={() => void openReply(latest, false)}>{tr('mail.reply')}</Button>
           <Button onClick={() => void openReplyAll(latest)}>{tr('mail.composeReplyAll')}</Button>
-          <Button disabled={busy} onClick={() => void relocate(ARCHIVE)}>{tr('mail.archive')}</Button>
-          <Button disabled={busy} onClick={() => void relocate(TRASH)}>{tr('mail.trash')}</Button>
         </div>
       )}
       {filterFrom ? (

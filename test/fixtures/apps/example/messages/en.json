@@ -11,8 +11,6 @@
       "body": "The notes of this example project."
     },
     "rail": {
-      "notes": "Notes",
-      "waiting": "Waiting",
       "label": "Example, {n} waiting"
     },
     "pages": {
