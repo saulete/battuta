@@ -6,7 +6,7 @@
  * days as the sources write them (`YYYY-MM-DD`), each in its source's own zone, never moved.
  */
 
-export const NAMED_PERIODS = ['year', 'ytd', 'this_month', 'last_month', 'this_quarter'] as const;
+export const NAMED_PERIODS = ['today', 'yesterday', 'year', 'ytd', 'this_month', 'last_month', 'this_quarter'] as const;
 export type NamedPeriod = typeof NAMED_PERIODS[number];
 export const PERIOD_ENDS = ['latest', 'today', 'yesterday'] as const;
 export type PeriodEnd = typeof PERIOD_ENDS[number];
@@ -83,7 +83,8 @@ export const isYear = (p: PeriodSpec | undefined): boolean => p === undefined ||
  * The window of a period, counted from its sources' last day and the day they were read. The year
  * by months is the year of the last day, as always; the other named periods are of today's calendar
  * (on 1 December «this month» is December, empty until it has data, and the month before November),
- * up to the last day with data.
+ * up to the last day with data. `today` and `yesterday` are that one day, even when a source has
+ * nothing for it yet: its last day is never shown under their name.
  */
 export function windowOf(p: PeriodSpec | undefined, ref: PeriodRef): Window {
   if (isYear(p)) {
@@ -92,6 +93,8 @@ export function windowOf(p: PeriodSpec | undefined, ref: PeriodRef): Window {
     const end = iso(y, months.to, daysInMonth(y, months.to));
     return { from: iso(y, months.from, 1), to: ref.last < end ? ref.last : end, axisTo: end };
   }
+  if (p === 'today') return { from: ref.today, to: ref.today };
+  if (p === 'yesterday') { const day = addDays(ref.today, -1); return { from: day, to: day }; }
   const [y, m] = parts(ref.today);
   const upTo = ref.last < ref.today ? ref.last : ref.today;
   if (p === 'ytd') return { from: iso(y, 1, 1), to: upTo };

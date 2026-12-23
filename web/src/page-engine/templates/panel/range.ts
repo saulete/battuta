@@ -8,8 +8,8 @@ import type { PageKey, Tr } from '../../i18n.ts';
 
 /**
  * The period a panel is drawn over: its recipe's, or the one the person chooses in its `range`
- * filter (the last 7, 30 or 90 days, this month, the month before, the year so far, or two days of
- * their own), which recomputes every block that does not keep a period of its own.
+ * filter (today, yesterday, the last 7, 30 or 90 days, this month, the month before, the year so
+ * far, or two days of their own), which recomputes every block that does not keep a period of its own.
  */
 
 export interface Range {
@@ -54,6 +54,7 @@ export function useRange(recipe: PageRecipe, q: PanelQuery): Range {
 }
 
 const NAMED: Record<string, PageKey> = {
+  today: 'pages.engine.period_today', yesterday: 'pages.engine.period_yesterday',
   year: 'pages.engine.period_year', ytd: 'pages.engine.period_ytd', this_month: 'pages.engine.period_this_month',
   last_month: 'pages.engine.period_last_month', this_quarter: 'pages.engine.period_this_quarter', custom: 'pages.engine.period_custom',
 };

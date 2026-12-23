@@ -44,6 +44,19 @@ test('a period is counted from the data: relative, fixed and named, the year by 
   assert.deepEqual(w('this_month', { last: '2026-12-10', today: '2026-12-15' }), { from: '2026-12-01', to: '2026-12-10' });
 });
 
+test('today and yesterday are one whole day of the calendar, counted from the day the source was read', () => {
+  assert.deepEqual(w('today'), { from: '2026-12-15', to: '2026-12-15' });
+  assert.deepEqual(w('yesterday'), { from: '2026-12-14', to: '2026-12-14' });
+  // A source that publishes late keeps the day asked, empty: never its last day under another name.
+  assert.deepEqual(w('yesterday', { last: '2026-12-10', today: '2026-12-15' }), { from: '2026-12-14', to: '2026-12-14' });
+  assert.deepEqual(w('yesterday', { last: '2027-01-01', today: '2027-01-01' }), { from: '2026-12-31', to: '2026-12-31' });
+  assert.deepEqual(previousOf('today', ref, 'previous'), { from: '2026-12-14', to: '2026-12-14' });
+  assert.deepEqual(previousOf('yesterday', ref, 'previous'), { from: '2026-12-13', to: '2026-12-13' });
+  assert.deepEqual(previousOf('today', ref, 'year'), { from: '2025-12-15', to: '2025-12-15' });
+  // The day after 28 February, a year before a leap year's 1 March.
+  assert.deepEqual(previousOf('yesterday', { last: '2028-03-01', today: '2028-03-01' }, 'year'), { from: '2027-02-28', to: '2027-02-28' });
+});
+
 test('compared with a year before up to the same day, or with as many days just before', () => {
   assert.deepEqual(previousOf({ last: '30d' }, ref, 'previous'), { from: '2026-10-16', to: '2026-11-14' });
   assert.deepEqual(previousOf({ last: '30d' }, ref, 'year'), { from: '2025-11-15', to: '2025-12-14' });
@@ -104,6 +117,27 @@ test('«today» is the day a source was read in its own zone: up to yesterday ne
   assert.deepEqual(q.windowOf(sessions, { ...all, period: { last: '7d', to: 'yesterday' } }), { from: '2026-12-08', to: '2026-12-14' });
 });
 
+test('a panel over today or yesterday: each source its own day, and a day without data has no figure', () => {
+  const q = new PanelQuery(page.recipe, page.data);
+  const yesterday = { ...all, period: 'yesterday' as PeriodSpec };
+  const today = { ...all, period: 'today' as PeriodSpec };
+  const last = q.byDay(sessions, { ...all, period: { last: '30d' } }).at(-1)!;
+  assert.equal(last.date, '2026-12-14');
+  assert.deepEqual(q.byDay(sessions, yesterday), [last]);
+  assert.equal(q.value(sessions, yesterday), last.value);
+  // Search Console reaches the 13th: nothing yesterday, and nothing crossed with it.
+  assert.equal(q.value(clicks, yesterday), null);
+  assert.equal(q.value({ op: 'ratio', a: clicks, b: sessions } as AnyMeasure, yesterday), null);
+  assert.equal(q.value(sessions, today), null);
+  assert.equal(q.value(sessions, { ...today, compare: 'previous' }, 'previous'), last.value);
+  // Read at 06:30 UTC, it is still the 14th in Los Angeles.
+  const p = webSearchPanel();
+  for (const s of Object.values(p.data.sources!)) s.origin.readAt = '2026-12-15T06:30:00Z';
+  const zoned = new PanelQuery(p.recipe, p.data);
+  assert.deepEqual(zoned.windowOf(sessions, today), { from: '2026-12-15', to: '2026-12-15' });
+  assert.deepEqual(zoned.windowOf(clicks, today), { from: '2026-12-14', to: '2026-12-14' });
+});
+
 test('by week, quarter and year over a period; a figure is taken only over its days', () => {
   const q = new PanelQuery(page.recipe, page.data);
   const thirty = { ...all, period: { last: '30d' } as PeriodSpec };
@@ -157,8 +191,8 @@ const recipe = (over: Record<string, unknown>, blocks: unknown[] = []) => ({ ...
 const codes = (r: unknown, data = shopData) => validateRecipe(r, data).map((x) => `${x.at} ${x.code}${x.vars?.field ? ` ${x.vars.field}=${x.vars.value}` : ''}`);
 
 test('a period, a range filter, an order and «Others» written well have no warnings', () => {
-  assert.deepEqual(codes(recipe({ period: { last: '30d', to: 'yesterday' }, filters: [{ type: 'range', options: ['7d', '30d', '90d', 'this_month', 'last_month', 'ytd', 'custom'], default: '30d' }] }, [
-    { type: 'indicators', period: 'this_month', items: [{ label: 'Pedidos', measure: { op: 'sum', column: 'pedidos' } }] },
+  assert.deepEqual(codes(recipe({ period: { last: '30d', to: 'yesterday' }, filters: [{ type: 'range', options: ['today', 'yesterday', '7d', '30d', '90d', 'this_month', 'last_month', 'ytd', 'custom'], default: 'today' }] }, [
+    { type: 'indicators', period: 'yesterday', items: [{ label: 'Pedidos', measure: { op: 'sum', column: 'pedidos' } }] },
     { type: 'chart', title: 'Por día', form: 'columns', by: 'day', measure: { op: 'sum', column: 'pedidos' } },
     { type: 'chart', title: 'Por semana', form: 'lines', by: 'week', period: { from: '2026-10-01', to: '2026-12-14' }, measure: { op: 'sum', column: 'pedidos' } },
     { type: 'chart', title: 'Por hora', form: 'columns', by: 'hour', measure: { op: 'count' } },
@@ -188,7 +222,7 @@ test('a period written wrong says which field, what was written and what may be,
     'tabs[0].blocks[6].by bad-value by=week',
   ]);
   const ws = validateRecipe(recipe({ period: 'semana' }), shopData);
-  assert.match(warningText(ws[0]!), /`period` cannot be «semana»; it can be: year, ytd, this_month, last_month, this_quarter, \{ last: "30d"/);
+  assert.match(warningText(ws[0]!), /`period` cannot be «semana»; it can be: today, yesterday, year, ytd, this_month, last_month, this_quarter, \{ last: "30d"/);
   // What a page says in Spanish carries no English of its own: the amounts are their examples.
   const last = validateRecipe(recipe({ period: { last: '30x' } }), shopData)[0]!;
   assert.equal(last.vars?.allowed, '7d, 30d, 90d, 12w, 6m, 1y');
