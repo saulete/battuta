@@ -136,6 +136,12 @@ test('opened again: a changed sheet makes a new version, an unchanged one nothin
   // Touched without a change of content: the same data.
   await utimes(join(cwd, 'datos', 'ventas.csv'), new Date(), new Date(Date.now() + 5000));
   assert.equal((await refreshPage(d, await row())).state, 'fresh');
+  // Another day, the same sheet: only the day it was read moves, once.
+  const next = { ...d, now: () => Date.UTC(2026, 11, 16, 7) };
+  assert.equal((await refreshPage(next, await row())).state, 'refreshed');
+  assert.equal((JSON.parse(await readFile(path, 'utf8')) as PageFile).data.sheet!.source.readAt, '2026-12-16T07:00:00.000Z');
+  assert.equal((await refreshPage(next, await row())).state, 'fresh');
+  assert.deepEqual(keeps.splice(1), ['d1']);
   // Somebody wrote the page: it is theirs, nothing is written over it.
   const before = await row();
   await writeFile(path, `${(await readFile(path, 'utf8')).slice(0, -1)} }`);
