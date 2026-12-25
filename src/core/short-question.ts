@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { Engine, EngineCallbacks, LaunchOptions, SessionHandle } from '../engine/engine.ts';
 import type { EngineEvent, TurnUsage } from '../shared/events.ts';
 import type { CostSource } from '../shared/usage.ts';
-import { zeroIsUnknown } from '../shared/assistants.ts';
 import type { T } from '../shared/i18n/t.ts';
 import { jsonSchemaProblem, jsonValueProblem, parseJsonAnswer, type JsonSchema } from './short-json.ts';
 import type { QuestionTracer, SpanParent } from './tracing/index.ts';
+import { charged, type ChargeRules } from './session-runtime/index.ts';
 
 /**
  * A short question to a model (spec 6): one question, or a batch of them, with instructions and a
@@ -104,7 +104,8 @@ export interface ShortUsage {
     kind: 'short'; caller: string;
   }): Promise<void>;
 }
-export interface ShortQuestionDeps {
+/** With the provider rules a session's turn has: what a flat rate or an unknown 0 leaves in Uso. */
+export interface ShortQuestionDeps extends ChargeRules {
   /** `model` absent: the person's default; `explicit` says the caller named it. Throws `no-model`/`no-engine`/`no-key`/`unsupported`. */
   resolve(model: string | undefined, explicit: boolean): ShortRoute | Promise<ShortRoute>;
   direct(route: ShortRoute, request: { system: string; user: string; maxTokens: number; timeoutMs: number; signal?: AbortSignal }): Promise<RawShortAnswer>;
@@ -320,7 +321,7 @@ export class ShortQuestions {
     throw new ShortQuestionError('bad-answer', problem);
   }
 
-  /** One call to the model, within what is left of the day's cap; its usage and price as they came. */
+  /** One call to the model, within what is left of the day's cap; its usage and what it is charged. */
   private async call(route: ShortRoute, o: ShortQuestionOptions, system: string, user: string, shape: ShortShape, batch: number, now: number): Promise<TracedRawShortAnswer> {
     if (this.abort.signal.aborted) throw new ShortQuestionError('closed');
     const left = o.budget.maxTokens - this.d.usage.spentSince(o.budget.caller, now - DAY).tokens;
@@ -368,10 +369,11 @@ export class ShortQuestions {
     } catch (e) {
       if (this.abort.signal.aborted) throw new ShortQuestionError('closed');
       const error = mapped(e);
-      closeSpan({ usage: null, costUsd: null, costSource: 'none', error: error.code });
+      const { source } = charged(this.d, { ...route, costSource: 'none', costUsd: null, usage: null });
+      closeSpan({ usage: null, costUsd: null, costSource: source, error: error.code });
       // A failure before anything was sent (busy, no key, no engine, no model, unsupported) leaves no
       // line and no budget. One that may have sent the input keeps it, estimated.
-      if (RECORDED_FAILURES.has(error.code)) await this.record(route, o, now, estimateUsage(system, user, 0), null, 'none', false);
+      if (RECORDED_FAILURES.has(error.code)) await this.record(route, o, now, estimateUsage(system, user, 0), null, source, false);
       throw error;
     }
     if (this.abort.signal.aborted) {
@@ -381,15 +383,10 @@ export class ShortQuestions {
     // No usage from the provider (none, or the provider's own estimate of the whole cap): what was
     // counted before the room to think, the answer's room.
     const usage = raw.usage && !raw.usage.estimated ? raw.usage : estimateUsage(system, user, Math.min(answer, sent));
-    let costSource: CostSource = raw.costSource;
-    // A 0 of a charging provider through OpenCode is «no price known», never a free turn.
-    if (route.assistant === 'opencode' && costSource === 'provider' && raw.costUsd === 0
-      && zeroIsUnknown({ assistant: 'opencode', provider: route.provider, tokens: usageTokens(usage), local: false })) {
-      costSource = 'none';
-    }
+    const { source: costSource, cost: costUsd } = charged(this.d, { ...route, costSource: raw.costSource, costUsd: raw.costUsd, usage });
     // The span closes when the answer is checked (`one`): a rejected answer says `bad-answer`.
-    const closeTrace = (error?: string) => closeSpan({ usage, costUsd: raw.costUsd, costSource, ...(error ? { error } : {}) });
-    return { text: raw.text, usage, costUsd: raw.costUsd, costSource, closeTrace };
+    const closeTrace = (error?: string) => closeSpan({ usage, costUsd, costSource, ...(error ? { error } : {}) });
+    return { text: raw.text, usage, costUsd, costSource, closeTrace };
   }
 
   private async record(route: ShortRoute, o: ShortQuestionOptions, at: number, usage: TurnUsage | null, costUsd: number | null, costSource: CostSource, ok: boolean): Promise<void> {
@@ -483,9 +480,6 @@ function estimateUsage(system: string, user: string, outputTokens: number): Turn
     outputTokens,
     cacheReadTokens: 0, cacheCreationTokens: 0, estimated: true,
   };
-}
-function usageTokens(u: TurnUsage): number {
-  return u.inputTokens + u.outputTokens + u.cacheReadTokens + u.cacheCreationTokens;
 }
 function addCost(a: number | null, b: number | null): number | null {
   if (a === null) return b;

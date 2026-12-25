@@ -6971,7 +6971,8 @@ neutro: «el asistente», «la sesión».
   no existe, de Claude Code; una sin `costSource` tiene precio si tiene coste, «cuota fija» si no lo
   tiene y su proveedor es de cuota fija, y «sin precio» si no; un 0 antiguo de OpenCode es gratis en
   su proveedor propio y «sin precio» en los demás, y sus turnos antiguos quedan «sin tokens
-  informados». Una versión anterior lee las líneas nuevas e ignora los campos que no conoce.
+  informados». Una pregunta corta de un proveedor de cuota fija se lee siempre como «cuota fija»: antes,
+  una fallida se escribía «sin precio». Una versión anterior lee las líneas nuevas e ignora los campos que no conoce.
   En la pantalla de Uso, `/api/usage` acepta `assistant` y `provider` además de `project`; las
   sesiones de fuera de Battuta y los subagentes (de Claude Code, sin proveedor conocido) solo van sin
   filtro de proyecto ni de proveedor y con Claude Code o todos. Los selectores de asistente y «Por
@@ -7002,8 +7003,11 @@ neutro: «el asistente», «la sesión».
     sistema, uno de usuario, `max_tokens` y temperatura 0, sin `tools`. Los tokens son los que informa
     el proveedor; si no informa `usage`, se estiman por los caracteres enviados y `max_tokens` y la
     línea queda marcada `estimated`. El coste solo se toma si el proveedor lo informa (la respuesta
-    `chat` con `usage.cost`); un proveedor de cuota fija o un modelo local cuesta 0 $ (`plan`), y sin
-    precio informado el coste queda `none`. El `max_tokens` de la llamada directa es el tope de
+    `chat` con `usage.cost`); un modelo local no cobra (`plan`), y sin precio informado el coste queda
+    `none`. Lo que se cobra lo decide la misma regla que en un turno de una sesión (`charged`,
+    `src/core/session-runtime/turn-cost.ts`), sea directa o sellada: con un proveedor de cuota fija,
+    `plan`, también si falla; con un 0 que es un precio que no se conoce, `none`; los dos sin cifra,
+    en Uso y en su traza. Un paso de un flujo con `plan` cuesta 0 $, no un coste desconocido. El `max_tokens` de la llamada directa es el tope de
     salida, no el presupuesto: el del presupuesto es el total de la ventana.
   - **La sesión sellada** es una sesión de servicio: sin MCP, herramientas, plugins, contexto de
     inicio, instrucciones de proyecto ni transcripción que quede (Claude Code no la escribe; OpenCode
@@ -7026,10 +7030,9 @@ neutro: «el asistente», «la sesión».
   - **En Uso**, cada intento deja una línea con `kind: 'short'` y su `caller`, sin sesión: no abre
     nada ni se cuenta como sesión. Un fallo del proveedor o un plazo deja la línea con `ok: false` y
     lo que se sabe: al menos la entrada estimada, marcada `estimated`; el coste de una sesión de
-    Claude Code es `claude` (o `plan` si es de cuota fija), para que `maxUsd` lo sume. Una pregunta
-    que no llegó a llamar (validación, tope, límite) no deja línea. La pantalla las enseña en
-    «Preguntas cortas», una fila por `caller`, y `spentSince` suma solo las de ese `caller` en la
-    ventana.
+    Claude Code es `claude`, para que `maxUsd` lo sume. Una pregunta que no llegó a llamar
+    (validación, tope, límite) no deja línea. La pantalla las enseña en «Preguntas cortas», una fila
+    por `caller`, y `spentSince` suma solo las de ese `caller` en la ventana.
   - **La tanda:** un id aleatorio por texto y un nonce por llamada delimitan el contenido; la
     respuesta es un JSON con cada id una vez y cada valor una de las opciones, en el orden de los
     textos. En una respuesta de texto libre, la respuesta es ese texto, recortado a su tope y sin

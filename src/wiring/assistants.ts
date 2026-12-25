@@ -498,6 +498,8 @@ export async function createAssistants(d: AssistantsDeps) {
     direct: (route, request) => providers.complete(route.provider, route.model, { system: request.system, user: request.user, maxTokens: request.maxTokens, timeoutMs: request.timeoutMs, ...(request.signal ? { signal: request.signal } : {}) }),
     sealed: shortSealed,
     usage,
+    flatRate: (provider) => providers.flatRate(provider),
+    localProvider: (provider) => providers.local(provider),
     // Trazas (spec 5): a `chat` span per call; the tracer is made with the sessions, after this.
     trace: (o) => d.getTracing?.()?.question(o) ?? null,
     defaultModel: () => settings.defaults.model ?? null,

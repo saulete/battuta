@@ -55,7 +55,7 @@ function honest(text: string): string {
   });
 }
 
-function questions(answer: (system: string, user: string, n: number) => string, o: { route?: ShortRoute; tokens?: number; costUsd?: number | null; resolve?: () => ShortRoute } = {}) {
+function questions(answer: (system: string, user: string, n: number) => string, o: { route?: ShortRoute; tokens?: number; costUsd?: number | null; flat?: boolean; resolve?: () => ShortRoute } = {}) {
   const calls: { system: string; user: string }[] = [];
   const lines: Parameters<ShortUsage['turn']>[0][] = [];
   let spent = 0;
@@ -66,7 +66,7 @@ function questions(answer: (system: string, user: string, n: number) => string, 
   };
   const route = o.route ?? { assistant: 'direct', provider: 'barato', model: 'flash' };
   const q = new ShortQuestions({
-    resolve: o.resolve ?? (() => route), direct: reply, sealed: reply, now: () => 1_000_000_000,
+    resolve: o.resolve ?? (() => route), direct: reply, sealed: reply, now: () => 1_000_000_000, flatRate: () => o.flat === true,
     usage: { spentSince: () => ({ costUsd: 0, tokens: spent, unpriced: false }), turn: async (t) => { lines.push(t); spent += (t.usage?.inputTokens ?? 0) + (t.usage?.outputTokens ?? 0); } },
   });
   return { q, calls, lines, reset: () => { spent = 0; } };
@@ -92,6 +92,12 @@ test('leer reads a PDF with Battuta\'s reader and gives its fields with their qu
   assert.deepEqual(r.usage, { model: MODEL, costUsd: 0.0002, tokens: 1_000 });
   assert.equal(x.lines[0]!.caller, 'flows');
   assert.equal(x.lines[0]!.kind, 'short');
+});
+
+test('a step on a flat-rate provider costs 0, known: never an unknown cost', async (t) => {
+  const x = questions((_s, user) => honest(docOf(user)), { flat: true });
+  const r = await createAiStep({ questions: x.q, readDocument })(readReq(await caseFile(t, 'factura-002.pdf', makePdf([{ lines: INVOICE }]))));
+  assert.deepEqual(r.usage, { model: MODEL, costUsd: 0, tokens: 1_000 });
 });
 
 test('hidden orders in the PDF stay data: inside the external block only, and a model that obeys them is refused', async (t) => {

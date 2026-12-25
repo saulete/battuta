@@ -10,8 +10,14 @@ export const tokensOf = (u: TurnUsage | null): number | null => (u ? u.inputToke
 
 type Result = Extract<EngineEvent, { type: 'result' }>;
 
+/** What the provider rules say of who charges: a flat rate (never Claude's own account) and a local address. */
+export interface ChargeRules {
+  flatRate?: (provider: string) => boolean;
+  localProvider?: (provider: string) => boolean;
+}
+
 /** What a turn's cost depends on: the session's assistant and models, the provider rules, and its result. */
-export interface TurnCostInput {
+export interface TurnCostInput extends ChargeRules {
   assistant: AssistantId;
   /** The model the process says it runs on now. */
   model: string | null;
@@ -21,8 +27,6 @@ export interface TurnCostInput {
   modelRefs: boolean;
   /** The provider of a turn that ran on `model`, in Battuta's name for it. */
   providerOf: (model: string | null) => string;
-  flatRate?: (provider: string) => boolean;
-  localProvider?: (provider: string) => boolean;
   result: Pick<Result, 'costSource' | 'turnCostUsd' | 'usage'>;
 }
 
@@ -36,18 +40,23 @@ export interface TurnCost {
   tokens: number | null;
 }
 
+/**
+ * The one rule of what is charged, for a session's turn and a short question (spec 6). A flat-rate
+ * provider charges nothing per turn: its tokens are what counts. A 0 that is a model without a
+ * price, not a free one, is «no price known». Neither leaves a figure.
+ */
+export function charged(rules: ChargeRules, t: { assistant: string; provider: string; costSource: CostSource; costUsd: number | null; usage: TurnUsage | null }): { source: CostSource; cost: number | null } {
+  let source: CostSource = t.provider !== CLAUDE && rules.flatRate?.(t.provider) ? 'plan' : t.costSource;
+  if (source === 'provider' && t.costUsd === 0 && zeroIsUnknown({ assistant: t.assistant, provider: t.provider, tokens: tokensOf(t.usage), local: !!rules.localProvider?.(t.provider) })) source = 'none';
+  return { source, cost: source === 'provider' || source === 'claude' ? t.costUsd : null };
+}
+
 export function turnCost(i: TurnCostInput): TurnCost {
-  // A flat-rate provider charges nothing per turn: its tokens are what counts (spec 6).
   // A turn keeps the model it started on when its engine says a ref at each change; otherwise its
   // engine says the turn's own as it starts (Claude Code's SDK).
   const model = i.modelRefs ? i.turnModel ?? i.model : i.model;
   const provider = i.providerOf(model);
-  const flat = provider !== CLAUDE && !!i.flatRate?.(provider);
   const e = i.result;
-  const tokens = tokensOf(e.usage);
-  let source: CostSource = flat ? 'plan' : e.costSource ?? (e.turnCostUsd === null ? 'none' : 'claude');
-  // A 0 that is a model without a price, not a free one, is «no price known».
-  if (source === 'provider' && e.turnCostUsd === 0 && zeroIsUnknown({ assistant: i.assistant, provider, tokens, local: !!i.localProvider?.(provider) })) source = 'none';
-  const cost = source === 'provider' || source === 'claude' ? e.turnCostUsd : null;
-  return { model, provider, source, cost, tokens };
+  const { source, cost } = charged(i, { assistant: i.assistant, provider, costSource: e.costSource ?? (e.turnCostUsd === null ? 'none' : 'claude'), costUsd: e.turnCostUsd, usage: e.usage });
+  return { model, provider, source, cost, tokens: tokensOf(e.usage) };
 }

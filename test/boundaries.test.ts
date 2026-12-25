@@ -371,7 +371,7 @@ const STILL_NAMES: Record<string, { names: number; until: string }> = {
   // Questions and permissions, and adopting, moved out of sessions.ts.
   'src/core/session-runtime/asks.ts': { names: 2, until: 'never: two values of the rulesSyntax trait' },
   'src/core/session-runtime/outside.ts': { names: 1, until: 'never: a session born outside is read from Claude Code\'s files (adopt)' },
-  'src/core/short-question.ts': { names: 8, until: 'Asistentes · later: the short question by assistant' },
+  'src/core/short-question.ts': { names: 6, until: 'Asistentes · later: the short question by assistant' },
   'src/core/startup.ts': { names: 11, until: 'Asistentes · later: the readiness of each assistant from the register, Claude Code first' },
   'src/core/tasks/setup.ts': { names: 2, until: 'Asistentes · later: use AssistantId' },
   'src/core/tasks/tool-free.ts': { names: 2, until: 'Asistentes · later: the input schema from the assistant table' },

@@ -125,6 +125,25 @@ test('a short question is its own row per caller, never a session; its spend cou
   });
 });
 
+test('an old short question of a flat-rate provider is read as «cuota fija», without a figure; another provider\'s cost stays, and the file too', async () => {
+  const short = { sessionId: '', projectPath: '', assistant: 'direct', kind: 'short', provider: 'opencode-go', model: 'deepseek' };
+  await withUsage([
+    old({ ...short, caller: 'failed', costSource: 'none', costUsd: null, ok: false }),
+    old({ ...short, caller: 'priced', costSource: 'provider', costUsd: 0.5 }),
+    old({ ...short, caller: 'paid', provider: 'openrouter', costSource: 'provider', costUsd: 0.25 }),
+  ], async (u, dir) => {
+    const before = await readFile(join(dir, 'usage.jsonl'), 'utf8');
+    const v = u.view('today', none);
+    const row = (k: string) => { const r = v.byShort!.find((x) => x.key === k)!; return [r.costUsd, r.plan, r.unpriced]; };
+    assert.deepEqual(row('failed'), [0, 1, 0]);
+    assert.deepEqual(row('priced'), [0, 1, 0]);
+    assert.deepEqual(row('paid'), [0.25, 0, 0]);
+    assert.equal(v.totals.costUsd, 0.25);
+    assert.equal(u.spentSince('priced', at('2026-11-16T00:00:00')).costUsd, 0, 'nor does it count for a cap in dollars');
+    assert.equal(await readFile(join(dir, 'usage.jsonl'), 'utf8'), before);
+  }, { flatRate: (p) => p === 'opencode-go' });
+});
+
 test('totals and rows say how many turns have no price and how many did not report tokens', async () => {
   await withUsage([], async (u) => {
     const t = (o: object) => u.turn({ at: at('2026-11-16T10:00:00'), sessionId: 's', projectPath: '/w/x', assistant: 'opencode', model: 'openai/gpt-6', provider: 'openai', costUsd: 0.1, costSource: 'provider', usage: used, ...o });
