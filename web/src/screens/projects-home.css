@@ -586,18 +586,6 @@ button.bt-fact:focus-visible,
   background: transparent;
 }
 
-/* The project's inactive filter: the wait and the action that archives what it shows. */
-.bt-project-inactive {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--s-col-gap);
-}
-
-.bt-project-inactive-days {
-  min-width: 160px;
-}
-
 .bt-project-all-sessions .ds-page-inner {
   margin: 0;
   padding-left: 0;

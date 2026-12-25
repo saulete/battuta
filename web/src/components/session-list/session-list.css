@@ -1,0 +1,151 @@
+/* The list of sessions («Todas las sesiones»), of every project and of one. Only tokens and ds-* pieces. */
+
+.bt-sl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bt-sl > .ds-sheet,
+.bt-sl-find,
+.bt-sl-bar {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.bt-sl-find {
+  display: flex;
+  gap: 10px;
+}
+
+.bt-sl-find > .bt-sl-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-sl-place {
+  flex: none;
+  max-width: 45%;
+}
+
+.bt-sl-inactive {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s-col-gap);
+}
+
+.bt-sl-days {
+  min-width: 160px;
+}
+
+/* It stays in sight down a long list: what is chosen is always one press away. */
+.bt-sl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-md);
+  background: var(--brand-surface);
+}
+
+.bt-sl-bar-count {
+  margin-right: 6px;
+  font-size: var(--s-text-ui);
+  font-weight: 600;
+}
+
+.bt-sl-bar-clear {
+  margin-left: auto;
+}
+
+.bt-sl-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-sl-rows:focus {
+  outline: none;
+}
+
+.bt-sl-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--s-border);
+}
+
+.bt-sl-row:last-child {
+  border-bottom: 0;
+}
+
+.bt-sl-row.is-chosen {
+  background: var(--s-soft);
+}
+
+.bt-sl-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.bt-sl-row > .bt-sl-open {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.bt-sl-unmerged {
+  color: var(--s-amber);
+}
+
+.bt-sl-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.bt-sl-actions .bt-sl-delete {
+  color: var(--s-red);
+}
+
+.bt-sl-empty {
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.bt-sl-more {
+  align-self: center;
+}
+
+@media (max-width: 899.98px) {
+  .bt-sl {
+    align-items: stretch;
+  }
+
+  .bt-sl-find {
+    flex-direction: column;
+  }
+
+  .bt-sl-place {
+    max-width: none;
+  }
+
+  .bt-sl-row {
+    padding: 0 6px 0 4px;
+  }
+}

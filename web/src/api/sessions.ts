@@ -133,7 +133,8 @@ export const sessionsApi = {
   retryTurn: (id: string) => post(`/api/sessions/${id}/retry`, {}),
   archive: (id: string) => post(`/api/sessions/${id}/archive`),
   unarchive: (id: string) => post(`/api/sessions/${id}/unarchive`),
-  removeSession: (id: string) => post(`/api/sessions/${id}/remove`),
+  /** `close`: an open one is closed first, in the same request; a 409 with `closed: true` says it stayed closed, not deleted. */
+  removeSession: (id: string, close = false) => post(`/api/sessions/${id}/remove`, close ? { close: true } : {}),
   stopOrphan: (id: string) => post(`/api/sessions/${id}/stop-orphan`),
   /** `left`: left a chat of Te toca without writing (to «Vistas sin contestar»). */
   markSeen: (id: string, left = false) => post<{ before: number | null; unanswered: number | null }>(`/api/sessions/${id}/seen`, left ? { left: true } : {}),

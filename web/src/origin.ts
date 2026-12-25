@@ -7,6 +7,8 @@
 export type SessionOrigin =
   /** A list of the Bandeja (Te toca): not a section outside it, but its own list beside. */
   | { kind: 'inbox'; projectId?: string }
+  /** «Todas las sesiones» (`#/sessions/all`): a page of Sesiones, whose column stays beside the session. */
+  | { kind: 'sessions' }
   | { kind: 'routines'; key: string }
   /** «Nuevo flujo»: a session that writes a flow, with its drawing beside the chat. */
   | { kind: 'flows' }
@@ -19,6 +21,7 @@ export type SessionOrigin =
 export const originParam = (o: SessionOrigin): string => {
   switch (o.kind) {
     case 'inbox': return o.projectId ? `inbox:${o.projectId}` : 'inbox';
+    case 'sessions': return 'sessions';
     // A section with no piece (the piece does not exist yet, «✦ Nueva …»): its section alone.
     case 'routines': return o.key ? `routines:${o.key}` : 'routines';
     case 'flows': return 'flows';
@@ -40,6 +43,7 @@ const MAX_VALUE = 512;
 export function parseOrigin(raw: string | null | undefined): SessionOrigin | null {
   if (!raw || raw.length > MAX_VALUE + 16) return null;
   if (raw === 'inbox') return { kind: 'inbox' };
+  if (raw === 'sessions') return { kind: 'sessions' };
   // A section with no piece: «‹ Skills» goes to Skills, without a name in the address.
   if (raw === 'library') return { kind: 'library', name: '' };
   if (raw === 'routines') return { kind: 'routines', key: '' };
@@ -58,7 +62,8 @@ export function parseOrigin(raw: string | null | undefined): SessionOrigin | nul
     case 'library': return { kind, name: value };
     case 'deliverables': return { kind, id: value };
     case 'project': return { kind, id: value };
-    // «flows» has no piece: only the bare word above.
-    case 'flows': return null;
+    // «flows» and «sessions» have no piece: only the bare word above.
+    case 'flows':
+    case 'sessions': return null;
   }
 }

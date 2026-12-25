@@ -139,6 +139,7 @@ test('Office: what is in its copy is said as kept there and still to take to the
     assert.equal(deleteCopyNote({ cwd: '/w/tienda', projectPath: '/w/tienda' }), '');
     use(lang, true);
     assert.equal(deleteCopyNote(copy), '', 'as always with the tools');
+    assert.match(deleteCopyNote({ ...copy, status: 'open' }), lang === 'es' ? /Su worktree se queda/ : /Its worktree stays/, 'an open one is closed first: what happens to its worktree');
   }
 });
 

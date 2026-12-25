@@ -125,6 +125,17 @@ describe('the origin of a session', () => {
     }
   });
 
+  it('«from=sessions» is «Todas las sesiones»: read and written, with its page as its way back, and Sesiones lit', () => {
+    appState.value = appWith();
+    assert.deepEqual(parseOrigin('sessions'), { kind: 'sessions' });
+    assert.equal(parseOrigin('sessions:x'), null, 'it has no piece');
+    assert.equal(originParam({ kind: 'sessions' }), 'sessions');
+    assert.equal(originSection({ kind: 'sessions' }), null);
+    assert.equal(sessionHome({ kind: 'sessions' }), 'sessions');
+    assert.equal(originBack({ kind: 'sessions' })?.label, 'Todas las sesiones');
+    assert.equal(originBack({ kind: 'sessions' })?.href, '#/sessions/all');
+  });
+
   it('«from=inbox» is read and written, with Te toca as its way back, and keeps its project', async () => {
     appState.value = appWith();
     assert.deepEqual(parseOrigin('inbox'), { kind: 'inbox' }, 'an old link, with no project');

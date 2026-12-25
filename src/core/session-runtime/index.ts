@@ -19,7 +19,7 @@ export { OrphanWatch, type OrphansIo } from './orphans.ts';
 export { nextReserve, setModel, setEffort, setMode, dropBypass, bypassOff, leaveBypass, type SettingsIo } from './settings.ts';
 export { launch, launchFailed, classifyFor, setUp, type LaunchIo } from './launch.ts';
 export { SessionProcess, type ProcessIo } from './process.ts';
-export { SessionLifecycle, ending, afterEnding, refusedStart, type LifecycleIo } from './lifecycle.ts';
+export { SessionLifecycle, ending, afterEnding, refusedStart, type LifecycleIo, type RemoveOptions } from './lifecycle.ts';
 export { SessionSender, type SendIo } from './send.ts';
 export { SessionCreator, note, type CreateIo, type CreateOpts } from './create.ts';
 export { SessionEvents, briefToolCall, type EventsIo } from './events.ts';

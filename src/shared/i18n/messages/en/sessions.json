@@ -716,7 +716,124 @@
         "waiting": "waits for your answer"
       }
     },
-    "childOfOther": "answers to {name} · {project}"
+    "childOfOther": "answers to {name} · {project}",
+    "list": {
+      "title": "All sessions",
+      "count": "All sessions · {n}",
+      "hint": "Those of all your projects, newest activity first.",
+      "hintProject": "Those of this project, newest activity first.",
+      "search": "Search by name",
+      "project": "Project",
+      "allProjects": "All projects",
+      "rows": "Sessions",
+      "empty": "No session with this filter.",
+      "none": "No sessions yet.",
+      "loading": "Reading your sessions…",
+      "found": "{n} sessions",
+      "foundOne": "1 session",
+      "more": "Show {n} more",
+      "moreAria": "Show {n} more: there are {total} and {shown} are shown",
+      "closed": "closed",
+      "archived": "archived",
+      "routine": "routine",
+      "on": "on {day}",
+      "unmerged": "with changes not merged",
+      "unmergedOffice": "with changes still to be taken to the project",
+      "choose": "Choose {name}",
+      "actions": "Actions of {name}",
+      "do": {
+        "close": "Close",
+        "archive": "Archive",
+        "delete": "Delete",
+        "reopen": "Resume"
+      },
+      "doTo": {
+        "close": "Close {name}",
+        "archive": "Archive {name}",
+        "delete": "Delete {name}",
+        "reopen": "Resume {name}"
+      },
+      "doN": {
+        "close": "Close {n}",
+        "archive": "Archive {n}",
+        "delete": "Delete {n}",
+        "reopen": "Resume {n}"
+      },
+      "doing": {
+        "close": "closing…",
+        "archive": "archiving…",
+        "delete": "deleting…",
+        "reopen": "resuming…"
+      },
+      "progress": {
+        "close": "Closing {n} of {of}…",
+        "archive": "Archiving {n} of {of}…",
+        "delete": "Deleting {n} of {of}…",
+        "reopen": "Resuming {n} of {of}…"
+      },
+      "chosen": "Chosen sessions",
+      "chosenOne": "1 chosen",
+      "chosenN": "{n} chosen",
+      "chooseAll": "Choose all",
+      "chooseShown": "Choose the {n} shown",
+      "clear": "Clear selection",
+      "askOne": {
+        "close": "Close 1 session?",
+        "archive": "Archive 1 session?",
+        "delete": "Delete 1 session?"
+      },
+      "askN": {
+        "close": "Close {n} sessions?",
+        "archive": "Archive {n} sessions?",
+        "delete": "Delete {n} sessions?"
+      },
+      "askWorkingOne": "1 is working: what it is doing stops.",
+      "askWorkingN": "{n} are working: what they are doing stops.",
+      "askOpenOne": "1 is open: it closes first.",
+      "askOpenN": "{n} are open: they close first.",
+      "askCloseBody": "The conversations are kept and can be resumed.",
+      "askArchiveBody": "Those that are open close, and they all move to Archived now; they can be resumed.",
+      "askDeleteBody": "They are deleted whole (conversation, agents and results) and disappear from the IDE and from search too. They spend 7 days in Battuta's trash; after that, they cannot be recovered.",
+      "askDeleteBodyOffice": "They are deleted whole (conversation, agents and results) and disappear from your editor and from search too. They spend 7 days in Battuta's trash; after that, they cannot be recovered.",
+      "askCopies": "Clean and merged worktrees go to the trash for 7 days; those with changes not merged stay.",
+      "askCopiesOffice": "Working copies with changes still to be taken to the project stay; those with nothing left to take go to the trash for 7 days.",
+      "askQueueOne": "The queued message goes with it: it comes back as a draft if you restore it.",
+      "askQueueN": "The {n} queued messages go too: they come back as drafts if you restore them.",
+      "leftOne": "1 of the chosen stays as it is: this cannot be done to it.",
+      "leftN": "{n} of the chosen stay as they are: this cannot be done to them.",
+      "doneOne": {
+        "close": "1 session closed",
+        "archive": "1 session archived",
+        "delete": "1 session, in Battuta's trash for 7 days",
+        "reopen": "1 session resumed"
+      },
+      "doneN": {
+        "close": "{n} sessions closed",
+        "archive": "{n} sessions archived",
+        "delete": "{n} sessions, in Battuta's trash for 7 days",
+        "reopen": "{n} sessions resumed"
+      },
+      "doneNone": {
+        "close": "Nothing closed",
+        "archive": "Nothing archived",
+        "delete": "Nothing deleted",
+        "reopen": "Nothing resumed"
+      },
+      "notDone": "{n} not: {why}",
+      "whyN": "{why} ({n})",
+      "why": {
+        "draft": "what was typed in its box could not be saved",
+        "closedOnly": "it could only be closed, something of it has not finished",
+        "running": "a process has it open",
+        "unknown": "there is no telling whether something uses it",
+        "trash": "the trash could not note it down",
+        "gone": "it was already gone",
+        "changed": "it changed meanwhile",
+        "failed": "something failed"
+      },
+      "undoPartial": "{n} could not be brought back",
+      "undoPartialOne": "1 could not be brought back"
+    }
   },
   "limit": {
     "seeUsage": "See usage",

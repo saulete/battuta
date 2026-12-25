@@ -716,7 +716,124 @@
         "waiting": "espera tu respuesta"
       }
     },
-    "childOfOther": "responde a {name} · {project}"
+    "childOfOther": "responde a {name} · {project}",
+    "list": {
+      "title": "Todas las sesiones",
+      "count": "Todas las sesiones · {n}",
+      "hint": "Las de todos tus proyectos, de la más reciente a la más antigua.",
+      "hintProject": "Las de este proyecto, de la más reciente a la más antigua.",
+      "search": "Buscar por nombre",
+      "project": "Proyecto",
+      "allProjects": "Todos los proyectos",
+      "rows": "Sesiones",
+      "empty": "Ninguna sesión con este filtro.",
+      "none": "Aún no hay sesiones.",
+      "loading": "Leyendo tus sesiones…",
+      "found": "{n} sesiones",
+      "foundOne": "1 sesión",
+      "more": "Ver {n} más",
+      "moreAria": "Ver {n} más: hay {total} y se ven {shown}",
+      "closed": "cerrada",
+      "archived": "archivada",
+      "routine": "rutina",
+      "on": "el {day}",
+      "unmerged": "con cambios sin juntar",
+      "unmergedOffice": "con cambios que falta llevar al proyecto",
+      "choose": "Elegir {name}",
+      "actions": "Acciones de {name}",
+      "do": {
+        "close": "Cerrar",
+        "archive": "Archivar",
+        "delete": "Borrar",
+        "reopen": "Retomar"
+      },
+      "doTo": {
+        "close": "Cerrar {name}",
+        "archive": "Archivar {name}",
+        "delete": "Borrar {name}",
+        "reopen": "Retomar {name}"
+      },
+      "doN": {
+        "close": "Cerrar {n}",
+        "archive": "Archivar {n}",
+        "delete": "Borrar {n}",
+        "reopen": "Retomar {n}"
+      },
+      "doing": {
+        "close": "cerrando…",
+        "archive": "archivando…",
+        "delete": "borrando…",
+        "reopen": "retomando…"
+      },
+      "progress": {
+        "close": "Cerrando {n} de {of}…",
+        "archive": "Archivando {n} de {of}…",
+        "delete": "Borrando {n} de {of}…",
+        "reopen": "Retomando {n} de {of}…"
+      },
+      "chosen": "Sesiones elegidas",
+      "chosenOne": "1 elegida",
+      "chosenN": "{n} elegidas",
+      "chooseAll": "Marcar todas",
+      "chooseShown": "Marcar las {n} que se ven",
+      "clear": "Quitar selección",
+      "askOne": {
+        "close": "¿Cerrar 1 sesión?",
+        "archive": "¿Archivar 1 sesión?",
+        "delete": "¿Borrar 1 sesión?"
+      },
+      "askN": {
+        "close": "¿Cerrar {n} sesiones?",
+        "archive": "¿Archivar {n} sesiones?",
+        "delete": "¿Borrar {n} sesiones?"
+      },
+      "askWorkingOne": "1 está trabajando: lo que hace se corta.",
+      "askWorkingN": "{n} están trabajando: lo que hacen se corta.",
+      "askOpenOne": "1 está abierta: primero se cierra.",
+      "askOpenN": "{n} están abiertas: primero se cierran.",
+      "askCloseBody": "Las conversaciones se guardan y se pueden retomar.",
+      "askArchiveBody": "Se cierran las que estén abiertas y pasan ya a Archivadas; se pueden retomar.",
+      "askDeleteBody": "Se borran enteras (conversación, agentes y resultados) y desaparecen también del IDE y de la búsqueda. Pasan 7 días en la papelera de Battuta; después, no se pueden recuperar.",
+      "askDeleteBodyOffice": "Se borran enteras (conversación, agentes y resultados) y desaparecen también de tu editor y de la búsqueda. Pasan 7 días en la papelera de Battuta; después, no se pueden recuperar.",
+      "askCopies": "Los worktrees limpios y juntados van a la papelera 7 días; los que tengan cambios sin juntar se quedan.",
+      "askCopiesOffice": "Las copias de trabajo con cambios que falta llevar al proyecto se quedan; las que ya no tienen nada que llevar van a la papelera 7 días.",
+      "askQueueOne": "El mensaje en cola va con ella: vuelve como borrador si la recuperas.",
+      "askQueueN": "Los {n} mensajes en cola van también: vuelven como borrador si las recuperas.",
+      "leftOne": "1 de las elegidas se queda como está: no se le puede hacer.",
+      "leftN": "{n} de las elegidas se quedan como están: no se les puede hacer.",
+      "doneOne": {
+        "close": "1 sesión cerrada",
+        "archive": "1 sesión archivada",
+        "delete": "1 sesión, a la papelera de Battuta 7 días",
+        "reopen": "1 sesión retomada"
+      },
+      "doneN": {
+        "close": "{n} sesiones cerradas",
+        "archive": "{n} sesiones archivadas",
+        "delete": "{n} sesiones, a la papelera de Battuta 7 días",
+        "reopen": "{n} sesiones retomadas"
+      },
+      "doneNone": {
+        "close": "Nada cerrado",
+        "archive": "Nada archivado",
+        "delete": "Nada borrado",
+        "reopen": "Nada retomado"
+      },
+      "notDone": "{n} no: {why}",
+      "whyN": "{why} ({n})",
+      "why": {
+        "draft": "no se pudo guardar lo escrito en su caja",
+        "closedOnly": "solo se pudo cerrar, algo suyo no ha terminado",
+        "running": "un proceso la tiene abierta",
+        "unknown": "no se sabe si alguien la usa",
+        "trash": "la papelera no pudo anotarla",
+        "gone": "ya no estaba",
+        "changed": "cambió mientras tanto",
+        "failed": "hubo un error"
+      },
+      "undoPartial": "{n} no se pudieron devolver",
+      "undoPartialOne": "1 no se pudo devolver"
+    }
   },
   "limit": {
     "seeUsage": "Ver uso",

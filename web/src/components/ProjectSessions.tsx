@@ -2,18 +2,14 @@ import { useState } from 'preact/hooks';
 import { officeKey } from '../modules.ts';
 import type { ProjectView, SessionSummary } from '../../../src/shared/api.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
-import { INACTIVE_DAYS_CHOICES, INACTIVE_DAYS_DEFAULT, isInactive } from '../../../src/shared/session-archive.ts';
-import { api } from '../api.ts';
+import type { WorktreeView } from '../api.ts';
 import { attention } from '../attention.ts';
-import { money, shortDay } from '../format.ts';
 import { shownPlace } from '../place.ts';
 import { capWaitOf, coordinatorCap } from '../coordinator-cap.ts';
 import { aliveBelow, STATE_WORDS, stateDot, stateOf, stateVars } from '../session-order.ts';
-import { sessions } from '../sessions.ts';
 import { appState, now, openSession, t } from '../store.ts';
-import { Button, Field, Input, Page, SegmentedControl, Select } from '../design/primitives.tsx';
-import { showToast } from '../toast.ts';
-import { InactiveArchiveButton } from './InactiveArchive.tsx';
+import { Page } from '../design/primitives.tsx';
+import { countOf, FIRST_VIEW, SessionList } from './session-list/index.ts';
 
 const lang = () => appState.value?.lang ?? 'es';
 
@@ -64,68 +60,29 @@ export function sessionSub(s: SessionSummary, all: SessionSummary[], below = ali
 }
 
 /**
- * «Todas las sesiones» of a project: every session ever worked there, whatever its
- * state, with a search box, a state filter and the newest first.
+ * «Todas las sesiones» of a project: every session ever worked there, whatever its state, newest
+ * first, in the same list as every project's (`#/sessions/all`).
  */
-export function AllSessionsView({ p, list, onBack }: { p: ProjectView; list: SessionSummary[]; onBack: () => void }) {
+export function AllSessionsView({ p, list, worktrees = [], onBack }: { p: ProjectView; list: SessionSummary[]; worktrees?: readonly WorktreeView[]; onBack: () => void }) {
   const tr = t.value;
-  const l = appState.value?.lang ?? 'es';
-  const [q, setQ] = useState('');
-  const [only, setOnly] = useState<'all' | 'open' | 'closed' | 'archived' | 'routine' | 'inactive'>('all');
-  const [days, setDays] = useState<number>(INACTIVE_DAYS_DEFAULT);
-  const below = aliveBelow(sessions.value);
-  const att = attention(sessions.value, now.value);
-  const stateOfRow = (s: SessionSummary) => (s.origin === 'routine' ? 'routine' : s.status);
-  const inactive = list.filter((s) => isInactive(s, days, now.value));
-  const shown = list
-    .filter((s) => only === 'inactive' ? isInactive(s, days, now.value) : only === 'all' || stateOfRow(s) === only)
-    .filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (b.lastTurnAt ?? b.updatedAt) - (a.lastTurnAt ?? a.updatedAt));
-  const tabs: { key: typeof only; label: string }[] = [
-    { key: 'all', label: tr('projects.allFilterAll', { n: list.length }) },
-    { key: 'open', label: tr('projects.allFilterOpen', { n: list.filter((s) => stateOfRow(s) === 'open').length }) },
-    { key: 'closed', label: tr('projects.allFilterClosed', { n: list.filter((s) => stateOfRow(s) === 'closed').length }) },
-    { key: 'archived', label: tr('projects.allFilterArchived', { n: list.filter((s) => stateOfRow(s) === 'archived').length }) },
-    { key: 'routine', label: tr('projects.allFilterRoutine', { n: list.filter((s) => stateOfRow(s) === 'routine').length }) },
-    { key: 'inactive', label: tr('inactive.filter', { n: inactive.length }) },
-  ];
+  const [view, setView] = useState(FIRST_VIEW);
   return (
     <Page
       width="narrow"
       class="bt-project-all-sessions"
       back={{ label: p.name, href: `#/project/${encodeURIComponent(p.id)}`, onClick: (e) => { e.preventDefault(); onBack(); } }}
-      title={tr('projects.allTitle', { n: list.length })}
+      title={tr('projects.allTitle', { n: countOf(list.length) })}
       subtitle={tr('projects.allHint')}
     >
-      <Input class="projects-search" aria-label={tr('projects.allSearch', { name: p.name })} placeholder={tr('projects.allSearch', { name: p.name })} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
-      <SegmentedControl
-        label={tr('projects.allFilterLabel')}
-        value={only}
-        onChange={setOnly}
-        options={tabs.map((x) => ({ value: x.key, label: x.label }))}
+      <SessionList
+        all={list}
+        view={view}
+        onView={(patch) => setView((was) => ({ ...was, ...patch }))}
+        searchLabel={tr('projects.allSearch', { name: p.name })}
+        projectPath={p.path}
+        worktrees={worktrees}
+        onOpen={(s) => openSession(s.id, { from: { kind: 'project', id: p.id } })}
       />
-      {only === 'inactive' ? (
-        <div class="bt-project-inactive">
-          <Field label={tr('inactive.days')} class="bt-project-inactive-days">
-            <Select value={String(days)} onChange={(e) => setDays(Number((e.target as HTMLSelectElement).value))}>
-              {INACTIVE_DAYS_CHOICES.map((d) => <option key={d} value={d}>{tr('inactive.dayOption', { n: d })}</option>)}
-            </Select>
-          </Field>
-          <InactiveArchiveButton projectPath={p.path} days={days} variant="secondary" />
-        </div>
-      ) : null}
-      <div class="panel ps-list">
-        {shown.map((s) => (
-          <div key={s.id} class="ps-row">
-            <button type="button" class="row-item ps-main" onClick={() => openSession(s.id, { from: { kind: 'project', id: p.id } })}>
-              <span class={`dot ${s.status === 'open' ? sessionSub(s, sessions.value, below, att).dot : 'dot-closed'}`} aria-hidden="true" />
-              <span class="ps-text"><span class="ps-name">{s.name}</span><span class="meta">{tr(s.origin === 'routine' ? 'projects.allRoutineOn' : 'projects.allOn', { day: shortDay(l, s.lastTurnAt ?? s.updatedAt, now.value) })}{s.lastTurnCostUsd ? ` · ${money(l, s.lastTurnCostUsd)}` : ''}</span></span>
-            </button>
-            {s.status !== 'open' && <Button type="button" onClick={() => void api.reopen(s.id).then(() => openSession(s.id, { from: { kind: 'project', id: p.id } }), () => showToast(tr('files.failed', { detail: '' })))}>{tr('life.reopen')}</Button>}
-          </div>
-        ))}
-        {shown.length === 0 && <span class="meta ps-empty">{tr('projects.allEmpty')}</span>}
-      </div>
     </Page>
   );
 }

@@ -7,6 +7,7 @@ import { hasBlockingOverlay, isTypingEvent } from '../list-keys.ts';
 import { columnProjects, columnStops, filterHits, type ColumnStop } from '../session-column.ts';
 import { originBack, type OriginBack } from '../session-origin.ts';
 import { projects, sessionById } from '../sessions.ts';
+import { sessionsDepth, sessionsDepthTo } from '../sessions-depth.ts';
 import { useIsMobile } from '../shell/WorkspaceSplit.tsx';
 import { go, openSession, route, routeId, routeQuery, sessionOrigin, t, tab } from '../store.ts';
 import { lettersOn } from '../ui-prefs.ts';
@@ -20,20 +21,6 @@ import './workspace.css';
 import './sessions-workspace.css';
 
 /**
- * How many steps of «atrás» lead back to `#/sessions` from this entry of the history: kept in the
- * entry itself (`history.state`), so the browser's own «atrás» and «adelante» carry it. None: the
- * session was reached from elsewhere (a link, a notice, a reload), with nothing of the section behind.
- */
-type Depth = { sessionsDepth?: number };
-const depthOf = (): number | null => {
-  const d = (history.state as Depth | null)?.sessionsDepth;
-  return typeof d === 'number' && d > 0 ? d : null;
-};
-const setDepth = (d: number): void => {
-  history.replaceState({ ...((history.state as object | null) ?? {}), sessionsDepth: d }, '', location.hash);
-};
-
-/**
  * The project chosen for the control room: `?project=<id>` on `#/sessions`, `?room=<id>` on a session
  * opened from it. Only a project the person sees; anything else is all of them.
  */
@@ -45,15 +32,16 @@ const chosenProject = (): ProjectView | null => {
 /** A session opened from inside the section: its address, one more step from `#/sessions`. */
 const openFromSection: OpenStop = (kind, id) => {
   if (route.value === kind && routeId.value === id) return;
-  const from = route.value === 'sessions' ? 0 : depthOf();
+  // From a session of «Todas las sesiones», the steps behind lead to that page, not to `#/sessions`.
+  const from = route.value === 'sessions' ? 0 : sessionOrigin.value?.kind === 'sessions' ? null : sessionsDepth();
   const room = chosenProject();
   go(kind, id, undefined, room ? { room: room.id } : undefined);
-  if (from !== null) setDepth(from + 1);
+  if (from !== null) sessionsDepthTo(from + 1);
 };
 
 /** «‹ Sesiones»: back through the steps taken inside the section, or the address replaced. */
 const backToSessions = (): void => {
-  const d = depthOf();
+  const d = sessionsDepth();
   const room = chosenProject();
   if (d) history.go(-d);
   else go('sessions', undefined, undefined, room ? { project: room.id } : undefined, { replace: true });
@@ -91,11 +79,11 @@ export function SessionsWorkspace(): VNode {
   // section, so «‹ Sesiones» still lands there in one go.
   useEffect(() => {
     if (!target) { lastDepth.current = null; return; }
-    const d = depthOf();
+    const d = sessionsDepth();
     if (d) { lastDepth.current = { key: targetKey, d }; return; }
     if (lastDepth.current?.key === targetKey) {
       const next = lastDepth.current.d + 1;
-      setDepth(next);
+      sessionsDepthTo(next);
       lastDepth.current = { key: targetKey, d: next };
     } else {
       lastDepth.current = null;
@@ -142,8 +130,9 @@ export function SessionsWorkspace(): VNode {
     go: backToSessions,
   };
   // A session with an origin outside the Bandeja keeps 4C: no column, and «‹ origin» in its head.
-  // `from=inbox` keeps Sesiones' column, as any session without an origin.
-  const keepList = !origin || from?.kind === 'inbox';
+  // `from=inbox` and `from=sessions` («Todas las sesiones») keep Sesiones' column, as any session
+  // without an origin.
+  const keepList = !origin || from?.kind === 'inbox' || from?.kind === 'sessions';
   // On a phone the column is the whole screen: the room goes above it, as a strip that is swiped.
   const above = keepList && isMobile && !target ? <RoomStrip project={room} onOpen={openFromSection} /> : undefined;
 

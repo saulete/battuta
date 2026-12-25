@@ -169,7 +169,7 @@ test('Estado folds Python and the keys only while they ask nothing: Â«DescargarÂ
 const REST = [
   ['life.alsoOutside', 'life.alsoOutsideOffice'], ['life.confirmDeleteBodyLong', 'life.confirmDeleteBodyLongOffice'],
   ['outside.confirmDeleteBody', 'outside.confirmDeleteBodyOffice'], ['outside.confirmStopBody', 'outside.confirmStopBodyOffice'],
-  ['projects.deleteBody', 'projects.deleteBodyOffice'], ['projects.outsideSub', 'projects.outsideSubOffice'],
+  ['sessions.list.askDeleteBody', 'sessions.list.askDeleteBodyOffice'], ['projects.outsideSub', 'projects.outsideSubOffice'],
   ['notify.outside', 'notify.outsideOffice'], ['settings.notifyWhat', 'settings.notifyWhatOffice'],
   ['settings.claudeCodeOffAlways', 'settings.claudeCodeOffAlwaysOffice'], ['usage.outside', 'usage.outsideOffice'],
   ['deliverables.error.released', 'deliverables.error.releasedOffice'],

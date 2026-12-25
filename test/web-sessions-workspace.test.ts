@@ -16,6 +16,7 @@ const { sessions, chats, projects, externalLive, sessionsLoaded } = await import
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { SessionsWorkspace } = await import('../web/src/screens/SessionsWorkspace.tsx');
+const { leaveAllSessions } = await import('../web/src/all-sessions-place.ts');
 const { sessionsFilter } = await import('../web/src/components/SessionsColumn.tsx');
 
 const HOUR = 3_600_000;
@@ -74,6 +75,45 @@ describe('Sesiones, the section', () => {
     assert.equal(text(room!.querySelector('h2')), t.value('sessions.room.title'));
     assert.deepEqual([...room!.querySelectorAll('.bt-room-tile-name')].map((x) => text(x)), ['pide', 'trabaja-2', 'trabaja-1'], 'what waits first');
     assert.equal(box.querySelector('.bt-session-pane'), null, 'no session open');
+  });
+
+  it('«Todas las sesiones · N ›» under the filter goes to its page; with no sessions, no line', async () => {
+    await at_('#/sessions');
+    await draw();
+    const line = box.querySelector<HTMLAnchorElement>('.bt-sessions-col .ds-col-head a.bt-sc-all')!;
+    assert.equal(text(line), 'Todas las sesiones · 3');
+    assert.equal(line.getAttribute('href'), '#/sessions/all');
+    await act(async () => { sessions.value = []; });
+    assert.equal(box.querySelector('a.bt-sc-all'), null);
+  });
+
+  it('a session opened from «Todas las sesiones» keeps the column and goes back to that page, straight when it was opened there', async () => {
+    await at_('#/sessions/all?only=open');
+    leaveAllSessions('trabaja-1', { id: 'trabaja-1', shown: 100, top: 0 });
+    await settle();
+    await draw();
+    assert.ok(box.querySelector('.bt-sessions-col'), 'the column beside it');
+    const back = () => box.querySelector<HTMLAnchorElement>('a.bt-session-back')!;
+    assert.match(text(back()), /‹\s*Todas las sesiones/);
+    // Another one from the column: no longer from that page, and its way back is Sesiones.
+    await act(async () => { rows().find((r) => nameOf(r) === 'trabaja-2')!.click(); });
+    await settle();
+    await draw();
+    assert.equal(location.hash, '#/session/trabaja-2');
+    assert.match(text(back()), /‹\s*Sesiones/);
+    await act(async () => { back().click(); });
+    await settle();
+    assert.equal(location.hash, '#/sessions', 'never the other page under that name');
+    // Straight back from the first one: the page's own entry, with its filter.
+    await at_('#/sessions/all?only=open');
+    leaveAllSessions('trabaja-1', { id: 'trabaja-1', shown: 100, top: 0 });
+    await settle();
+    await draw();
+    const popped = new Promise((r) => window.addEventListener('popstate', r, { once: true }));
+    await act(async () => { back().click(); });
+    await popped;
+    await settle();
+    assert.equal(location.hash, '#/sessions/all?only=open');
   });
 
   it('a project chosen from its head in the column: the room shows only it; again, or «×», back to all', async () => {
