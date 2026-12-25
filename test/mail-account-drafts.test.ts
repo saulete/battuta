@@ -271,6 +271,8 @@ test('a trim keeps a row whose copy is still in the account: reading it back doe
   try {
     const draft = await h.service.saveDraft({ key: KEY, message: await h.inboxId(), text: 'Sigue en la cuenta' });
     await saved(h, draft.id, 'saved in the account');
+    // «Saved» is written before the queue looks at the row once more: decided before that look, its copy would go.
+    await h.service.draftsSettled();
     // A decided row whose copy is still in the account (for example before its cleanup runs).
     await h.drafts.update(draft.id, { state: 'discarded' });
     assert.equal(await h.drafts.trim(h.accountId, 0), 0, 'the row with a copy is not trimmed');
