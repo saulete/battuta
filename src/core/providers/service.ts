@@ -208,10 +208,14 @@ export class Providers {
   /** Battuta's own user agent, for the gateways that ask their clients to identify themselves. */
   private userAgent(): string { return `battuta/${this.d.version ?? '0.0.0'}`; }
 
-  async load(): Promise<void> {
+  /** `restored`: the file came from a copy just now, and what it says of a key is of the one it had then. */
+  async load(o: { restored?: boolean } = {}): Promise<void> {
     this.list = (await readJson(this.file, FileSchema, () => ({ version: 1 as const, providers: [] }))).providers;
+    for (const p of this.list) if (o.restored || this.d.secrets.held?.(secretName(p.id))) { delete p.keyHint; delete p.keyOrigin; }
     // A key given by the environment (BATTUTA_SECRET_…, containers) also counts as saved.
     await Promise.all(this.list.filter((p) => !p.keyHint).map(async (p) => { const k = await this.key(p); if (k) p.keyHint = keyHint(k); }));
+    // Only what is shown: a disk that refuses never stops the start.
+    if (o.restored && this.list.length) await this.save().catch(() => {});
   }
 
   private save(): Promise<void> {

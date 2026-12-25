@@ -6,7 +6,7 @@ import { FolderPicker } from '../components/FolderPicker.tsx';
 import { sizeLabel } from '../panels/FileViews.tsx';
 import { showToast } from '../toast.ts';
 import { restoreView } from '../backup.ts';
-import type { RestoreProblemCode, RestoreSummaryView } from '../../../src/shared/api.ts';
+import type { KeyAgainView, RestoreProblemCode, RestoreSummaryView } from '../../../src/shared/api.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 
 /** Why a copy could not be restored, as a sentence. */
@@ -17,7 +17,24 @@ const PROBLEM: Record<RestoreProblemCode, Key> = {
 
 type Copy = { name: string; size: number; at: number };
 
-function Summary({ s }: { s: RestoreSummaryView }) {
+/** What happens to the saved keys, before confirming and once it is done: a copy never brings them. */
+const keysNote = (onServer: boolean): string => [t.value('restore.keys'), ...(onServer ? [t.value('restore.keysServer')] : [])].join(' ');
+
+/** The connections that need their key again and why, by name; nothing when none does. */
+function KeysAgain({ keys }: { keys: KeyAgainView[] }) {
+  const tr = t.value;
+  if (!keys.length) return null;
+  return (
+    <>
+      <p>{tr('restore.keysAgain')}</p>
+      <ul class="st-list">
+        {keys.map((k) => <li key={k.scope}>{tr(`restore.again.${k.kind}`, { name: k.name })}: {tr(`restore.again.${k.why}`)}</li>)}
+      </ul>
+    </>
+  );
+}
+
+function Summary({ s, onServer }: { s: RestoreSummaryView; onServer: boolean }) {
   const tr = t.value;
   const when = (at: number) => new Date(at).toLocaleString();
   return (
@@ -34,7 +51,8 @@ function Summary({ s }: { s: RestoreSummaryView }) {
       {s.notIncluded.includes('opencode-conversations') && <p class="init-warn" role="note">{tr('backup.notIncludedOpencode')}</p>}
       {s.notIncluded.includes('store') && <p class="init-warn" role="note">{tr('backup.notIncludedStore')}</p>}
       <span class="meta">{tr('restore.replaces')}</span>
-      {s.keys && <span class="meta">{tr('restore.keys')}</span>}
+      <span class="meta">{keysNote(onServer)}</span>
+      <KeysAgain keys={s.keys} />
     </div>
   );
 }
@@ -90,6 +108,8 @@ export function RestoreBlock({ copies, onServer, folder }: { copies: Copy[]; onS
           <p>{tr('restore.done', { when: new Date(v.done.copyAt).toLocaleString() })}</p>
           <p>{tr('restore.doneConversations', { written: v.done.conversations.written, existing: v.done.conversations.existing, noProject: v.done.conversations.noProject })}</p>
           {(v.done.conversations.failed ?? 0) > 0 && <p>{tr('restore.doneFailed', { n: v.done.conversations.failed ?? 0 })}</p>}
+          <p>{keysNote(onServer)}</p>
+          <KeysAgain keys={v.done.keys} />
           <Button type="button" onClick={() => void api.backup.restoreSeen().then((x) => { restoreView.value = x; })}>{tr('restore.seen')}</Button>
         </div>
       )}
@@ -100,7 +120,7 @@ export function RestoreBlock({ copies, onServer, folder }: { copies: Copy[]; onS
         </>
       ) : v.phase === 'ready' ? (
         <>
-          <Summary s={v.summary} />
+          <Summary s={v.summary} onServer={onServer} />
           <p class="init-warn" role="note"><strong>{tr('backup.warning')}</strong> {tr('restore.confirmWarning')}</p>
           <div class="st-line">
             <Button variant="primary" type="button" onClick={() => void confirm()}>{tr('restore.confirm')}</Button>

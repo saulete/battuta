@@ -588,8 +588,10 @@ Lo que crece con el uso: las conversaciones, los clones, los entregables y el hi
 vacía sola a los 7 días.
 
 Cada persona puede hacer además su propia copia cifrada desde Ajustes › Datos › Copia de seguridad: va a su
-carpeta del volumen y se descarga desde ahí. No lleva credenciales, el `token`, las passkeys ni el
-hash de la contraseña.
+carpeta del volumen y se descarga desde ahí. No lleva credenciales, las claves guardadas, el `token`,
+las passkeys ni el hash de la contraseña. Para conservar también las claves guardadas, quien administra
+el servidor copia el volumen entero (todo `/data`, el disco donde Battuta guarda sus datos) y guarda la
+misma `BATTUTA_SECRETS_KEY` si la usa.
 
 ### Actualizar sin cortar trabajo
 
@@ -2956,8 +2958,26 @@ conector que solo lee no pregunta (si lo sabes tú porque la marcaste y la pones
     escribe su contraseña y pulsa «Comprobar copia». Battuta la comprueba entera y te dice qué trae
     y qué hay ahora, sin cambiar nada. Con «Restaurar y reiniciar», Battuta se reinicia y la
     aplica: lo que había queda 7 días en la papelera, y las claves de acceso y los programas no se
-    tocan. Las conversaciones de Claude Code se recuperan solo si no están ya y su proyecto sigue
-    en el mismo sitio. Una copia de una versión más nueva de Battuta no se puede restaurar hasta
+    tocan.
+  - **Las claves guardadas no van en la copia:** las de los proveedores, el correo, los conectores y las
+    páginas, y la contraseña de las copias. En una Battuta nueva hay que escribirlas otra vez y volver a
+    entrar en las cuentas de correo y de conectores que lo pidan. En un Mac están en el llavero del
+    sistema. En un servidor, quien lo administra puede copiar el volumen entero, el disco donde Battuta
+    guarda todos sus datos: esa copia sí las lleva ([qué copiar](#qué-hay-en-el-volumen-y-qué-copiar)).
+  - **Si restauras en la misma Battuta,** las claves que ya tiene siguen guardadas, pero cada una se usa
+    solo en el sitio donde se usaba justo antes. Si la copia trae una conexión que apunta a otro
+    sitio (otra dirección de un proveedor, otro servidor o usuario de correo, otra dirección u orden de
+    un conector, otro programa de una página), esa conexión se queda sin clave y Battuta no la manda a
+    ninguna parte. Lo mismo si la conexión no estaba en esta Battuta. El resumen, antes de confirmar,
+    y el aviso del final dicen cuáles son y por qué.
+  - **Para volver a usarlas,** escribe la clave donde la pusiste: la de un proveedor, en Ajustes ›
+    Asistente; la de una cuenta de correo, al editar la cuenta; la de un conector, en su ficha de
+    Ajustes; las cabeceras de Trazas, en Ajustes › Avanzado › Trazas. La de una página se escribe
+    en la tarjeta que sale cuando una sesión la actualiza. Las claves que da una variable
+    `BATTUTA_SECRET_*` no son guardadas: las pone quien administra la máquina, y se siguen usando
+    también después de restaurar.
+  - **Las conversaciones de Claude Code** se recuperan solo si no están ya y su proyecto sigue en el
+    mismo sitio. Una copia de una versión más nueva de Battuta no se puede restaurar hasta
     actualizar.
 - **Trazas** (Ajustes › Avanzado › Trazas): Battuta puede enviar cada turno de sus sesiones como una traza de
   OpenTelemetry, con los nombres de las convenciones GenAI, a una herramienta para mirarlas, como

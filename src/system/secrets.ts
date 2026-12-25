@@ -29,6 +29,8 @@ export interface Secrets {
    * the page would be ignored), or null when no valid variable gives one.
    */
   variableHint?(name: string): string | null;
+  /** A saved key that waits to be typed again: a restore changed where it goes (held-keys.ts). */
+  held?(name: string): boolean;
   /** The encrypted file: entries sealed with a previous master key pass to the current one (at start). */
   reseal?(): Promise<ResealResult>;
   /** The encrypted file: entries waiting for the current key and entries no key here opens (Estado). */

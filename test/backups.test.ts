@@ -41,8 +41,7 @@ async function person() {
   await w('sessions.json', JSON.stringify({ version: 1, sessions: [] }));
   await w('projects.json', JSON.stringify({ version: 1, projects: [] }));
   await w('settings.json', JSON.stringify({ version: 1 }));
-  await w('secrets.enc.json', JSON.stringify({ version: 1, entries: {} }));
-  for (const never of ['secrets.key', '.secrets.key.old', 'secrets.enc.json.lock', 'secrets.dpapi', 'token', 'passkeys.json', 'calendar-token.json', 'battuta.lock', 'index.sqlite', 'docs.sqlite-wal', 'app.log', 'update-result.json']) await w(never, 'NEVER');
+  for (const never of ['secrets.enc.json', 'secrets.enc.corrupt-2026-01-01T00-00-00-000Z.json', 'secrets.key', '.secrets.key.old', 'secrets.enc.json.lock', 'secrets.dpapi', 'token', 'passkeys.json', 'calendar-token.json', 'battuta.lock', 'index.sqlite', 'docs.sqlite-wal', 'app.log', 'update-result.json']) await w(never, 'NEVER');
   await w('history/ab/cd', 'una versión');
   await w('library/nota.md', '# nota');
   await w('deliverables/proj-1/informe.pdf', '%PDF');
@@ -93,7 +92,7 @@ test('a copy holds the person\'s data and their conversations, never a key, a cr
     assert.deepEqual(await readdir(p.out), ['battuta-20261117-0300.battuta-copia'], 'no .part left');
     const files = await openCopy(r.file, 'una frase larga');
     const names = [...files.keys()];
-    for (const must of ['battuta-copia.json', 'manifest.json', 'data/sessions.json', 'data/projects.json', 'data/secrets.enc.json', 'data/history/ab/cd', 'data/library/nota.md', 'data/deliverables/proj-1/informe.pdf', 'data/deliverables/.records/proj-1/x.json', 'data/routines/r1/run.log.json', 'data/chats/c1.jsonl', `data/attachments/${S1}/foto.png`, 'data/assistants/opencode/data/opencode/storage/x.json', 'data/assistants/opencode/data/opencode/opencode.db', `claude/projects/-p/${S1}.jsonl`, `claude/projects/-p/${S1}/subagents/agent-1.jsonl`]) {
+    for (const must of ['battuta-copia.json', 'manifest.json', 'data/sessions.json', 'data/projects.json', 'data/history/ab/cd', 'data/library/nota.md', 'data/deliverables/proj-1/informe.pdf', 'data/deliverables/.records/proj-1/x.json', 'data/routines/r1/run.log.json', 'data/chats/c1.jsonl', `data/attachments/${S1}/foto.png`, 'data/assistants/opencode/data/opencode/storage/x.json', 'data/assistants/opencode/data/opencode/opencode.db', `claude/projects/-p/${S1}.jsonl`, `claude/projects/-p/${S1}/subagents/agent-1.jsonl`]) {
       assert.ok(names.includes(must), `${must} goes`);
     }
     for (const [n, body] of files) assert.notEqual(body.toString(), 'NEVER', `${n} never goes`);
@@ -116,6 +115,7 @@ test('a copy holds the person\'s data and their conversations, never a key, a cr
     assert.deepEqual(m.claude, [{ sessionId: S1, projectPath: '/p', name: `claude/projects/-p/${S1}.jsonl` }]);
     const why = Object.fromEntries(m.excluded.map((x) => [x.path, x.reason]));
     assert.equal(why['secrets.key'], 'secret');
+    assert.equal(why['secrets.enc.json'], 'secret');
     assert.equal(why.token, 'secret');
     assert.equal(why['passkeys.json'], 'secret');
     assert.equal(why['calendar-token.json'], 'secret');
@@ -160,10 +160,10 @@ test('a copy that fails leaves no file that looks like a good one', async () => 
 });
 
 test('rules: the keys never go, whatever the folder; settings only on a desktop', () => {
-  for (const n of ['secrets.key', '.secrets.key.1', 'secrets.enc.json.lock', 'secrets.dpapi', 'token', 'passkeys.json', 'calendar-token.json']) {
+  for (const n of ['secrets.key', '.secrets.key.1', 'secrets.enc.json.lock', 'secrets.dpapi', 'token', 'passkeys.json', 'calendar-token.json', 'secrets.enc.json', 'Secrets.Enc.JSON', 'secrets.enc.corrupt-2026-01-01T00-00-00-000Z.json', 'secrets.enc.json.lock.a1b2.tmp', 'secrets.enc.json.lock.a1b2.stale']) {
     assert.deepEqual(decideTop(n, false, true), { take: false, reason: 'secret' }, n);
   }
-  assert.deepEqual(decideTop('secrets.enc.json', false, false), { take: true, part: 'data' });
+  assert.deepEqual(decideTop('.secrets.enc.json.a1b2.tmp', false, true), { take: false, reason: 'temporary' });
   assert.deepEqual(decideTop('settings.json', false, false), { take: false, reason: 'server' });
   assert.deepEqual(decideTop('settings.json', false, true), { take: true, part: 'data' });
   // The reader compares names the way the file system may not on every system: case and Unicode form do not save a secret.

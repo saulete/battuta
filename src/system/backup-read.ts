@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { z } from 'zod';
-import { appFolderName, decideOpencode, decideTop } from '../shared/backup-rules.ts';
+import { appFolderName, decideOpencode, decideTop, isKeysFile } from '../shared/backup-rules.ts';
 import { BackupCryptoError, DecryptStream, deriveKey, HEADER_BYTES, parseHeader } from './backup-crypto.ts';
 import { TarError, TarReader, type TarEntry } from './backup-tar.ts';
 import { ARCHIVE_FORMAT, type Manifest } from './backup-write.ts';
@@ -21,6 +21,9 @@ import { readCopyHead } from './backup-write.ts';
  * not a plain file or folder, a name outside its place or that the data folder never holds (a key, a
  * program), a name twice (also by letter case where the disk ignores it), more than the room there is,
  * or a file whose size or sha256 is not the manifest's.
+ *
+ * One file is left out instead of refused: the encrypted keys, which copies of earlier versions carry.
+ * It is checked like the others and never written, not even in the staging.
  */
 export type RestoreProblem = 'not-a-copy' | 'newer' | 'wrong-password' | 'damaged' | 'unsafe' | 'no-room';
 export class RestoreError extends Error {
@@ -87,6 +90,12 @@ export function allowed(name: string, isDir: boolean): boolean {
   return true;
 }
 
+/** The keys file an earlier version put in its copies, right inside `data/`: checked, never used. */
+function leftOut(e: TarEntry): boolean {
+  const parts = e.name.split('/');
+  return e.type === 'file' && parts.length === 2 && parts[0] === 'data' && isKeysFile(parts[1]!);
+}
+
 const SESSION = /^[a-z0-9-]{1,80}$/;
 const CONVERSATION = /^[a-z0-9-]{1,80}\.jsonl$/;
 const SUBAGENT = /^[\w.-]{1,200}\.(jsonl|meta\.json)$/;
@@ -135,6 +144,7 @@ export async function stageBackup(o: StageOptions): Promise<StagedCopy> {
 
   let meta: CopyMeta | null = null;
   let manifest: Manifest | null = null;
+  /** Every file read, also the one left out: all are checked against the manifest. */
   const staged = new Map<string, { size: number; sha256: string }>();
   const seen = new Set<string>();
   const folders = new Set<string>();
@@ -164,11 +174,16 @@ export async function stageBackup(o: StageOptions): Promise<StagedCopy> {
         return;
       }
       if (!meta) throw new RestoreError('damaged');
-      if (!allowed(e.name, e.type === 'folder') || !fitsDisk(e.name, platform)) throw new RestoreError('unsafe', 'a name a copy never holds');
+      const left = leftOut(e);
+      if ((!left && !allowed(e.name, e.type === 'folder')) || !fitsDisk(e.name, platform)) throw new RestoreError('unsafe', 'a name a copy never holds');
       if (e.type === 'folder') {
         folders.add(k);
         await mkdir(join(o.staging, ...e.name.split('/')), { recursive: true, mode: 0o700 });
         cur = null;
+        return;
+      }
+      if (left) {
+        cur = { e, fh: null, hash: createHash('sha256'), mem: null, got: 0 };
         return;
       }
       // Each file as a disk keeps it: whole blocks, and a little for its entry.
@@ -183,18 +198,18 @@ export async function stageBackup(o: StageOptions): Promise<StagedCopy> {
       cur.hash.update(c);
       cur.got += c.length;
       if (cur.mem) cur.mem.push(c);
-      else await cur.fh!.write(c);
+      else await cur.fh?.write(c);
     },
     done: async () => {
       const c = cur;
       cur = null;
       if (!c) return;
-      if (c.fh) {
-        await c.fh.close();
+      if (!c.mem) {
+        await c.fh?.close();
         staged.set(c.e.name, { size: c.got, sha256: c.hash.digest('hex') });
         return;
       }
-      const raw = Buffer.concat(c.mem!);
+      const raw = Buffer.concat(c.mem);
       // Kept in the staging too: applying reads the manifest (the Claude Code conversations) and the date.
       await writeFile(join(o.staging, c.e.name), raw, { flag: 'wx', mode: 0o600 });
       const text = raw.toString('utf8');

@@ -311,7 +311,7 @@ export async function createApp(opts: AppOptions = {}): Promise<App> {
   const personChecks = { secrets, onePerson, get author() { return personGit.multiUser ? personGit.current : undefined; } };
   checks.set([...checks.get().filter((c) => c.id !== 'secrets'), await sealSecrets({ secrets, onePerson, env })]);
   // The engine and the start-up (wiring/engine.ts): what later phases write goes through enginePhase.
-  const enginePhase = await createEngine({ env, container, extension, paths, serverHome, selfRoot, opts, listen, hub, settings, settingsFile, secrets, checks, personGit, personChecks, fakeEngine, resolved: claude, syntheticClaude });
+  const enginePhase = await createEngine({ env, container, extension, paths, serverHome, selfRoot, opts, listen, hub, settings, settingsFile, secrets, restored: restored !== null, checks, personGit, personChecks, fakeEngine, resolved: claude, syntheticClaude });
   const { opencodeRelease, opencodePlatform, isServer, providers, assistantSettings, assistantServes, freeModels, usage, drafts, claudeAuth, sdkStore, levels, defaultModelFor, startupFor, readiness, claudeView, answerPrepare, refreshStartup, recheckEngine, levelCatalogs, modelQuery, onCatalog, modelServed, engine, switches, canonModel } = enginePhase;
   /**
    * «Probar» a recipe or skill without saving it: its draft's piece, for its trial's session only, in

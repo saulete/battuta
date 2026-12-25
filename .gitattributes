@@ -7,3 +7,5 @@
 .githooks/* text eol=lf
 # The demo project's invoices are compared byte by byte with what scripts/make-demo-pdfs.ts makes.
 *.pdf binary
+# Encrypted backups the restore tests open: one changed byte and they do not.
+*.battuta-copia binary
