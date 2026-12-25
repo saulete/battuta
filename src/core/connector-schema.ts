@@ -58,6 +58,8 @@ export const EntrySchema = z.looseObject({
   problem: z.object({ code: z.enum(CONNECTOR_PROBLEMS), at: z.number() }).optional().catch(undefined),
   /** The person chose its way in by hand: a detection never changes it (a «nothing» stays nothing). */
   authChosen: z.boolean().optional().catch(undefined),
+  /** The tools the person marked «Solo lectura» (connector-reads.ts). Unreadable: none, and they ask. */
+  reads: z.array(z.object({ tool: z.string().max(200), print: z.string().max(128) })).max(1000).default([]).catch([]),
 });
 export const FileSchema = z.looseObject({ version: z.literal(2), connectors: z.array(EntrySchema).max(100).default([]) });
 export type FileEntry = z.infer<typeof EntrySchema>;

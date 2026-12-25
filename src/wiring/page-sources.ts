@@ -31,11 +31,14 @@ export const SCRIPT_KEYS = 'script';
 
 /** The person's connectors for a page, called as `caller` in their audit. */
 export function pageConnectors(d: { connectors: () => Connectors | null; caller: string }): ConnectorCalls {
-  const tools = (w: Where) => flowTools({ connectors: d.connectors, project: w.projectPath, cwd: w.cwd, caller: d.caller });
+  const tools = (w: Where) => flowTools({ connectors: d.connectors, project: w.projectPath, cwd: w.cwd, caller: d.caller, onlyReads: true });
   return {
     describe: async (w, connector, tool) => {
       const t = await tools(w).describe(connector, tool);
-      return t ? { readOnly: t.readOnly } : null;
+      if (!t) return null;
+      if (!t.readOnly || t.decision !== 'ask') return { readOnly: t.readOnly };
+      const seen = (await d.connectors()?.view({ project: w.projectPath, cwd: w.cwd }))?.connectors.find((c) => c.name === connector)?.tools.find((x) => x.name === tool);
+      return { readOnly: true, ...(seen?.mark?.state === 'on' ? { asks: true } : {}) };
     },
     // The person approved this source: their yes is the one a tool they ask about needs.
     call: async (w, connector, tool, input, signal) => {

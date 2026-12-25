@@ -238,3 +238,70 @@ test('the project\'s page counts a rule of that project only, not one of another
     await act(async () => { render(null, panel); });
   }
 });
+
+test('a tool the connector says nothing of: marking it asks first, sends what the screen showed, and only the person\'s chip says it', async () => {
+  const quiet = connector({ name: 'crm', scope: { all: true, projects: [], off: [] }, tools: [
+    tool({ name: 'usuarios', description: 'Active users.', mark: { state: 'none', print: 'p1' } }),
+    tool({ name: 'eventos', description: 'Lists events.', mark: { state: 'none', print: 'p2' } }),
+    tool({ name: 'borrar', description: 'Deletes.' }),
+  ] });
+  current = viewOf([quiet]);
+  await show();
+  const inRow = (n: string, key: Parameters<typeof tr>[0]) => buttons(row(n)).find((b) => text(b) === tr(key));
+  assert.equal(inRow('borrar', 'connectors.marks.mark'), undefined, 'one that says it changes things has no mark to put');
+  await act(async () => { inRow('usuarios', 'connectors.marks.mark')!.click(); });
+  await rounds();
+  assert.equal(server.to('POST /api/connectors/crm/reads').length, 0, 'nothing before the yes');
+  assert.equal(confirmState.value!.title, tr('connectors.marks.askOne', { tool: 'usuarios' }));
+  await act(async () => { await confirmState.value!.onYes(); });
+  await rounds();
+  assert.deepEqual(server.to('POST /api/connectors/crm/reads').at(-1)!.body, { tools: [{ tool: 'usuarios', print: 'p1' }], on: true });
+
+  // All of them at once: only the ones that can be, each named in the question.
+  confirmState.value = null;
+  await act(async () => { button(box, tr('connectors.marks.all', { n: 2 })).click(); });
+  await rounds();
+  assert.ok(confirmState.value!.body.includes('usuarios, eventos'), confirmState.value!.body);
+  await act(async () => { await confirmState.value!.onYes(); });
+  await rounds();
+  assert.deepEqual(server.to('POST /api/connectors/crm/reads').at(-1)!.body, { tools: [{ tool: 'usuarios', print: 'p1' }, { tool: 'eventos', print: 'p2' }], on: true });
+
+  // Marked before and changed since, with none in force: the question says which, in both ways of marking.
+  current = viewOf([{ ...quiet, tools: [
+    tool({ name: 'usuarios', mark: { state: 'changed', print: 'p1' } }),
+    tool({ name: 'eventos', mark: { state: 'none', print: 'p2' } }),
+    tool({ name: 'paises', mark: { state: 'changed', print: 'p4' } }),
+  ] }]);
+  await act(async () => { render(null, box); });
+  await show();
+  confirmState.value = null;
+  await act(async () => { button(box, tr('connectors.marks.all', { n: 3 })).click(); });
+  await rounds();
+  assert.ok(confirmState.value!.body.includes(tr('connectors.marks.changedMany', { list: 'usuarios, paises' })), confirmState.value!.body);
+  confirmState.value = null;
+  await act(async () => { inRow('usuarios', 'connectors.marks.mark')!.click(); });
+  await rounds();
+  assert.ok(confirmState.value!.body.includes(tr('connectors.marks.changedOne')), confirmState.value!.body);
+  confirmState.value = null;
+  await act(async () => { inRow('eventos', 'connectors.marks.mark')!.click(); });
+  await rounds();
+  assert.equal(confirmState.value!.body, tr('connectors.marks.bodyOne'), 'nothing to warn of');
+
+  // Marked, and one that changed since.
+  current = viewOf([{ ...quiet, tools: [
+    tool({ name: 'usuarios', readOnly: true, decision: 'yes', mark: { state: 'on', print: 'p1' } }),
+    tool({ name: 'eventos', mark: { state: 'changed', print: 'p3' } }),
+  ] }]);
+  await act(async () => { render(null, box); });
+  await show();
+  assert.ok(text(row('usuarios')).includes(tr('connectors.marks.yours')));
+  assert.ok(text(row('usuarios').querySelector('.cn-tool-perm')!).includes(tr('connectors.toolYes')));
+  assert.ok(text(row('eventos')).includes(tr('connectors.marks.changed')));
+  assert.ok(text(row('eventos').querySelector('.cn-tool-perm')!).includes(tr('connectors.toolAsk')));
+  assert.equal(text(box).includes(tr('connectors.marks.all', { n: 1 })), false, 'once one is marked, the rest is the person\'s choice');
+  confirmState.value = null;
+  await act(async () => { inRow('usuarios', 'connectors.marks.unmark')!.click(); });
+  await rounds();
+  assert.equal(confirmState.value, null, 'taking it away does not ask');
+  assert.deepEqual(server.to('POST /api/connectors/crm/reads').at(-1)!.body, { tools: [{ tool: 'usuarios', print: 'p1' }], on: false });
+});

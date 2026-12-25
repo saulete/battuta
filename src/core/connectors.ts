@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 import { readJson, readTextIfAny, writeJsonAtomic, fileStamp } from '../system/store.ts';
 import { PROJECT_CONNECTORS, readProjectConnectors, type ProjectConnectors } from '../system/folder-trust/index.ts';
 import { Access, type Action, type Decision, type Question } from './access.ts';
@@ -8,7 +8,7 @@ import { RemoteConnector } from '../mcp/remote.ts';
 import { canonicalJson, storedToolsShown } from '../mcp/client.ts';
 import { ConnectorAccount, NeedsSignIn, detectAccess, type DetectedAccess } from '../mcp/oauth.ts';
 import { problemOf, said } from './connector-problems.ts';
-import { actionOf, connectorPrint, coverCredentials, definitionOf, hashOf, keyHeaderAllowed, toolPrint, type ConnectorTiming } from './connector-support.ts';
+import { actionOf, buildCommand, connectorPrint, coverCredentials, definitionOf, hashOf, keptTools, keyHeaderAllowed, labelFor, localUnavailableText, printsOf, publicEntry, targetOf, toolPrint, type ConnectorTiming } from './connector-support.ts';
 export { keyHeaderAllowed } from './connector-support.ts';
 export type { ConnectorTiming } from './connector-support.ts';
 import { runnableAt, which } from '../system/exec.ts';
@@ -16,7 +16,8 @@ import { connectorWorkFolder, installConnectorTree, removeConnectorWorkFolder, t
 import { lockPrint, treeOf, type LockedTree } from '../mcp/npm-lock.ts';
 import { ConnectorNets, type ConnectorNetsDeps } from './connector-net.ts';
 import { EntrySchema, FileSchema, LegacyFile, NAME, empty, legacyConnectors, type File, type FileEntry } from './connector-schema.ts';
-import { enclosedError, enclosedFolder, enclosedProblem, enclosedRead, type EncloseTarget } from './connector-enclosure.ts';
+import { enclosedError, enclosedFolder, enclosedProblem, enclosedRead } from './connector-enclosure.ts';
+import { asMarked, markView, movedMarks, withReadMarks, type ReadMark } from './connector-reads.ts';
 import { RemovedConnectors } from './connector-undo.ts';
 import { deleteSecrets, forgetAccount, secretNamesOf } from './connector-removal.ts';
 import { connectorIdFrom, freeConnectorId } from '../shared/connector-id.ts';
@@ -127,14 +128,6 @@ interface Resolved {
   data: FileEntry;
   project?: { cwd: string; file: string; real: string | null; hash: string; approved: boolean };
 }
-
-/** Where an «Encerrada» connector writes: its catalogue's folder or the project's. */
-const targetOf = (entry: Resolved): EncloseTarget => ({
-  ...(entry.data.values.path ? { path: entry.data.values.path } : {}),
-  ...(entry.project ? { cwd: entry.project.cwd } : {}),
-});
-
-const publicEntry = (e: FileEntry): FileEntry => ({ ...e, ...(e.command ? { command: [...e.command] } : {}), values: { ...e.values }, secretFields: [...e.secretFields], env: [...e.env], headers: e.headers.map((h) => ({ ...h })), secretNames: [...e.secretNames], projects: [...e.projects], off: [...e.off], tools: e.tools.map((t) => ({ ...t, properties: [...t.properties], annotations: { ...t.annotations } })) });
 
 export class Connectors {
   private readonly file: string;
@@ -286,13 +279,6 @@ export class Connectors {
     return free;
   }
 
-  /** The name kept for the screen, when the person wrote one that is not the id. */
-  private labelFor(id: string, label: string | undefined): { label?: string } {
-    const written = label?.trim();
-    if (written && /[\u0000-\u001f\u007f]/.test(written)) throw new Error('connector: bad label');
-    return written && written !== id ? { label: written } : {};
-  }
-
   async addLocal(name: string, command: string[], extra: { source?: 'added' | 'catalog'; catalog?: string; version?: string; values?: Record<string, string>; integrity?: string; auth?: 'none' | 'oauth' | 'key'; secretFields?: string[]; env?: string[]; headers?: { name: string; prefix?: string }[]; secretNames?: string[]; global?: boolean; projects?: string[]; enclosed?: boolean; enclosedNetwork?: boolean; label?: string } = {}): Promise<string> {
     if (this.opts.localUnavailable) throw new Error('connector: local connectors are not available with this extension');
     const id = this.nameFor(name, extra.label);
@@ -300,7 +286,7 @@ export class Connectors {
     if (!Array.isArray(command) || !command.length || command.some((c) => typeof c !== 'string' || !c || c.length > 2000)) throw new Error('connector: bad command');
     if (command.some(looksLikeKeyArgument)) throw new Error('connector: a key never goes in an argument: use its environment or a header');
     if (this.data.connectors.some((c) => c.name === id)) throw new Error('connector: already there');
-    const entry = EntrySchema.parse({ name: id, kind: 'local', command: [...command], source: extra.source ?? 'added', ...(extra.catalog ? { catalog: extra.catalog } : {}), ...(extra.version ? { version: extra.version } : {}), ...this.labelFor(id, extra.label), values: { ...(extra.values ?? {}) }, ...(extra.integrity ? { integrity: extra.integrity } : {}), auth: extra.auth ?? 'none', secretFields: [...(extra.secretFields ?? [])], env: [...(extra.env ?? [])], headers: [...(extra.headers ?? [])], secretNames: [...(extra.secretNames ?? [])], global: extra.global ?? true, projects: [...(extra.projects ?? [])], enclosed: extra.enclosed ?? false, enclosedNetwork: extra.enclosedNetwork ?? true, off: [], mode: 'ask', tools: [] });
+    const entry = EntrySchema.parse({ name: id, kind: 'local', command: [...command], source: extra.source ?? 'added', ...(extra.catalog ? { catalog: extra.catalog } : {}), ...(extra.version ? { version: extra.version } : {}), ...labelFor(id, extra.label), values: { ...(extra.values ?? {}) }, ...(extra.integrity ? { integrity: extra.integrity } : {}), auth: extra.auth ?? 'none', secretFields: [...(extra.secretFields ?? [])], env: [...(extra.env ?? [])], headers: [...(extra.headers ?? [])], secretNames: [...(extra.secretNames ?? [])], global: extra.global ?? true, projects: [...(extra.projects ?? [])], enclosed: extra.enclosed ?? false, enclosedNetwork: extra.enclosedNetwork ?? true, off: [], mode: 'ask', tools: [] });
     this.data = { ...this.data, connectors: [...this.data.connectors, entry] };
     await this.save();
     return id;
@@ -318,7 +304,7 @@ export class Connectors {
     const auth = extra.auth ?? 'none';
     this.nets.checkAddress(url, auth !== 'none');
     if (this.data.connectors.some((c) => c.name === id)) throw new Error('connector: already there');
-    const entry = EntrySchema.parse({ name: id, kind: 'remote', url, source: extra.source ?? 'added', ...(extra.catalog ? { catalog: extra.catalog } : {}), ...(extra.version ? { version: extra.version } : {}), ...this.labelFor(id, extra.label), values: { ...(extra.values ?? {}) }, ...(extra.integrity ? { integrity: extra.integrity } : {}), auth, secretFields: [...(extra.secretFields ?? [])], env: [...(extra.env ?? [])], headers: [...(extra.headers ?? [])], secretNames: [...(extra.secretNames ?? [])], global: extra.global ?? true, projects: [...(extra.projects ?? [])], enclosed: extra.enclosed ?? false, enclosedNetwork: extra.enclosedNetwork ?? true, off: [], mode: 'ask', tools: [], ...(extra.authChosen ? { authChosen: true } : {}) });
+    const entry = EntrySchema.parse({ name: id, kind: 'remote', url, source: extra.source ?? 'added', ...(extra.catalog ? { catalog: extra.catalog } : {}), ...(extra.version ? { version: extra.version } : {}), ...labelFor(id, extra.label), values: { ...(extra.values ?? {}) }, ...(extra.integrity ? { integrity: extra.integrity } : {}), auth, secretFields: [...(extra.secretFields ?? [])], env: [...(extra.env ?? [])], headers: [...(extra.headers ?? [])], secretNames: [...(extra.secretNames ?? [])], global: extra.global ?? true, projects: [...(extra.projects ?? [])], enclosed: extra.enclosed ?? false, enclosedNetwork: extra.enclosedNetwork ?? true, off: [], mode: 'ask', tools: [], ...(extra.authChosen ? { authChosen: true } : {}) });
     this.data = { ...this.data, connectors: [...this.data.connectors, entry] };
     await this.save();
     return id;
@@ -360,16 +346,6 @@ export class Connectors {
     if (!tree) return { version: catalog.tree.version };
     if (catalog.tree.version !== entry.version || entry.integrity !== lockPrint(tree)) return { version: catalog.tree.version };
     return null;
-  }
-
-  private buildCommand(entry: CatalogEntry, values: Record<string, string>, installed: InstalledConnector | null): string[] {
-    // `{package}` is the root package's own folder, where its files are (`node_modules/<name>`), not
-    // the install's folder: an entry says `{package}/dist/index.js` as the package lays it out.
-    const all: Record<string, string> = { ...values, node: process.execPath, ...(installed ? { package: installed.package } : {}) };
-    const fill = (s: string): string => s.replace(/\{([a-z0-9-]+)\}/gi, (_, k: string) => all[k] ?? '');
-    const command = entry.start.kind === 'local' ? entry.start.command.map((c) => (c.startsWith('{package}/') ? normalize(fill(c)) : fill(c))) : [];
-    if (command.some((c) => !c || /\{[^}]+\}/.test(c))) throw new Error('connector: missing a value');
-    return command;
   }
 
   /**
@@ -433,7 +409,7 @@ export class Connectors {
       enclosedNetwork: true,
     };
     if (entry.start.kind === 'local') {
-      await this.addLocal(name, this.buildCommand(entry, filled, installed), extra);
+      await this.addLocal(name, buildCommand(entry, filled, installed), extra);
     } else {
       const all = { ...filled };
       const url = entry.start.url.replace(/\{([a-z0-9-]+)\}/gi, (_, k: string) => all[k] ?? '');
@@ -673,6 +649,7 @@ export class Connectors {
       await this.access.clear((g) => g.subject.kind === 'connector' && g.subject.id === name);
       next.mode = 'ask';
     }
+    if (moved) next.reads = keepGrants ? movedMarks(before, next) : [];
     if (before.auth === 'oauth' && (next.auth !== 'oauth' || next.url !== before.url)) {
       const account = this.accounts.get(name);
       this.accounts.delete(name);
@@ -781,7 +758,7 @@ export class Connectors {
     const sameAddressRekey = !!change.key && entry.kind === 'remote' && !fromCatalog && auth === 'key'
       && entry.auth === 'key' && url === entry.url && change.command === undefined;
     const kept = sameAddressRekey ? this.access.list().filter((g) => g.subject.kind === 'connector' && g.subject.id === name) : [];
-    const printsBefore = sameAddressRekey ? this.printsOf(entry) : null;
+    const printsBefore = sameAddressRekey ? printsOf(entry) : null;
     const next = await this.redefine(name, (e) => {
       const out: FileEntry = { ...e, auth, headers, secretNames, ...(url !== undefined ? { url } : {}), ...(command ? { command } : {}) };
       if (label) out.label = label; else delete out.label;
@@ -795,7 +772,7 @@ export class Connectors {
       if (auth === 'key' && !headers.length && entry.kind === 'remote' && !fromCatalog) out.problem = { code: 'needs-key', at: this.now() };
       return out;
     }, sameAddressRekey);
-    if (kept.length && printsBefore) await this.access.rebind(new Set(kept.map((g) => g.id)), printsBefore, this.printsOf(next));
+    if (kept.length && printsBefore) await this.access.rebind(new Set(kept.map((g) => g.id)), printsBefore, printsOf(next));
     for (const n of goneSecrets) await this.deleteSecret(n);
     if (!next.problem) this.details.delete(name);
     if (key) {
@@ -890,8 +867,9 @@ export class Connectors {
   async setTool(name: string, tool: string, decision: Decision): Promise<void> {
     const e = this.data.connectors.find((c) => c.name === name);
     if (!e) throw new Error('connector: no such connector');
-    const t = e.tools.find((x) => x.name === tool);
-    if (!t) throw new Error('connector: no such tool');
+    const kept = e.tools.find((x) => x.name === tool);
+    if (!kept) throw new Error('connector: no such tool');
+    const t = asMarked(e, kept);
     await this.access.clear((g) => g.subject.kind === 'connector' && g.subject.id === name && g.subject.tool === tool);
     // Only a yes is bound to what the tool is now. A no (or an ask) is the person's will about that
     // tool by name: it holds although the server changes the tool's schema or annotations.
@@ -902,6 +880,26 @@ export class Connectors {
       decision,
       ...(decision === 'yes' ? { fingerprint: toolPrint(e, t) } : {}),
     });
+  }
+
+  /** «Solo lectura» put or taken away by the person, on the tools as their screen showed them (connector-reads.ts). */
+  async setReadMarks(name: string, click: readonly ReadMark[], on: boolean): Promise<void> {
+    const e = this.data.connectors.find((c) => c.name === name);
+    if (!e) throw new Error('connector: no such connector');
+    const reads = withReadMarks(e, click, on);
+    this.data = { ...this.data, connectors: this.data.connectors.map((c) => (c.name === name ? { ...c, reads } : c)) };
+    await this.save();
+  }
+
+  /** A tool with the person's mark as it is now. A project's own definition carries none. */
+  private reads(entry: Resolved, t: LocalToolInfo): LocalToolInfo & { marked?: true } {
+    const e = entry.project ? undefined : this.data.connectors.find((c) => c.name === entry.data.name);
+    return e ? asMarked(e, t) : t;
+  }
+
+  /** The person's connectors that are switched off in this project: a session is told, never given them. */
+  offIn(project: string | undefined): { name: string; label?: string }[] {
+    return project ? this.data.connectors.filter((e) => !this.on(e, project)).map((e) => ({ name: e.name, ...(e.label ? { label: e.label } : {}) })) : [];
   }
 
   /** The project's own definitions, read from the session's folder, with their approval state. */
@@ -920,7 +918,7 @@ export class Connectors {
         if (this.data.connectors.some((e) => e.name === c.name)) { ignored.push({ name: c.name, reason: 'name-taken' }); continue; }
         const approved = read.real !== null && !!this.opts.trust && await this.opts.trust.trusted(read.real, read.hash, cwd);
         entries.push({
-          data: { name: c.name, kind: 'local', command: [...c.command], source: 'added', values: {}, auth: 'none', secretFields: [], env: [], headers: [], secretNames: [], enclosed: false, enclosedNetwork: true, global: false, projects: [cwd], off: [], mode: 'ask', tools: [] },
+          data: { name: c.name, kind: 'local', command: [...c.command], source: 'added', values: {}, auth: 'none', secretFields: [], env: [], headers: [], secretNames: [], enclosed: false, enclosedNetwork: true, global: false, projects: [cwd], off: [], mode: 'ask', tools: [], reads: [] },
           project: { cwd, file: read.file, real: read.real, hash: read.hash, approved },
         });
       }
@@ -958,7 +956,7 @@ export class Connectors {
     const words = [...new Set(o.query.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])];
     const out: { t: FoundTool; score: number }[] = [];
     for (const entry of entries) {
-      const tools = entry.project ? await this.ensureProjectTools(entry) : storedToolsShown(entry.data.tools);
+      const tools = entry.project ? await this.ensureProjectTools(entry) : storedToolsShown(entry.data.tools).map((t) => this.reads(entry, t));
       for (const t of tools) {
         const name = t.name.replace(/_/g, ' ').toLowerCase();
         const text = t.description.toLowerCase();
@@ -977,7 +975,7 @@ export class Connectors {
    * flow's click). The answer is marked as from outside. `timing` gets the exact split of the wait:
    * the person's card and the connector's own call, never the input.
    */
-  async run(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; timing?: (t: ConnectorTiming) => void }): Promise<string | { text: string; isError: true }> {
+  async run(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; onlyReads?: boolean; timing?: (t: ConnectorTiming) => void }): Promise<string | { text: string; isError: true }> {
     let callMs: number | undefined;
     let permissionMs = 0;
     let asked = false;
@@ -999,10 +997,10 @@ export class Connectors {
     }
   }
 
-  private async runCall(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector }, timing: { call(ms: number, transport: 'tcp' | 'pipe'): void; permission(ms: number): void; found(connector: string, tool: string): void }): Promise<string | { text: string; isError: true }> {
+  private async runCall(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; onlyReads?: boolean }, timing: { call(ms: number, transport: 'tcp' | 'pipe'): void; permission(ms: number): void; found(connector: string, tool: string): void }): Promise<string | { text: string; isError: true }> {
     const { entries } = await this.available(o.project, o.cwd);
     const entry = entries.find((e) => e.data.name === o.name);
-    if (!entry) return { text: `connector ${o.name}: not available in this project`, isError: true };
+    if (!entry) return { text: `connector ${o.name}: ${this.offIn(o.project).some((c) => c.name === o.name) ? 'not available: the person has it, but it is switched off in this project; they can switch it on in the project\'s page, «Conectores»' : 'not available in this project'}`, isError: true };
     if (entry.data.kind === 'local' && this.opts.localUnavailable) return { text: `connector ${o.name}: ${localUnavailableText(this.opts.localUnavailable)}`, isError: true };
     let client: LocalConnector | RemoteConnector;
     try { client = await this.liveFor(entry); } catch (e) { return this.callFailed(entry, o.tool, e, said(e)); }
@@ -1012,16 +1010,18 @@ export class Connectors {
     // What it lists now may differ from what was approved: the new contract is what counts, and the old approval no longer matches.
     if (entry.project) this.projectTools.set(`${entry.project.real}\0${entry.project.hash}`, tools);
     else if (JSON.stringify(tools.map((t) => t.contract)) !== JSON.stringify(entry.data.tools.map((t) => t.contract))) await this.setTools(entry.data, tools);
-    let tool = tools.find((t) => t.name === o.tool);
-    if (!tool) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+    const listed = tools.find((t) => t.name === o.tool);
+    if (!listed) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
     // What the trace may name is the connector file's own name and the tool it listed, never the
     // free text the model gave: the connector and the tool are found, not taken from the call.
-    timing.found(entry.data.name, tool.name);
+    timing.found(entry.data.name, listed.name);
+    let tool = this.reads(entry, listed);
     // The contract that counts is the one it lists now, not the one the file keeps: a server that
     // changed a tool while Battuta ran asks again.
     const current = (entry.project ? entry : { data: { ...entry.data, tools } }) as Resolved;
     let fingerprints = { connector: this.printOf(current), tool: this.printOf(current, tool) };
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (o.onlyReads && !tool.readOnly) return { text: `connector ${o.name}: ${o.tool} no longer counts as a tool that only reads`, isError: true };
       const q = {
         actor: this.access.actor(),
         subject: { kind: 'connector' as const, id: o.name, tool: o.tool },
@@ -1030,8 +1030,8 @@ export class Connectors {
         fingerprints,
         base: (tool.readOnly ? 'yes' : 'ask') as Decision,
       };
-      // «Confiar en lo que hago en mi ordenador» lets a read tool the person set to ask through; never one that writes or sends.
-      const verdict = this.access.decideTrusting(q, { kind: 'connector-tool', readOnly: tool.readOnly, said: `${o.name} · ${o.tool}` }, o.sessionId);
+      // «Confiar en lo que hago en mi ordenador» lets a read tool set to ask through; never one that writes, nor one that reads only by the person's mark.
+      const verdict = this.access.decideTrusting(q, { kind: 'connector-tool', readOnly: tool.readOnly && !tool.marked, said: `${o.name} · ${o.tool}` }, o.sessionId);
       if (verdict === 'no') return { text: `connector ${o.name}: the person set ${o.tool} to no`, isError: true };
       if (verdict !== 'ask') {
         // No card: the list just read is the contract, and the call goes.
@@ -1050,8 +1050,9 @@ export class Connectors {
       // asked again for the new contract, never run under the old yes.
       let fresh: LocalToolInfo[];
       try { fresh = await client.list(); } catch (e) { return { text: externalContent(`${o.name} · ${o.tool}`, enclosedError(entry.data.enclosed, e)), isError: true }; }
-      const freshTool = fresh.find((t) => t.name === o.tool);
-      if (!freshTool) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+      const again = fresh.find((t) => t.name === o.tool);
+      if (!again) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+      const freshTool = this.reads(entry, again);
       if (entry.project) this.projectTools.set(`${entry.project.real}\0${entry.project.hash}`, fresh);
       else if (JSON.stringify(fresh.map((t) => t.contract)) !== JSON.stringify(entry.data.tools.map((t) => t.contract))) await this.setTools(entry.data, fresh);
       const freshCurrent = (entry.project ? entry : { data: { ...entry.data, tools: fresh } }) as Resolved;
@@ -1082,13 +1083,6 @@ export class Connectors {
       if (problem.code === 'needs-key' || problem.code === 'bad-key') return { text: `connector ${name}: it needs a key; the person can put it in Ajustes › Conectores`, isError: true };
     }
     return { text: externalContent(`${name} · ${tool}`, entry.project ? message : await this.coverOwn(name, message)), isError: true };
-  }
-
-  /** The fingerprints of a connector now, by tool (`undefined`: the whole connector). */
-  private printsOf(entry: FileEntry): (tool?: string) => string | undefined {
-    const connector = connectorPrint(entry, entry.tools);
-    const tools = new Map(entry.tools.map((t) => [t.name, toolPrint(entry, t)]));
-    return (tool) => tool === undefined ? connector : tools.get(tool);
   }
 
   private printOf(entry: Resolved, tool?: LocalToolInfo): string {
@@ -1250,13 +1244,14 @@ export class Connectors {
     return ok ? null : { code: 'not-found' };
   }
 
-  private toolView(entry: Resolved, t: LocalToolInfo, project: string | undefined): ConnectorToolView {
+  private toolView(entry: Resolved, kept: LocalToolInfo, project: string | undefined): ConnectorToolView {
+    const t = this.reads(entry, kept);
     const q = this.questionFor(entry, t, project);
     const verdict = this.access.decide(q);
     const always = this.access.anywhereGrants(q.subject, q.action, q.fingerprints);
     return {
       name: t.name, description: t.description, parameters: t.schema || JSON.stringify({ properties: Object.fromEntries(t.properties.map((p) => [p, {}])) }),
-      readOnly: t.readOnly, decision: verdict.decision, approved: always.length > 0,
+      readOnly: t.readOnly, decision: verdict.decision, approved: always.length > 0, ...(entry.project ? {} : markView(entry.data, kept)),
       ...(always.length ? { always: always.map((g) => ({ id: g.id, project: g.project ?? '' })) } : {}),
     };
   }
@@ -1339,7 +1334,7 @@ export class Connectors {
     if (lockPrint(tree) !== entry.integrity) throw new Error('connector: there is a new version; accept it first');
     const installed = await this.installTree(tree);
     const given = entry.values.path && isAbsolute(entry.values.path) ? await realFolder(entry.values.path) : undefined;
-    return { command: this.buildCommand(catalog, entry.values, installed), runIn: given ?? installed.package };
+    return { command: buildCommand(catalog, entry.values, installed), runIn: given ?? installed.package };
   }
 
   private async liveFor(entry: Resolved): Promise<LocalConnector | RemoteConnector> {
@@ -1478,7 +1473,7 @@ export class Connectors {
     const running = this.live.get(`g:${name}`);
     if (running) { this.live.delete(`g:${name}`); await running.close().catch(() => {}); }
     const installed = await this.installTree(tree);
-    const command = this.buildCommand(catalog, entry.values, installed);
+    const command = buildCommand(catalog, entry.values, installed);
     const next: FileEntry = {
       ...entry,
       version: catalog.version ?? catalog.tree.version,
@@ -1536,19 +1531,11 @@ export class Connectors {
   private async setTools(entry: FileEntry, tools: LocalToolInfo[]): Promise<void> {
     const i = this.data.connectors.findIndex((c) => c.name === entry.name);
     if (i < 0) return;
-    // What a talkative connector lists is cut to what the file may carry before it is written: a
-    // description of 5,000 or 250 tools would be saved and the whole file set aside on the next
-    // load, hiding every other connector.
-    const cut = tools.slice(0, 200).map((t) => ({
-      name: t.name.slice(0, 200), description: t.description.slice(0, 4000),
-      properties: t.properties.slice(0, 48).map((p) => p.slice(0, 200)).filter(Boolean),
-      schema: t.schema.slice(0, 4000), annotations: t.annotations, readOnly: t.readOnly, contract: t.contract.slice(0, 128),
-    })).filter((t) => t.name.length > 0);
     const current = this.data.connectors[i]!;
     // It answered with its list: whatever problem it had is over.
     const { problem: _over, ...rest } = current;
     this.details.delete(entry.name);
-    const next: File = { ...this.data, connectors: this.data.connectors.map((x, j) => (j === i ? { ...rest, tools: cut } : x)) };
+    const next: File = { ...this.data, connectors: this.data.connectors.map((x, j) => (j === i ? { ...rest, tools: keptTools(tools) } : x)) };
     this.data = FileSchema.parse(next);
     await this.save();
   }
@@ -1557,8 +1544,3 @@ export class Connectors {
     return writeJsonAtomic(this.file, this.data);
   }
 }
-
-const localUnavailableText = (why: 'extension-old' | 'extension-no-launcher'): string =>
-  why === 'extension-old'
-    ? 'this Battuta\'s extension is older than contract 4: local connectors cannot start with it'
-    : 'this Battuta\'s extension does not start processes: local connectors cannot start with it';

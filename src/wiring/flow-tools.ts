@@ -23,6 +23,8 @@ export interface FlowToolsDeps {
   cwd?: string;
   /** Who asks, in the connectors' audit and errors: a routine's run or a session's trial. */
   caller: string;
+  /** A page's: a tool that turns out not to only read at the call itself is never run. */
+  onlyReads?: boolean;
   /** Tests: their own web (a local fake). */
   fetch?: Fetch;
   /**
@@ -113,7 +115,7 @@ export function flowTools(d: FlowToolsDeps): FlowTools {
       let asked = false;
       // The person's click on the case's card is the yes a tool they ask about needs; no card of its own.
       const r = await c.run({
-        sessionId: d.caller, ...where, name: connector, tool, input, ...(signal ? { signal } : {}),
+        sessionId: d.caller, ...where, name: connector, tool, input, ...(signal ? { signal } : {}), ...(d.onlyReads ? { onlyReads: true } : {}),
         ask: async () => { asked = true; return confirmed ? 'allow' : 'deny'; },
       });
       if (typeof r === 'string') return { ok: true, text: insideExternal(r) };

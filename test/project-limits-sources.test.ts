@@ -12,7 +12,7 @@ const found = [
   { name: 'borme__buscar', description: 'BORME', readOnly: true, decision: 'yes', schema: '{}' },
   { name: 'catastro__buscar', description: 'Catastro', readOnly: true, decision: 'yes', schema: '{}' },
 ];
-const connectors = { find: async () => found, run: async () => 'ok' } as never;
+const connectors = { find: async () => found, run: async () => 'ok', offIn: () => [] } as never;
 
 test('find_tools lists only the connectors the limits allow; without a list, all that are on', async () => {
   const limited = connectorTools({ getConnectors: () => connectors, sessionId: 's1', where: {}, allowed: async () => ['borme'] });

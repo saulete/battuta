@@ -112,6 +112,8 @@ export interface Need {
   shown: () => Promise<Omit<Asked, 'sources'> & { source: Named }>;
   covers: (e: Earlier) => Promise<boolean>;
   command?: string[];
+  /** A connector's tool that reads only by the person's mark and that they set to «Preguntar»: trust never lets it through. */
+  asks?: boolean;
   /**
    * A program's approval of its exact command, every argument in it: the only one a session gives
    * with no card (it could run that command, not every other). The same as the need's own when the
@@ -143,7 +145,7 @@ export async function carriedOver(a: Approvals, w: Where, need: Need): Promise<b
 function trustOf(w: Where, need: Need): Trusted {
   const { kind, id, tool } = need.what;
   const keys = !!need.what.keys?.length;
-  if (kind === 'connector') return { kind: 'connector-tool', readOnly: true, said: `${id} · ${tool}` };
+  if (kind === 'connector') return { kind: 'connector-tool', readOnly: !need.asks, said: `${id} · ${tool}` };
   if (kind === 'http') return { kind: 'web', method: tool.split(' ')[0] ?? tool, keys, said: `${id} · ${tool}` };
   return { kind: 'command', command: need.command ? shellLine(need.command) : tool, cwd: w.cwd, roots: [...new Set([w.cwd, w.projectPath])], keys, said: tool };
 }

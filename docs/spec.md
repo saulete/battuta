@@ -3284,6 +3284,37 @@ neutro: «el asistente», «la sesión».
     el «Enviar» de la persona. La única excepción es un paso de flujo cuando la propia persona puso
     `preguntar` en Permisos (no el `preguntar` de serie): entonces hace falta su decisión del caso
     antes del paso, o el paso se rechaza con `needs-confirmation`.
+  - **«Solo lectura» puesta por la persona** (`src/core/connector-reads.ts`): muchos servidores no
+    declaran `readOnlyHint`, y sin él Battuta pregunta en cada uso y un panel no puede leer de la
+    herramienta. La persona marca esa herramienta (o todas las que están así, de una vez) en Ajustes ›
+    Conectores, con una pregunta que dice el riesgo: Battuta no puede comprobarlo. Desde entonces
+    cuenta como una de solo lectura en todas partes: sesiones, fuentes de un panel y pasos de un flujo.
+    - **Solo la persona.** La única entrada es `POST /api/connectors/:name/reads`, con la sesión de la
+      página; ninguna herramienta de una sesión la pone, y la pasarela no llega a ella.
+    - **Solo donde el servidor calla.** Una herramienta que no es de solo lectura y declara
+      `readOnlyHint`, `destructiveHint` o `idempotentHint`, con cualquier valor, no se puede marcar, ni
+      sola ni con «Marcar las N»: en MCP los dos últimos solo tienen sentido en una que escribe
+      (`destructiveHint: false` es «solo añade»). `title` y `openWorldHint` no dicen nada de eso. Una
+      marca escrita a mano en el fichero no cuenta.
+    - **Atada a lo que la persona vio** (`reads` en `connectors-v2.json`): la huella de la definición
+      del conector y del contrato de la herramienta (nombre, descripción, esquema y anotaciones). Con
+      cualquier cambio la marca deja de valer, la herramienta vuelve a preguntar, sus paneles dejan de
+      leerla y la pantalla dice «Cambió desde que la marcaste»; al volver a marcar, sola o con «Marcar
+      las N», la pregunta nombra las que cambiaron. Se compara con la lista que el servidor da en cada llamada, así que un cambio en marcha se nota antes de ejecutar. El clic
+      manda la huella que enseñaba la pantalla: si la herramienta ya es otra, `409`. Cambiar la clave
+      de cabecera conserva las que valían, y no revive una caducada; cambiar la dirección, la orden o
+      la forma de entrar las quita todas.
+    - Es un dato de la herramienta, no un permiso: un `no` o un «Preguntar» de la persona ganan
+      siempre, se elijan antes o después de marcar y también con «Confiar en lo que hago en mi
+      ordenador» encendido (en una sesión y en la fuente de un panel), y cambiar de modo no la quita.
+      Los conectores que trae un proyecto no se pueden marcar.
+    - **La lectura de un panel** lleva `onlyReads`: si en la propia llamada la herramienta ya no es de
+      solo lectura (perdió la marca, o su servidor lo dejó de decir), no se ejecuta.
+  - **Apagado en el proyecto, pero de la persona:** `find_tools` nombra al final los conectores que la
+    persona tiene apagados en ese proyecto (nombre y nombre en pantalla, nunca sus herramientas), para
+    que la sesión lo diga en vez de explicar cómo añadir uno que ya existe; `run_tool` con uno de
+    ellos contesta lo mismo. La sesión no puede encenderlo. En un proyecto con las fuentes limitadas
+    solo se nombran las que sus límites permiten.
   - **Confiar en lo que hago en mi ordenador** (Ajustes › Avanzado › Permisos con menos preguntas), por persona: se guarda en su
     `access.json` (`trust: { on, at }`), así que en un núcleo con varias personas el de una no vale
     para otra, y un actor de otra persona nunca lo toma. Apagado de serie en todas partes (una
@@ -3299,9 +3330,9 @@ neutro: «el asistente», «la sesión».
     entera: ver «Rutinas»); los permisos de una sesión
     que pasan por la tarjeta de Battuta (leer, escribir y ejecutar dentro de su carpeta y la de su
     proyecto, con las comprobaciones de «Aceptar ediciones»; leer de la web), igual con Claude Code que
-    con OpenCode, y las herramientas de lectura de un conector aunque la persona lo dejara en
-    `preguntar`. Es una comodidad, no una caja cerrada: se leen las órdenes, no lo que hace un programa
-    por dentro, así que el código que la sesión escribe o ejecuta (un script, `python -c`, `node -e`)
+    con OpenCode, y las herramientas que su conector declara de lectura aunque la persona las dejara en
+    `preguntar` (una que solo lee por la marca de la persona sí pregunta entonces). Es una comodidad, no
+    una caja cerrada: se leen las órdenes, no lo que hace un programa por dentro, así que el código que la sesión escribe o ejecuta (un script, `python -c`, `node -e`)
     puede leer y enviar todo lo que puede la persona, un programa que la regla no conoce puede leer
     fuera de las carpetas si no nombra un sitio prohibido, y una lectura de la web (`GET`) puede llevar
     datos en su dirección; Ajustes lo dice primero, en la misma línea. Sigue preguntando siempre: leer
@@ -7448,7 +7479,8 @@ neutro: «el asistente», «la sesión».
     - **Fuente de conector** (`kind: "connector"`, `src/core/pages/sources/connector.ts`): una
       herramienta de un conector de la persona encendido en el proyecto de la página (`call`:
       `connector`, `tool`, `arguments`), que Battuta llama sola, sin sesión ni IA, por la misma puerta
-      que el paso de un flujo (`wiring/flow-tools.ts`): solo una herramienta que solo lee, el «no» de
+      que el paso de un flujo (`wiring/flow-tools.ts`): solo una herramienta que solo lee (lo dice su conector, o la persona la
+      marcó «Solo lectura»), el «no» de
       la persona para esa herramienta manda siempre, y su respuesta es contenido de fuera, que `rows`
       pasa a filas. Sus argumentos nunca llevan una clave (`key-argument`: un nombre que parece una,
       con `looksLikeKeyName`; el conector guarda las suyas) y pueden llevar fechas que se rellenan al

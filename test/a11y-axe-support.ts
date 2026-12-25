@@ -422,6 +422,8 @@ export async function openA11y(opts: { opencodeOn?: boolean; secrets?: 'env'; tu
       connectors: [
         {
           name: 'archivos', kind: 'local', command: [process.execPath, '-e', 'process.exit(0)'],
+          // A mark of «Solo lectura» on a tool that changed since: its chip, and marking it again.
+          reads: [{ tool: 'write_file', print: 'before' }],
           global: true, mode: 'ask', tools: [
             { name: 'read_file', description: 'Leer un archivo.', readOnly: true, contract: 'axe-1' },
             { name: 'write_file', description: 'Escribir un archivo.', readOnly: false, contract: 'axe-2' },

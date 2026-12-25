@@ -73,6 +73,7 @@ export const sessionsApi = {
     enclosed: (name: string, enclosed: boolean, network?: boolean) => post<ConnectorsView>(`/api/connectors/${encodeURIComponent(name)}/enclosed`, { enclosed, ...(network === undefined ? {} : { network }) }),
     mode: (name: string, mode: 'ask' | 'all' | 'choose') => post<ConnectorsView>(`/api/connectors/${encodeURIComponent(name)}/mode`, { mode }),
     tool: (name: string, tool: string, decision: 'yes' | 'ask' | 'no') => post<ConnectorsView>(`/api/connectors/${encodeURIComponent(name)}/tool`, { tool, decision }),
+    reads: (name: string, tools: { tool: string; print: string }[], on: boolean) => post<ConnectorsView>(`/api/connectors/${encodeURIComponent(name)}/reads`, { tools, on }),
     project: (name: string, project: string, on: boolean) => post<ConnectorsView>(`/api/connectors/${encodeURIComponent(name)}/project`, { project, on }),
     approve: (b: { cwd: string; file: string; fingerprint: string }) => post<ConnectorsView>('/api/connectors/project/approve', b),
     signIn: (name: string) => post<{ url?: string; view: ConnectorsView }>(`/api/connectors/${encodeURIComponent(name)}/sign-in`, {}),

@@ -43,6 +43,8 @@ const Edit = z.object({
 const Mode = z.object({ mode: z.enum(['ask', 'all', 'choose']) }).strict();
 const Enclosed = z.object({ enclosed: z.boolean(), network: z.boolean().optional() }).strict();
 const Tool = z.object({ tool: z.string().min(1).max(200), decision: z.enum(['yes', 'ask', 'no']) }).strict();
+/** The tools as the person's screen showed them: each with the print of what it was (core/connector-reads.ts). */
+const Reads = z.object({ tools: z.array(z.object({ tool: z.string().min(1).max(200), print: z.string().max(128) }).strict()).min(1).max(200), on: z.boolean() }).strict();
 const Project = z.object({ project: z.string().min(1).max(4096), on: z.boolean() }).strict();
 const Approve = z.object({ cwd: z.string().min(1).max(4096), file: z.string().min(1).max(4096), fingerprint: z.string().min(1).max(128) }).strict();
 const Keys = z.object({ values: z.record(z.string(), z.string().max(4096)) }).strict();
@@ -53,7 +55,7 @@ const Import = z.object({
 
 const bad = (e: unknown): never => {
   const message = e instanceof Error ? e.message : String(e);
-  throw new HttpError(/no such/.test(message) ? 404 : 400, message.replace(/^connector: /, ''));
+  throw new HttpError(/no such/.test(message) ? 404 : message === 'connector: changed' ? 409 : 400, message.replace(/^connector: /, ''));
 };
 
 const CALLBACK_PATH = '/api/connectors/callback';
@@ -253,6 +255,16 @@ export function connectorRoutes(connectors: Connectors, o: ConnectorRoutesOption
       handler: async ({ res, params, body }) => {
         const b = await body(Tool);
         try { await connectors.setTool(params.name!, b.tool, b.decision); } catch (e) { bad(e); }
+        await changed();
+        sendJson(res, 200, await view(undefined, undefined));
+      },
+    },
+    {
+      // «Solo lectura» on tools whose connector does not say it: the person's click, and the only way in.
+      method: 'POST', path: '/api/connectors/:name/reads', access: 'session',
+      handler: async ({ res, params, body }) => {
+        const b = await body(Reads);
+        try { await connectors.setReadMarks(params.name!, b.tools, b.on); } catch (e) { bad(e); }
         await changed();
         sendJson(res, 200, await view(undefined, undefined));
       },

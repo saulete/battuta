@@ -68,6 +68,7 @@
 .cn-tool-full { margin-top: 6px; padding: 8px 10px; border-radius: var(--s-radius-md); background: var(--s-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cn-tool-fixed { font-size: var(--s-text-meta); font-weight: 550; }
 .cn-tool-perm-in { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cn-marks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 /* The «Permitir siempre» rules that answer a tool now, and the way to take each one back. */
 .cn-always { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .cn-key-where { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

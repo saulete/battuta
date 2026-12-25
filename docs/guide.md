@@ -2744,7 +2744,8 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   OpenCode igual), un panel lee sus fuentes nuevas (programas del proyecto, conectores, webs que solo
   lee), un flujo corre sus pasos de código, una rutina automática corre aunque su código haya
 cambiado (o la hayas movido de proyecto; su registro lo dice en la primera línea) y una herramienta de
-conector que solo lee no pregunta.
+conector que solo lee no pregunta (si lo sabes tú porque la marcaste y la pones en «Preguntar», sí
+  pregunta).
   Antes de encenderlo, lo que no es: no es una caja cerrada. Battuta lee las órdenes, no lo que hace
   un programa por dentro, así que lo que la sesión escribe y ejecuta (un script, `python -c`,
   `node -e`) puede leer y enviar todo lo que puedes tú sin preguntar, y una lectura de la web puede
@@ -2804,7 +2805,13 @@ conector que solo lee no pregunta.
   permisos, dónde está encendido y, si es local, «Encerrada» y lo que cubre este sistema. La fila de
   una herramienta dice si algún proyecto la tiene permitida siempre («Preguntar · permitido siempre en
   Ventas») y la quita allí mismo, con «Deshacer»; Ajustes › Permisos las nombra en palabras (el
-  conector y lo que hace la herramienta). Lo que
+  conector y lo que hace la herramienta). Si un conector no dice que una herramienta solo lee,
+  Battuta pregunta en cada uso; si tú sabes que no cambia nada, **Marcar como solo lectura** en su fila
+  (o «Marcar las N…» para todas) hace que deje de preguntar y que tus paneles puedan leer de ella. Solo
+  puedes ponerla tú, nunca una sesión. Battuta no puede comprobarlo: una mal marcada escribiría sin
+  preguntar, así que las que su conector dice que escriben no se pueden marcar. Si pones una marcada en
+  «Preguntar» o en «No», eso gana siempre. Si el conector cambia la herramienta, la marca deja de
+  valer y vuelve a preguntar; al marcarla otra vez, Battuta te dice que ha cambiado. Lo que
   necesita algo de ti va primero, dicho en palabras y con su salida: «Necesita que entres» con
   «Entrar», «Falta la clave» con «Poner la clave», «No responde» o «Falta su programa» con
   «Reintentar»; el texto técnico del error queda plegado en «Detalle técnico». Un servicio traído de otro
@@ -2819,7 +2826,7 @@ conector que solo lee no pregunta.
   no se puede recuperar; sus permisos y sus reglas; sus proyectos—, ofrece «Apagar en todos los
   proyectos» (no borra nada) y se deshace unos segundos: vuelven su definición, sus permisos, sus
   proyectos y sus reglas, no la clave. En la página de cada proyecto, su interruptor decide si
-  se ofrece en esa carpeta. Sin las herramientas de desarrollo no hay órdenes ni direcciones; entrar
+  se ofrece en esa carpeta; si una sesión necesita uno apagado, te dice que lo tienes y dónde encenderlo. Sin las herramientas de desarrollo no hay órdenes ni direcciones; entrar
   con la cuenta y poner una clave son para todos. Apagar el módulo quita la pantalla y las
   herramientas de las sesiones; lo guardado se queda.
 - **Dónde se guardan las claves:** en el llavero de macOS, cifradas con la protección de datos de

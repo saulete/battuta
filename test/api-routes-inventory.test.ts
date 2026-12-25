@@ -231,6 +231,7 @@ const ROUTES = [
   'POST /api/connectors/:name/mode session',
   'POST /api/connectors/:name/probe session',
   'POST /api/connectors/:name/project session',
+  'POST /api/connectors/:name/reads session',
   'POST /api/connectors/:name/remove session',
   'POST /api/connectors/:name/sign-in session',
   'POST /api/connectors/:name/sign-out session',

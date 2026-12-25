@@ -748,6 +748,25 @@
         "body": "No arrancó. Vuelve a intentarlo; si sigue igual, mira los detalles."
       }
     },
+    "marks": {
+      "one": "Este conector no dice si «{tool}» solo lee, y por eso Battuta pregunta cada vez. Si sabes que no cambia nada, márcala en la tabla: dejará de preguntar y los paneles podrán leer de ella.",
+      "many": "Este conector no dice si {n} de sus herramientas solo leen, y por eso Battuta pregunta cada vez. Si sabes que no cambian nada, márcalas: dejarán de preguntar y los paneles podrán leer de ellas.",
+      "all": "Marcar las {n} como solo lectura",
+      "mark": "Marcar como solo lectura",
+      "unmark": "Quitar marca",
+      "yours": "Solo lectura · marcada por ti",
+      "changed": "Cambió desde que la marcaste",
+      "askOne": "¿Marcar «{tool}» como solo lectura?",
+      "askMany": "¿Marcar {n} herramientas como solo lectura?",
+      "bodyOne": "Las sesiones y las rutinas la usarán sin preguntarte, y los paneles podrán leer de ella. Battuta no puede comprobarlo: si en realidad cambia algo, lo hará sin preguntar.\n\nSi el conector cambia la herramienta, la marca deja de valer y vuelve a preguntar.",
+      "bodyMany": "{list}.\n\nLas sesiones y las rutinas las usarán sin preguntarte, y los paneles podrán leer de ellas. Battuta no puede comprobarlo: si alguna cambia algo en realidad, lo hará sin preguntar.\n\nSi el conector cambia una herramienta, su marca deja de valer y vuelve a preguntar.",
+      "changedOne": "Ya la marcaste antes y el conector la ha cambiado desde entonces: mira qué hace ahora.",
+      "changedMany": "Marcadas antes por ti y cambiadas desde entonces por el conector: {list}. Mira qué hacen ahora antes de marcarlas.",
+      "yes": "Marcar",
+      "done": "Marca puesta.",
+      "removed": "Marca quitada.",
+      "stale": "El conector ha cambiado esa herramienta. Mira qué hace ahora antes de marcarla."
+    },
     "toolReadOnly": "Solo lectura",
     "toolMore": "Ver todo",
     "toolLess": "Ver menos",
