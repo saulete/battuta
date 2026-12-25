@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { chmod, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createApp } from '../src/wiring.ts';
 import type { Engine, EngineCallbacks, LaunchOptions, SessionHandle } from '../src/engine/engine.ts';
@@ -64,7 +64,10 @@ test('a provider only OpenCode serves goes through the OpenCode session; busy is
   await writeFile(join(home, 'assistant-settings.json'), JSON.stringify({ version: 1, opencode: { on: true, freeModels: false } }));
   await writeFile(join(home, 'providers.json'), JSON.stringify({
     version: 1,
-    providers: [{ id: 'google-1', preset: 'google', name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com', models: [] }],
+    providers: [
+      { id: 'google-1', preset: 'google', name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com', models: [] },
+      { id: 'opencode-go', preset: 'opencode-go', name: 'OpenCode Go', baseUrl: 'http://127.0.0.1:1', models: [] },
+    ],
   }));
   await writeFile(join(home, 'settings.json'), JSON.stringify({ version: 1, defaults: { model: 'google-1/gemini' } }));
   const engine = new SealedEngine();
@@ -72,7 +75,7 @@ test('a provider only OpenCode serves goes through the OpenCode session; busy is
     env: { HOME: join(dir, 'user'), BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(dir, 'claude'), PATH: process.env.PATH },
     port: 0, webRoot: dir, engine, secrets: {
       ...secrets,
-      get: async (name) => name === 'provider.google-1' ? 'sk-google' : null,
+      get: async (name) => name === 'provider.google-1' ? 'sk-google' : name === 'provider.opencode-go' ? 'sk-go' : null,
     },
     opencodeEngine: engine,
     opencodeDownload: { release: opencodeRelease, platform: 'test-os', fetch: async () => { throw new Error('not downloaded'); } },
@@ -88,6 +91,11 @@ test('a provider only OpenCode serves goes through the OpenCode session; busy is
     assert.equal(first?.costSource, 'none', 'a charging provider with a 0 through OpenCode has no known price');
     assert.equal(engine.opts[0]?.model, 'google/gemini');
     assert.equal(engine.opts[0]?.service?.maxTurns, 1);
+
+    // The app gives the question its providers' flat rates: even a call that fails is «plan».
+    await assert.rejects(app.shortQuestions.ask('Hola', { model: 'opencode-go/deepseek', instructions: 'Clasifica.', shape: { kind: 'choice', options: ['yes', 'no'] }, budget: { caller: 'flat', maxTokens: 10_000 } }));
+    const lines = (await readFile(join(home, 'usage.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as { caller?: string; costSource?: string });
+    assert.equal(lines.find((l) => l.caller === 'flat')?.costSource, 'plan');
 
     engine.fail = true;
     await assert.rejects(app.shortQuestions.ask('Hola', { instructions: 'Clasifica.', shape: { kind: 'choice', options: ['yes', 'no'] }, budget: { caller: 'mail', maxTokens: 10_000 } }), (e: unknown) => (e as { code?: string }).code === 'busy');

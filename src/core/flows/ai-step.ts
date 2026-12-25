@@ -72,12 +72,12 @@ const failed = (code: AiStepCode, error: string, usage: StepUsage | null = null)
   ok: false, code, error, usage, ...(DEFERRED.has(code) ? { defer: true as const } : {}),
 });
 
-/** What a short question cost; `null` when the provider did not say. */
+/** What a short question cost: 0 on a flat rate, `null` when its price is not known. */
 function usageOf(model: string, r: Pick<ShortResult, 'usage' | 'costUsd' | 'costSource'>): StepUsage {
   const u = r.usage;
   return {
     model,
-    costUsd: r.costSource === 'none' || r.costUsd === null ? null : r.costUsd,
+    costUsd: r.costSource === 'plan' ? 0 : r.costSource === 'none' ? null : r.costUsd,
     tokens: u ? u.inputTokens + u.outputTokens + u.cacheReadTokens + u.cacheCreationTokens : null,
   };
 }

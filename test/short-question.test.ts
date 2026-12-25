@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ShortQuestions, ShortQuestionError, THINKING_ROOM, parseChoice, shortQuestionText, type ShortQuestionDeps, type ShortRoute, type ShortUsage, type RawShortAnswer } from '../src/core/short-question.ts';
 import { Usage } from '../src/core/usage.ts';
+import type { QuestionEnd } from '../src/core/tracing/questions.ts';
 import { ProviderError } from '../src/core/providers/index.ts';
 import { makeT } from '../src/shared/i18n/t.ts';
 import { tempDir } from './helpers.ts';
@@ -372,4 +375,65 @@ test('a text answer is one text: a batch of them is bad input, and nothing goes 
     instructions: 'Write a reply.', shape: { kind: 'text', maxChars: 100 }, budget: { caller: 'mail', maxTokens: 10_000 }, model: 'p/m',
   }), (e: unknown) => e instanceof ShortQuestionError && e.code === 'bad-input');
   assert.equal(x.calls.length, 0);
+});
+
+/** The real Uso and a recording tracer behind a question whose provider charges as `raw` says. */
+async function charged(route: ShortRoute, raw: () => Promise<Pick<RawShortAnswer, 'costUsd' | 'costSource'>>, over: Partial<ShortQuestionDeps> = {}) {
+  const t = await tempDir();
+  const spans: QuestionEnd[] = [];
+  try {
+    const usage = new Usage(t.dir, () => 1_000_000_000);
+    await usage.load();
+    const reply = async (_r: ShortRoute, req: { user: string }): Promise<RawShortAnswer> => ({ ...answer(req.user), ...await raw() });
+    const q = new ShortQuestions({ resolve: () => route, direct: reply, sealed: reply, usage, now: () => 1_000_000_000, trace: () => ({ end: (e) => { spans.push(e); } }), ...over });
+    const r = await q.ask('x', options()).then((ok) => ok, () => null);
+    const line = JSON.parse((await readFile(join(t.dir, 'usage.jsonl'), 'utf8')).trim()) as { costUsd: number | null; costSource: string };
+    return { r, line: [line.costSource, line.costUsd], span: [spans[0]!.costSource, spans[0]!.costUsd], totals: usage.view('today', { tokens: 0, sessions: 0 }).totals };
+  } finally { await t.cleanup(); }
+}
+
+test('a flat-rate provider charges nothing per question: «plan» without a figure, in Uso and in its trace', async () => {
+  const flatRate = (p: string) => p === 'opencode-go';
+  // A list price that is not paid (a sealed session), and the direct route's own 0.
+  for (const [assistant, costUsd, costSource] of [['opencode', 0.02, 'provider'], ['direct', 0, 'plan']] as const) {
+    const x = await charged({ assistant, provider: 'opencode-go', model: 'deepseek' }, async () => ({ costUsd, costSource }), { flatRate });
+    assert.deepEqual([x.r?.costSource, x.r?.costUsd], ['plan', null], assistant);
+    assert.deepEqual(x.line, ['plan', null], assistant);
+    assert.deepEqual(x.span, ['plan', null], assistant);
+    assert.deepEqual([x.totals.costUsd, x.totals.plan, x.totals.unpriced, x.totals.tokens], [0, 1, 0, 5], assistant);
+  }
+});
+
+test('a failed question of a flat-rate provider is «plan» too, never «no price known»', async () => {
+  const fail = async () => { throw new ProviderError('unreachable'); };
+  const go: ShortRoute = { assistant: 'direct', provider: 'opencode-go', model: 'deepseek' };
+  const x = await charged(go, fail, { flatRate: () => true });
+  assert.equal(x.r, null);
+  assert.deepEqual([x.line, x.span], [['plan', null], ['plan', null]]);
+  assert.deepEqual([x.totals.plan, x.totals.unpriced], [1, 0]);
+  assert.deepEqual((await charged(go, fail)).line, ['none', null], 'without a flat rate, its price is not known');
+});
+
+test('a 0 that is no known price leaves no figure in Uso nor in its trace; a local provider\'s 0 is a price', async () => {
+  const google: ShortRoute = { assistant: 'opencode', provider: 'google', model: 'google/gemini' };
+  const zero = async () => ({ costUsd: 0, costSource: 'provider' as const });
+  const x = await charged(google, zero);
+  assert.deepEqual([x.r?.costSource, x.r?.costUsd], ['none', null]);
+  assert.deepEqual([x.line, x.span], [['none', null], ['none', null]]);
+  assert.equal(x.totals.unpriced, 1);
+  assert.deepEqual((await charged(google, zero, { localProvider: () => true })).line, ['provider', 0]);
+});
+
+test('a real cost keeps its figure in Uso and in its trace, whoever answered', async () => {
+  const flatRate = (p: string) => p === 'opencode-go';
+  for (const [route, costSource] of [
+    [{ assistant: 'direct', provider: 'openrouter', model: 'm' }, 'provider'],
+    [{ assistant: 'opencode', provider: 'google', model: 'google/gemini' }, 'provider'],
+    [{ assistant: 'claude-code', provider: 'claude', model: 'opus' }, 'claude'],
+  ] as const) {
+    const x = await charged(route, async () => ({ costUsd: 0.02, costSource }), { flatRate });
+    assert.deepEqual([x.r?.costSource, x.r?.costUsd], [costSource, 0.02], route.provider);
+    assert.deepEqual([x.line, x.span], [[costSource, 0.02], [costSource, 0.02]], route.provider);
+    assert.deepEqual([x.totals.costUsd, x.totals.plan, x.totals.unpriced], [0.02, 0, 0], route.provider);
+  }
 });

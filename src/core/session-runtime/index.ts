@@ -4,7 +4,7 @@
  */
 export { SessionError, type AskAnswer, type PeerNow, type SendResult, type SendOpts, type RegistryView, type SessionTrash, type SessionManagerDeps } from './deps.ts';
 export { blank, withTimeout, modelOf, storedRef, normalizeModel, turnPending, working, inFlight, apply, touch, logReady, publishSummary, relaunchIfQuiet, type SessionIo } from './core.ts';
-export { turnCost, tokensOf, type CostSource, type TurnCost, type TurnCostInput } from './turn-cost.ts';
+export { turnCost, charged, tokensOf, type ChargeRules, type CostSource, type TurnCost, type TurnCostInput } from './turn-cost.ts';
 export type { Live, Queued, Pending, ConnectorDecision, ContextHold } from './live.ts';
 export { turnResult, type TurnEndIo } from './turn-end.ts';
 export { flushAfter, queueInArrival, keepsItsHold, unholdOutside, wakeQueue, unholdRestart, releaseRestart, releaseCap, unholdLimit, releaseLimit, releasePersonLimit, waitsInPlace, type QueueIo } from './queue.ts';
