@@ -159,6 +159,12 @@ export interface CloudFolderView { kind: 'dropbox' | 'google-drive' | 'icloud' |
 /** Restaurar una copia: counts only, never content, never the password. */
 export type RestoreProblemCode = 'not-a-copy' | 'newer' | 'wrong-password' | 'damaged' | 'unsafe' | 'no-room' | 'not-found' | 'failed';
 
+/**
+ * A connection that needs its key again after a restore. `why`: the copy brings it with another
+ * destination, or it was not in this Battuta. `scope`: its key's name in the store, never its value.
+ */
+export interface KeyAgainView { scope: string; kind: 'provider' | 'mail' | 'connector' | 'tracing' | 'page'; name: string; why: 'changed' | 'new' }
+
 export interface RestoreSummaryView {
   copyAt: number;
   battutaVersion: string;
@@ -167,8 +173,9 @@ export interface RestoreSummaryView {
   now: { projects: number; sessions: number; routines: number; deliverables: number };
   conversations: { total: number; toWrite: number; existing: number; noProject: number };
   notIncluded: string[];
+  keys: KeyAgainView[];
 }
-export interface RestoreDoneView { at: number; copyAt: number; conversations: { written: number; existing: number; noProject: number; failed?: number } }
+export interface RestoreDoneView { at: number; copyAt: number; keys: KeyAgainView[]; conversations: { written: number; existing: number; noProject: number; failed?: number } }
 
 export type RestoreView =
   | { phase: 'idle'; done: RestoreDoneView | null }

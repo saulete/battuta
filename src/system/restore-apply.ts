@@ -6,6 +6,9 @@ import { writeJsonAtomic } from './store.ts';
 import type { Manifest } from './backup-write.ts';
 import { appFolderName, decideOpencode, decideTop, isKeysFile } from '../shared/backup-rules.ts';
 import { claudeSlug } from './backup-read.ts';
+import { holdKeys } from './held-keys.ts';
+import type { KeyAgainView } from '../shared/api.ts';
+import type { KeyFiles, KeyRules } from '../core/key-destinations.ts';
 
 /**
  * Applying a restore at start, before anything reads the data folder (spec 4 «Copias de
@@ -16,9 +19,11 @@ import { claudeSlug } from './backup-read.ts';
  *    (`trash/restore-<date>/`, kept as long as the trash keeps things);
  * 2. each part in turn: what is there now goes aside, then the restored one takes its place, each
  *    step written down. A start cut in the middle finishes the change on the next start, never half;
- * 3. the person's Claude Code conversations are written into Claude Code's folder only where none
+ * 3. the saved keys whose connection came back with another destination are held until they are typed
+ *    again: none is deleted, and a restore that is undone holds none;
+ * 4. the person's Claude Code conversations are written into Claude Code's folder only where none
  *    is there (never over one), and only for a project still at its path;
- * 4. the result is written for Ajustes, and the staging, the pending note and the journal go.
+ * 5. the result is written for Ajustes, and the staging, the pending note and the journal go.
  *
  * What the copy does not hold stays where it is: keys, the token, programs, logs.
  */
@@ -45,6 +50,8 @@ const JournalSchema = z.object({
   conversations: z.boolean().default(false),
   /** OpenCode parts whose own files (its logins, its log, its plugins) came back from aside. */
   kept: z.array(z.string()).default([]),
+  /** The keys left without a known destination are held (held-keys.ts). */
+  held: z.boolean().default(false),
   /** The undo failed too: never tried again, and what went aside is never purged. */
   failed: z.boolean().default(false),
   at: z.number(),
@@ -57,6 +64,8 @@ export interface RestoreResult {
   /** The copy's date. */
   copyAt: number;
   aside: string;
+  /** The connections that need their key again. */
+  keys: KeyAgainView[];
   conversations: { written: number; existing: number; noProject: number; failed: number };
 }
 
@@ -97,7 +106,7 @@ async function readJsonOr<T>(file: string, schema: z.ZodType<T>): Promise<T | nu
  * Applies a pending restore, or finishes one a stop cut short. Null when there is none. A broken
  * pending note or staging is set aside without touching anything and said in the log.
  */
-export async function applyPendingRestore(o: { dataHome: string; claudeHome: string; withSettings: boolean; now?: () => number; log?: (m: string) => void; /** A project folder Battuta may look at (never a forbidden place). */ mayWrite?: (projectPath: string) => Promise<boolean> }): Promise<RestoreResult | null> {
+export async function applyPendingRestore(o: { dataHome: string; claudeHome: string; withSettings: boolean; keyRules: KeyRules; now?: () => number; log?: (m: string) => void; /** A project folder Battuta may look at (never a forbidden place). */ mayWrite?: (projectPath: string) => Promise<boolean> }): Promise<RestoreResult | null> {
   const now = o.now ?? Date.now;
   const log = o.log ?? ((m: string) => console.log(m));
   const pendingFile = join(o.dataHome, PENDING_FILE);
@@ -115,18 +124,32 @@ export async function applyPendingRestore(o: { dataHome: string; claudeHome: str
     const at = now();
     // The apps' folders the copy names (checked when it was staged): taken back, installed now or not.
     const named = (await readJsonOr(join(o.dataHome, STAGING_DIR, pending.id, 'manifest.json'), CopyApps))?.apps ?? [];
-    journal = { version: 1, id: pending.id, aside: `trash/restore-${stamp(at)}`, parts: await partsOf(stagedData, o.withSettings, new Set(named.filter(appFolderName))), moved: [], placed: [], conversations: false, kept: [], failed: false, at };
+    journal = { version: 1, id: pending.id, aside: `trash/restore-${stamp(at)}`, parts: await partsOf(stagedData, o.withSettings, new Set(named.filter(appFolderName))), moved: [], placed: [], conversations: false, kept: [], held: false, failed: false, at };
     await writeJsonAtomic(journalFile, journal);
   }
   const j: Journal = journal;
-  if (j.failed) {
-    log(`restore: an earlier restore could not be applied nor undone; what was there is in ${j.aside}`);
-    return null;
-  }
   const staged = join(o.dataHome, STAGING_DIR, j.id);
   const save = () => writeJsonAtomic(journalFile, j);
+  /** Once per restore: a key typed again after it is never held by a start that repeats it. */
+  const hold = async (): Promise<KeyAgainView[]> => {
+    const moved = await movedByRestore(o.dataHome, j, staged, o.keyRules);
+    if (!j.held) {
+      await holdKeys(o.dataHome, moved.scopes);
+      j.held = true;
+      await save().catch(() => {});
+    }
+    return moved.again;
+  };
+  if (j.failed) {
+    log(`restore: an earlier restore could not be applied nor undone; what was there is in ${j.aside}`);
+    await hold();
+    return null;
+  }
+  let keys: KeyAgainView[];
   try {
     await applyParts(o.dataHome, j, staged, save);
+    // Last, and a list that cannot be written undoes the restore: no key is ever free with its connection changed.
+    keys = await hold();
   } catch (e) {
     // Not a cut but a refusal of the disk (permissions, a full disk): undone, never left half.
     log(`restore: could not apply (${e instanceof Error ? e.message : String(e)}); undoing it`);
@@ -135,6 +158,7 @@ export async function applyPendingRestore(o: { dataHome: string; claudeHome: str
       log(`restore: could not undo everything: ${u instanceof Error ? u.message : String(u)}; what was there is in ${j.aside}`);
       j.failed = true;
       await save().catch(() => {});
+      await hold();
       return null;
     }
     await rm(join(o.dataHome, STAGING_DIR), { recursive: true, force: true }).catch(() => {});
@@ -153,7 +177,7 @@ export async function applyPendingRestore(o: { dataHome: string; claudeHome: str
     await save().catch(() => {});
   }
   const copyAt = await readFile(join(staged, 'battuta-copia.json'), 'utf8').then((t) => (JSON.parse(t) as { createdAt?: number }).createdAt ?? 0, () => 0);
-  const result: RestoreResult = { version: 1, at: now(), copyAt, aside: j.aside, conversations };
+  const result: RestoreResult = { version: 1, at: now(), copyAt, aside: j.aside, keys, conversations };
   await writeJsonAtomic(join(o.dataHome, RESULT_FILE), result);
   await rm(join(o.dataHome, STAGING_DIR), { recursive: true, force: true });
   await rm(pendingFile, { force: true });
@@ -161,6 +185,33 @@ export async function applyPendingRestore(o: { dataHome: string; claudeHome: str
   log(`restore: applied; what was there is in ${j.aside}; ${conversations.written} Claude Code conversations written, ${conversations.existing} already there, ${conversations.noProject} of projects not at their path`);
   return result;
 }
+
+/**
+ * What `keyRules` say of this restore, from the files as they were and as they are after it, wherever
+ * a cut or an undo left each one: also of a restore an earlier version began.
+ */
+async function movedByRestore(dataHome: string, j: Journal, staged: string, rules: KeyRules) {
+  const before: KeyFiles = {};
+  const after: KeyFiles = {};
+  for (const f of rules.files) {
+    const here = join(dataHome, f);
+    before[f] = after[f] = await textOf(here);
+    const part = partNamed(j.parts, f);
+    if (!part) continue;
+    const from = await textOf(join(staged, 'data', part));
+    // In place with nothing aside: there was none.
+    before[f] = await textOf(join(dataHome, ...j.aside.split('/'), part)) ?? (from === null ? null : before[f]);
+    after[f] = from ?? after[f];
+  }
+  return rules.moved(before, after);
+}
+/** The part that takes a file's place, by any spelling: a disk that folds case takes `Mail.json` for `mail.json`. */
+export function partNamed(parts: readonly string[], file: string): string | undefined {
+  const fold = (s: string) => s.toLowerCase().toUpperCase();
+  return parts.find((p) => fold(p) === fold(file));
+}
+/** Null when it is not there; one that is there and cannot be read is text no rule understands. */
+const textOf = (file: string): Promise<string | null> => readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' ? null : ''));
 
 /** Each part in turn: what is there goes aside, then the restored one takes its place, each step written down. */
 async function applyParts(dataHome: string, j: Journal, staged: string, save: () => Promise<void>): Promise<void> {
@@ -299,6 +350,12 @@ async function writeConversations(staged: string, claudeHome: string, mayWrite?:
   return out;
 }
 
+/** A restore stopped before it could hold the keys whose connection it changed: nobody knows which are safe to use. */
+export async function restoreUnsettled(dataHome: string): Promise<boolean> {
+  const j = await readJsonOr(join(dataHome, JOURNAL_FILE), JournalSchema);
+  return j !== null && !j.held;
+}
+
 /** The note the next start applies: the staging `id`, checked whole already. */
 export async function writePendingRestore(dataHome: string, id: string, now = Date.now()): Promise<void> {
   await writeJsonAtomic(join(dataHome, PENDING_FILE), { version: 1, id: PendingSchema.shape.id.parse(id), at: now });
@@ -318,6 +375,7 @@ export async function dropStaging(dataHome: string): Promise<void> {
 
 const ResultSchema = z.object({
   version: z.literal(1), at: z.number(), copyAt: z.number(), aside: z.string(),
+  keys: z.array(z.object({ scope: z.string(), kind: z.enum(['provider', 'mail', 'connector', 'tracing', 'page']), name: z.string(), why: z.enum(['changed', 'new']) })).default([]),
   conversations: z.object({ written: z.number(), existing: z.number(), noProject: z.number(), failed: z.number().default(0) }),
 });
 /** The last restore applied, until the person has seen it. */

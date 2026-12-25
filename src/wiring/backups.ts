@@ -12,8 +12,10 @@ import { dropStaging, writePendingRestore, dropPendingRestore, readRestoreResult
 import { Backups } from '../core/backups.ts';
 import { BackupConfigSchema, defaultBackupConfig, PASSWORD_SECRET } from '../core/backups.ts';
 import { Restore } from '../core/restore.ts';
+import { KEY_RULES } from '../core/key-destinations.ts';
 import { randomUUID } from 'node:crypto';
 import pkg from '../../package.json' with { type: 'json' };
+import type { KeyAgainView } from '../shared/api.ts';
 import type { Paths } from '../system/paths.ts';
 import type { SessionManager } from '../core/sessions.ts';
 import type { Deliverables } from '../core/deliverables.ts';
@@ -88,6 +90,8 @@ export async function createBackups(d: BackupsDeps) {
     if (!real || await forbiddenPlace(real, await forbiddenRoots(d.forbidden))) return null;
     return real;
   };
+  /** Without the ones a variable gives: they go on working, and typing one here would change nothing. */
+  const again = (keys: KeyAgainView[]) => keys.filter((k) => !d.secrets.variableHint?.(k.scope));
   const restore = new Restore({
     locate: async (name, folder) => {
       const dir = folder === undefined ? backups.folder() : await otherCopiesFolder(folder);
@@ -96,13 +100,14 @@ export async function createBackups(d: BackupsDeps) {
     },
     stage: async (file, password, id, signal) => {
       const staged = await stageBackup({ file, password, staging: join(d.paths.battutaHome, STAGING_DIR, id), version: pkg.version, signal });
-      return summarizeStaged(staged, { dataHome: d.paths.battutaHome, claudeHome: d.paths.claudeHome, mayLook: async (p) => !(await forbiddenPlace(p, await forbiddenRoots(d.forbidden))) });
+      const summary = await summarizeStaged(staged, { dataHome: d.paths.battutaHome, claudeHome: d.paths.claudeHome, withSettings: d.paths.battutaHome === d.serverHome, keyRules: KEY_RULES, mayLook: async (p) => !(await forbiddenPlace(p, await forbiddenRoots(d.forbidden))) });
+      return { ...summary, keys: again(summary.keys) };
     },
     dropStaging: () => dropStaging(d.paths.battutaHome),
     writePending: (id) => writePendingRestore(d.paths.battutaHome, id),
     dropPending: () => dropPendingRestore(d.paths.battutaHome),
     newId: () => randomUUID().replace(/-/g, '').slice(0, 16),
-    done: async () => { const r = await readRestoreResult(d.paths.battutaHome); return r ? { at: r.at, copyAt: r.copyAt, conversations: r.conversations } : null; },
+    done: async () => { const r = await readRestoreResult(d.paths.battutaHome); return r ? { at: r.at, copyAt: r.copyAt, keys: again(r.keys), conversations: r.conversations } : null; },
     publish: (v) => d.hub.publish('restore', v),
     log: (m) => console.log(m),
   });

@@ -1719,7 +1719,8 @@ conversaciones de Claude Code de sus sesiones. Se configura en Ajustes › Datos
   - las claves y credenciales: el fichero cifrado de claves guardadas (`secrets.enc.json`), el que
     se apartó por estar dañado (`secrets.enc.corrupt-*.json`) y su candado, `secrets.key`,
     `.secrets.key.*`, `secrets.dpapi`, `token`, `passkeys.json`, `password.json` (y su copia
-    `password.json.broken-*`), `calendar-token.json` y `backup.password`, y los
+    `password.json.broken-*`), `calendar-token.json` y `backup.password`, la lista de claves que
+    esperan a que se escriban otra vez (`keys-held.json`), y los
     inicios de sesión que OpenCode guarda en claro (`auth.json`, `mcp-auth.json`) y el registro de su
     servicio de fondo, con su contraseña (`service.json`, `service-<versión>.json`);
   - lo que Battuta rehace sola: índices, `run`, `tmp`, `generated`, `docs-git`;
@@ -1785,8 +1786,9 @@ conversaciones de Claude Code de sus sesiones. Se configura en Ajustes › Datos
   2. **Resumen:** de cuándo es y de qué versión, qué trae y qué hay ahora (proyectos, sesiones,
      rutinas, entregables), cuántas conversaciones de Claude Code se recuperan, cuántas ya están y
      cuántas son de proyectos que no siguen en su ruta. Solo recuentos, nunca contenido. Dice también
-     que las claves guardadas no van en la copia: las de esta Battuta se quedan como están y en una
-     nueva hay que escribirlas otra vez, aunque tenga la misma clave maestra. Se repite al terminar.
+     que las claves guardadas no van en la copia y en una Battuta nueva hay que escribirlas otra vez,
+     aunque tenga la misma clave maestra, y nombra las conexiones que se quedarán sin clave y por qué
+     (la copia cambia su destino, o no estaban aquí). Se repite al terminar.
   3. **Confirmar** deja `restore-pending.json` y la página reinicia Battuta con el reinicio
      preparado (relanzar en el escritorio, reiniciar en un servidor). Donde no hay reinicio
      automático, la persona cierra y abre Battuta. Hasta entonces se puede cancelar.
@@ -1802,6 +1804,20 @@ conversaciones de Claude Code de sus sesiones. Se configura en Ajustes › Datos
      - lo que la copia no lleva se queda: las claves guardadas (en fichero o en el llavero), `token`,
        programas, registros, `settings.json` en un servidor, el registro de la papelera y, dentro de
        las carpetas de OpenCode, sus inicios de sesión, su registro y sus plugins;
+     - **una clave guardada solo va adonde iba.** Las conexiones vuelven de la copia y las claves no, así
+       que se compara el destino de cada una antes y después: de un proveedor, su origen; de una cuenta
+       de correo, su usuario, IMAP, SMTP (servidor, puerto y cifrado) y su aplicación de Microsoft; de
+       un conector, su definición entera (dirección, u orden con sus argumentos, variables,
+       cabeceras, versión y huella) y su encierro; de Trazas, su dirección; de un programa de una
+       página, los programas aprobados con esa clave. Si cambia, si no estaba aquí, si deja de estar o
+       si no se puede saber, la clave se queda en su almacén pero **retenida**: `keys-held.json` apunta
+       su nombre y la única puerta por la que se leen todas (`system/held-keys.ts`, sobre el fichero, el
+       llavero o el que sea) responde que no hay. Así cada pieza dice lo que ya sabía decir, que falta
+       la clave, y escribirla otra vez la suelta. La lista se escribe con las partes ya en su sitio y
+       antes de que nada las lea; si no se puede escribir, la restauración se deshace, y deshecha no
+       retiene ninguna. Vale igual para una que empezó una versión anterior. No se retienen la clave de
+       Claude (su dirección no viene de la copia), la contraseña de las copias (no se envía), la de una
+       página web (su nombre lleva su dirección) si ya estaba, ni las de variables `BATTUTA_SECRET_*`;
      - las conversaciones de Claude Code se escriben como dice la regla de `~/.claude`, nunca para
        un proyecto en un sitio prohibido; una que no se puede escribir se cuenta y no para nada.
 

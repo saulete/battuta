@@ -51,13 +51,13 @@ async function server(base: string) {
     /** What each place says of its key. */
     keys: async () => {
       // What Estado does when it opens: each provider checked with the key there really is.
-      const { providers } = JSON.parse(await post('/api/provider-checks', { force: true }, 200)) as { providers: { id: string; health: { state: string } }[] };
+      const { providers } = JSON.parse(await post('/api/provider-checks', { force: true }, 200)) as { providers: { id: string; keyHint: string | null; health: { state: string } }[] };
       const { accounts } = await get<{ accounts: { address: string; password: string }[] }>('/api/mail/settings');
       const { connectors } = await get<{ connectors: { name: string; keys?: { field: string; set: boolean }[] }[] }>('/api/connectors');
       const { checks } = await get<{ checks: { id: string; ok: boolean; detail?: string }[] }>('/api/state');
       const secrets = checks.find((c) => c.id === 'secrets');
       return {
-        provider: providers.filter((p) => p.id === 'ollama-cloud').map((p) => p.health.state),
+        provider: providers.filter((p) => p.id === 'ollama-cloud').flatMap((p) => [p.health.state, p.keyHint]),
         mail: accounts.map((a) => [a.address, a.password]),
         connector: connectors.filter((c) => c.name === 'prueba').map((c) => c.keys?.map((k) => k.set)),
         copies: (await get<{ passwordSaved: boolean }>('/api/backup')).passwordSaved,
@@ -101,7 +101,7 @@ test('restored on a new server, everything but the keys, and each place says its
     await s.restore(copy!.name);
     s = await server(two);
     assert.deepEqual(await s.keys(), {
-      provider: ['no-key'], mail: [['ana@example.invalid', 'missing']], connector: [[false]], copies: false, store: [true, 'file-variable'],
+      provider: ['no-key', null], mail: [['ana@example.invalid', 'missing']], connector: [[false]], copies: false, store: [true, 'file-variable'],
     });
   } finally { await s.app.close().catch(() => {}); await cleanup(); }
 });

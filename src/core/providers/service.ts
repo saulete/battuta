@@ -210,6 +210,8 @@ export class Providers {
 
   async load(): Promise<void> {
     this.list = (await readJson(this.file, FileSchema, () => ({ version: 1 as const, providers: [] }))).providers;
+    // One brought by a copy says the end of a key that is not here, or that waits to be typed again.
+    for (const p of this.list) if (this.d.secrets.held?.(secretName(p.id))) { delete p.keyHint; delete p.keyOrigin; }
     // A key given by the environment (BATTUTA_SECRET_…, containers) also counts as saved.
     await Promise.all(this.list.filter((p) => !p.keyHint).map(async (p) => { const k = await this.key(p); if (k) p.keyHint = keyHint(k); }));
   }

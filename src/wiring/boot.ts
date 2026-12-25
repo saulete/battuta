@@ -15,6 +15,7 @@ import { appForbidden } from '../system/files.ts';
 import { notifyNative } from '../system/notify.ts';
 import { singleUserTenancy } from '../system/single-user.ts';
 import type { InstallKind } from '../shared/api.ts';
+import { KEY_RULES } from '../core/key-destinations.ts';
 import type { Principal, Tenancy } from '../core/tenancy.ts';
 import pkg from '../../package.json' with { type: 'json' };
 import type { AppOptions } from '../wiring.ts';
@@ -140,7 +141,7 @@ export async function bootApp(opts: AppOptions = {}): Promise<Boot> {
   // A restore confirmed before this start: applied before anything reads the person's data,
   // or finished if a stop cut it short. What was there goes to `trash/restore-<date>/`.
   const restored = await applyPendingRestore({
-    dataHome: paths.battutaHome, claudeHome: paths.claudeHome, withSettings: paths.battutaHome === serverHome,
+    dataHome: paths.battutaHome, claudeHome: paths.claudeHome, withSettings: paths.battutaHome === serverHome, keyRules: KEY_RULES,
     mayWrite: async (p) => !(await forbiddenPlace(p, appForbidden({ home: paths.userHome, claudeHome: paths.claudeHome, battutaHome: paths.battutaHome, serverHome, env }))),
   })
     .catch((e: unknown) => { console.error('restore: could not apply:', e instanceof Error ? e.message : e); return null; });

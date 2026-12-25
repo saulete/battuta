@@ -10,6 +10,7 @@ import { applyPendingRestore, JOURNAL_FILE, PENDING_FILE, STAGING_DIR } from '..
 import { createSecrets, type Runner } from '../src/system/secrets.ts';
 import { SecretsFile, SECRETS_FILE } from '../src/system/secrets-file.ts';
 import { localConversationReader } from '../src/system/local-reader.ts';
+import { KEY_RULES } from '../src/core/key-destinations.ts';
 import { tempDir } from './helpers.ts';
 
 /**
@@ -50,7 +51,7 @@ async function confirm(s: Battuta, file: string): Promise<StagedCopy> {
   await writeFile(join(s.data, PENDING_FILE), JSON.stringify({ version: 1, id: ID, at: Date.now() }));
   return staged;
 }
-const start = (s: Battuta) => applyPendingRestore({ dataHome: s.data, claudeHome: s.claude, withSettings: true, log: () => {} });
+const start = (s: Battuta) => applyPendingRestore({ dataHome: s.data, claudeHome: s.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} });
 const note = (s: Battuta) => readFile(join(s.data, 'library/nota.md'), 'utf8');
 async function restoreInto(s: Battuta, file: string): Promise<StagedCopy> {
   const staged = await confirm(s, file);

@@ -16,6 +16,7 @@ import { claudeSlug, newerVersion, RestoreError, stageBackup } from '../src/syst
 import { applyPendingRestore, JOURNAL_FILE, PENDING_FILE, purgeRestoreAsides, RESULT_FILE, STAGING_DIR } from '../src/system/restore-apply.ts';
 import { summarizeStaged } from '../src/system/restore-summary.ts';
 import { localConversationReader } from '../src/system/local-reader.ts';
+import { KEY_RULES } from '../src/core/key-destinations.ts';
 import { tempDir } from './helpers.ts';
 
 /**
@@ -61,7 +62,7 @@ test('a copy is checked whole into its staging: every file as the manifest says'
     assert.equal(s.meta.battutaVersion, '1.0.0');
     assert.equal(await readFile(join(s.dir, 'data/library/nota.md'), 'utf8'), 'de la copia');
     assert.equal(await readFile(join(s.dir, `claude/projects/${x.slug}/${S1}.jsonl`), 'utf8'), '{"m":"hola"}\n');
-    const sum = await summarizeStaged(s, { dataHome: x.data, claudeHome: x.claude });
+    const sum = await summarizeStaged(s, { dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.equal(sum.brings.sessions, 1);
     assert.equal(sum.brings.libraryFiles, 1);
     assert.deepEqual(sum.conversations, { total: 1, toWrite: 0, existing: 1, noProject: 0 });
@@ -160,7 +161,7 @@ test('applied at start: what was there goes to the trash, the copy takes its pla
     await x.w(x.data, 'assistants/opencode/data/opencode/storage/x.json', '{"from":"now"}');
     void s;
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'abc123', at: Date.now() }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, now: () => Date.UTC(2026, 10, 17, 12) });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, now: () => Date.UTC(2026, 10, 17, 12) });
     assert.ok(r);
     assert.equal(await readFile(join(x.data, 'library/nota.md'), 'utf8'), 'de la copia');
     assert.equal(await readdir(join(x.data, 'library')).then((n) => n.includes('nueva.md')), false);
@@ -170,7 +171,7 @@ test('applied at start: what was there goes to the trash, the copy takes its pla
     assert.equal(await readFile(join(x.data, 'assistants/opencode/data/opencode/storage/x.json'), 'utf8'), '{"from":"copy"}');
     for (const f of [PENDING_FILE, JOURNAL_FILE, STAGING_DIR]) assert.equal(await readdir(x.data).then((n) => n.includes(f)), false, f);
     assert.ok(await readFile(join(x.data, RESULT_FILE), 'utf8'));
-    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true }), null, 'once');
+    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES }), null, 'once');
   } finally { await x.cleanup(); }
 });
 
@@ -187,7 +188,7 @@ test('a start cut in the middle finishes the change on the next start, never hal
     await rename(join(x.data, 'library'), join(x.data, aside, 'library'));
     const parts = (await readdir(join(x.data, STAGING_DIR, 'cut001', 'data'))).filter((n) => n !== 'assistants').sort();
     await writeFile(join(x.data, JOURNAL_FILE), JSON.stringify({ version: 1, id: 'cut001', aside, parts: [...parts, 'assistants/opencode/data'], moved: [], placed: [], conversations: false, at: 1 }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.ok(r);
     assert.equal(await readFile(join(x.data, 'library/nota.md'), 'utf8'), 'de la copia');
     assert.equal(await readFile(join(x.data, aside, 'library/nota.md'), 'utf8'), 'cambiada después');
@@ -203,7 +204,7 @@ test('a disk that refuses in the middle: undone, the data folder as it was', { s
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'undo01', at: Date.now() }));
     // `sessions.json` cannot move: its folder's history part can, the library cannot be placed.
     await chmod(join(x.data, STAGING_DIR, 'undo01', 'data'), 0o500);
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, log: () => {} });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} });
     await chmod(join(x.data, STAGING_DIR, 'undo01', 'data'), 0o700).catch(() => {});
     assert.equal(r, null);
     assert.equal(await readFile(join(x.data, 'library/nota.md'), 'utf8'), 'cambiada después', 'back as it was');
@@ -219,7 +220,7 @@ test('Claude Code conversations: written only where none is, only for a project 
     await stage(x.file, join(x.data, STAGING_DIR, 'conv01'));
     await rm(join(x.claude, 'projects'), { recursive: true });
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'conv01', at: Date.now() }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.deepEqual(r!.conversations, { written: 1, existing: 0, noProject: 0, failed: 0 });
     assert.equal(await readFile(join(x.claude, `projects/${x.slug}/${S1}.jsonl`), 'utf8'), '{"m":"hola"}\n');
     assert.equal(await readFile(join(x.claude, `projects/${x.slug}/${S1}/subagents/agent-1.jsonl`), 'utf8'), '{"sub":1}\n');
@@ -227,13 +228,13 @@ test('Claude Code conversations: written only where none is, only for a project 
     await stage(x.file, join(x.data, STAGING_DIR, 'conv02'));
     await writeFile(join(x.claude, `projects/${x.slug}/${S1}.jsonl`), 'NEWER');
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'conv02', at: Date.now() }));
-    const r2 = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true });
+    const r2 = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.deepEqual(r2!.conversations, { written: 0, existing: 1, noProject: 0, failed: 0 });
     assert.equal(await readFile(join(x.claude, `projects/${x.slug}/${S1}.jsonl`), 'utf8'), 'NEWER', 'never over one');
     await stage(x.file, join(x.data, STAGING_DIR, 'conv03'));
     await rm(x.project, { recursive: true });
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'conv03', at: Date.now() }));
-    assert.deepEqual((await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true }))!.conversations, { written: 0, existing: 0, noProject: 1, failed: 0 });
+    assert.deepEqual((await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES }))!.conversations, { written: 0, existing: 0, noProject: 1, failed: 0 });
   } finally { await x.cleanup(); }
 });
 
@@ -242,7 +243,7 @@ test('a pending note that names nothing usable changes nothing', async () => {
   try {
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'nothing', at: Date.now() }));
     await symlink(x.dir, join(x.data, STAGING_DIR));
-    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, log: () => {} }), null);
+    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} }), null);
     assert.equal(await readFile(join(x.data, 'library/nota.md'), 'utf8'), 'de la copia');
   } finally { await x.cleanup(); }
 });
@@ -252,7 +253,7 @@ function service(o: Partial<RestoreDeps> = {}) {
   let pending: string | null = null;
   let release!: () => void;
   const gate = new Promise<void>((ok) => { release = ok; });
-  const summary = { copyAt: 1, battutaVersion: '1', bytes: 1, brings: { projects: 1, sessions: 1, routines: 0, deliverables: 0, libraryFiles: 0, historyFiles: 0 }, now: { projects: 2, sessions: 3, routines: 0, deliverables: 0 }, conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: [] };
+  const summary = { copyAt: 1, battutaVersion: '1', bytes: 1, brings: { projects: 1, sessions: 1, routines: 0, deliverables: 0, libraryFiles: 0, historyFiles: 0 }, now: { projects: 2, sessions: 3, routines: 0, deliverables: 0 }, conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: [], keys: [] };
   const r = new Restore({
     locate: async (name) => (name.startsWith('battuta-') ? `/c/${name}` : null),
     stage: async (_f, pw) => { await gate; if (pw !== 'bien') throw Object.assign(new Error('x'), { code: 'wrong-password' }); return summary; },
@@ -326,7 +327,7 @@ test('OpenCode\'s own logins, log and plugins stay through a restore', async () 
     await x.w(x.data, 'assistants/opencode/data/opencode/log/opencode.log', 'LOG-NOW');
     await x.w(x.data, 'assistants/opencode/data/opencode/opencode.db-wal', 'OLD-WAL');
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'oc0001', at: Date.now() }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.ok(r);
     assert.equal(await readFile(join(x.data, 'assistants/opencode/data/opencode/auth.json'), 'utf8'), 'LOGIN-NOW');
     assert.equal(await readFile(join(x.data, 'assistants/opencode/data/opencode/log/opencode.log'), 'utf8'), 'LOG-NOW');
@@ -353,7 +354,7 @@ test('a restored store never keeps the old base\'s side files, and its spaces ar
     });
     await stage(file.file, join(x.data, STAGING_DIR, 'st0001'));
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'st0001', at: Date.now() }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES });
     assert.ok(r);
     assert.equal(await readdir(x.data).then((n) => n.includes('store.sqlite-wal') || n.includes('store.sqlite-shm')), false, 'no old side files');
     const restored = new DatabaseSync(join(x.data, 'store.sqlite'), { readOnly: true });
@@ -372,7 +373,7 @@ test('Claude Code\'s folder unusable: the restore still finishes, the conversati
     await rm(join(x.claude, 'projects'), { recursive: true });
     await writeFile(join(x.claude, 'projects'), 'not a folder');
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'cc0001', at: Date.now() }));
-    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, log: () => {} });
+    const r = await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} });
     assert.deepEqual(r!.conversations, { written: 0, existing: 0, noProject: 0, failed: 1 });
     assert.equal(await readdir(x.data).then((n) => n.includes(JOURNAL_FILE) || n.includes(PENDING_FILE) || n.includes(STAGING_DIR)), false, 'finished, nothing stuck');
   } finally { await x.cleanup(); }
@@ -384,7 +385,7 @@ test('a pending note older than a week is never applied; what a restore set asid
     await stage(x.file, join(x.data, STAGING_DIR, 'old001'));
     await x.w(x.data, 'library/nota.md', 'ahora');
     await writeFile(join(x.data, PENDING_FILE), JSON.stringify({ version: 1, id: 'old001', at: Date.now() - 8 * 864e5 }));
-    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, log: () => {} }), null);
+    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} }), null);
     assert.equal(await readFile(join(x.data, 'library/nota.md'), 'utf8'), 'ahora');
     await mkdir(join(x.data, 'trash', 'restore-2026-01-01T00-00-00-000'), { recursive: true });
     await mkdir(join(x.data, 'trash', 'restore-2026-11-16T00-00-00-000'), { recursive: true });
@@ -399,7 +400,7 @@ test('a journal that names a part outside the data folder is never followed', as
     await mkdir(join(x.data, STAGING_DIR, 'jj0001', 'data'), { recursive: true });
     await writeFile(join(x.data, JOURNAL_FILE), JSON.stringify({ version: 1, id: 'jj0001', aside: 'trash/restore-2026-11-17T12-00-00-000', parts: ['../outside'], moved: [], placed: [], conversations: false, at: 1 }));
     await mkdir(join(x.dir, 'outside'), { recursive: true });
-    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, log: () => {} }), null);
+    assert.equal(await applyPendingRestore({ dataHome: x.data, claudeHome: x.claude, withSettings: true, keyRules: KEY_RULES, log: () => {} }), null);
     assert.ok(await readdir(join(x.dir, 'outside')).then(() => true), 'never moved');
   } finally { await x.cleanup(); }
 });

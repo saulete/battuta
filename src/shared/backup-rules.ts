@@ -15,11 +15,12 @@ export type TopDecision =
   | { take: false; reason: ExcludedReason };
 
 /**
- * The encrypted file of the saved keys, and one set aside for being damaged (system/secrets-file.ts).
+ * The encrypted file of the saved keys, one set aside for being damaged (system/secrets-file.ts), and
+ * the list of the ones that wait to be typed again (system/held-keys.ts).
  * They stay in the Battuta that made them: with another master key nobody can open them, and in the
  * place of this one's they would leave it without its own.
  */
-const KEYS_FILE = /^secrets\.enc\.(json|corrupt-.*\.json)$/;
+const KEYS_FILE = /^(secrets\.enc\.(json|corrupt-.*\.json)|keys-held\.json)$/;
 export const isKeysFile = (name: string): boolean => KEYS_FILE.test(name.normalize('NFC').toLowerCase());
 
 /** Keys and credentials: never in a copy, whoever asks. */

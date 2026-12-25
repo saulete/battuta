@@ -5,6 +5,8 @@ import { Trash, type TrashEntry } from '../core/trash.ts';
 import { DELIVERABLES_DIR } from '../core/deliverables.ts';
 import { ProcessIdentity } from '../system/process-identity.ts';
 import { createSecrets, type Secrets } from '../system/secrets.ts';
+import { withHeldKeys } from '../system/held-keys.ts';
+import { restoreUnsettled } from '../system/restore-apply.ts';
 import { secretsCheck, type Check } from '../system/checks.ts';
 import type { Paths } from '../system/paths.ts';
 import type { Principal } from '../core/tenancy.ts';
@@ -46,7 +48,9 @@ export async function createAccess(d: AccessDeps) {
   const secretsIdentity = new ProcessIdentity();
   // One person only without an extension or another tenancy: never inferred from the folders.
   const onePerson = !d.extension && !d.opts.tenancy;
-  const secrets = d.opts.secrets ?? createSecrets({ home: d.serverHome, dataHome: d.paths.battutaHome, owner: d.principal.id, env: d.env, onePerson, startOf: (pid) => secretsIdentity.startOf(pid) });
+  const store = d.opts.secrets ?? createSecrets({ home: d.serverHome, dataHome: d.paths.battutaHome, owner: d.principal.id, env: d.env, onePerson, startOf: (pid) => secretsIdentity.startOf(pid) });
+  // The one door every key is read through: a key a restore left without its destination waits here.
+  const secrets = await withHeldKeys(store, d.paths.battutaHome, await restoreUnsettled(d.paths.battutaHome));
   return { trash, rules, access, secrets, onePerson };
 }
 

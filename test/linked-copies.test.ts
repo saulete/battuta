@@ -10,6 +10,7 @@ import { copyName } from '../src/shared/backup-rules.ts';
 import { writeBackup } from '../src/system/backup-write.ts';
 import { stageBackup } from '../src/system/backup-read.ts';
 import { applyPendingRestore, PENDING_FILE, STAGING_DIR } from '../src/system/restore-apply.ts';
+import { KEY_RULES } from '../src/core/key-destinations.ts';
 import { tempDir } from './helpers.ts';
 
 const FAST = { log2N: 14, r: 8, p: 1, log2Chunk: 16 };
@@ -254,7 +255,7 @@ test('a backup with linked-copies.json restores the links of the chat with their
     await rm(join(w.home, 'deliverables'), { recursive: true, force: true });
     await stageBackup({ file: r.file, password: PW, staging: join(w.home, STAGING_DIR, 'abc123'), version: '1.0.0', free: async () => 1e12 });
     await writeFile(join(w.home, PENDING_FILE), JSON.stringify({ version: 1, id: 'abc123', at: Date.now() }));
-    assert.ok(await applyPendingRestore({ dataHome: w.home, claudeHome: claude, withSettings: true }));
+    assert.ok(await applyPendingRestore({ dataHome: w.home, claudeHome: claude, withSettings: true, keyRules: KEY_RULES }));
     const d = new Deliverables({ home: w.home });
     await d.load();
     const again = new LinkedCopies({ home: w.home, deliverables: d, forbidden: [], remove: async () => {} });

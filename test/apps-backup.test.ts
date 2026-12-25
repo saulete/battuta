@@ -7,6 +7,7 @@ import { planBackup, writeBackup } from '../src/system/backup-write.ts';
 import { allowed, stageBackup } from '../src/system/backup-read.ts';
 import { applyPendingRestore, PENDING_FILE, STAGING_DIR } from '../src/system/restore-apply.ts';
 import { localConversationReader } from '../src/system/local-reader.ts';
+import { KEY_RULES } from '../src/core/key-destinations.ts';
 import { tempDir } from './helpers.ts';
 
 /**
@@ -42,7 +43,7 @@ test('a copy takes an app\'s folder and names it; restored where the app is not 
     const staged = await stageBackup({ file: r.file, password: PW, staging: join(target, STAGING_DIR, 'app001'), version: '1.0.0', free: BIG });
     assert.deepEqual(staged.manifest.apps, ['example']);
     await writeFile(join(target, PENDING_FILE), JSON.stringify({ version: 1, id: 'app001', at: Date.now() }));
-    const done = await applyPendingRestore({ dataHome: target, claudeHome: join(dir, 'claude2'), withSettings: true });
+    const done = await applyPendingRestore({ dataHome: target, claudeHome: join(dir, 'claude2'), withSettings: true, keyRules: KEY_RULES });
     assert.ok(done);
     assert.equal(await readFile(join(target, 'example', 'docs', 'nota.txt'), 'utf8'), 'de la app');
     assert.match(await readFile(join(target, 'apps.json'), 'utf8'), /"example"/, 'the record comes back with it');
