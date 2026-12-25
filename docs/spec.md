@@ -6940,7 +6940,8 @@ neutro: «el asistente», «la sesión».
   no existe, de Claude Code; una sin `costSource` tiene precio si tiene coste, «cuota fija» si no lo
   tiene y su proveedor es de cuota fija, y «sin precio» si no; un 0 antiguo de OpenCode es gratis en
   su proveedor propio y «sin precio» en los demás, y sus turnos antiguos quedan «sin tokens
-  informados». Una versión anterior lee las líneas nuevas e ignora los campos que no conoce.
+  informados». Una pregunta corta de un proveedor de cuota fija se lee siempre como «cuota fija»: antes,
+  una fallida se escribía «sin precio». Una versión anterior lee las líneas nuevas e ignora los campos que no conoce.
   En la pantalla de Uso, `/api/usage` acepta `assistant` y `provider` además de `project`; las
   sesiones de fuera de Battuta y los subagentes (de Claude Code, sin proveedor conocido) solo van sin
   filtro de proyecto ni de proveedor y con Claude Code o todos. Los selectores de asistente y «Por

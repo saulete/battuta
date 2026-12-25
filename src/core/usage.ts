@@ -87,7 +87,8 @@ export class Usage {
   private resolve(t: UsageTurn): ResolvedTurn {
     const assistant = savedAssistant(t.assistant ?? this.lookup.assistantOf?.(t.sessionId));
     const provider = t.provider ?? 'claude';
-    if (t.costSource) return { ...t, assistant, provider, costSource: t.costSource };
+    // A short question used to be written without its provider's flat rate: a failed one as «no price known».
+    if (t.costSource) return { ...t, assistant, provider, costSource: t.kind === 'short' && provider !== 'claude' && this.lookup.flatRate?.(provider) ? 'plan' : t.costSource };
     let costSource: CostSource;
     if (t.costUsd === null) costSource = provider !== 'claude' && this.lookup.flatRate?.(provider) ? 'plan' : 'none';
     // An old OpenCode 0: free on its own provider, «no price known» on another (its tokens were not reported).
