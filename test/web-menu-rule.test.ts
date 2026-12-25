@@ -6,7 +6,7 @@ import type { SessionSummary } from '../src/shared/api.ts';
 
 /**
  * The rule of «···» menus (design system): each option is one line, with no words of explanation
- * under or beside it. What needs saying (why it is off, what it costs) is its tooltip, or the
+ * under or beside it, except Cerrar, Archivar and Borrar: they say under them what they really do. What needs saying (why it is off, what it costs) is its tooltip, or the
  * confirmation. An option that is off still takes the focus and says why. Made-up sessions only.
  */
 mock.timers.enable({ apis: ['setInterval'] });
@@ -36,12 +36,15 @@ async function sessionMenu(s: SessionSummary, others: SessionSummary[] = []): Pr
   return [...box.querySelectorAll<HTMLElement>('.ds-popover[role="menu"] :is([role="menuitem"], .ds-menu-heading, .menu-sep, .menu-info)')];
 }
 
-/** An option's words, without the phrase a touch screen writes under it. */
+/** An option's words, without the phrase written under Cerrar, Archivar and Borrar. */
 const label = (el: Element): string => {
   const copy = el.cloneNode(true) as Element;
   copy.querySelector('.menu-note')?.remove();
   return text(copy);
 };
+
+/** What an option says under it. */
+const noteOf = (el: Element): string => text(el.querySelector('.menu-note'));
 
 /** One line: an option is its label alone, no second text inside or beside it. */
 function oneLine(parts: HTMLElement[]) {
@@ -52,14 +55,14 @@ function oneLine(parts: HTMLElement[]) {
   }
 }
 
-test('a session\'s «···»: every option one line; «Borrar…» off says why, by its tooltip', async () => {
+test('a session\'s «···»: every option one line; «Borrar…» off says why, written under it', async () => {
   const parts = await sessionMenu(summaryOf({ id: 's1', status: 'open', state: 'idle' }));
   assert.ok(parts.some((p) => p.getAttribute('role') === 'menuitem'), 'the menu is drawn');
   oneLine(parts);
   const del = parts.find((p) => label(p) === tr('life.delete'))!;
   assert.equal(del.getAttribute('aria-disabled'), 'true', 'off, and still reachable');
   assert.equal(del.hasAttribute('disabled'), false);
-  assert.equal(del.getAttribute('data-tip'), tr('life.onlyClosedHint'));
+  assert.equal(noteOf(del), tr('life.onlyClosedHint'));
   const why = document.getElementById(del.getAttribute('aria-describedby') ?? '');
   assert.equal(why?.textContent, tr('life.onlyClosedHint'), 'read out by a screen reader');
   await act(async () => { render(null, box); });
@@ -90,20 +93,21 @@ test('a session\'s «···» in groups, each under its heading; Cerrar, Archiva
   assert.ok(g[1]![1].includes(tr('team.switchOn')) && g[1]![1].includes(tr('tasks.convert.menu')));
   assert.equal(g[2]![1][0], tr('session.automatePropose'));
   assert.deepEqual(g[4]![1], [tr('life.closeSession'), tr('life.archive'), tr('life.delete')]);
-  const tip = (words: string) => parts.find((p) => label(p) === words)!.getAttribute('data-tip');
-  assert.equal(tip(tr('life.closeSession')), 'Para lo que hace; se puede retomar');
-  assert.equal(tip(tr('life.archive')), 'La cierra y sale de la lista; sigue en Archivadas');
+  const tip = (words: string) => noteOf(parts.find((p) => label(p) === words)!);
+  assert.equal(tip(tr('life.closeSession')), 'Se puede retomar. A los 7 días pasa a Archivadas.');
+  assert.equal(tip(tr('life.archive')), 'Se cierra y pasa ya a Archivadas; se puede retomar.');
   assert.equal(tip(tr('life.delete')), tr('life.onlyClosedHint'), 'open, «Borrar…» says why it is off');
   // A screen reader hears each group by its heading: the group is named by it, the heading is not read twice.
   const named = [...box.querySelectorAll<HTMLElement>('[role="menu"] [role="group"]')].map((el) => text(document.getElementById(el.getAttribute('aria-labelledby') ?? '')!));
   assert.deepEqual(named, ['Esta sesión', 'Trabajar con otras', 'Automatizar', 'Llevar a otro sitio']);
   assert.ok([...box.querySelectorAll('.ds-menu-heading')].every((el) => el.getAttribute('aria-hidden') === 'true' && el.parentElement?.getAttribute('role') === 'group'));
-  // With no tooltip to the touch, what Cerrar, Archivar and Borrar do is written under them (shown by
-  // the touch screen's style), and heard once, as their description.
+  // What Cerrar, Archivar and Borrar do is written under them, not again in a tooltip, and heard once,
+  // as their description.
   for (const words of [tr('life.closeSession'), tr('life.archive'), tr('life.delete')]) {
     const item = parts.find((p) => label(p) === words)!;
     const note = item.querySelector('.menu-note')!;
-    assert.equal(text(note), item.getAttribute('data-tip'), words);
+    assert.equal(text(note), document.getElementById(item.getAttribute('aria-describedby')!)?.textContent, words);
+    assert.equal(item.getAttribute('data-tip'), null, words);
     assert.equal(note.getAttribute('aria-hidden'), 'true', words);
   }
   assert.equal(parts.filter((p) => p.querySelector('.menu-note')).length, 3, 'only those three');
@@ -116,7 +120,9 @@ test('a session\'s «···» in groups, each under its heading; Cerrar, Archiva
 
 test('a closed session\'s «Borrar…» says where it goes; «Llevar a otro sitio» only with what it can do', async () => {
   let parts = await sessionMenu(summaryOf({ id: 's5', status: 'closed', state: 'closed' }));
-  assert.equal(parts.find((p) => label(p) === tr('life.delete'))!.getAttribute('data-tip'), 'A la papelera de Battuta 7 días');
+  assert.equal(noteOf(parts.find((p) => label(p) === tr('life.delete'))!), 'A la papelera de Battuta 7 días; después se pierde.');
+  // Closed already, archiving does not say it closes.
+  assert.equal(noteOf(parts.find((p) => label(p) === tr('life.archive'))!), 'Pasa ya a Archivadas; se puede retomar.');
   // OpenCode has no Claude app, and with the terminal off there is nowhere else to take it.
   appState.value = stateOf({ lang: 'es', modules: { profile: 'development', start: 'development', on: MODULES.map((m) => m.id).filter((m) => m !== 'terminal'), ask: false } });
   parts = await sessionMenu(summaryOf({ id: 's6', status: 'open', state: 'idle', assistant: 'opencode' }));
@@ -161,4 +167,12 @@ test('an option that is off does nothing when pressed', async () => {
   assert.equal(toast.peek()?.text, 'Es una copia');
   toast.value = null;
   await act(async () => { render(null, box); });
+});
+
+test('what Cerrar, Archivar and Borrar do is in sight with a pointer too, not only on a touch screen', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile('web/src/shell/shared.css', 'utf8');
+  const rule = /\.menu-note \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.doesNotMatch(rule, /display: none/);
+  assert.match(rule, /flex-basis: 100%/, 'a line of its own, under the option');
 });

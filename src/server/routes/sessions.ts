@@ -17,8 +17,9 @@ const MAX_SESSION_TAILS = 40;
 
 const Mode = z.enum(['default', 'acceptEdits', 'plan', 'bypassPermissions', 'auto']);
 /** What a session made from «✦ Nueva …» is going to create (4B): its phrase goes first and its draft exists before the turn. */
-/** `flow`: «Nuevo flujo», a session that writes a flow with its drawing beside the chat; it has no draft of the «Automatizar» tab. */
-const Automate = z.enum(['routine', 'recipe', 'skill', 'flow']);
+/** `flow`: «Nuevo flujo», a session that writes a flow with its drawing beside the chat; it has no draft of the «Automatizar» tab.
+ * `any`: the box of Automatizar, where the assistant chooses between a routine, a flow and a recipe; no draft either. */
+const Automate = z.enum(['routine', 'recipe', 'skill', 'flow', 'any']);
 export type SessionAutomate = z.infer<typeof Automate>;
 const CreateSchema = z.object({
   cwd: z.string().min(1).max(4096),

@@ -12,7 +12,8 @@ import { DesignIcon } from '../design/Icon.tsx';
 import { SkillProposalCard } from '../components/SkillProposalCard.tsx';
 import { EDITOR_ID } from './RecipeEditor.tsx';
 import { NewPiece } from './automate-new.tsx';
-import { AutomateEmpty, AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from './automate-head.tsx';
+import { AutomateHome, TabLead } from './automate-home/index.ts';
+import { AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from './automate-head.tsx';
 import { AutomateCanvas, canvasAddress, type CanvasTab } from './automate-canvas.tsx';
 import { SkillVista } from './automate-vista.tsx';
 import { PieceEdit } from './automate-edit.tsx';
@@ -312,6 +313,7 @@ function LibraryList() {
       head={{ ...head, notices: <BridgeBanner v={v} /> }}
       list={(
         <div class="lb-list">
+          {!searching && <TabLead tab="skills" />}
           {v.proposals.length > 0 && (
             <section class="lb-group" aria-labelledby="lb-group-proposals">
               <GroupHeading id="lb-group-proposals" label={tr('automate.group.proposals')} count={v.proposals.length} />
@@ -355,7 +357,7 @@ function LibraryList() {
       detail={outside ? (
         // The address names a piece «Tuya» has, not this project: said; the project's chip is the way back to every layer.
         <div class="rt-detail2"><span class="meta">{tr('library.notInProject', { name: outside, project: scopeName })}</span></div>
-      ) : chosen ? <Detail layer={chosen.layer} p={chosen.piece} /> : <AutomateEmpty tab="skills" />}
+      ) : chosen ? <Detail layer={chosen.layer} p={chosen.piece} /> : <AutomateHome tab="skills" />}
       bareDetail={!outside}
     />
   );

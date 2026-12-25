@@ -14,7 +14,7 @@ import { tempDir } from './helpers.ts';
 import { until } from './until.ts';
 
 /**
- * Ajustes › Correo › Filtros in a real page: the list with a filter, its warning and its last run,
+ * Ajustes › Avanzado › Filtros del correo in a real page: the list with a filter, its warning and its last run,
  * and «Crear filtro» over it. The document is checked with axe in both themes, at 1280 and 390.
  */
 const chrome = await findChrome();
@@ -82,7 +82,7 @@ test('axe: Filtros and «Crear filtro» have no violations (light and dark, desk
     });
     browser = await openBrowser(chrome!, dir, 1280, 860);
     const page = browser.page;
-    await page.goto(`${base}/#c=${link}&to=settings/mail`);
+    await page.goto(`${base}/#c=${link}&to=settings/mailFilters`);
     await page.waitFor(`!!document.querySelector('[data-mail-filters] .ds-row')`, 'the filters card');
     await page.waitFor(`[...document.querySelectorAll('[data-mail-filters] .ds-row')].some((r) => r.textContent.includes('Facturas de Bea'))`, 'the filter row');
     await page.eval(`document.querySelector('[data-mail-filters]')?.scrollIntoView({ block: 'start' })`);

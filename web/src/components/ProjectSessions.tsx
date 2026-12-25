@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { officeKey } from '../modules.ts';
 import type { ProjectView, SessionSummary } from '../../../src/shared/api.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { INACTIVE_DAYS_CHOICES, INACTIVE_DAYS_DEFAULT, isInactive } from '../../../src/shared/session-archive.ts';
@@ -25,7 +26,7 @@ function dayName(at: number): string {
 /** A Battuta session's line: «te toca · en worktree-x», «ociosa · responde a y», «cerrada el jueves». */
 export function sessionSub(s: SessionSummary, all: SessionSummary[], below = aliveBelow(all), att = attention(all, now.value)): { sub: string; dot: string } {
   const tr = t.value;
-  const where = shownPlace(s) ? tr('projects.in', { place: shownPlace(s) }) : '';
+  const where = shownPlace(s) ? tr(officeKey('projects.in', 'projects.inOffice'), { place: shownPlace(s) }) : '';
   const coordinator = s.parentId ? all.find((x) => x.id === s.parentId) : undefined;
   const tail = coordinator ? tr('projects.childOf', { name: coordinator.name }) : where;
   // A launch that ran without its folder's settings says so outside the chat too (spec 6): never only in a tooltip.

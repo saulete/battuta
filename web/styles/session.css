@@ -161,14 +161,15 @@
 .chat-col > .chat-anchor + .chat-anchor > .peer-msg { margin-top: var(--s-turn-gap); }
 /* The session's chat with its search bar on top and the conversation's map at its edge. */
 .chat-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.chat-frame-body { flex: 1; min-height: 0; display: flex; }
+.chat-frame-body { flex: 1; min-height: 0; display: flex; position: relative; }
 .chat-frame-body > .chat { min-width: 0; }
 /* «Buscar en el chat»: one line over the chat, lined up with its reading column. */
 .chat-find { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px max(14px, calc((100% - var(--s-chat-measure)) / 2 + 18px)); border-bottom: 1px solid var(--s-border); background: var(--brand-surface); }
 .chat-find-input { flex: 1; min-width: 0; }
 .chat-find-count { flex: none; min-width: 9ch; text-align: right; white-space: nowrap; }
 ::highlight(chat-find) { background-color: var(--s-amber-soft); }
-::highlight(chat-find-current) { background-color: var(--s-amber-border); color: var(--brand-ink); }
+/* The current one is told from the others by its line too, not only by a stronger ground. */
+::highlight(chat-find-current) { background-color: var(--s-amber-border); color: var(--brand-ink); text-decoration: underline 2px var(--s-amber); }
 /* The map: a mark per turn (right), the rows the search found (left), the stretch on screen behind. */
 /* The strip takes the press at a small control's width (a target of 24 px or more); the track drawn in its middle stays 14 px. */
 .chat-map { flex: none; position: relative; width: var(--s-control-sm); margin-block: 6px; border-radius: var(--s-radius-sm); cursor: pointer; }
@@ -176,12 +177,28 @@
 .chat-map:hover .chat-map-track { background: var(--s-hover); }
 .chat-map:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: -2px; }
 .chat-map-view { position: absolute; left: 0; right: 0; min-height: 4px; border-radius: var(--s-radius-sm); background: var(--s-accent-soft); }
-.chat-map-mark { position: absolute; left: 5px; right: 1px; height: 2px; margin-top: -1px; border-radius: var(--s-radius-round); background: var(--s-muted); }
+.chat-map-mark { position: absolute; left: 8px; right: 1px; height: 2px; margin-top: -1px; border-radius: var(--s-radius-round); background: var(--s-muted); }
+/* So many that they touch: the answers step back, and the person's messages, cards and errors are told apart. */
+.chat-map.is-packed .chat-map-mark.is-assistant { opacity: .3; }
+/* What one looks for stands out: longer than an answer's, and over it where they are packed. */
+.chat-map-mark:not(.is-assistant) { left: 5px; z-index: 1; }
 .chat-map-mark.is-person { background: var(--brand-accent); }
 .chat-map-mark.is-card { background: var(--s-peer); }
 .chat-map-mark.is-error { background: var(--s-red); }
+/* The mark the preview is about. */
+.chat-map-now { position: absolute; z-index: 2; left: 0; right: 0; height: 6px; margin-top: -3px; border: 1px solid var(--brand-surface); border-radius: var(--s-radius-round); background: var(--brand-ink); pointer-events: none; }
+.chat-map-now.is-person { background: var(--brand-accent); }
+.chat-map-now.is-card { background: var(--s-peer); }
+.chat-map-now.is-error { background: var(--s-red); }
 .chat-map-hit { position: absolute; left: 0; width: 4px; height: 4px; margin-top: -2px; border-radius: var(--s-radius-round); background: var(--s-amber); }
-.chat-map-tip { transform: translate(calc(-100% - 8px), -50%); }
+/* The preview, inside the chat's frame: as wide as it reads well, or as the chat leaves (a panel open beside it). */
+.ds-popover.chat-map-tip { position: absolute; top: calc(6px + var(--at) * (100% - 12px)); right: calc(var(--s-control-sm) + 6px); left: auto; transform: translateY(calc(var(--at) * -100%)); box-sizing: border-box; width: max-content; min-width: 0; max-width: min(var(--s-dialog-w), calc(100% - var(--s-control-sm) - 18px)); max-height: 100%; padding: 10px 12px; gap: 4px; overflow: hidden; pointer-events: none; }
+.chat-map-tip-who { display: flex; align-items: center; gap: 6px; color: var(--s-muted); font-size: var(--s-text-meta); font-weight: 600; }
+.chat-map-tip-who::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--s-radius-round); background: var(--s-muted); }
+.chat-map-tip-who.is-person::before { background: var(--brand-accent); }
+.chat-map-tip-who.is-card::before { background: var(--s-peer); }
+.chat-map-tip-who.is-error::before { background: var(--s-red); }
+.chat-map-tip-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font-size: var(--s-text-ui); line-height: 1.5; overflow-wrap: anywhere; }
 /* On a phone the edge is the thumb's: the search stays, the map goes. */
 @media (max-width: 899.98px) { .chat-map { display: none; } }
 .msg.user { align-self: flex-end; max-width: 78%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

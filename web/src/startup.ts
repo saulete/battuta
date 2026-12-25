@@ -1,11 +1,11 @@
-import type { StartupCode, StartupView, StartupWarning } from '../../src/shared/api.ts';
+import type { ProviderView, StartupCode, StartupView, StartupWarning } from '../../src/shared/api.ts';
 import type { Key } from '../../src/shared/i18n/t.ts';
 import { redactDetail } from '../../src/shared/startup.ts';
 import { providersInUse } from '../../src/shared/models.ts';
 import { api } from './api.ts';
 import { appState, go, t } from './store.ts';
 import { sessions } from './sessions.ts';
-import { defaults, providerList, assistantsOfModel } from './models.ts';
+import { allProviders, defaults, assistantsOfModel } from './models.ts';
 import { showToast } from './toast.ts';
 import { INSTALL_PAGES } from './status-actions.ts';
 import { tryOpencodeOpen } from './components/TryOpencode.tsx';
@@ -62,21 +62,25 @@ export interface StartupLine { key: Key; vars?: Record<string, string> }
 const BLOCKING = new Set<StartupCode>(['engine-missing', 'engine-broken', 'engine-downloading', 'engine-download-failed', 'no-credentials', 'other-engine', 'server-login', 'key-env-only', 'claude-key', 'provider-key', 'provider-unreachable', 'model-unavailable', 'turn-failed', 'generic']);
 export const isBlocking = (code: StartupCode): boolean => BLOCKING.has(code);
 
+/** A provider whose last check did not go well. */
+export const providerFails = (p: ProviderView): boolean => !!p.health && p.health.state !== 'ok' && p.health.state !== 'reachable';
+
+/** The providers in use: the default model's and those of the open sessions. */
+export const usedProviders = (): Set<string> =>
+  providersInUse(usedDefault(), sessions.value.filter((s) => s.status === 'open').map((s) => s.modelRef));
+
 /**
- * Providers with a problem worth a warning (spec 6): in use (the default model's or an open
- * session's) and refused or silent twice in a row. One that is not used shows only in Estado.
+ * The providers that count as a warning (spec 6), the ones Estado puts up with what fails: in use,
+ * with no key, refused or silent twice in a row. The others that do not answer stay in their block,
+ * which says that they do not count.
  */
-export function providerWarnings(list: import('../../src/shared/api.ts').ProviderView[], defaultModel: string | null, refs: (string | null)[]): number {
-  const used = providersInUse(defaultModel, refs);
-  return list.filter((p) => used.has(p.id) && p.health?.counts).length;
+export function failingProviders(): ProviderView[] {
+  const used = usedProviders();
+  return allProviders.value.filter((p) => used.has(p.id) && providerFails(p) && (p.health!.counts || p.health!.state === 'no-key'));
 }
 
-/** The same count from the page's own state: the rail and Estado add it to their warnings. */
-export const providerWarningCount = (): number =>
-  providerWarnings(providerList.value, usedDefault(), sessions.value.filter((s) => s.status === 'open').map((s) => s.modelRef));
-
 /** A provider's start-up status, from its config alone: no network, no probe. */
-export const providerReady = (p: import('../../src/shared/api.ts').ProviderView): boolean => !p.needsKey || !!p.keyHint;
+export const providerReady = (p: ProviderView): boolean => !p.needsKey || !!p.keyHint;
 
 /** The one sentence for a code, the same key in Estado, the chat and the session chip. */
 export function startupLine(view: StartupView | null, code: StartupCode, vars?: Record<string, string>): StartupLine {
@@ -134,7 +138,7 @@ export type StartupAction =
   | { kind: 'recheck'; label: Key }
   | { kind: 'terminal'; label: Key; command: string }
   | { kind: 'copy'; label: Key; text: string }
-  | { kind: 'settings'; label: Key; section: 'providers' | 'models'; /** Ajustes opens on this way in once. */ entry?: 'key' }
+  | { kind: 'settings'; label: Key; section: 'providers' | 'models' | 'providersMore'; /** Ajustes opens on this way in once. */ entry?: 'key' }
   | { kind: 'usage'; label: Key }
   | { kind: 'retry'; label: Key }
   | { kind: 'use-env-key'; label: Key }
@@ -229,13 +233,14 @@ export function startupActions(view: StartupView | null, code: StartupCode, wher
       out.push({ kind: 'settings', label: 'startup.act.providers', section: 'providers' });
       if (retryable(sessionId)) out.push({ kind: 'retry', label: 'startup.act.retry' });
       break;
+    // Its address is what to look at.
     case 'provider-unreachable':
-      out.push({ kind: 'settings', label: 'startup.act.providers', section: 'providers' });
+      out.push({ kind: 'settings', label: 'startup.act.providersMore', section: 'providersMore' });
       if (retryable(sessionId)) out.push({ kind: 'retry', label: 'startup.act.retry' });
       break;
     case 'model-unavailable':
       out.push({ kind: 'settings', label: 'startup.act.models', section: 'models' });
-      out.push({ kind: 'settings', label: 'startup.act.providers', section: 'providers' });
+      out.push({ kind: 'settings', label: 'startup.act.providersMore', section: 'providersMore' });
       break;
     case 'limit':
     case 'provider-limit':

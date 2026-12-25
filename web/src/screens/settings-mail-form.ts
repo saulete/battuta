@@ -2,6 +2,7 @@ import type { MailAccountDraftView, MailAccountSettings, MailCheckView, MailServ
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { MAIL_REASONS, troubled } from '../mail-reasons.ts';
 import { withAccount } from './settings-mail-providers.ts';
+import { isAccountOption } from './settings-options.ts';
 
 /**
  * The account form of Ajustes › Correo: its draft, what it still needs, and the shape the API
@@ -109,9 +110,27 @@ export function missingFields(form: AccountDraft, o: { readOnly: boolean; server
   return out;
 }
 
-/** «Añadir cuenta» of Correo without accounts comes straight to the form, where one can be saved. */
+/** Whether an account's form can be saved here: with keys from variables only, just the ones that need no password now. */
+export const canEdit = (a: MailAccountSettings, readOnly: boolean): boolean => !readOnly || a.password === 'present' || !!a.oauth;
+
+/**
+ * The form the address asks for: «Añadir cuenta» of Correo without accounts, and an account's own option
+ * from the search, on the only account there is (with several, the person says which).
+ */
 export function askedForm(query: URLSearchParams, view: MailSettingsView): AccountDraft | null {
-  return query.has('add') && view.state === 'on' && !view.secretsReadOnly ? emptyAccount() : null;
+  if (view.state !== 'on') return null;
+  const option = isAccountOption(query.get('option'));
+  const [only, another] = view.accounts;
+  if (option && only) return !another && !only.pop && canEdit(only, view.secretsReadOnly) ? editAccount(only) : null;
+  return (option || query.has('add')) && !view.secretsReadOnly ? emptyAccount() : null;
+}
+
+/** Whether something was written in the form; opening its fold is not. */
+export function touchedForm(form: AccountDraft | null, view: MailSettingsView | null): boolean {
+  if (!form || !view) return false;
+  const account = view.accounts.find((a) => a.id === form.id);
+  const was = account ? editAccount(account) : emptyAccount();
+  return (Object.keys(was) as (keyof AccountDraft)[]).some((k) => k !== 'advanced' && k !== 'providerTouched' && k !== 'id' && form[k] !== was[k]);
 }
 
 export function emptyAccount(): AccountDraft {

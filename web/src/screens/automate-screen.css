@@ -148,6 +148,7 @@
 }
 
 .ds-md-list .rt-filter-empty {
+  margin: 0;
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -155,13 +156,21 @@
   gap: 8px;
 }
 
-/* «Incluidas en Battuta»: flat, each with its two buttons and, open, its form below. */
+.ds-md-list .rt-filter-empty > p {
+  margin: 0;
+}
+
+/* «Incluidas en Battuta»: flat, each with its two buttons; the one whose form is open is marked. */
 .rt-screen .rt-template {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--s-border);
+}
+
+.rt-screen .rt-template.is-open {
+  background: var(--s-accent-soft);
 }
 
 .rt-template-head {
@@ -188,9 +197,7 @@
 .rt-template-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--s-border);
+  gap: 14px;
 }
 
 .ds-md-list .rt-how-line,
@@ -206,18 +213,6 @@
 
 .rt-foot > p {
   margin: 0;
-}
-
-.rt-screen.bt-automate-scroll .rt-templates {
-  margin-top: 16px;
-  border: 1px solid var(--s-border);
-  border-radius: var(--brand-radius);
-  background: var(--brand-surface);
-  overflow: hidden;
-}
-
-.rt-screen.bt-automate-scroll .rt-template:last-child {
-  border-bottom: 0;
 }
 
 .rt-screen.bt-automate-scroll .rt-foot {

@@ -139,7 +139,8 @@
 .st-nav { background: var(--s-soft); border-right: 1px solid var(--s-border); padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
 .st-nav-title { padding: 4px 8px 8px; }
 .st-nav .nav-item { font-weight: 500; }
-.st-status { margin-top: 10px; }
+/* The foot of the menu: Acerca de and Estado, apart from the pages. */
+.st-foot { margin-top: 10px; }
 /* The bare amber is 4.1:1 on the list's background in the light skins: mixed with the text it reads (darker in light, lighter in dark). */
 .st-status.warn { color: color-mix(in srgb, var(--s-amber) 80%, var(--brand-ink)); }
 .st-body { min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
@@ -147,6 +148,17 @@
 .st-mobile-nav { display: none; }
 .st-mobile-select { width: 100%; }
 .st-section { display: flex; flex-direction: column; gap: 8px; }
+/* A page of Ajustes: its blocks one after another, each with its title. */
+.st-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.st-block + .st-block { border-top: 1px solid var(--s-border); padding-top: 16px; }
+.st-block-title { margin: 0; font-size: var(--s-text-heading); font-weight: 600; letter-spacing: -.01em; }
+.st-block-title:focus-visible, .st-found { outline: 2px solid var(--brand-accent); outline-offset: 4px; border-radius: var(--s-radius-sm); }
+.st-options .ds-row-sub, .st-results .ds-row-sub, .st-results .ds-row-title { white-space: normal; }
+/* The search on top of the menu, and what it finds in the place of the entries. */
+.st-nav > .st-search { margin-bottom: 8px; }
+.st-results { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.st-results .ds-row { padding: 8px; }
+.st-advanced { gap: 14px; }
 .st-sub { padding-top: 8px; }
 .st-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* Apariencia: the design scheme keeps its name and opens the same page as before (#/design). */
@@ -164,6 +176,7 @@
 .restart-proposal-link { overflow-wrap: anywhere; text-align: start; }
 .st-rule { font-size: var(--s-text-meta); flex: 1 1 280px; overflow-wrap: anywhere; }
 .st-fix { font-size: var(--s-text-meta); }
+.st-each { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; font-size: var(--s-text-meta); color: var(--s-muted); overflow-wrap: anywhere; }
 /* The button of a notice in Estado (phase 14), and its terminal below the list. */
 .st-act { flex: none; text-decoration: none; }
 .st-term { display: flex; flex-direction: column; overflow: hidden; }
@@ -191,7 +204,7 @@
   .st-layout { grid-template-columns: minmax(0, 1fr); }
   .st-nav { display: none; }
   .st-body { padding: 16px; gap: 12px; }
-  .st-mobile-nav { display: flex; }
+  .st-mobile-nav { display: flex; flex-direction: column; gap: 8px; flex: 1 1 100%; min-width: 0; }
 }
 
 /* Phase 12: how a routine is made (no «Nueva rutina»), how each run works, and its worktree. */
@@ -210,8 +223,6 @@
 .pill-menu.where-menu { width: min(380px, calc(100vw - 32px)); }
 .rt-empty { margin-top: 18px; }
 .rt-empty-title { margin: 0; font-size: var(--s-text-col-title); font-weight: 600; color: var(--brand-ink); }
-.rt-empty .rt-how { padding: 16px 18px; }
-.rt-empty .rt-how-text { font-size: var(--s-text-heading); }
 /* What each run left, each file opening in Ficheros. */
 .run-left { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; min-width: 0; font-size: var(--s-text-meta); }
 .run-left-lead { color: var(--s-ink2); }

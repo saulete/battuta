@@ -136,6 +136,7 @@ test('«Rutina nueva» makes an empty draft without spending; the form and «Cre
   assert.ok(box.querySelector('select#rn-sched-mode'), '«Cuándo» is one dropdown');
   assert.ok(box.querySelector('details.rn-how-compact'), '«Cómo corre» folded in one line');
   assert.ok(box.querySelector('.automate-actions button[form=automate-form]'), 'the actions bar');
+  assert.ok(text(box.querySelector('.automate-actions')).includes(tr()('routines.facts.lineAi')), 'what it spends, and that Battuta must be running, beside «Probar»');
   assert.ok(button(box, tr()('builder.automate.create')), 'Crear');
   assert.ok(button(box, tr()('builder.automate.discard')), 'Descartar');
 });

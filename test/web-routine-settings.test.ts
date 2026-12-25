@@ -171,7 +171,7 @@ describe('saving a field by itself', () => {
     assert.match(text(box.querySelector('#rt-prompt-help') ?? box), new RegExp(tr('automate.edit.errPrompt')));
   });
 
-  it('the name and «si se pierde» save by themselves', async () => {
+  it('the name and «si está apagado» save by themselves', async () => {
     const sent: Record<string, unknown>[] = [];
     server.routes['POST /api/routines/r1'] = (c: { body: unknown }) => { sent.push(c.body as Record<string, unknown>); return { rev: 3 + sent.length }; };
     await draw(h(RoutineSettings, { r: routine() }));

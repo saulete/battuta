@@ -27,7 +27,7 @@ const server = fakeServer({
 const { appState, t } = await import('../web/src/store.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
-const { ProviderAddSection } = await import('../web/src/screens/settings-provider-add.tsx');
+const { ProviderByHandSection } = await import('../web/src/screens/settings-provider-add.tsx');
 const { ProviderCard } = await import('../web/src/screens/settings-provider-card.tsx');
 const { setProviders, presetList, byHandPresets } = await import('../web/src/models.ts');
 const { toast } = await import('../web/src/toast.ts');
@@ -65,7 +65,7 @@ test('with OpenCode off the server offers only «Otro compatible con Claude», s
   setProviders([]);
   presetList.value = [];
   withOpencode(false);
-  await act(async () => { render(h(ProviderAddSection, {}), box); });
+  await act(async () => { render(h(ProviderByHandSection, {}), box); });
   await rounds();
   assert.ok(!text(box).includes(tr('settings.otherProviderOpenAi')));
   assert.ok(text(box).includes(tr('settings.otherProvider')), 'the Claude one stays');
@@ -75,39 +75,18 @@ test('with OpenCode on the server offers it too, and the button is there, next t
   setProviders([]);
   presetList.value = [];
   withOpencode(true);
-  await act(async () => { render(h(ProviderAddSection, {}), box); });
+  await act(async () => { render(h(ProviderByHandSection, {}), box); });
   await rounds();
   assert.ok(text(box).includes(tr('settings.otherProviderOpenAi')));
   assert.ok(text(box).includes(tr('settings.otherProvider')));
-});
-
-test('the two «Otro compatible…» wait folded under «Avanzado», and folding keeps a form half filled', async () => {
-  setProviders([]);
-  presetList.value = [];
-  withOpencode(true);
-  await act(async () => { render(h(ProviderAddSection, {}), box); });
-  await rounds();
-  const other = () => [...box.querySelectorAll<HTMLButtonElement>('button')].find((x) => text(x) === tr('settings.otherProviderOpenAi'))!;
-  const fold = () => box.querySelector<HTMLButtonElement>('.ds-sheet-fold')!;
-  assert.equal(text(fold()), tr('settings.advanced'));
-  assert.equal(fold().getAttribute('aria-expanded'), 'false');
-  assert.ok(other().closest('[hidden]'), 'folded at first');
-  await press(tr('settings.advanced'));
-  assert.equal(other().closest('[hidden]'), null, 'shown once unfolded');
-  await press(tr('settings.otherProviderOpenAi'));
-  await type('new-name', 'A medias');
-  await press(tr('settings.advanced'));
-  await press(tr('settings.advanced'));
-  assert.equal(box.querySelector<HTMLInputElement>('#new-name')!.value, 'A medias', 'nothing typed is lost');
 });
 
 test('it adds without a key, says that /v1 was added, and closes the form', async () => {
   setProviders([]);
   presetList.value = [];
   withOpencode(true);
-  await act(async () => { render(h(ProviderAddSection, {}), box); });
+  await act(async () => { render(h(ProviderByHandSection, {}), box); });
   await rounds();
-  await press(tr('settings.advanced'));
   await press(tr('settings.otherProviderOpenAi'));
   assert.ok(box.querySelector('#new-url'), 'the form is open');
   assert.equal(box.querySelector('#new-url')!.getAttribute('aria-describedby'), 'new-url-hint');
@@ -126,9 +105,8 @@ test('it adds with a key and an address that already has /v1, and does not warn'
   setProviders([]);
   presetList.value = [];
   withOpencode(true);
-  await act(async () => { render(h(ProviderAddSection, {}), box); });
+  await act(async () => { render(h(ProviderByHandSection, {}), box); });
   await rounds();
-  await press(tr('settings.advanced'));
   await press(tr('settings.otherProviderOpenAi'));
   await type('new-name', 'Casa');
   await type('new-url', 'https://llm.example.com/v1');
@@ -141,11 +119,11 @@ test('it adds with a key and an address that already has /v1, and does not warn'
 
 test('its card shows the person’s name, the address and the optional key; never the fast model nor OpenCode’s name', async () => {
   appState.value = stateOf({ lang: 'es' });
-  await act(async () => { render(h(ProviderCard, { p: view() }), box); });
+  await act(async () => { render(h('div', {}, h(ProviderCard, { p: view(), part: 'main' }), h(ProviderCard, { p: view(), part: 'more' })), box); });
   await rounds();
   assert.ok(text(box).includes('LM Studio'));
-  assert.ok(box.querySelector('#url-lm-studio'), 'the address can be edited');
-  assert.ok(box.querySelector('#key-lm-studio'), 'the optional key has its field');
+  assert.ok(box.querySelector('#url-lm-studio'), 'the address can be edited, in Avanzado');
+  assert.equal(box.querySelectorAll('#key-lm-studio').length, 1, 'the optional key has its field, once');
   assert.equal(box.querySelector('#fast-lm-studio'), null, 'no fast model for it');
   assert.ok(text(box).includes(tr('settings.providerKeyOptional')));
   assert.ok(!text(box).includes('battuta-'), 'OpenCode’s internal name never reaches the card');

@@ -7,7 +7,7 @@ import { deleteFailed } from '../fail-text.ts';
 import { dropDraft } from '../catalog.ts';
 import { draftSaved } from '../draft-actions.ts';
 import { isBusy, projects } from '../sessions.ts';
-import { isOn, officeKey } from '../modules.ts';
+import { isOn, officeKey, technicalOn } from '../modules.ts';
 import { inWorktree } from '../format.ts';
 import { showToast } from '../toast.ts';
 import { askConfirm } from '../confirm.ts';
@@ -22,6 +22,13 @@ import type { SessionSummary } from '../../../src/shared/api.ts';
  */
 export const closeConfirmBodyKey = (s: { cwd: string; projectPath: string }): 'life.confirmCloseBodyLong' | 'life.confirmCloseBodyLongOffice' | 'life.confirmCloseBodyLongOfficeCopy' =>
   isOn('worktrees') ? 'life.confirmCloseBodyLong' : inWorktree(s) ? 'life.confirmCloseBodyLongOfficeCopy' : 'life.confirmCloseBodyLongOffice';
+
+/**
+ * Without the developer tools, deleting a session that works in its copy says what happens to the
+ * files too: the conversation goes, the copy with something still to save does not.
+ */
+export const deleteCopyNote = (s: { cwd: string; projectPath: string }): string =>
+  !technicalOn() && inWorktree(s) ? ` ${t.value('life.deleteKeepsCopyOffice')}` : '';
 
 /** Closing a stopped session offers Deshacer; a working one confirms first. */
 export function closeSession(s: SessionSummary): void {
@@ -51,7 +58,7 @@ export function archiveSession(s: SessionSummary): void {
 
 export function deleteSession(s: SessionSummary): void {
   const tr = t.value;
-  const body = tr(officeKey('life.confirmDeleteBodyLong', 'life.confirmDeleteBodyLongOffice')) + (s.queue.length ? ` ${tr('life.confirmDeleteQueue', { n: s.queue.length })}` : '');
+  const body = tr(officeKey('life.confirmDeleteBodyLong', 'life.confirmDeleteBodyLongOffice')) + deleteCopyNote(s) + (s.queue.length ? ` ${tr('life.confirmDeleteQueue', { n: s.queue.length })}` : '');
   const project = projects.value.find((p) => p.path === s.projectPath);
   askConfirm({
     title: tr('life.confirmDeleteTitleName', { name: s.name }), body, action: tr('life.delete').replace('…', ''), danger: true,

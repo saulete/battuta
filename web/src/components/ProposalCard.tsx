@@ -16,6 +16,7 @@ import { automationAsked, automationAvailable, automationViews, automateWords, o
 import { ModelMenu, ModeMenu, EffortPicker, modelButtonLabel } from './ModelPicker.tsx';
 import { choiceOf, labelOf, defaults, MODE_ICON, effortToSend } from '../models.ts';
 import { defaultRoutineMode } from '../builder/form-model.ts';
+import { offText } from '../builder/RunFacts.tsx';
 import type { ChatItem, RoutineDraft } from '../../../src/shared/chat.ts';
 import type { AcceptChoice, RunChoice, RoutineMode } from '../../../src/shared/api.ts';
 import { isOn } from '../modules.ts';
@@ -316,7 +317,7 @@ export function ProposalCard({ item, sessionId }: { item: Extract<ChatItem, { ki
             </span>
           ) : <span>{tr(notifyKey(d.notify ?? usual))}</span>}
         </dd>
-        <dt>{tr('routines.missed')}</dt><dd>{tr(d.missed === 'skip' ? 'routines.missedSkip' : 'routines.missedOnce')}</dd>
+        <dt>{tr('routines.missed')}</dt><dd>{offText(d.missed)}</dd>
       </dl>
       {ref && live && recipe && (
         <div class="rc-form rc-routine-form">

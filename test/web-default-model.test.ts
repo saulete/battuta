@@ -20,7 +20,7 @@ const { defaults, setProviders, defaultFor, opencodeFreeList } = await import('.
 const { catalog } = await import('../web/src/catalog.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
-const { ModelsSection } = await import('../web/src/screens/SettingsModels.tsx');
+const { ModelsSection, ModelsMoreSection } = await import('../web/src/screens/SettingsModels.tsx');
 const tr = t.value;
 const box = document.createElement('div');
 document.body.append(box);
@@ -154,7 +154,7 @@ test('the default\'s effort and ultracode in Ajustes are the same piece as in th
   } finally { catalog.value = before; }
 });
 
-test('Modelos: the model and the effort are Field rows with their own label column; Favoritos only once there is one', async () => {
+test('Modelos: the model and the effort are Field rows with their own label column; Favoritos is in Avanzado, also before there is one', async () => {
   appState.value = state(true, false);
   defaults.value = { ...defaults.value, model: 'claude/opus', effort: 'high', ultracode: false, favorites: [] };
   await draw();
@@ -162,10 +162,12 @@ test('Modelos: the model and the effort are Field rows with their own label colu
   const labels = rows.map((r) => text(r.querySelector(':scope > .ds-field-label')));
   assert.deepEqual(labels, [tr('settings.defaultModel'), tr('settings.defaultEffort')], 'each in its own row, never a 150 px grid cell');
   assert.ok(rows[1]!.querySelector(':scope > .ds-field-row-body .model-effort.inline'), 'the effort piece in the body of its row');
-  assert.equal(text(box).includes(tr('settings.favorites')), false, 'no Favoritos while there is none');
+  assert.equal(text(box).includes(tr('settings.favorites')), false, 'Favoritos is not in Asistente');
+  await act(async () => { render(null, box); render(h(ModelsMoreSection, {}), box); });
+  assert.ok(text(box).includes(tr('settings.favorites')) && text(box).includes(tr('settings.favoritesHint')), 'its place is found, and how to star one');
+  assert.equal(box.querySelector('.st-favs'), null);
   defaults.value = { ...defaults.value, favorites: ['claude/opus'] };
   await rounds();
-  assert.ok(text(box).includes(tr('settings.favorites')), 'Favoritos once there is one');
   assert.ok(box.querySelector('.st-favs'));
   defaults.value = { ...defaults.value, favorites: [] };
 });

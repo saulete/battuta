@@ -25,7 +25,7 @@ const server = fakeServer({
 const { appState, t } = await import('../web/src/store.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
-const { ProvidersSection } = await import('../web/src/screens/SettingsModels.tsx');
+const { ProvidersSection, ProviderListSection } = await import('../web/src/screens/SettingsModels.tsx');
 const { confirmState, resetConfirms } = await import('../web/src/confirm.ts');
 const tr = t.value;
 const box = document.createElement('div');
@@ -44,18 +44,13 @@ async function show(o: St, v: OpencodeSettingsView = ocView({ opencode: { on: !!
   server.routes['GET /api/settings/opencode'] = v;
   ccView = { ...ccView, claudeCode: { on: o.claude ?? true, chosen: o.forced ? false : o.claude ?? true, forced: !!o.forced } };
   appState.value = stateWith(o);
-  await act(async () => { render(h(ProvidersSection, { entry }), box); });
+  await act(async () => { render(h('div', {}, h(ProvidersSection, { entry }), h(ProviderListSection, {})), box); });
   await rounds();
 }
 const cards = () => [...box.querySelectorAll<HTMLElement>('.asst-card')];
 const lines = () => [...box.querySelectorAll<HTMLElement>('.asst-line')];
 const order = () => [...box.querySelectorAll<HTMLElement>('.asst-card, .asst-line')].map((x) => (x.classList.contains('asst-card') ? 'card:' : 'line:') + text(x.querySelector('.asst-name')!).replace(tr('settings.opencodeBeta'), '').trim());
 const encender = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === tr('settings.assistantTurnOn'));
-
-test('the name: «Asistentes y proveedores»; Estado keeps «Proveedores» for its list', () => {
-  assert.equal(tr('settings.providers'), 'Asistentes y proveedores');
-  assert.equal(tr('settings.providersList'), 'Proveedores');
-});
 
 test('both on: two cards, by name, each a region named after its assistant, with its state in words', async () => {
   await show({ claude: true, claudeReady: true, opencode: true, opencodeReady: true });
@@ -68,20 +63,7 @@ test('both on: two cards, by name, each a region named after its assistant, with
     assert.ok(text(c).includes(tr('settings.assistantHow')) && text(c).includes(tr('settings.assistantModels')));
   }
   assert.ok(text(cards()[1]!).includes(tr('settings.opencodeBeta')));
-  const heads = [...box.querySelectorAll('h2')].map((x) => text(x));
-  assert.deepEqual(heads, [tr('settings.assistantsTitle'), tr('settings.providersList'), tr('settings.addProvider'), tr('settings.advanced')]);
-  // «Avanzado» comes folded: the providers added by hand are behind it, and a person opens it by its title.
-  const fold = box.querySelector<HTMLButtonElement>('.ds-sheet-fold')!;
-  assert.equal(text(fold), tr('settings.advanced'));
-  assert.equal(fold.getAttribute('aria-expanded'), 'false');
-  const body = document.getElementById(fold.getAttribute('aria-controls')!)!;
-  assert.equal(body.hidden, true, 'folded, its content is hidden');
-  await act(async () => { fold.click(); });
-  await rounds(2);
-  assert.equal(fold.getAttribute('aria-expanded'), 'true');
-  assert.equal(body.hidden, false);
-  const byHand = [...body.querySelectorAll('button')].map((b) => text(b));
-  assert.ok(byHand.includes(tr('settings.otherProvider')), byHand.join(' · '));
+  assert.equal(box.querySelector('.ds-sheet-fold'), null, 'nothing folded here: the providers by hand are in Avanzado');
 });
 
 test('the ones on first: OpenCode on and Claude Code off is OpenCode\'s card, then Claude Code\'s line', async () => {
@@ -218,7 +200,7 @@ test('stopping the download from the card: the focus goes to the line\'s «Encen
   assert.equal(document.activeElement, encender(lines()[0]!));
 });
 
-test('«Probar» is the same in every card, OpenCode-only ones too, with a short line on what they lack; one test at a time', async () => {
+test('«Probar» is the same in every card, OpenCode-only ones too; one test at a time', async () => {
   server.routes['GET /api/providers'] = { providers: [provider({ id: 'zz', name: 'Zeta', assistants: ['opencode', 'claude-code'] }), provider({ id: 'oc', name: 'Solo OC', assistants: ['opencode'] })], presets: [] };
   let answer!: (v: unknown) => void;
   server.routes['POST /api/providers/oc/test'] = () => new Promise((r) => { answer = r; });
@@ -228,8 +210,6 @@ test('«Probar» is the same in every card, OpenCode-only ones too, with a short
   const zeta = cardsOf.find((c) => text(c).includes('Zeta'))!;
   const solo = cardsOf.find((c) => text(c).includes('Solo OC'))!;
   assert.ok(probar(zeta) && probar(solo), 'the same button in both');
-  assert.ok(text(solo).includes(tr('settings.providerOpencodeOnly')));
-  assert.ok(!text(zeta).includes(tr('settings.providerOpencodeOnly')));
   assert.equal(solo.querySelector('.prov-off, [role="alert"]'), null, 'no warning look');
   await act(async () => { probar(solo)!.click(); probar(solo)!.click(); });
   await rounds(2);

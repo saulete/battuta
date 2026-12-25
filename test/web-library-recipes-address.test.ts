@@ -206,7 +206,7 @@ test('Skills: a piece the chosen project hides is not left open, nor «Nueva ski
   await act(async () => { options.find((o) => optionText(o) === 'tienda')!.click(); });
   await navigated();
   assert.equal(box.querySelector('.ds-md-detail .ac-canvas'), null, 'a piece of «Tuya» is not shown inside a project');
-  assert.ok(box.querySelector('.ds-md-detail .ds-empty-pane'));
+  assert.ok(box.querySelector('.ds-md-detail .ah-home'), 'Automatizar\'s home');
   // «✦ Nueva skill» opens the new canvas; a project's screen offers neither it nor a box.
   options = await openFilters();
   await act(async () => { options[0]!.click(); });

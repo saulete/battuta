@@ -35,7 +35,7 @@ export const sessionsApi = {
   pin: (op: 'pin' | 'unpin', id: string) => post('/api/ui/pins', { op, id }),
   async sessions(): Promise<SessionSummary[]> { return (await request('/api/sessions')).json(); },
   async session(id: string): Promise<{ summary: SessionSummary; items: ChatItem[]; seq: number }> { return (await request(`/api/sessions/${id}`)).json(); },
-  createSession: (b: { cwd: string; text: string; permissionMode: string; level?: import('../../../src/shared/levels.ts').LevelId; assistant?: string; model?: string; effort?: string; ultracode?: boolean; worktree?: string; parentId?: string; name?: string; attachments?: string[]; folderTrust?: 'without'; automate?: 'routine' | 'recipe' | 'skill' | 'flow'; recipe?: { name: string; layer: string } }) => post<{ id: string }>('/api/sessions', b),
+  createSession: (b: { cwd: string; text: string; permissionMode: string; level?: import('../../../src/shared/levels.ts').LevelId; assistant?: string; model?: string; effort?: string; ultracode?: boolean; worktree?: string; parentId?: string; name?: string; attachments?: string[]; folderTrust?: 'without'; automate?: 'routine' | 'recipe' | 'skill' | 'flow' | 'any'; recipe?: { name: string; layer: string } }) => post<{ id: string }>('/api/sessions', b),
   /** Folder trust: what a folder brings, the answer, Ajustes' list and the update's one-time review. */
   folderTrust: {
     view: async (cwd: string): Promise<FolderTrustView> => (await request(`/api/folder-trust?cwd=${encodeURIComponent(cwd)}`)).json(),

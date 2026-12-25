@@ -30,7 +30,7 @@
         "time": "Time",
         "cardLoading": "Reading what it will do in your project…",
         "cardFailed": "The flow could not be read with those places. Check the places and try again. {detail}",
-        "noModel": "No assistant is ready: the AI cannot read the invoices. Set one up in Settings › Models.",
+        "noModel": "No assistant is ready: the AI cannot read the invoices. Set one up in Settings › Assistant.",
         "prepare": "Set up an assistant",
         "create": "Create the flow",
         "creating": "Creating…",

@@ -1,4 +1,5 @@
 import type { VNode } from 'preact';
+import { officeKey } from '../../modules.ts';
 import type { Key } from '../../../../src/shared/i18n/t.ts';
 import { TASK_GROUPS, TASK_STAGES, type TaskEditBefore, type TaskGroup, type TaskStage, type TaskView } from '../../../../src/shared/tasks.ts';
 import type { ProjectView } from '../../../../src/shared/api.ts';
@@ -58,7 +59,7 @@ export function TaskMeta({ task, projects, projectName, canEditProject, canEditF
 }): VNode {
   const tr = t.value;
   const knownProject = !task.project || projects.some((p) => p.path === task.project);
-  const place = task.session?.worktree ? tr('tasks.siteWorktree', { name: task.session.worktree }) : null;
+  const place = task.session?.worktree ? tr(officeKey('tasks.siteWorktree', 'tasks.siteWorktreeOffice'), { name: task.session.worktree }) : null;
   return (
     <>
       <Sheet title={tr('tasks.data')}>
@@ -114,9 +115,9 @@ export function TaskMeta({ task, projects, projectName, canEditProject, canEditF
 
             {worktree ? (
               <div class="bt-task-data-row">
-                <dt class="bt-task-label" id={`tp-merge-${task.id}`}>{tr('tasks.mergeWithMain')}</dt>
+                <dt class="bt-task-label" id={`tp-merge-${task.id}`}>{tr(officeKey('tasks.mergeWithMain', 'tasks.mergeWithMainOffice'))}</dt>
                 <dd class="bt-task-static" aria-labelledby={`tp-merge-${task.id}`}>
-                  <span class="ds-meta">{worktree.merged ? tr('tasks.mergedWithMain') : tr('tasks.notMergedWithMain')}</span>
+                  <span class="ds-meta">{worktree.merged ? tr(officeKey('tasks.mergedWithMain', 'tasks.mergedWithMainOffice')) : tr(officeKey('tasks.notMergedWithMain', 'tasks.notMergedWithMainOffice'))}</span>
                   <MergeAction w={worktree} merge={() => mergeTask(task.id)} onChange={onRefresh} />
                 </dd>
               </div>

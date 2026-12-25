@@ -4,6 +4,7 @@ import type { FlowAcceptChoice, FlowChangedView, FlowProposalView } from '../../
 import { ApiError, api } from '../../api.ts';
 import { appState, go, t } from '../../store.ts';
 import { projects } from '../../sessions.ts';
+import { offText } from '../../builder/RunFacts.tsx';
 import { loadRoutines, routinesLoaded, routinesView, scheduleText, when } from '../../routines.ts';
 import { showToast } from '../../toast.ts';
 import { BannerBar, Button, Sheet, StatusBadge } from '../../design/primitives.tsx';
@@ -288,6 +289,8 @@ function FlowProposalBody({ item, sessionId }: CardProps) {
           {scheduleText(d.schedule, tr)}
           {first !== null && !d.replaces && <> · {tr('routines.proposal.first', { when: when(lang(), first) })}</>}
         </dd>
+        <dt>{tr('routines.missed')}</dt>
+        <dd>{offText(d.missed)}</dd>
         {/* A flow of the open form says what it reads and leaves on its fichas; here, only the project's own files. */}
         {(!open || card.reads.length > 0) && <>
           <dt>{tr(open ? 'flows.choices.readsProject' : 'flows.flowCard.reads')}</dt>

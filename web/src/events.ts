@@ -33,7 +33,7 @@ import type { LimitView } from '../../src/shared/usage.ts';
 import type { CloudView } from './api.ts';
 import { selfUpdate, loadSelfUpdate } from './self-update.ts';
 import { backupView, restoreView } from './backup.ts';
-import { routinesFor } from './modules.ts';
+import { routinesFor, officeKey } from './modules.ts';
 import { deliverablesTick, shownTick } from './deliverables.ts';
 import { loadPendingDeliverables, deliverableShown } from './deliverables-turn.ts';
 import { libraryTick, commandsTick, loadLibraryProposals } from './library.ts';
@@ -204,7 +204,7 @@ function apply(type: string, data: unknown, seq = 0, live = false): void {
   else if (type === 'repo-created') repoCreated.value++;
   else if (type === 'clone-progress') cloneProgress.value = [...cloneProgress.value.slice(-20), (data as { line: string }).line];
   else if (type === 'worktrees-parked') parkedWorktrees.value = data as WorktreeView[];
-  else if (type === 'worktree-trashed') { const w = data as { repo: string; path: string }; showToastLater(t.value('worktree.trashedToast'), async () => { await api.worktree('untrash', w.repo, w.path); }); }
+  else if (type === 'worktree-trashed') { const w = data as { repo: string; path: string }; showToastLater(t.value(officeKey('worktree.trashedToast', 'worktree.trashedToastOffice')), async () => { await api.worktree('untrash', w.repo, w.path); }); }
   // The templates only come with GET /api/routines: the event keeps the ones the page has. An event
   // carries no one's `editing` (it reaches every tab): this page keeps what it read, and reads the list
   // again so a draft opening or closing is what its owner sees.

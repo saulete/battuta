@@ -12,13 +12,14 @@ import { appState, now, openSession, t } from '../../store.ts';
 import { loadSessions } from '../../sessions.ts';
 import { showToast } from '../../toast.ts';
 import { officeKey } from '../../modules.ts';
+import { deleteCopyNote } from '../../components/SessionActions.tsx';
 
 /** Deleting a session, asked once and said if it fails: the archived list and the summary share it. */
 export function confirmDeleteSession(s: SessionSummary): void {
   const tr = t.value;
   askConfirm({
     title: tr('projects.deleteTitle', { name: s.name }),
-    body: tr(officeKey('projects.deleteBody', 'projects.deleteBodyOffice')),
+    body: tr(officeKey('projects.deleteBody', 'projects.deleteBodyOffice')) + deleteCopyNote(s),
     action: tr('projects.deleteAction'),
     danger: true,
     onYes: async () => {

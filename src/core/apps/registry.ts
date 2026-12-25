@@ -100,7 +100,7 @@ export class AppRegistry {
     return app.server.tools(session).filter((t) => declared[t.name] && !this.d.coreTools.has(t.name)).map((t) => ({
       ...t,
       run: async (args, signal, meta) => (this.d.on(id) ? t.run(args, signal, meta)
-        : { text: `This app (${id}) was turned off in Ajustes › Módulos: do not use ${t.name} now.`, isError: true as const }),
+        : { text: `This app (${id}) was turned off in Ajustes › Avanzado › Módulos y aplicaciones: do not use ${t.name} now.`, isError: true as const }),
     }));
   }
 

@@ -200,7 +200,7 @@ test('the guide in Ajustes keeps every instruction, with the way to each screen 
   assert.match(text(step('Conecta tu correo')), /acepta el permiso de leer el correo/);
   await press(button(step('Pide tu primera rutina'), tr()('launch.examples.weekly.title')));
   assert.equal(launchDraft.value?.text, tr()('launch.examples.weekly.prompt'));
-  await press(button(step('Tu asistente y sus modelos'), 'Abrir Asistentes y proveedores'));
+  await press(button(step('Tu asistente y sus modelos'), 'Abrir Ajustes › Asistente'));
   assert.equal(location.hash, '#/settings/providers');
   await press(button(step('Prueba una receta con algo tuyo'), 'Abrir Recetas'));
   assert.equal(location.hash, '#/recipes');

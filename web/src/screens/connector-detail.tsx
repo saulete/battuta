@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { t } from '../store.ts';
 import { api } from '../api.ts';
 import { askConfirm } from '../confirm.ts';
@@ -11,6 +11,7 @@ import { catalogKey, type Key } from '../../../src/shared/i18n/t.ts';
 import { TechDetail } from '../components/TechDetail.tsx';
 import { KeyFields, ChangeHeader } from './connector-key-header.tsx';
 import { ToolRules, alwaysSummary } from './connector-rules.tsx';
+import { toolLine } from './connector-tool-line.ts';
 import { removeConnector } from './connector-remove.tsx';
 
 /**
@@ -254,10 +255,11 @@ export function Detail({ c, view, plain, busy, act, onBack, link, onSignIn }: { 
       </dl>
 
       <div class="cn-tools-wrap">
-        <h3 class="cn-subtitle">{tr('connectors.tools')}</h3>
+        <h3 class="cn-subtitle">{tr('connectors.tools')}{c.tools.length > 0 ? ` (${c.tools.length})` : ''}</h3>
         {c.tools.length > 0 && (
           <p class="meta cn-hint">{tr(c.mode === 'ask' ? 'connectors.tableAskHint' : c.mode === 'all' ? 'connectors.tableAllHint' : 'connectors.tableChooseHint')}</p>
         )}
+        {c.tools.some((tool) => toolLine(tool.description).more) && <p class="meta cn-hint">{tr('connectors.toolsWritten')}</p>}
         {c.tools.length === 0 ? <p class="meta">{tr('connectors.toolsEmpty')}</p> : (
           <table class="cn-tools">
             <thead>
@@ -433,6 +435,30 @@ function EditForm({ c, title, plain, busy, act, onDone }: { c: ConnectorView; ti
   );
 }
 
+/** What a tool does: one line, and under it, when asked for, the whole description as the connector wrote it. */
+function ToolWhat({ tool }: { tool: ConnectorToolView }) {
+  const tr = t.value;
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const { line, more } = toolLine(tool.description);
+  return (
+    <td class="cn-tool-what">
+      {line || <span class="meta">{tr('connectors.toolNoWhat')}</span>}{' '}
+      {more && (
+        <Button
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          aria-label={`${tr(open ? 'connectors.toolLess' : 'connectors.toolMore')}: ${tool.name}`}
+          onClick={() => setOpen(!open)}
+        >{tr(open ? 'connectors.toolLess' : 'connectors.toolMore')}</Button>
+      )}
+      {open && <div class="cn-tool-full" id={id}>{tool.description}</div>}
+    </td>
+  );
+}
+
 function ToolRow({ c, tool, busy, act }: { c: ConnectorView; tool: ConnectorToolView; busy: string | null; act: Act }) {
   const tr = t.value;
   // Only «Elegir» makes each tool editable; the other two modes say what the connector really does,
@@ -442,26 +468,28 @@ function ToolRow({ c, tool, busy, act }: { c: ConnectorView; tool: ConnectorTool
   return (
     <tr>
       <th scope="row">
-        <code class="cn-tool-name">{tool.name}</code>
+        <code class="cn-tool-name">{tool.name}</code>{' '}
         {tool.readOnly && <Chip>{tr('connectors.toolReadOnly')}</Chip>}
       </th>
-      <td class="cn-tool-what">{tool.description || '—'}</td>
+      <ToolWhat tool={tool} />
       <td class="cn-tool-perm">
-        {c.mode === 'choose' ? (
-          <Select
-            class="cn-tool-select"
-            aria-label={`${tr('connectors.toolPermission')}: ${tool.name}`}
-            value={tool.decision}
-            disabled={busy !== null}
-            onChange={(e) => void act(`tool:${tool.name}`, () => api.connectors.tool(c.name, tool.name, (e.target as HTMLSelectElement).value as 'yes' | 'ask' | 'no'))}
-          >
-            <option value="yes">{tr('connectors.toolYes')}</option>
-            <option value="ask">{tr('connectors.toolAsk')}</option>
-            <option value="no">{tr('connectors.toolNo')}</option>
-          </Select>
-        ) : <span class="cn-tool-fixed">{fixed}{always.length > 0 ? ` · ${alwaysSummary(always, true)}` : ''}</span>}
-        {c.mode === 'choose' && tool.approved && <Chip tone="ok">{tr('connectors.toolAlways')}</Chip>}
-        <ToolRules tool={tool} busy={busy} act={act} withSummary={c.mode === 'choose'} />
+        <div class="cn-tool-perm-in">
+          {c.mode === 'choose' ? (
+            <Select
+              class="cn-tool-select"
+              aria-label={`${tr('connectors.toolPermission')}: ${tool.name}`}
+              value={tool.decision}
+              disabled={busy !== null}
+              onChange={(e) => void act(`tool:${tool.name}`, () => api.connectors.tool(c.name, tool.name, (e.target as HTMLSelectElement).value as 'yes' | 'ask' | 'no'))}
+            >
+              <option value="yes">{tr('connectors.toolYes')}</option>
+              <option value="ask">{tr('connectors.toolAsk')}</option>
+              <option value="no">{tr('connectors.toolNo')}</option>
+            </Select>
+          ) : <span class="cn-tool-fixed">{fixed}{always.length > 0 ? ` · ${alwaysSummary(always, true)}` : ''}</span>}
+          {c.mode === 'choose' && tool.approved && <Chip tone="ok">{tr('connectors.toolAlways')}</Chip>}
+          <ToolRules tool={tool} busy={busy} act={act} withSummary={c.mode === 'choose'} />
+        </div>
       </td>
     </tr>
   );

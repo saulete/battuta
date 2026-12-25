@@ -6,11 +6,16 @@ import type { ConnectorsView } from '../../../src/shared/connectors.ts';
 import { api } from '../api.ts';
 import { Input } from '../design/primitives.tsx';
 import { errorsFor, fieldsOf } from '../builder/server-fields.ts';
+import { technicalOn } from '../modules.ts';
 import { t } from '../store.ts';
 import type { Act } from './connector-actions.ts';
 import { CatalogCard } from './connector-catalog-card.tsx';
 
 type CategoryChoice = CatalogCategory | 'all';
+
+/** Without developer tools, the office ones first; an entry of another group keeps its order, after them. */
+const OFFICE_FIRST: readonly CatalogCategory[] = ['work', 'payments', 'files'];
+const officeRank = (c: CatalogCategory | undefined): number => { const i = c ? OFFICE_FIRST.indexOf(c) : -1; return i < 0 ? OFFICE_FIRST.length : i; };
 
 /**
  * The catalogue, on the screen: a search, the groups, and one card per entry with its name, a line of
@@ -28,9 +33,11 @@ export function CatalogGrid({ view, busy, act, onOpen, onGeneral, first }: { vie
   const mine = view.connectors.filter((c) => c.source !== 'project');
   const addedAs = (e: CatalogEntry): string | undefined =>
     (mine.find((c) => c.catalog === e.id) ?? (e.start.kind === 'remote' ? mine.find((c) => c.kind === 'remote' && c.url === (e.start as { url: string }).url) : undefined))?.name;
-  const present = CATALOG_CATEGORIES.filter((c) => view.catalog.some((e) => e.category === c));
+  const catalog = technicalOn() ? view.catalog : [...view.catalog].sort((a, b) => officeRank(a.category) - officeRank(b.category));
+  const groups = technicalOn() ? CATALOG_CATEGORIES : [...CATALOG_CATEGORIES].sort((a, b) => officeRank(a) - officeRank(b));
+  const present = groups.filter((c) => view.catalog.some((e) => e.category === c));
   const words = query.trim().toLowerCase();
-  const shown = view.catalog.filter((e) => {
+  const shown = catalog.filter((e) => {
     if (category !== 'all' && e.category !== category) return false;
     if (!words) return true;
     const text = [tr(catalogKey(e.nameKey)), tr(catalogKey(e.descriptionKey)), e.category ? tr(`connectors.category.${e.category}` as Key) : ''].join(' ').toLowerCase();

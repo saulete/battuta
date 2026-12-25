@@ -84,6 +84,7 @@ const close = async () => {
   await act(async () => { render(null, box); });
   box.remove();
   location.hash = '';
+  (await import('../web/src/automate-kept.ts')).forgetAutomateDrafts();
 };
 
 const button = (name: string): HTMLButtonElement => {
@@ -95,6 +96,8 @@ const button = (name: string): HTMLButtonElement => {
 const click = async (el: Element) => {
   const { act } = await import('preact/test-utils');
   await act(async () => { (el as HTMLElement).click(); });
+  // «Usar» has its own address: the page reads it when the browser says it changed.
+  await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
   await act(async () => { await settle(); });
 };
 
@@ -156,6 +159,7 @@ test('«Usar»: the project, the invoices and the orders, picked anywhere on thi
   assert.match(text(form), /¿Dónde lo deja\?/);
   assert.doesNotMatch(text(form), /Elegir…\s*Elegir…/, 'the picker is named once');
   assert.match(text(form), /Qué hace, paso a paso/, 'what the flow does is in sight before «Crear»');
+  assert.match(text(form.querySelector('.rt-facts')!), /De lunes a viernes a las 08:00.*ninguno de sus pasos usa IA.*Solo corre con Battuta en marcha.*Ver cómo funciona/s, 'when, what it spends, when it does not run and how to see it work');
 
   // The invoices: the folder browser starts in the project and goes anywhere; one folder, no files offered.
   const pickerButton = (label: string) => [...form.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? '').includes(label))!;
@@ -193,6 +197,58 @@ test('«Usar»: the project, the invoices and the orders, picked anywhere on thi
   assert.equal(create.disabled, false);
   await submit(form.querySelector('form')!);
   assert.equal(server.to('POST /api/flows/included/invoices/use').length, 1);
+  await close();
+});
+
+test('«Usar» has its own address: opened from it, and closed it is Flujos again; «Ver cómo funciona» inside goes to the demo', async () => {
+  await open();
+  const { act } = await import('preact/test-utils');
+  const goTo = async (hash: string) => { location.hash = hash; await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); }); await act(async () => { await settle(); }); };
+  await goTo('#/flows/use-invoices?project=p1');
+  assert.ok(document.querySelector('[role="dialog"] form'), 'the form');
+  await click(button('Cancelar'));
+  assert.equal(location.hash, '#/flows?project=p1');
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  await goTo('#/flows/use-invoices');
+  await click(button('Ver cómo funciona'));
+  assert.equal(document.querySelectorAll('[role="dialog"]').length, 1);
+  assert.match(text(document.querySelector('[role="dialog"]')!), /Con unas pocas facturas inventadas/);
+  await close();
+});
+
+test('«Usar»: what was filled is there after «Ver cómo funciona», closed or gone on to its run; «Cancelar» empties it', async () => {
+  const two = { ...project, id: 'p2', path: '/w/otra', name: 'Otra' };
+  await open({ 'POST /api/flows/included/invoices/demo': { routineId: 'r-demo', projectId: 'pd' } });
+  const { act } = await import('preact/test-utils');
+  const { projects } = await import('../web/src/sessions.ts');
+  const { t } = await import('../web/src/store.ts');
+  await act(async () => { projects.value = [project, two]; });
+  const goTo = async (hash: string) => { location.hash = hash; await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); }); await act(async () => { await settle(); }); };
+  const dialog = () => document.querySelector('[role="dialog"]')!;
+  const put = async (el: HTMLInputElement | HTMLSelectElement, value: string, event: string) => { await act(async () => { el.value = value; el.dispatchEvent(new Event(event, { bubbles: true })); }); await act(async () => { await settle(); }); };
+  const has = () => [dialog().querySelector('select')!.value, dialog().querySelector<HTMLInputElement>('input[type="time"]')!.value, /\/w\/otra/.test(text(dialog().querySelector('.fi-places')!))];
+  await goTo('#/flows/use-invoices?project=p2');
+  assert.deepEqual(has(), ['/w/otra', '08:00', false], 'it starts in the project of the filter');
+  await put(dialog().querySelector<HTMLInputElement>('input[type="time"]')!, '07:15', 'input');
+  await click([...dialog().querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? '').includes('La carpeta de las facturas'))!);
+  await click([...document.querySelectorAll('.folder-picker button')].find((b) => text(b) === 'Elegir esta carpeta')!);
+  const FILLED = ['/w/otra', '07:15', true];
+  assert.deepEqual(has(), FILLED);
+  await click(button('Ver cómo funciona'));
+  assert.equal(location.hash, '#/flows/use-invoices?project=p2', 'the same address: Back leaves the form, not a step in between');
+  await click([...dialog().querySelectorAll('button')].find((b) => text(b) === t.value('flows.included.demo.cancel'))!);
+  assert.deepEqual(has(), FILLED, 'closed, the form as it was');
+  await click(button('Ver cómo funciona'));
+  await click(dialog().querySelector('input[type="checkbox"]')!);
+  await click([...dialog().querySelectorAll('button')].find((b) => text(b) === 'Empezar')!);
+  await goTo(location.hash);
+  assert.match(location.hash, /r-r-demo/);
+  assert.equal(document.querySelector('[role="dialog"]'), null, 'gone on to its run');
+  await goTo('#/flows/use-invoices');
+  assert.deepEqual(has(), FILLED, 'back from the run');
+  await click(button('Cancelar'));
+  await goTo('#/flows/use-invoices');
+  assert.deepEqual(has(), ['/w/tienda', '08:00', false], 'cancelled');
   await close();
 });
 

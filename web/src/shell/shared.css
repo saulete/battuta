@@ -349,12 +349,9 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 /* A short state on the option's own line (a list to pick a session from: «ahora»), never a second line. */
 .menu-item .menu-state { margin-left: auto; flex: none; max-width: 50%; font-size: var(--s-text-label); color: var(--s-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-sep { height: 1px; background: var(--s-border); margin: 4px 2px; }
-/* What Cerrar, Archivar and Borrar do: a tooltip with a pointer; written under the option on a touch screen. */
-.menu-note { display: none; }
-@media (pointer: coarse) {
-  .menu-item:has(.menu-note) { flex-wrap: wrap; row-gap: 0; }
-  .menu-note { display: block; flex-basis: 100%; font-size: var(--s-text-meta); color: var(--s-muted); white-space: normal; }
-}
+/* What Cerrar, Archivar and Borrar do, written under the option. */
+.menu-item:has(.menu-note) { flex-wrap: wrap; row-gap: 0; }
+.menu-note { flex-basis: 100%; font-size: var(--s-text-meta); color: var(--s-muted); white-space: normal; }
 .menu-info { font-size: var(--s-text-meta); color: var(--s-muted); padding: 6px 8px; }
 /* A menu with a foot (the session's «···»: Cerrar, Archivar, Borrar): the entries above it scroll when
    there is no room, never less than two of them; the foot is always in sight. */

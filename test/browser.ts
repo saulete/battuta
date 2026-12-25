@@ -43,6 +43,10 @@ export interface Page {
   mouseClick(selector: string): Promise<void>;
   /** Moves the real mouse over the first visible element that matches `selector`, with no press. */
   mouseMove(selector: string): Promise<void>;
+  /** Moves the real mouse to a point of the page, with decimals as a real pointer has, with no press. */
+  mouseTo(x: number, y: number): Promise<void>;
+  /** Presses the real mouse where `mouseTo` left it. */
+  mousePress(): Promise<void>;
   /** Taps the first visible element that matches `selector` with an emulated touch (a real finger). */
   tap(selector: string): Promise<void>;
   /** Presses a key with the real keyboard (`Tab`, `ArrowRight`…), as a person does. */
@@ -180,6 +184,8 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
       if (r.exceptionDetails) throw new Error(`in the page: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
       return r.result.value as T;
     };
+    /** Where `mouseTo` left the pointer. */
+    let pointer = { x: 0, y: 0 };
     const page: Page = {
       errors,
       requests,
@@ -231,6 +237,10 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
       mouseMove: async (selector) => {
         const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to move the mouse over`);
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+      },
+      mouseTo: async (x, y) => { pointer = { x, y }; await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); },
+      mousePress: async () => {
+        for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...pointer, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
       },
       tap: async (selector) => {
         const at = await page.waitFor<{ x: number; y: number }>(pointOn(selector), `a visible ${selector} to tap`);
@@ -295,14 +305,14 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
  * A Battuta for the browser: its own data folder (settings past the first-time steps, the demo
  * offer answered), the fake engine with `turns`, and `opts` for createApp. Signed in at `base`.
  */
-export async function browserApp(turns: FakeScript['turns'], opts: Partial<AppOptions> = {}) {
+export async function browserApp(turns: FakeScript['turns'], opts: Partial<AppOptions> = {}, moreEnv: (dir: string) => Promise<Record<string, string>> = async () => ({})) {
   const t = await tempDir();
   const home = join(t.dir, 'home');
   await mkdir(home, { recursive: true });
   await writeFile(join(home, 'settings.json'), JSON.stringify({ version: 1, language: 'es', modules: { start: 'development' }, firstTime: 'done', prepare: 'done' }));
   await writeFile(join(home, 'demo-project.json'), JSON.stringify({ offer: 'answered' }));
   const engine = new FakeEngine({ turns });
-  const app = await createApp({ env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(t.dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8' }, port: 0, engine, ...opts });
+  const app = await createApp({ env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(t.dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8', ...(await moreEnv(t.dir)) }, port: 0, engine, ...opts });
   const base = `http://127.0.0.1:${app.port}`;
   const { code } = (await (await fetch(`${base}/api/open-code`, { method: 'POST', headers: { 'x-battuta-token': app.token, 'content-type': 'application/json' }, body: '{}' })).json()) as { code: string };
   const { session: login } = (await (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })).json()) as { session: string };

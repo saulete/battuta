@@ -1,4 +1,5 @@
 import { effect, signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 
 /** One confirmation dialog at a time (spec 8: what cannot be undone asks first). */
 export interface Confirm {
@@ -15,6 +16,8 @@ export interface Confirm {
    * connector that stops being used a while, instead of being deleted).
    */
   alternative?: { label: string; run: () => void | Promise<void> };
+  /** What the question is about, under its words (what a repository brings). */
+  detail?: ComponentChildren;
 }
 /** Closed without an answer: the asker's own way to hear it, else its «no». */
 export const dismissed = (c: Confirm): void => { (c.onDismiss ?? c.onNo)?.(); };

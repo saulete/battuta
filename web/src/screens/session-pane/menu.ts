@@ -11,7 +11,7 @@ import type { MenuEntry } from '../../components/Menu.tsx';
 import { archiveSession, closeSession, deleteSession, renaming, stopOrphan } from '../../components/SessionActions.tsx';
 import { coordinatedFor, coordinatorsFor } from '../../coordination.ts';
 import { inWorktree } from '../../format.ts';
-import { isOn, tabOn } from '../../modules.ts';
+import { isOn, tabOn, officeKey } from '../../modules.ts';
 import { pinEntry } from '../../pins.ts';
 import { handOffEntry } from '../../session-handoff.ts';
 import { sessionDone, sessionLater } from '../../session-turn-actions.ts';
@@ -131,7 +131,7 @@ export function sessionMenuItems(ctx: SessionMenuContext): MenuEntry[] {
       ...convertEntry(s, tr, openTaskPanel),
       ...instructions,
       ...(s.origin === 'routine' ? [] : automate),
-      ...(s.status === 'archived' ? [] : [{ label: tr('life.archive'), tip: tr('life.archiveNote'), note: true, run: () => archiveSession(s), foot: true }]),
+      ...(s.status === 'archived' ? [] : [{ label: tr('life.archive'), tip: tr('life.archiveClosedNote'), note: true, run: () => archiveSession(s), foot: true }]),
       { label: tr('life.delete'), tip: tr('life.deleteNote'), note: true, run: () => deleteSession(s), danger: true, foot: true },
     ];
   }
@@ -181,6 +181,6 @@ export function sessionMenuItems(ctx: SessionMenuContext): MenuEntry[] {
 /** With no room for it on the header's second line, the git pill is the first entry of «···», opening the same panel. */
 export function withGitEntry(list: MenuEntry[], git: GitPillState | null, gitInMenu: boolean, tr: T, openGit: () => void): MenuEntry[] {
   return git && gitInMenu
-    ? [{ label: `${tr('tabs.git')}: ${gitPillLabel(git.w, tr)}`, run: openGit }, ...list.map((m, i) => (i === 0 ? { ...m, sep: true } : m))]
+    ? [{ label: `${tr(officeKey('tabs.git', 'tabs.gitOffice'))}: ${gitPillLabel(git.w, tr)}`, run: openGit }, ...list.map((m, i) => (i === 0 ? { ...m, sep: true } : m))]
     : list;
 }

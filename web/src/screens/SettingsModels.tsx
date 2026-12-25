@@ -22,13 +22,11 @@ import { ASSISTANT_NAMES, KNOWN_ASSISTANTS, LEGACY_ASSISTANT, type AssistantId }
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { FREE_MODELS_POLICY, TryOpencode, tryOpencodeOpen } from '../components/TryOpencode.tsx';
 import { ProviderCard, assistantOn, failed, opencodeComing } from './settings-provider-card.tsx';
-import { ProviderAddSection } from './settings-provider-add.tsx';
+import { ProviderAddSection, ProviderByHandSection } from './settings-provider-add.tsx';
 import { ContextLimitSection } from './settings-context-limit.tsx';
+import { again, askAgain } from './settings-find.ts';
 import { namedOf, useConnectorRuleNames } from './rule-connector-names.ts';
 import { TrustComputerSwitch } from './SettingsTrustComputer.tsx';
-
-export const permissionsIntroKey = (): 'settings.permissionsIntroOffice' | 'settings.permissionsIntro' =>
-  isOn('worktrees') ? 'settings.permissionsIntro' : 'settings.permissionsIntroOffice';
 
 /** A rule of «Permitir siempre» in plain words: no tool syntax on screen. */
 export function rulePlain(rule: string, match?: 'args', named?: { connector: string; tool?: string }): string {
@@ -68,7 +66,7 @@ export function rulePlain(rule: string, match?: 'args', named?: { connector: str
   return tr('rulePlain.tool', { what: rule });
 }
 
-/** Claude Code's card in Ajustes › Asistentes y proveedores: how its sessions enter — the account or the Anthropic key. */
+/** Claude Code's card in Ajustes › Asistente: how its sessions enter — the account or the Anthropic key. */
 export function EntrySection({ entry }: { entry?: 'key' }) {
   const tr = t.value;
   const st = appState.value?.startup;
@@ -85,6 +83,8 @@ export function EntrySection({ entry }: { entry?: 'key' }) {
     saved.current = now;
     setMode(now);
   }, [st?.claudeAuth]);
+  // Asked for from this same page («Entrar en Claude Code»), and again after changing it by hand.
+  useEffect(() => { if (entry) setMode(entry); }, [entry, again.value]);
   if (!st) return null;
   const account = st.auth.known && st.auth.kind !== 'none';
   const run = async (fn: () => unknown) => { setBusy(true); try { await fn(); } catch { failed(); } finally { setBusy(false); } };
@@ -145,12 +145,12 @@ export function EntrySection({ entry }: { entry?: 'key' }) {
           st.secretsEnvOnly ? (
             <Field layout="row" labelFor={false} label={tr('settings.entryEnv', { name: 'BATTUTA_SECRET_CLAUDE_KEY' })}>
               <span class="st-inline">
-                <Button type="button" onClick={() => void copy('BATTUTA_SECRET_CLAUDE_KEY')}>{tr('startup.act.copyVar')}</Button>
+                <Button id="entry-key" type="button" onClick={() => void copy('BATTUTA_SECRET_CLAUDE_KEY')}>{tr('startup.act.copyVar')}</Button>
                 {st.claudeKey && <Button variant="primary" type="button" disabled={busy} onClick={() => void saveMode()}>{tr('settings.entrySave')}</Button>}
               </span>
             </Field>
           ) : (
-            <Field layout="row" label={tr('settings.entryKey')}>
+            <Field layout="row" id="entry-key" label={tr('settings.entryKey')}>
               <span class="st-inline">
                 <Input class="mono grow" type="password" autoComplete="off" spellcheck={false} placeholder={tr('startup.guide.keyPlaceholder')} value={key} onInput={(e) => { setKey((e.target as HTMLInputElement).value); setTest(null); }} />
                 <Button type="button" disabled={busy} onClick={() => void testKey()}>{tr('settings.entryTest')}</Button>
@@ -167,7 +167,7 @@ export function EntrySection({ entry }: { entry?: 'key' }) {
   );
 }
 
-/** Ajustes › Modelos (spec 6): what new sessions start with, and the favourites. */
+/** Ajustes › Asistente (spec 6): what new sessions start with. */
 export function ModelsSection() {
   const tr = t.value;
   const d = defaults.value;
@@ -192,8 +192,6 @@ export function ModelsSection() {
   const claudeModel = claudeReady && (!d.model || servedBy.includes('claude-code'));
   const effortFor = claudeModel ? 'claude-code' : d.model && opencodeReady && servedBy.includes('opencode') ? 'opencode' : null;
   const choice = effortFor ? choiceOf(d.model, effortFor) : null;
-  // Read and save the starred models by the reference that exists.
-  const favorites = favoriteRefs(d.favorites);
   const save = async (x: Parameters<typeof api.setDefaults>[0]) => { try { defaults.value = await api.setDefaults(x); } catch { failed(); } };
   return (
     <section class="st-section">
@@ -206,8 +204,8 @@ export function ModelsSection() {
               <span class="meta" role="status">{tr('settings.defaultModelNone')}</span>
               <span class="st-inline">
                 {canTry && <Button type="button" onClick={() => { tryOpencodeOpen.value = true; }}>{tr('tryOpencode.title')}</Button>}
-                {appState.value?.claudeCode?.on !== false && <Button type="button" onClick={() => { go('settings', 'providers/key'); }}>{tr('settings.defaultModelSignIn')}</Button>}
-                <Button type="button" onClick={() => go('settings', 'providers')}>{tr('settings.defaultModelAddProvider')}</Button>
+                {appState.value?.claudeCode?.on !== false && <Button type="button" onClick={() => { go('settings', 'providers/key'); askAgain(); }}>{tr('settings.defaultModelSignIn')}</Button>}
+                <Button type="button" onClick={() => go('settings', 'providerKeys')}>{tr('settings.defaultModelAddProvider')}</Button>
               </span>
             </Field>
           ) : (
@@ -235,27 +233,38 @@ export function ModelsSection() {
           )}
         </div>
       </div>
-      {/* Favoritos only once there is one: the star in the model menu is where they are made. */}
+    </section>
+  );
+}
+
+/**
+ * Ajustes › Avanzado › Favoritos y conversaciones largas: the starred models, to take one away, and when
+ * a conversation is summarised.
+ */
+export function ModelsMoreSection() {
+  const tr = t.value;
+  // Read and save the starred models by the reference that exists.
+  const favorites = favoriteRefs(defaults.value.favorites);
+  const save = async (next: string[]) => { try { defaults.value = await api.setDefaults({ favorites: next }); } catch { failed(); } };
+  return (
+    <section class="st-section">
+      <span class="label st-sub">{tr('settings.favorites')}</span>
+      <span class="meta">{tr('settings.favoritesHint')}</span>
       {favorites.length > 0 && (
-        <>
-          <span class="label st-sub">{tr('settings.favorites')}</span>
-          <span class="meta">{tr('settings.favoritesHint')}</span>
-          <div class="st-favs">
-            {favorites.map((f) => (
-              <StatusBadge key={f} icon="star">
-                <ModelText text={shownModelText(f)} />
-                <IconButton icon="close" size="sm" label={tr('modelMenu.unstar')} onClick={() => void save({ favorites: favorites.filter((x) => x !== f) })} />
-              </StatusBadge>
-            ))}
-          </div>
-        </>
+        <div class="st-favs">
+          {favorites.map((f) => (
+            <StatusBadge key={f} icon="star">
+              <ModelText text={shownModelText(f)} />
+              <IconButton icon="close" size="sm" label={tr('modelMenu.unstar')} onClick={() => void save(favorites.filter((x) => x !== f))} />
+            </StatusBadge>
+          ))}
+        </div>
       )}
       <ContextLimitSection />
     </section>
   );
 }
 
-/** One provider: its key (saved or not, never shown), its fast model, models typed by hand, Probar, Quitar. */
 /** An assistant's state beside its name: the dot of Estado and, always, the words. */
 function AssistantState({ tone, words }: { tone: 'ok' | 'warn' | 'idle'; words: string }) {
   return <span class="asst-state"><span class={`dot ${tone === 'ok' ? 'dot-ok' : tone === 'warn' ? 'dot-yours' : 'dot-idle'}`} aria-hidden="true" />{words}</span>;
@@ -282,26 +291,46 @@ function AssistantRow({ label, children }: { label: string; children: ComponentC
 }
 
 /**
- * Ajustes › Asistentes y proveedores (spec 6): the assistants, the ones on first and each group
- * by name, never one first for being the usual one; then the providers added, and the ones to add.
+ * Ajustes › Asistente (spec 6): the assistants, the ones on first and each group by name, never one
+ * first for being the usual one.
  */
 export function ProvidersSection({ entry }: { entry?: 'key' }) {
-  const tr = t.value;
   useEffect(() => { void loadModelSettings().catch(() => {}); }, []);
   const lang = appState.value?.lang ?? 'es';
   // Keyed by assistant: one turned on or off moves, keeping what it was doing (a try on its way).
   const order = [...KNOWN_ASSISTANTS].sort((a, b) => Number(assistantOn(b)) - Number(assistantOn(a)) || ASSISTANT_NAMES[a].localeCompare(ASSISTANT_NAMES[b], lang));
   return (
     <section class="st-section">
-      <h2 class="label st-sub">{tr('settings.assistantsTitle')}</h2>
       <div class="asst-list">
         {order.map((a) => (a === 'claude-code' ? <ClaudeCodeAssistant key={a} entry={entry} /> : <OpenCodeAssistant key={a} />))}
       </div>
-      <h2 class="label st-sub">{tr('settings.providersList')}</h2>
+    </section>
+  );
+}
+
+/** Ajustes › Asistente › Proveedores: the ones added, with their key, and the ones ready to add. */
+export function ProviderListSection() {
+  const tr = t.value;
+  useEffect(() => { void loadModelSettings().catch(() => {}); }, []);
+  return (
+    <section class="st-section">
       <span class="meta">{tr('settings.providersIntro')}</span>
       {allProviders.value.length === 0 && <EmptyNotice>{tr('settings.providersNone')}</EmptyNotice>}
-      {allProviders.value.map((p) => <ProviderCard key={p.id} p={p} />)}
+      {allProviders.value.map((p) => <ProviderCard key={p.id} p={p} part="main" />)}
       <ProviderAddSection />
+    </section>
+  );
+}
+
+/** Ajustes › Avanzado › Más de los proveedores: each one's address and models, and adding one by hand. */
+export function ProvidersMoreSection() {
+  const tr = t.value;
+  useEffect(() => { void loadModelSettings().catch(() => {}); }, []);
+  return (
+    <section class="st-section">
+      {allProviders.value.length === 0 && <EmptyNotice>{tr('settings.providersNone')}</EmptyNotice>}
+      {allProviders.value.map((p) => <ProviderCard key={p.id} p={p} part="more" />)}
+      <ProviderByHandSection />
     </section>
   );
 }
@@ -531,73 +560,6 @@ function ClaudeCodeAssistant({ entry }: { entry?: 'key' }) {
       </span>
       <AssistantRow label={tr('settings.assistantHow')}><EntrySection entry={entry} /></AssistantRow>
       <AssistantRow label={tr('settings.assistantModels')}><span class="meta">{tr(providers ? 'settings.claudeModelsProviders' : 'settings.claudeModels')}</span></AssistantRow>
-    </section>
-  );
-}
-
-/** Ajustes › Permisos (spec 6): the starting mode, «Permitir saltarse los permisos», and «Permitir siempre» in plain words. */
-export function PermissionsSection() {
-  const tr = t.value;
-  const lang = appState.value?.lang ?? 'es';
-  const d = defaults.value;
-  const [rules, setRules] = useState<RuleView[] | null>(null);
-  const [project, setProject] = useState('');
-  // A connector's rule names the tool by its technical id, which the person never sees: its name on
-  // screen and a short line of what the tool does come from the connectors' own view.
-  const named = useConnectorRuleNames(rules);
-  const load = () => api.rules().then(setRules, () => setRules([]));
-  useEffect(() => { void load(); }, []);
-  const save = async (x: Parameters<typeof api.setDefaults>[0]) => { try { defaults.value = await api.setDefaults(x); } catch { failed(); } };
-  const remove = async (r: RuleView) => {
-    try { await api.removeRule(r.id); } catch { failed(); return; }
-    await load();
-    showToast(tr('settings.removed'), async () => { await api.restoreRule(r.id); await load(); });
-  };
-  const paths = [...new Set((rules ?? []).map((r) => r.projectPath))];
-  const shown = (rules ?? []).filter((r) => !project || r.projectPath === project).sort((a, b) => b.createdAt - a.createdAt);
-  return (
-    <section class="st-section">
-      <span class="label st-sub">{tr('settings.permissionsDefault')}</span>
-      <div class="st-choice" role="radiogroup" aria-label={tr('settings.permissionsDefault')}>
-        {modesFor(true, d.allowBypass, d.permissionMode).map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={m === d.permissionMode} class={`menu-item mode-item${m === d.permissionMode ? ' on' : ''}${m === 'bypassPermissions' ? ' danger' : ''}`} onClick={() => void save({ permissionMode: m })}>
-            <DesignIcon name={MODE_ICON[m] ?? 'hand'} size={18} class="mode-icon" />
-            <span class="mode-text"><span class="mode-name">{tr(`modes.${m}` as Key)}</span><span class="mode-help">{tr(`modeHelp.${m}` as Key)}</span></span>
-            {m === d.permissionMode && <DesignIcon name="check" size={14} class="tick" />}
-          </button>
-        ))}
-      </div>
-      <div class="st-inline">
-        <Switch checked={d.allowBypass} aria-labelledby="allow-bypass" onChange={(next) => void save({ allowBypass: next })} />
-        <span id="allow-bypass" class="label">{tr('settings.allowBypass')}</span>
-      </div>
-      <span class="meta">{tr('settings.allowBypassHint', { key: SHIFT_TAB })}</span>
-      <TrustComputerSwitch />
-      <span class="label st-sub">{tr('settings.alwaysTitle')}</span>
-      <span class="meta">{tr(permissionsIntroKey())}</span>
-      {rules && rules.length > 0 && paths.length > 1 && (
-        <SegmentedControl
-          label={tr('settings.filter')}
-          value={project}
-          onChange={setProject}
-          options={[
-            { value: '', label: tr('settings.projectAll') },
-            ...paths.map((p) => ({ value: p, label: p ? projectName(p) : tr('settings.allProjects') })),
-          ]}
-        />
-      )}
-      {rules && (shown.length === 0 ? <EmptyNotice>{tr('settings.noRules')}</EmptyNotice> : (
-        <div class="panel st-list">
-          {shown.map((r) => (
-            <div key={r.id} class="st-row">
-              <span class="st-rule grow" title={r.rule}>{rulePlain(r.rule, (r as RuleView & { match?: 'args' }).match, namedOf(r.rule, named))}{r.kind === 'mailbox' && r.actor ? ` · ${tr('rulePlain.forActor', { actor: tr(`rulePlain.actor.${r.actor.kind}` as Key, { id: r.actorName ?? r.actor.id.slice(0, 8) }) })}` : ''}</span>
-              <span class="meta">{r.assistant ? `${assistantName(r)} · ` : ''}{r.projectPath ? projectName(r.projectPath) : tr('settings.allProjects')}{r.by ? ` · ${tr('settings.ruleBy', { name: r.by.name })}` : ''} · {dayTime(lang, r.createdAt).split(' ')[0]}</span>
-              <Button variant="ghost" class="danger-ghost" type="button" onClick={() => void remove(r)}>{tr('settings.remove')}</Button>
-            </div>
-          ))}
-        </div>
-      ))}
-      <span class="meta">{tr('settings.claudeRulesToo')}</span>
     </section>
   );
 }

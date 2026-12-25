@@ -1,40 +1,43 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { appState, routeQuery, t } from '../store.ts';
+import { routeQuery, t } from '../store.ts';
 import { api, ApiError } from '../api.ts';
-import { ModelMenu } from '../components/ModelPicker.tsx';
-import { ModelText } from '../components/ModelText.tsx';
-import { Pill } from '../components/Pill.tsx';
-import { ClassifyError, MailSettingsUnusable, SecretsReadOnlyNote } from './settings-mail-notes.tsx';
-import { labelOf, opencodeFreeList, readyAssistant } from '../models.ts';
+import { SecretsReadOnlyNote } from './settings-mail-notes.tsx';
 import { showToast } from '../toast.ts';
 import { askConfirm } from '../confirm.ts';
-import { EmptyNotice, Button, Field, Input, Select, StatusBadge, Switch, TextArea } from '../design/primitives.tsx';
+import { EmptyNotice, Button, Field, Input, Select, StatusBadge } from '../design/primitives.tsx';
 import type { MailAccountSettings, MailCheckPart, MailCheckView, MailHostProvider, MailServerView, MailSettingsView } from '../../../src/shared/mail.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { MAIL_CHECK_REASON, MAIL_REASONS, troubled } from '../mail-reasons.ts';
-import { MailFiltersCard } from '../components/mail/filters.tsx';
-import { MailTagsCard } from './settings-mail-tags.tsx';
-import { mailLive } from '../mail.ts';
 import { copyText, MicrosoftGuide, RedirectBox } from './MailMicrosoftGuide.tsx';
 import { MailToImap, TLSS } from './MailToImap.tsx';
 import { MailNoticePicker } from './settings-mail-notices.tsx';
-import { MailLimits, limitsDraftOf, mailLimitsOf, type MailLimitsDraft } from './MailLimits.tsx';
-import { MailAccountOptions } from './MailAccountOptions.tsx';
+import { MailSignatures } from './MailSignatures.tsx';
+import { MailAiCards } from './settings-mail-ai.tsx';
+import { useMailSettings } from './settings-mail-load.tsx';
+import { useUnsaved } from './settings-general.ts';
 import { APP_PASSWORD, MX_LABEL, PROVIDERS, presetOf, withAccount } from './settings-mail-providers.ts';
-import { SECRET_NOTICE_MS, askedForm, asciiDomain, checkOk, chipOf, dayOf, draftOf, editAccount, emptyAccount, int, lines, missingFields, msOf, number, serverLine, type AccountDraft, type RulesDraft, type SettingsErrors } from './settings-mail-form.ts';
+import { SECRET_NOTICE_MS, askedForm, canEdit, checkOk, chipOf, dayOf, draftOf, editAccount, emptyAccount, int, missingFields, msOf, serverLine, touchedForm, type AccountDraft } from './settings-mail-form.ts';
 import './settings-mail.css';
 
-/** Ajustes › Correo: accounts, classification, rules, replies and limits. */
+/**
+ * Ajustes › Correo: the accounts, with their notices and signature, and the AI of the mail. The rules, tags,
+ * filters, caps and folders are each a page of «Avanzado».
+ */
 export function MailSettingsSection() {
   const tr = t.value;
-  const [view, setView] = useState<MailSettingsView | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [form, setForm] = useState<AccountDraft | null>(null);
+  /** Opened to go to one of its fields: that one takes the focus (settings-find.ts), not the first. */
+  const toOption = useRef(false);
+  const openAsked = (v: MailSettingsView): void => {
+    const asked = askedForm(routeQuery.value, v);
+    if (!asked) return;
+    toOption.current = routeQuery.value.has('option');
+    setForm(asked);
+  };
+  const { view, setView, instead, refreshAccounts } = useMailSettings(openAsked);
+  const [busy, setBusy] = useState(false);
   const [accountError, setAccountError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, Key>>({});
-  const [settingsErrors, setSettingsErrors] = useState<SettingsErrors>({});
   const formRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const checkRef = useRef<HTMLDivElement>(null);
@@ -44,6 +47,8 @@ export function MailSettingsSection() {
   const [mx, setMx] = useState<{ provider: MailHostProvider; address: string; picked: boolean } | null>(null);
   /** The last Microsoft page opened, shown as a link in case the browser blocked the new tab. */
   const [signInLink, setSignInLink] = useState<{ id: string; url: string } | null>(null);
+  const [checkingNow, setCheckingNow] = useState<string | null>(null);
+  const checkingRef = useRef(false);
   const formKey = form ? (form.id ?? 'new') : '';
   const errId = (key: string): string | undefined => (fieldErrors[key] ? `mst-err-${key}` : undefined);
   const errText = (key: string): preact.JSX.Element | null => {
@@ -51,136 +56,20 @@ export function MailSettingsSection() {
     if (!message) return null;
     return <span id={`mst-err-${key}`} class="error">{tr(message)}</span>;
   };
-  const [model, setModel] = useState('');
-  const [modelMenu, setModelMenu] = useState(false);
-  const [tokens, setTokens] = useState('200000');
-  const [ask, setAsk] = useState<'little' | 'normal' | 'much'>('normal');
-  const [reviewDays, setReviewDays] = useState('14');
-  const [criteria, setCriteria] = useState('');
-  const [rules, setRules] = useState<RulesDraft>({ auto: true, spam: true, auth: true, blocked: true, self: true, serviceToModel: true, written: true, blockedText: '', correctionsText: '' });
-  const [limits, setLimits] = useState<MailLimitsDraft>({ accounts: '20', folders: '200', perFolder: '1000', bodyDays: '30' });
-  /** Respuestas: the model for drafts (none by default), the person's voice, the switch and the caps. */
-  const [reply, setReply] = useState({ model: '', instructions: '', auto: true, saveSent: true, perSender: '10', burst: '15', tokens: '200000' });
-  const [replyMenu, setReplyMenu] = useState(false);
-  const patchReply = (patch: Partial<typeof reply>): void => { setReply({ ...reply, ...patch }); setDirty(true); };
-
-  const reset = (v: MailSettingsView): void => {
-    setReply({
-      model: v.reply.model ?? '', instructions: v.reply.instructions, auto: v.reply.auto, saveSent: v.reply.saveSent,
-      perSender: String(v.reply.perSenderPerHour), burst: String(v.reply.burstSeconds), tokens: String(v.reply.maxTokens),
-    });
-    setModel(v.classify.model ?? '');
-    setTokens(String(v.classify.budget.maxTokens));
-    setAsk(v.classify.ask);
-    setReviewDays(String(v.classify.reviewDays));
-    setCriteria(v.criteria);
-    setRules({
-      auto: v.rules.auto, spam: v.rules.spam, auth: v.rules.auth, blocked: v.rules.blocked, self: v.rules.self,
-      serviceToModel: v.rules.serviceToModel, written: v.rules.written,
-      blockedText: v.rules.blockedSenders.map((s) => s.value).join('\n'),
-      correctionsText: v.corrections.map((c) => c.value).join('\n'),
-    });
-    setLimits(limitsDraftOf(v.limits));
-    setFieldErrors({});
-    setSettingsErrors({});
-    setDirty(false);
-  };
-  const load = (): void => {
-    setLoadFailed(false);
-    void api.mail.settings().then((v) => { setView(v); reset(v); setForm(askedForm(routeQuery.value, v)); }, () => setLoadFailed(true));
-  };
-  useEffect(load, []);
-  /** Only the accounts' lines: what the person is writing in the other cards is left alone. */
-  const refreshAccounts = (): void => {
-    void api.mail.settings().then((v) => setView((old) => (old ? { ...old, accounts: v.accounts } : v)), () => {});
-  };
-  // The server says when an account's state changes: the chip then says whether it got in or why
-  // not, without a reload.
-  const live = useRef(mailLive.value);
-  useEffect(() => {
-    if (live.current === mailLive.value) return;
-    live.current = mailLive.value;
-    refreshAccounts();
-  }, [mailLive.value]);
+  useUnsaved(touchedForm(form, view));
+  const option = routeQuery.value.get('option');
+  useEffect(() => { if (view && !form) openAsked(view); }, [option]);
   useEffect(() => {
     if (!form) return;
+    if (toOption.current) { toOption.current = false; return; }
     const frame = requestAnimationFrame(() => {
       formRef.current?.querySelector<HTMLInputElement>('input')?.focus();
     });
     return () => cancelAnimationFrame(frame);
   }, [formKey]);
 
-  if (loadFailed) return <p class="error" role="alert">{tr('settingsMail.loadFailed')}</p>;
-  if (!view) return null;
+  if (instead || !view) return instead;
   const readOnly = view.secretsReadOnly;
-  if (view.state === 'off') return <p class="error" role="alert">{tr('settingsMail.off')}</p>;
-  if (view.state === 'version' || view.state === 'unreadable') return <MailSettingsUnusable state={view.state} />;
-
-  const save = async (): Promise<void> => {
-    if (busy) return;
-    const invalid: SettingsErrors = {};
-    if (int(tokens, 1, 2_000_000) === null) invalid.tokens = 'settingsMail.fieldBudget';
-    if (int(reply.perSender, 1, 100) === null) invalid.perSender = 'settingsMail.reply.fieldPerSender';
-    if (int(reply.burst, 1, 600) === null) invalid.burst = 'settingsMail.reply.fieldBurst';
-    if (int(reply.tokens, 1_000, 2_000_000) === null) invalid.replyTokens = 'settingsMail.reply.fieldTokens';
-    const limitValues = mailLimitsOf(limits);
-    if (!limitValues) invalid.limits = 'settingsMail.limitsRange';
-    setSettingsErrors(invalid);
-    if (Object.keys(invalid).length) {
-      requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>('[data-mail-settings-invalid="true"]')?.focus();
-      });
-      return;
-    }
-    const correctionValues = lines(rules.correctionsText);
-    if (correctionValues.some((value) => !/^[^\s@]+@[^\s@]+$/.test(value))) {
-      showToast(tr('settingsMail.correctionInvalid'));
-      return;
-    }
-    const before = new Map(view.corrections.map((c) => [c.value.toLowerCase(), c.important]));
-    const blocked: { value: string; kind: 'address' | 'domain' }[] = [];
-    for (const raw of lines(rules.blockedText)) {
-      const value = raw.trim();
-      if (value.startsWith('@') || !value.includes('@')) {
-        const domain = asciiDomain(value.replace(/^@/, ''));
-        if (!domain) { showToast(tr('settingsMail.blockedInvalid')); return; }
-        blocked.push({ value: `@${domain}`, kind: 'domain' });
-      } else if (/^[^\s@]+@[^\s@]+$/.test(value)) {
-        blocked.push({ value, kind: 'address' });
-      } else {
-        showToast(tr('settingsMail.blockedInvalid'));
-        return;
-      }
-    }
-    setBusy(true);
-    try {
-      const v = await api.mail.saveSettings({
-        criteria,
-        classify: { model: model.trim() ? model.trim() : null, budget: { maxTokens: number(tokens, 200_000) }, ask, reviewDays: number(reviewDays, 14) },
-        rules: {
-          auto: rules.auto, spam: rules.spam, auth: rules.auth, blocked: rules.blocked, self: rules.self,
-          serviceToModel: rules.serviceToModel, written: rules.written,
-          blockedSenders: blocked,
-        },
-        corrections: correctionValues.map((value) => ({ value, important: before.get(value.toLowerCase()) ?? true })),
-        limits: limitValues!,
-        reply: {
-          model: reply.model.trim() ? reply.model.trim() : null,
-          instructions: reply.instructions,
-          auto: reply.auto,
-          saveSent: reply.saveSent,
-          perSenderPerHour: number(reply.perSender, 10),
-          burstSeconds: number(reply.burst, 15),
-          maxTokens: number(reply.tokens, 200_000),
-        },
-      });
-      setView(v);
-      reset(v);
-      showToast(tr('settingsMail.saved'));
-    } catch {
-      showToast(tr('settingsMail.failed'));
-    } finally { setBusy(false); }
-  };
 
   const beginAdd = (opener?: HTMLElement | null): void => { setAccountError(''); setFieldErrors({}); setCheck(null); setMx(null); openerRef.current = opener ?? null; setForm(emptyAccount()); };
   const beginEdit = (a: MailAccountSettings, opener?: HTMLElement | null): void => { setAccountError(''); setFieldErrors({}); setCheck(null); setMx(null); openerRef.current = opener ?? null; setForm(editAccount(a)); };
@@ -227,8 +116,6 @@ export function MailSettingsSection() {
     catch { showToast(tr('settingsMail.failed')); }
   };
 
-  const [checkingNow, setCheckingNow] = useState<string | null>(null);
-  const checkingRef = useRef(false);
   /** «Comprobar» of one account, from Ajustes: one read now, with its answer. */
   const checkNowAccount = async (a: MailAccountSettings): Promise<void> => {
     if (checkingRef.current) return;
@@ -313,7 +200,6 @@ export function MailSettingsSection() {
           : await api.mail.addAccount(draft, undefined, secret);
         const saved = form.id ? v.accounts.find((a) => a.id === form.id) : v.accounts.find((a) => a.address.toLowerCase() === draft.address.toLowerCase());
         setView(v);
-        reset(v);
         closeForm();
         if (saved && saved.password !== 'present') await signIn(saved.id);
         else showToast(tr('settingsMail.ms.saved'));
@@ -347,7 +233,6 @@ export function MailSettingsSection() {
         ? await api.mail.editAccount(form.id, draft, form.password || undefined)
         : await api.mail.addAccount(draft, form.password);
       setView(v);
-      reset(v);
       closeForm();
       showToast(tr(anyway ? 'settingsMail.accountSavedFailing' : 'settingsMail.accountSavedOk'));
     } catch (e) {
@@ -393,38 +278,12 @@ export function MailSettingsSection() {
       try {
         const v = await api.mail.removeAccount(a.id);
         setView(v);
-        reset(v);
         setForm(null);
         showToast(tr('settingsMail.removed'));
       } catch { showToast(tr('settingsMail.failed')); }
     },
   });
 
-  const ready = appState.value?.ready ?? [], menuAssistant = readyAssistant(ready);
-  const freeRefs = new Set((opencodeFreeList.value?.models ?? []).map((m) => m.value));
-  const isFree = (ref: string): boolean => !!ref && (ref.startsWith('opencode/') || freeRefs.has(ref));
-  const freeChosen = isFree(model);
-  /** A number field of the Respuestas card, with its error and its help. */
-  const replyNumber = (key: 'perSender' | 'burst' | 'tokens', label: Key, hint: Key, min: number, max: number): preact.JSX.Element => {
-    const error = settingsErrors[key === 'tokens' ? 'replyTokens' : key];
-    const id = `mst-reply-${key}`;
-    return (
-      <Field label={tr(label)}>
-        <Input
-          class="ds-num" type="number" required min={String(min)} max={String(max)}
-          data-mail-settings-invalid={!!error} aria-invalid={!!error} aria-describedby={`${error ? `${id}-err ` : ''}${id}-hint`}
-          value={reply[key]} onInput={(e) => patchReply({ [key]: (e.target as HTMLInputElement).value })}
-        />
-        {error ? <span id={`${id}-err`} class="error">{tr(error)}</span> : null}
-        <span id={`${id}-hint`} class="meta">{tr(hint)}</span>
-      </Field>
-    );
-  };
-
-  const setRule = (key: 'auto' | 'spam' | 'auth' | 'blocked' | 'self' | 'serviceToModel' | 'written'): void => {
-    setRules({ ...rules, [key]: !rules[key] });
-    setDirty(true);
-  };
   /** A field's help in plain words, with its id for the field's `aria-describedby`. */
   const hint = (name: string, key: Key, vars?: Record<string, string>): preact.JSX.Element => <span id={`mst-hint-${name}`} class="meta mst-hint">{tr(key, vars)}</span>;
   /** The field's help, then its error when it has one, then anything else that describes it. */
@@ -483,7 +342,7 @@ export function MailSettingsSection() {
         </div>
       ) : null}
       <details class="mst-advanced" open={form.advanced} onToggle={(e) => patchForm({ advanced: (e.currentTarget as HTMLDetailsElement).open })}>
-        <summary>{tr('settingsMail.advanced')}</summary>
+        <summary>{tr('settingsMail.serversAndMore')}</summary>
         <div class="mst-grid">
           {withAccount(form.provider) ? null : (
             <>
@@ -560,14 +419,14 @@ export function MailSettingsSection() {
                   {a.status && troubled(a.status) && !oauth ? <Button size="sm" onClick={() => void retryAccount(a)}>{tr('settingsMail.retry')}</Button> : null}
                   {oauth && signedIn && a.status && troubled(a.status) ? <Button size="sm" onClick={() => void retryAccount(a)}>{tr('settingsMail.retry')}</Button> : null}
                   <Button size="sm" ariaDisabled={checkingNow !== null || (readOnly && a.password !== 'present' && !oauth)} ariaBusy={checkingNow === a.id} onClick={() => void checkNowAccount(a)}>{checkingNow === a.id ? tr('mail.checking') : tr('mail.checkNow')}</Button>
-                  <Button size="sm" disabled={readOnly && a.password !== 'present' && !oauth} onClick={(e) => beginEdit(a, e.currentTarget as HTMLElement)}>{tr(missing && !oauth ? 'settingsMail.setPassword' : 'settingsMail.editAccount')}</Button>
+                  <Button size="sm" disabled={!canEdit(a, readOnly)} onClick={(e) => beginEdit(a, e.currentTarget as HTMLElement)}>{tr(missing && !oauth ? 'settingsMail.setPassword' : 'settingsMail.editAccount')}</Button>
                   {oauth && signedIn ? <Button size="sm" onClick={() => void signOut(a)}>{tr('settingsMail.ms.signOut')}</Button> : null}</>}
                   {why ? (
                     <p class="meta mst-account-why">{tr(why.title, { name: a.name })}{why.hint ? ` ${tr(why.hint)}` : ''}</p>
                   ) : null}
                   {secretSoon ? <p class="meta mst-account-why" data-mail-secret="soon">{tr(expires! < Date.now() ? 'settingsMail.ms.secretExpired' : 'settingsMail.ms.secretSoon', { day: dayOf(expires) })}</p> : null}
                   {signInLink?.id === a.id && !signedIn ? <p class="meta mst-account-link">{tr('settingsMail.ms.blocked')} <a href={signInLink.url} target="_blank" rel="noopener noreferrer">{tr('settingsMail.ms.openPage')}</a></p> : null}
-                  <MailAccountOptions account={a} readOnly={readOnly} onSaved={(accounts) => setView((old) => (old ? { ...old, accounts } : old))} />
+                  <MailSignatures account={a} readOnly={readOnly} onSaved={(accounts) => setView((old) => (old ? { ...old, accounts } : old))} />
                 </div>
               );
             })}
@@ -576,132 +435,7 @@ export function MailSettingsSection() {
         {accountForm ?? <div class="mst-actions"><Button size="sm" disabled={readOnly} onClick={(e) => beginAdd(e.currentTarget as HTMLElement)}>{tr('settingsMail.addAccount')}</Button></div>}
       </div>
 
-      <div class="panel mst-card">
-        <h2 class="mst-title">{tr('settingsMail.classification')}</h2>
-        <div class="mst-grid">
-          <Field labelFor={false} label={tr('settingsMail.model')}>
-            <div class="mst-model">
-              <Pill label={model ? <ModelText text={labelOf(model)} /> : tr('settingsMail.modelNone')} what={tr('settingsMail.model')} open={modelMenu} onToggle={setModelMenu} menuCls="model-menu">
-                <ModelMenu
-                  value={model || null}
-                  assistant={menuAssistant}
-                  also={ready.find((a) => a !== menuAssistant)}
-                  noneLabel={tr('settingsMail.modelNone')}
-                  onNone={() => { setModel(''); setDirty(true); setModelMenu(false); }}
-                  onPick={(ref) => { setModel(ref); setDirty(true); setModelMenu(false); }}
-                />
-              </Pill>
-            </div>
-            <span class="meta">{tr('settingsMail.modelHint')}</span>
-          </Field>
-          <Field label={tr('settingsMail.budget')}><Input class="ds-num" type="number" required min="1" max="2000000" data-mail-settings-invalid={!!settingsErrors.tokens} aria-invalid={!!settingsErrors.tokens} aria-describedby={settingsErrors.tokens ? 'mst-err-budget' : undefined} value={tokens} onInput={(e) => { setTokens((e.target as HTMLInputElement).value); setDirty(true); }} />{settingsErrors.tokens ? <span id="mst-err-budget" class="error">{settingsErrors.tokens ? tr(settingsErrors.tokens) : null}</span> : null}</Field>
-        </div>
-        <div class="mst-rule">
-          <Switch checked={rules.serviceToModel} onChange={() => setRule('serviceToModel')} aria-label={tr('settingsMail.serviceToModel')} />
-          <span>{tr('settingsMail.serviceToModel')}</span>
-        </div>
-        <p class="meta">{tr('settingsMail.serviceToModelHint')}</p>
-        <div class="mst-grid">
-          <Field label={tr('settingsMail.ask')}>
-            <Select value={ask} onChange={(e) => { setAsk((e.currentTarget as HTMLSelectElement).value as typeof ask); setDirty(true); }}>
-              <option value="little">{tr('settingsMail.askLittle')}</option>
-              <option value="normal">{tr('settingsMail.askNormal')}</option>
-              <option value="much">{tr('settingsMail.askMuch')}</option>
-            </Select>
-            <span class="meta">{tr('settingsMail.askHint')}</span>
-          </Field>
-          <Field label={tr('settingsMail.reviewDays')}>
-            <Select value={reviewDays} onChange={(e) => { setReviewDays((e.currentTarget as HTMLSelectElement).value); setDirty(true); }}>
-              {['7', '14', '30'].includes(reviewDays) ? null : <option value={reviewDays}>{tr('settingsMail.reviewDaysN', { n: reviewDays })}</option>}
-              <option value="7">{tr('settingsMail.reviewDays7')}</option>
-              <option value="14">{tr('settingsMail.reviewDays14')}</option>
-              <option value="30">{tr('settingsMail.reviewDays30')}</option>
-            </Select>
-            <span class="meta">{tr('settingsMail.reviewDaysHint')}</span>
-          </Field>
-        </div>
-        <Field label={tr('settingsMail.criteria')}><TextArea rows={4} maxLength={4000} value={criteria} onInput={(e) => { setCriteria((e.target as HTMLTextAreaElement).value); setDirty(true); }} /><span class="meta">{tr('settingsMail.criteriaHint', { n: criteria.length })}</span></Field>
-        <div class="mst-note"><strong>{tr('settingsMail.whatLeaves')}</strong><span>{tr('settingsMail.whatLeavesBody')}</span></div>
-        {freeChosen ? <div class="mst-note is-warn"><strong>{tr('settingsMail.freeTitle')}</strong><span>{tr('settingsMail.freeBody')}</span></div> : null}
-      </div>
-
-      <div class="panel mst-card">
-        <h2 class="mst-title">{tr('settingsMail.rules')}</h2>
-        {([
-          ['auto', 'settingsMail.ruleAuto'],
-          ['spam', 'settingsMail.ruleSpam'],
-          ['auth', 'settingsMail.ruleAuth'],
-          ['self', 'settingsMail.ruleSelf'],
-          ['blocked', 'settingsMail.ruleBlocked'],
-          ['written', 'settingsMail.ruleWritten'],
-        ] as const).map(([key, label]) => (
-          <div key={key} class="mst-rule">
-            <Switch checked={rules[key]} onChange={() => setRule(key)} aria-label={tr(label)} />
-            <span>{tr(label)}</span>
-          </div>
-        ))}
-        <p class="meta">{tr('settingsMail.ruleWrittenHint')}</p>
-        {!view.accounts.some((a) => a.authservId) ? <p class="meta">{tr('settingsMail.authservRuleHint')}</p> : null}
-        <div class="mst-grid">
-          <Field label={tr('settingsMail.blocked')}><TextArea rows={3} value={rules.blockedText} onInput={(e) => { setRules({ ...rules, blockedText: (e.target as HTMLTextAreaElement).value }); setDirty(true); }} /><span class="meta">{tr('settingsMail.blockedHint')}</span></Field>
-          <Field label={tr('settingsMail.corrections')}><TextArea rows={3} value={rules.correctionsText} onInput={(e) => { setRules({ ...rules, correctionsText: (e.target as HTMLTextAreaElement).value }); setDirty(true); }} /><span class="meta">{tr('settingsMail.correctionsHint')}</span></Field>
-        </div>
-        <details class="mst-advanced">
-          <summary>{tr('settingsMail.rulesHelpTitle')}</summary>
-          <p class="meta">{tr('settingsMail.rulesHelpBody')}</p>
-        </details>
-      </div>
-
-      <MailTagsCard readOnly={readOnly} />
-
-      <MailFiltersCard accounts={view.accounts} readOnly={readOnly} />
-
-      <div class="panel mst-card" data-mail-settings="reply">
-        <h2 class="mst-title">{tr('settingsMail.reply.title')}</h2>
-        <Field labelFor={false} label={tr('settingsMail.reply.model')}>
-          <div class="mst-model">
-            <Pill label={reply.model ? <ModelText text={labelOf(reply.model)} /> : tr('settingsMail.reply.modelNone')} what={tr('settingsMail.reply.model')} open={replyMenu} onToggle={setReplyMenu} menuCls="model-menu">
-              <ModelMenu
-                value={reply.model || null}
-                assistant={menuAssistant}
-                also={ready.find((a) => a !== menuAssistant)}
-                noneLabel={tr('settingsMail.reply.modelNone')}
-                onNone={() => { patchReply({ model: '' }); setReplyMenu(false); }}
-                onPick={(ref) => { patchReply({ model: ref }); setReplyMenu(false); }}
-              />
-            </Pill>
-          </div>
-          <span class="meta">{tr('settingsMail.reply.modelHint')}</span>
-        </Field>
-        <Field label={tr('settingsMail.reply.instructions')}><TextArea rows={3} maxLength={3000} value={reply.instructions} onInput={(e) => patchReply({ instructions: (e.target as HTMLTextAreaElement).value })} /><span class="meta">{tr('settingsMail.reply.instructionsHint', { n: reply.instructions.length })}</span></Field>
-        <div class="mst-rule">
-          <Switch checked={reply.auto} onChange={(on) => patchReply({ auto: on })} aria-label={tr('settingsMail.reply.auto')} aria-describedby="mst-reply-auto-hint" />
-          <span>{tr('settingsMail.reply.auto')}</span>
-        </div>
-        <p id="mst-reply-auto-hint" class="meta">{tr(reply.model ? 'settingsMail.reply.autoHint' : 'settingsMail.reply.autoNoModel')}</p>
-        <div class="mst-rule">
-          <Switch checked={reply.saveSent} onChange={(on) => patchReply({ saveSent: on })} aria-label={tr('settingsMail.reply.saveSent')} aria-describedby="mst-reply-save-hint" />
-          <span>{tr('settingsMail.reply.saveSent')}</span>
-        </div>
-        <p id="mst-reply-save-hint" class="meta">{tr('settingsMail.reply.saveSentHint')}</p>
-        <div class="mst-note"><strong>{tr('settingsMail.whatLeaves')}</strong><span>{tr('settingsMail.reply.whatLeaves')}</span></div>
-        {isFree(reply.model) ? <div class="mst-note is-warn"><strong>{tr('settingsMail.freeTitle')}</strong><span>{tr('settingsMail.freeBody')}</span></div> : null}
-        <details class="mst-advanced" open={!!(settingsErrors.perSender || settingsErrors.burst || settingsErrors.replyTokens)}>
-          <summary>{tr('settingsMail.reply.advanced')}</summary>
-          <div class="mst-grid">
-            {replyNumber('perSender', 'settingsMail.reply.perSender', 'settingsMail.reply.perSenderHint', 1, 100)}
-            {replyNumber('burst', 'settingsMail.reply.burst', 'settingsMail.reply.burstHint', 1, 600)}
-            {replyNumber('tokens', 'settingsMail.reply.tokens', 'settingsMail.reply.tokensHint', 1_000, 2_000_000)}
-          </div>
-        </details>
-      </div>
-
-      <MailLimits draft={limits} onChange={(patch) => { setLimits({ ...limits, ...patch }); setDirty(true); }} error={settingsErrors.limits} />
-
-      {view.classifyError ? <ClassifyError error={view.classifyError} /> : null}
-      <div class="mst-actions">
-        <Button variant="primary" size="sm" disabled={busy || !dirty} onClick={() => void save()}>{tr('settingsMail.save')}</Button>
-      </div>
+      <MailAiCards view={view} onSaved={setView} />
     </section>
   );
 }

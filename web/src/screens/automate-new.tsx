@@ -2,12 +2,13 @@ import { useState } from 'preact/hooks';
 import type { VNode } from 'preact';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import type { SessionOrigin } from '../session-origin.ts';
+import { automateBox, forgetAutomateBox } from '../automate-kept.ts';
 import { Composer } from '../components/composer/Composer.tsx';
 import { Button, PaperSheet, ReadingBody, useMedia } from '../design/primitives.tsx';
 import { NARROW_QUERY } from '../design/layout.ts';
-import { projects } from '../sessions.ts';
 import { go, openSession, routeQuery, t } from '../store.ts';
 import { AutomatePage, useAutomateHead } from './automate-head.tsx';
+import { useNewPieceProject } from './automate-project.ts';
 import { AutomateCanvas } from './automate-canvas.tsx';
 import { RecipeEditor, EDITOR_ID } from './RecipeEditor.tsx';
 import { NewRoutine } from './NewRoutine.tsx';
@@ -49,13 +50,7 @@ function NewSplit({ kind }: { kind: NewKind }): VNode {
   const tr = t.value;
   const narrow = useMedia(NARROW_QUERY);
   const [pane, setPane] = useState<'chat' | 'canvas'>('chat');
-  const list = projects.value
-    .filter((p) => p.exists && !p.hidden)
-    .sort((a, b) => Number(!!b.space) - Number(!!a.space));
-  // The project the page was opened from (`✓ Nueva` in one project), else the first one.
-  const wanted = routeQuery.value.get('project');
-  const [chosen, setChosen] = useState(list.find((p) => p.id === wanted)?.id ?? '');
-  const project = list.find((p) => p.id === chosen) ?? list[0] ?? null;
+  const { project, chosen, choose } = useNewPieceProject();
   const hand = () => { if (kind !== 'flow') go(SECTION[kind], kind === 'routine' ? 'new' : EDITOR_ID, undefined, { tab: 'edit', project: chosen || null }); };
 
   const canvas = kind === 'flow' ? (
@@ -89,13 +84,13 @@ function NewSplit({ kind }: { kind: NewKind }): VNode {
       <h2 class="an-chat-title">{tr('automate.newChat')}</h2>
       <Composer
         mode="launch"
-        key={project?.id ?? 'any'}
         project={project}
-        onProjectChange={setChosen}
+        onProjectChange={choose}
         autoFocus
         automate={kind}
+        kept={automateBox}
         // A flow's session opens on its chat with the drawing beside it; the others on «Automatizar».
-        onCreated={(id) => openSession(id, kind === 'flow' ? { from: originOf(kind) } : { tab: 'automate', from: originOf(kind) })}
+        onCreated={(id) => { forgetAutomateBox(); openSession(id, kind === 'flow' ? { from: originOf(kind) } : { tab: 'automate', from: originOf(kind) }); }}
       />
     </div>
   );

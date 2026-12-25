@@ -175,8 +175,6 @@ test('Ajustes has it with Recetas off too, as «Crear el proyecto de ejemplo» w
   appState.value = state({ demoProject: { ask: false }, modules: modules('development', false, ['routines']) });
   await act(async () => { route.value = 'settings'; routeId.value = 'demo'; });
   await show(h(Settings, {}));
-  const tabs = [...box.querySelectorAll('.ds-page-tabs [role="tab"]')].map((b) => text(b));
-  assert.ok(tabs.includes(tr('settings.demo')), tabs.join(', '));
   const card = box.querySelector('section.demo-card')!;
   assert.equal(text(card.querySelector('h2')), tr('settings.demoCreate'));
   assert.ok(button(card, tr('projects.demo.create')));

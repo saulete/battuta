@@ -1312,7 +1312,7 @@ describe('The offer of developer tools in a git project', () => {
     assert.ok(appState.value?.modules?.on.includes('vcs') && appState.value?.modules?.on.includes('worktrees'), 'what did turn on stays on');
     const said = toast.value!;
     assert.ok(said.text.includes(tr('modules.name.terminal')), said.text);
-    assert.ok(said.text.includes('Ajustes › Módulos'), said.text);
+    assert.ok(said.text.includes('Ajustes › Avanzado › Módulos y aplicaciones'), said.text);
     assert.ok(!said.text.includes(tr('modules.name.vcs')), 'only what failed is named');
     assert.equal(appState.value?.ui.gitOfferDismissed, undefined, 'not answered: it failed');
     const goTo = said.actions?.find((a) => a.label === tr('modules.gitOffer.go'));

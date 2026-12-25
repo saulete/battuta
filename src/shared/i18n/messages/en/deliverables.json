@@ -91,7 +91,7 @@
     "versionNoCopy": "No copy kept",
     "stateNew": "New",
     "stateLater": "For later",
-    "restoreFailed": "Could not bring it back: look for it in Settings › Trash.",
+    "restoreFailed": "Could not bring it back: look for it in Settings › Data › Trash.",
     "more": "Show more · {n} left",
     "kindLabel": "Type",
     "kind": {

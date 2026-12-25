@@ -118,4 +118,6 @@
 .prov-result.bad { color: var(--s-red); }
 @media (max-width: 720px) {
   .prov-grid, .asst-row { grid-template-columns: minmax(0, 1fr); }
+  /* «La sesión que ya usa Claude Code» does not fit beside the key's on a phone: one under the other. */
+  .entry-mode { flex-wrap: wrap; }
 }

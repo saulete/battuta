@@ -92,11 +92,11 @@ const STALE: { phrase: RegExp; now: string }[] = [
   { phrase: /plegado,\s+la\s+cabecera\s+sigue\s+diciendo|plegado,\s+la\s+cabecera\s+dice\s+cuántas/i, now: 'the head always says how many wait' },
   // The team (phase 3): a coordinator with its team on answers its daughters' requests.
   { phrase: /Nunca contesta lo que te espera a\s+ti, y solo entra/i, now: 'with its team on it answers its daughters; otherwise never' },
-  { phrase: /Ajustes › Coordinación/i, now: 'Ajustes › Sesiones coordinadoras' },
-  // Ajustes' menu groups its sections in tabs: the section is «Apariencia e idioma» (it was short
-  // «Apariencia» in some texts), and on a phone the picker chooses a group, not a section.
-  { phrase: /Ajustes › Apariencia(?! e idioma)|Settings › Appearance(?! and language)/i, now: 'Ajustes › Apariencia e idioma' },
-  { phrase: /selector de secciones|el teléfono elige la sección/i, now: 'the phone picker chooses a group; its sections are tabs' },
+  { phrase: /Ajustes › (?:Coordinación|Sesiones coordinadoras)/i, now: 'Ajustes › Avanzado › Sesiones coordinadoras' },
+  // Ajustes has a few entries, each one page, and everything else is in «Avanzado» with its search.
+  { phrase: /Ajustes ›\s+(?:Módulos|Asistentes y\s+proveedores|Proveedores|Modelos|Niveles|Atajos|Apariencia|Avisos|Papelera|Historial|Copia de\s+seguridad|Limpieza|Red|Carpetas|IA|Seguridad|Proyectos de\s+confianza)(?![\wáéíóú])/i, now: 'Ajustes › Asistente, Correo, Conectores, General, Permisos, Datos… or Ajustes › Avanzado › …' },
+  { phrase: /Settings › (?:Modules|Assistants and providers|Models|Levels|Shortcuts|Appearance|Trash|History|Backup|Cleanup|Network)/i, now: 'Settings › Assistant, Mail, Connectors, General, Permissions, Data… or Settings › Advanced › …' },
+  { phrase: /selector de secciones|el teléfono elige la sección/i, now: 'the phone picker chooses an entry of the menu; there are no tabs' },
   // Tareas is a personal list of its own: the core is not a team task manager, but it does
   // keep one person's tasks.
   { phrase: /No es un gestor de tareas/i, now: 'a personal task manager; not a team Trello' },

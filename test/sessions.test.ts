@@ -675,7 +675,7 @@ test('a failed launch carries the start-up code to the summary and the chat', as
     assert.equal(v.summary.status, 'closed');
     assert.deepEqual(v.summary.startup, { code: 'provider-key', vars: { name: 'OpenRouter' } });
     const notice = v.items.find((i) => i.kind === 'notice' && i.notice === 'startup');
-    assert.deepEqual(notice, { kind: 'notice', id: 'notice-1', notice: 'startup', code: 'provider-key', vars: { name: 'OpenRouter' }, detail: 'Falta la clave de «openrouter», o no vale. Ponla en Ajustes › Asistentes y proveedores.' });
+    assert.deepEqual(notice, { kind: 'notice', id: 'notice-1', notice: 'startup', code: 'provider-key', vars: { name: 'OpenRouter' }, detail: 'Falta la clave de «openrouter», o no vale. Ponla en Ajustes › Asistente.' });
   } finally { await s.cleanup(); }
 });
 

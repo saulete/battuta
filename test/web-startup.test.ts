@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EMPTY_STATE_ROUTES, fakeServer, settle, stateOf, summaryOf, text } from './web-dom.ts';
 import type { StartupView } from '../src/shared/api.ts';
+import { makeT, type Key } from '../src/shared/i18n/t.ts';
 import type { ModulesView } from '../src/shared/modules.ts';
 
 const { appState } = await import('../web/src/store.ts');
@@ -101,6 +102,18 @@ test('what each state offers: terminal in Estado, copy elsewhere, the account on
   assert.ok(noKey.some((a) => a.kind === 'copy' && a.text === 'BATTUTA_SECRET_CLAUDE_KEY'));
 });
 
+test('a provider\'s address and models are where Ajustes has them, with a name of their own', () => {
+  const settingsOf = (code: 'model-unavailable' | 'provider-unreachable') => startupActions(view(), code, 'status').filter((a) => a.kind === 'settings') as { label: string; section: string }[];
+  assert.deepEqual(settingsOf('model-unavailable').map((a) => a.section), ['models', 'providersMore']);
+  assert.deepEqual(settingsOf('provider-unreachable').map((a) => a.section), ['providersMore']);
+  for (const lang of ['es', 'en'] as const) {
+    const tr = makeT(lang);
+    assert.equal(new Set(settingsOf('model-unavailable').map((a) => tr(a.label as Key))).size, 2, 'two buttons, two names');
+    assert.ok(tr('startup.state.modelUnavailableNone', { name: 'X' }).includes(tr('settings.providersMore')));
+    assert.ok(tr('settingsMail.help.provider').includes(tr('settingsMail.serversAndMore')));
+  }
+});
+
 test('the key variable and the login command say what they will run', () => {
   assert.equal(envVarName(view()), 'BATTUTA_SECRET_PROVIDER_OPENROUTER');
   assert.equal(envVarName(view({ claudeAuth: 'key' })), 'BATTUTA_SECRET_PROVIDER_OPENROUTER', 'the failing thing is the provider');
@@ -118,7 +131,7 @@ test('the notice renders the localized line, its actions and a redacted detail',
     render(h(StartupNotice, { view: view(), code: 'provider-key', vars: { name: 'OpenRouter' }, detail: 'contact a@b.c key sk-abc123456', sessionId: 's1' }), box);
   });
   assert.ok(text(box.querySelector('.startup-text')).includes('La clave de OpenRouter no vale'));
-  assert.equal(text(box.querySelector('.startup-actions button')), 'Abrir Ajustes › Asistentes y proveedores');
+  assert.equal(text(box.querySelector('.startup-actions button')), 'Abrir Ajustes › Asistente');
   assert.equal(text(box.querySelector('.startup-detail pre')), 'contact [correo] key sk-…');
   await act(async () => { render(null, box); });
 });
@@ -198,6 +211,11 @@ test('Estado checks the providers when it opens and with «Comprobar ahora»; on
   // A problem links to its setting; a provider that answers does not need it.
   assert.equal(box.querySelectorAll('.st-row')[1]!.querySelector('button'), null);
   assert.ok(text(box.querySelectorAll('.st-row')[0]!.querySelector('button')).includes('Abrir su ajuste'));
+  // The key is in Asistente; an address that does not answer, with the addresses.
+  for (const [row, section] of [[0, 'providers'], [2, 'providersMore']] as const) {
+    await act(async () => { box.querySelectorAll('.st-row')[row]!.querySelector('button')!.click(); });
+    assert.equal(location.hash, `#/settings/${section}`);
+  }
   const now = [...box.querySelectorAll('button')].find((b) => text(b) === 'Comprobar') as HTMLButtonElement;
   await act(async () => { now.click(); });
   await act(async () => { await settle(); });

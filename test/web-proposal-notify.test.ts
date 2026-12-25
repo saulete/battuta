@@ -94,3 +94,12 @@ test('the control is named for a screen reader, and no id is repeated', async ()
   const ids = [...box.querySelectorAll('[id]')].map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test('its card says it only runs with Battuta running, and what happens to a run missed meanwhile', async () => {
+  await show(proposal());
+  assert.ok(text(box).includes(`${tr()('routines.facts.onlyRunning')} ${tr()('routines.facts.offOnce')}`));
+  const skips = proposal();
+  skips.draft = { ...skips.draft, missed: 'skip' };
+  await show(skips);
+  assert.ok(text(box).includes(`${tr()('routines.facts.onlyRunning')} ${tr()('routines.facts.offSkip')}`));
+});

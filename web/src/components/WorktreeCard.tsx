@@ -54,9 +54,9 @@ export function WorktreeRow({ w, size, onChange }: { w: WorktreeView; size: { by
   const lang = appState.value?.lang ?? 'es';
   const name = w.branch ?? w.path.split(/[\\/]/).pop() ?? w.path;
   const inside = sessions.value.filter((s) => s.status === 'open' && (s.cwd === w.path || s.cwd.startsWith(`${w.path}/`)));
-  const merge = () => askConfirm({
+  const merge = (): void => askConfirm({
     title: tr('worktree.confirmMergeTitle'), body: tr('worktree.confirmMergeBody', { branch: w.branch ?? '' }), action: tr('worktree.mergeHere'),
-    onYes: async () => { try { await api.worktree('merge', w.repo, w.path); showToast(tr('git.done')); } catch (e) { notifyGitFailed(e); } onChange(); },
+    onYes: async () => { try { await api.worktree('merge', w.repo, w.path); showToast(tr('git.done')); } catch (e) { notifyGitFailed(e, { untrusted: { repo: w.repo, again: merge } }); } onChange(); },
   });
   const ask = async () => { const r = await api.worktree('ask-merge', w.repo, w.path); if (r.sessionId) openSession(r.sessionId); };
   // Its actions even with a session inside; an older server keeps the ones of before.

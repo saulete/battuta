@@ -15,6 +15,7 @@ import { defaultRoutineMode, offeredRecipes, recipeOfDraft, type RoutineFormChan
 import { ProjectPick, formProjects } from '../builder/ProjectPick.tsx';
 import { neededFields, fieldError, routineServerErrors } from '../builder/routine-builder.ts';
 import { refusal, refusalDetail, moduleOf } from '../builder/refusal.ts';
+import { RunCostFacts, useNextRuns } from '../builder/RunFacts.tsx';
 import { focusFirstInvalid } from '../builder/form-note.tsx';
 import { DEFAULT_ASSISTANT } from '../../../src/shared/assistants.ts';
 
@@ -38,7 +39,6 @@ export function NewRoutine() {
   });
   const [d, setD] = useState<RoutineDraftState>(start);
   const [touched, setTouched] = useState(false);
-  const [next, setNext] = useState<number[] | null>(null);
   const [tried, setTried] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -48,6 +48,7 @@ export function NewRoutine() {
   const [generalErrors, setGeneralErrors] = useState<string[]>([]);
   const [git, setGit] = useState<boolean | null>(null);
   const pane = useRef<HTMLDivElement>(null);
+  const next = useNextRuns(d.schedule);
   // The draft is kept as it is typed, so a reload does not lose it.
   useEffect(() => { if (touched) saveRoutineDraft(d); }, [d, touched]);
   useEffect(() => { if (focusToken) focusFirstInvalid(pane.current); }, [focusToken]);
@@ -69,14 +70,6 @@ export function NewRoutine() {
     void api.placement(project.id).then((x) => { if (!gone) setGit(x.git !== false); }, () => { if (!gone) setGit(null); });
     return () => { gone = true; };
   }, [project?.id]);
-  // The next runs, worked out on the server's clock.
-  useEffect(() => {
-    if (!d.schedule) { setNext(null); return; }
-    let gone = false;
-    void api.routinePreview(d.schedule).then((p) => { if (!gone) setNext(p.valid ? p.next : null); }, () => { if (!gone) setNext(null); });
-    return () => { gone = true; };
-  }, [d.schedule]);
-
   // By hand there is no script (its order only comes from a proposal the person accepts) and no
   // recipe without Recetas: an old draft with either comes back as a text.
   const kind: 'text' | 'recipe' = recipesOn && d.kind === 'recipe' ? 'recipe' : 'text';
@@ -190,7 +183,8 @@ export function NewRoutine() {
             <div class="rt-fact"><dt class="meta">{tr('routines.when')}</dt><dd>{d.schedule ? scheduleText(d.schedule, tr) : '—'}</dd></div>
             <div class="rt-fact"><dt class="meta">{tr(kind === 'text' ? 'routines.what' : 'recipes.run.recipe')}</dt><dd class="rn-what-text">{whatText || '—'}</dd></div>
             <div class="rt-fact"><dt class="meta">{tr('routines.notify')}</dt><dd>{tr(notifyKey(d.notify))}</dd></div>
-            <div class="rt-fact"><dt class="meta">{tr('routines.missed')}</dt><dd>{tr(d.missed === 'once' ? 'routines.missedOnce' : 'routines.missedSkip')}</dd></div>
+            <RunCostFacts spends="ai" missed={d.missed} />
+            <div class="rt-fact"><dt class="meta">{tr('routines.facts.try')}</dt><dd>{tr('routines.facts.tryAfter')}</dd></div>
           </dl>
           <h3 class="rc-label">{tr('routines.new.nextRuns')}</h3>
           {next?.length ? <ul class="rn-next">{next.map((n) => <li key={n}>{dayTime(lang, n, Date.now(), true)}</li>)}</ul> : <p class="meta">—</p>}

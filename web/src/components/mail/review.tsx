@@ -69,7 +69,7 @@ export function MailReview(props: MailReviewProps): preact.JSX.Element {
             <strong>{tr('mail.reviewBudgetTitle')}</strong>
             <span>{tr('mail.reviewBudgetBody')}</span>
           </div>
-          <Button size="sm" variant="ghost" onClick={() => go('settings', 'mail')}>{tr('mail.reviewBudgetAction')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => go('settings', 'mailLimits')}>{tr('mail.reviewBudgetAction')}</Button>
         </div>
       ) : failure === 'key' ? (
         <div class="bt-mail-review-budget" data-mail-review-failure="key">

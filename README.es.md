@@ -23,7 +23,7 @@ listos.
   apagado.
 
 El perfil se elige la primera vez, y cada pieza se enciende o se apaga después en Ajustes ›
-Módulos.
+Avanzado › Módulos y aplicaciones.
 
 ## Qué hace
 
@@ -59,7 +59,7 @@ Además:
   órdenes, en formatos abiertos, que se exportan e importan en zip.
 - **Terminal, git y worktrees:** para quien programa, en el mismo sitio que el chat.
 - **Asistentes y proveedores:** Claude Code y OpenCode (en pruebas), cada uno se enciende o se apaga
-  en Ajustes › Asistentes y proveedores (en un servidor, OpenCode solo si quien lo administra lo
+  en Ajustes › Asistente (en un servidor, OpenCode solo si quien lo administra lo
   permite), con los proveedores que sirven a cada uno: OpenRouter, DeepSeek, Kimi, Z.ai y
   Ollama Cloud sirven a los dos; un Ollama local, a Claude Code; OpenCode Go, OpenAI, Google
   Gemini, Groq, Mistral y xAI, a OpenCode. Los modelos gratuitos de OpenCode van apagados hasta que

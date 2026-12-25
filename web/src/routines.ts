@@ -1,5 +1,5 @@
 import { signal, computed } from '@preact/signals';
-import { isOn } from './modules.ts';
+import { isOn, officeKey } from './modules.ts';
 import { api, ApiError } from './api.ts';
 import { showToast } from './toast.ts';
 import { askConfirm } from './confirm.ts';
@@ -137,7 +137,7 @@ export const macFolderBlocked = (error: string | undefined): boolean =>
 
 /** Why a run failed without a chat or a log to say it. */
 // module_disabled: a run «in a new worktree» with Worktrees off.
-export const errorText = (e: string) => t.value(e === 'interrupted' ? 'routines.errInterrupted' : e === 'assistant-off' ? 'routines.errAssistantOff' : e === 'assistant-not-ready' ? 'routines.errAssistantNotReady' : e === 'assistant-model' ? 'routines.errModelUnfit' : e === 'model-gone' ? 'routines.errModelGone' : e === 'ended' ? 'routines.errEnded' : e === 'module_disabled' ? 'routines.errWorktreesOff' : e === 'repo-untrusted' ? 'routines.errRepoUntrusted'
+export const errorText = (e: string) => t.value(e === 'interrupted' ? 'routines.errInterrupted' : e === 'assistant-off' ? 'routines.errAssistantOff' : e === 'assistant-not-ready' ? 'routines.errAssistantNotReady' : e === 'assistant-model' ? 'routines.errModelUnfit' : e === 'model-gone' ? 'routines.errModelGone' : e === 'ended' ? 'routines.errEnded' : e === 'module_disabled' ? officeKey('routines.errWorktreesOff', 'routines.errWorktreesOffOffice') : e === 'repo-untrusted' ? 'routines.errRepoUntrusted'
   // A script whose code changed since it was approved, one from before not approved yet, too much code to watch, a file too big, a forbidden place or a file outside.
   : e === 'code-changed' ? 'routines.errCodeChanged' : e === 'code-unapproved' ? 'routines.errCodeUnapproved' : e === 'too-much-code' ? 'routines.errTooMuchCode'
   : e === 'too-big' ? 'routines.errCodeTooBig' : e === 'forbidden' ? 'routines.errCodeForbidden' : e === 'outside-code' ? 'routines.errCodeOutside'

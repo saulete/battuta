@@ -24,7 +24,8 @@ const { AppProjectParts } = await import('../web/src/app-kit/ProjectParts.tsx');
 const { sessions, projects, placeName } = await import('../web/src/sessions.ts');
 const { turnModel } = await import('../web/src/turn-blocks.ts');
 const { sessionWorkTabs } = await import('../web/src/screens/SessionPane.tsx');
-const { appsLines, appsWarnings } = await import('../web/src/screens/status-apps.ts');
+const { appsLines } = await import('../web/src/screens/status-apps.ts');
+const { failingLines } = await import('../web/src/status-lines.ts');
 const { ModulesApps } = await import('../web/src/screens/ModulesApps.tsx');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
@@ -381,9 +382,9 @@ test('Estado: the apps that run, and each one that asks for whoever administers 
   assert.equal(lines[0]!.detail, 'Muestras');
   assert.equal(lines[1]!.tech, 'its createApp threw', 'the server\'s words go in the technical detail');
   assert.equal(lines[3]!.detail, tr()('status.appMissing'));
-  assert.equal(appsWarnings(view), 4);
+  assert.equal(failingLines(stateOf({ lang: 'es', checks: [], apps: view })).length, 4, 'each one counts as a warning');
   assert.deepEqual(appsLines(undefined, 'es', tr()), [], 'an older server says nothing');
-  assert.equal(appsWarnings({ installed: ready.installed, refused: [], missing: [], record: null }), 0);
+  assert.equal(failingLines(stateOf({ lang: 'es', checks: [], apps: { installed: ready.installed, refused: [], missing: [], record: null } })).length, 0);
 });
 
 test('Módulos: each app with its switch, one that did not load, and one with data here not installed', async () => {

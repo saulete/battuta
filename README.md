@@ -22,7 +22,7 @@ ready.
   a Word or Excel file back. This is the **Office** profile: files, recipes and deliverables, with
   the technical parts switched off.
 
-You pick a profile the first time and can turn each part on or off later in Settings › Modules.
+You pick a profile the first time and can turn each part on or off later in Settings › Advanced › Modules and apps.
 
 ## What it does
 
@@ -58,7 +58,7 @@ Also:
 - **Skills** (under “Automate”, with Recipes and Routines): your skills, agents and commands, in open formats, exported and imported as zip.
 - **Terminal, git and worktrees:** for programmers, in the same place as the chat.
 - **Assistants and providers:** Claude Code and OpenCode (in beta), each switched on or off in
-  Settings › Assistants and providers (on a server, OpenCode only if whoever runs it allows it),
+  Settings › Assistant (on a server, OpenCode only if whoever runs it allows it),
   with the providers that serve each one: OpenRouter, DeepSeek, Kimi, Z.ai and
   Ollama Cloud serve both; a local Ollama, Claude Code; OpenCode Go, OpenAI, Google Gemini, Groq,
   Mistral and xAI, OpenCode. OpenCode's free models stay off until you turn them on.

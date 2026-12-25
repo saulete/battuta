@@ -7,7 +7,7 @@ problemas habituales.
 
 - **Node 24 o posterior.**
 - **Un asistente de IA, al menos uno:** Claude Code u OpenCode (en pruebas, se enciende en Ajustes ›
-  Asistentes y proveedores y Battuta lo descarga). Si no hay ninguno listo, el primer arranque
+  Asistente y Battuta lo descarga). Si no hay ninguno listo, el primer arranque
   ofrece «Probar sin cuenta ni clave», donde se puede (ver «La primera vez»).
 - **Claude Code**, si lo usas: la versión mínima que pide Battuta o posterior (Estado dice cuál es),
   con una forma de entrar: una clave de API, un proveedor compatible o una cuenta. Battuta usa el
@@ -20,7 +20,7 @@ problemas habituales.
   órdenes de Apple, Battuta da git por ausente y no lo ejecuta, así que macOS no ofrece instalarlas
   cada vez; Estado dice cómo conseguirlo (`xcode-select --install`). Al empezar una sesión tampoco sale
   la oferta. Una orden `git` que la sesión escriba en su terminal puede abrirla todavía, según cómo
-  prepare su shell. Con Control de versiones apagado (Ajustes › Módulos), que git falte no cuenta
+  prepare su shell. Con Control de versiones apagado (Ajustes › Avanzado › Módulos y aplicaciones), que git falte no cuenta
   como problema.
 
 ## Instalar y arrancar
@@ -112,9 +112,9 @@ Node y la página ya construida: no hará falta terminal ni git.
 
 Battuta se puede instalar desde el navegador: se abre en su propia ventana, sin pestañas ni barra
 de direcciones, con su icono en el Dock, la barra de tareas o el menú de aplicaciones. Ajustes ›
-Apariencia e idioma dice cómo en el navegador que usas.
+General dice cómo en el navegador que usas.
 
-- **Chrome y Edge:** el botón «Instalar Battuta» de Ajustes › Apariencia e idioma, o en el
+- **Chrome y Edge:** el botón «Instalar Battuta» de Ajustes › General, o en el
   menú del navegador («Instalar Battuta», o el icono de instalar al final de la barra de
   direcciones). La ventana comparte la sesión con las pestañas de ese navegador: si está
   bloqueada, entra en cuanto una pestaña entra con `npm run open`. Si el navegador por defecto no
@@ -297,11 +297,11 @@ fila dice a qué alcanza.
 | `BATTUTA_RESUME_AFTER_DEPLOY` | encendida | Con `0`, las sesiones no se retoman solas después de un despliegue. |
 | `BATTUTA_UPDATE_CHECK` | encendida | Con `0`, no busca versiones nuevas. |
 | `HTTPS_PROXY` y `NODE_USE_ENV_PROXY=1` | — | Un proxy de salida, para la descarga de Claude Code y la búsqueda de versiones. Sin la segunda, Node no usa el proxy. |
-| `BATTUTA_OPENCODE` | — | Con `allow`, cada persona puede encender OpenCode para sí en Ajustes › Asistentes y proveedores. Sin ella, en un servidor no se puede encender. |
+| `BATTUTA_OPENCODE` | — | Con `allow`, cada persona puede encender OpenCode para sí en Ajustes › Asistente. Sin ella, en un servidor no se puede encender. |
 | `BATTUTA_OPENCODE_MAX_PER_PERSON` y `BATTUTA_OPENCODE_MAX_TOTAL` | `10` y `12` | Topes de sesiones de OpenCode, de 1 a 50; un valor fuera de rango no deja arrancar. El total nunca queda por debajo del tope de cada persona: si solo se da uno, el otro se ajusta a él; si se dan los dos y el total es menor, no deja arrancar. |
 | `BATTUTA_OPENCODE_FREE_MODELS` | — | Con `allow`, cada persona puede encender para sí los modelos gratuitos de OpenCode. |
 | `BATTUTA_DELIVERABLES_AUTO_MAX` | `5000` | Versiones automáticas de entregables que se guardan por persona. |
-| `BATTUTA_APP_PATHS` | — | Las carpetas de las aplicaciones de fuera que se instalan (rutas absolutas, separadas como en `PATH`), además de las que se instalan desde Ajustes › Módulos. Sirve en todas partes (servidor, contenedor, con extensión). Cada una trae su `battuta-app.json`; Battuta no trae ninguna. Instalar una es confiar en ella: su código corre dentro de Battuta. Cada persona la enciende o apaga en Ajustes › Módulos. |
+| `BATTUTA_APP_PATHS` | — | Las carpetas de las aplicaciones de fuera que se instalan (rutas absolutas, separadas como en `PATH`), además de las que se instalan desde Ajustes › Avanzado › Módulos y aplicaciones. Sirve en todas partes (servidor, contenedor, con extensión). Cada una trae su `battuta-app.json`; Battuta no trae ninguna. Instalar una es confiar en ella: su código corre dentro de Battuta. Cada persona la enciende o apaga en Ajustes › Avanzado › Módulos y aplicaciones. |
 | `TZ` | la del sistema | La zona horaria de los nombres y las horas de los entregables. |
 | `LANG` | — | El idioma del registro del servidor (`es_ES.UTF-8` para español; sin ella, inglés) y de la página solo si el navegador no dice el suyo. Llega también a las sesiones, la terminal y los scripts: la imagen no trae el idioma español del sistema, así que algún programa de la terminal (perl, por ejemplo) puede avisar de `Setting locale failed`; no impide nada. |
 
@@ -322,7 +322,7 @@ Qué variables llegan a lo que lanza Battuta (también en el escritorio):
   `GROQ_API_KEY` y `XAI_API_KEY`. `GH_TOKEN` sí les llega, porque `gh` lo usa.
 - **Las sesiones** no reciben `ANTHROPIC_API_KEY` ni `CLAUDE_CODE_OAUTH_TOKEN` (ni lo que deja un
   Claude Code o un editor desde el que se arrancó Battuta): la clave de Claude se escribe en la página
-  o va en `BATTUTA_SECRET_CLAUDE_KEY`, y la de un proveedor, en Ajustes › Asistentes y proveedores o en su
+  o va en `BATTUTA_SECRET_CLAUDE_KEY`, y la de un proveedor, en Ajustes › Asistente o en su
   `BATTUTA_SECRET_PROVIDER_<ID>`; cada sesión recibe solo la del proveedor que usa.
 - **Los scripts de rutina y la terminal** son tu código y tu shell: reciben tu entorno entero, con tus
   variables (un script que usa `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` sigue funcionando), menos las de
@@ -409,7 +409,7 @@ vez. Ábrelo en el navegador, o pega el enlace o su código en «Pegar código o
   entrando. Las passkeys y el enlace de un solo uso de `battuta open` entran siempre.
 - En un servidor no existe «Entrar en este equipo».
 - **El idioma** es el del navegador mientras la persona no elija otro, con el selector de la
-  primera vez o en Ajustes › Apariencia e idioma; lo que elige es suyo, también con varias
+  primera vez o en Ajustes › General; lo que elige es suyo, también con varias
   personas. La primera entrada guarda el del navegador para las demás y para después de reiniciar.
   Un idioma que Battuta no tiene sale en inglés, sin guardarse; sin idioma en el navegador, se usa
   el del servidor (`LANG`). En el escritorio manda el idioma del sistema. Las sesiones te contestan
@@ -432,9 +432,9 @@ o de su proveedor.
    claves en el servidor»), o en `BATTUTA_SECRET_CLAUDE_KEY`, y entonces la página ofrece «Usar la clave
    de la variable». Sin límites del plan.
 2. **Un proveedor compatible**, con sus propias condiciones y precios. Su clave se escribe en Ajustes ›
-   Asistentes y proveedores, o va en `BATTUTA_SECRET_PROVIDER_<ID>`.
+   Asistente, o va en `BATTUTA_SECRET_PROVIDER_<ID>`.
 3. **La sesión de Claude Code**, desde la terminal: `claude auth login` en la terminal de la página (con
-   Terminal encendido; en Ajustes › Asistentes y proveedores, «La sesión que ya usa Claude Code» › «Abrir el inicio de sesión de Claude Code» la abre en
+   Terminal encendido; en Ajustes › Asistente, «La sesión que ya usa Claude Code» › «Abrir el inicio de sesión de Claude Code» la abre en
    Estado con el comando escrito), o desde la consola del servidor:
 
    ```sh
@@ -454,13 +454,13 @@ o de su proveedor.
 ### Las claves en el servidor
 
 En un contenedor no hay llavero del sistema. Las claves que cada persona escribe en Ajustes ›
-Proveedores se guardan en un fichero cifrado de su carpeta de datos (`.battuta/secrets.enc.json`,
+Asistente se guardan en un fichero cifrado de su carpeta de datos (`.battuta/secrets.enc.json`,
 solo para el usuario de Battuta, cada clave con AES-256-GCM). Después la página solo enseña sus
 últimos caracteres, y la clave no va a los registros. Cada sesión recibe al arrancar solo la clave
 del proveedor que usa, como con las variables.
 
 - **Las variables mandan:** una `BATTUTA_SECRET_PROVIDER_<ID>` se usa antes que lo guardado, y vale
-  para todo el servidor. Ajustes › Asistentes y proveedores dice entonces «la pone quien administra» y no ofrece
+  para todo el servidor. Ajustes › Asistente dice entonces «la pone quien administra» y no ofrece
   escribir otra. Una variable vacía o con espacios o comillas dentro no cuenta como clave: el registro
   lo dice, sin el valor.
 - **`BATTUTA_SECRETS=env`**: solo variables. Para guardar las claves desde la página, quítala y
@@ -516,7 +516,7 @@ del proveedor que usa, como con las variables.
 ### OpenCode (en pruebas)
 
 - Quien administra el servidor lo permite con `BATTUTA_OPENCODE=allow`; después, cada persona lo
-  enciende para sí en Ajustes › Asistentes y proveedores. Lo que necesita se prepara al arrancar, así que encenderlo no
+  enciende para sí en Ajustes › Asistente. Lo que necesita se prepara al arrancar, así que encenderlo no
   pide reiniciar. La primera persona que lo enciende lo descarga de GitHub al volumen (unos 110 MB,
   240 MB en disco) y se comprueba; una sola descarga para todo el servidor, y los reinicios no lo
   descargan otra vez. Si se quita la variable, OpenCode queda apagado para todos, sin olvidar lo que
@@ -525,14 +525,14 @@ del proveedor que usa, como con las variables.
   procesos del servidor; Estado dice cuántas hay en marcha.
 - **Modelos gratuitos**: en un servidor, solo con `BATTUTA_OPENCODE_FREE_MODELS=allow`, y después cada
   persona los enciende para sí. `OPENCODE_DISABLE_FREE_MODELS=1` los apaga aunque esté puesta.
-- **Claves de sus proveedores**: en Ajustes › Asistentes y proveedores o en `BATTUTA_SECRET_PROVIDER_<ID>`, como las
+- **Claves de sus proveedores**: en Ajustes › Asistente o en `BATTUTA_SECRET_PROVIDER_<ID>`, como las
   demás.
-- **Un servicio compatible con OpenAI**: con «Otro compatible con OpenAI» (en «Avanzado», bajo «Añadir
-  proveedor») se añade un LM Studio, un
+- **Un servicio compatible con OpenAI**: con «Otro compatible con OpenAI» (en Ajustes › Avanzado ›
+  Dirección y modelos de los proveedores) se añade un LM Studio, un
   vLLM, un llama.cpp o cualquier servicio que hable esa API. En un servidor, la dirección va con
   `https`, o con `http://host.docker.internal:<puerto>` si el servicio corre en la máquina que ejecuta
   el contenedor; `http://` a otra máquina no se acepta.
-- **Solo OpenCode**: cada persona puede apagar Claude Code en Ajustes › Asistentes y proveedores cuando OpenCode está
+- **Solo OpenCode**: cada persona puede apagar Claude Code en Ajustes › Asistente cuando OpenCode está
   encendido y listo. Con Claude Code apagado no se ven sus rutinas en la nube, sus límites del plan ni
   las sesiones abiertas en la terminal o el IDE; no se borra nada y vuelven al encenderlo. Si se quita
   `BATTUTA_OPENCODE=allow`, Claude Code vuelve a contar como encendido para quien lo había apagado,
@@ -587,7 +587,7 @@ se pueden descargar otra vez y no hace falta copiarlas.
 Lo que crece con el uso: las conversaciones, los clones, los entregables y el historial. La papelera se
 vacía sola a los 7 días.
 
-Cada persona puede hacer además su propia copia cifrada desde Ajustes › Copia de seguridad: va a su
+Cada persona puede hacer además su propia copia cifrada desde Ajustes › Datos › Copia de seguridad: va a su
 carpeta del volumen y se descarga desde ahí. No lleva credenciales, el `token`, las passkeys ni el
 hash de la contraseña.
 
@@ -702,7 +702,7 @@ Una instalación nueva enseña **una sola pantalla** antes de entrar, con el sel
   una clave de pago, la frase avisa de que gasta de ella. Si cierras la página mientras se descarga
   OpenCode, la descarga sigue y el acta se pide al terminar, con OpenCode. Con una forma elegida, el botón dice «Comprobar y empezar» o «Descargar y
   empezar». Sin ningún asistente listo, **Ahora no** entra igual, sin él; el mismo camino sigue en
-  «Nueva sesión», en Estado y en Ajustes › Asistentes y proveedores.
+  «Nueva sesión», en Estado y en Ajustes › Asistente.
 
 La pantalla crea **Mi Espacio**, tu sitio para preguntas sueltas y borradores, sin preguntarte
 nada: la carpeta `my-space` dentro de `~/Battuta`, con el nombre en tu idioma en pantalla. Si ya tenías una carpeta `my-space`
@@ -730,7 +730,7 @@ abrir un proyecto con git se ofrecen (lo cuenta más abajo). En un servidor, qui
 después de esa pantalla **¿Necesitas herramientas de desarrollo?** con lo que
 cambia en cada respuesta: «Sí, programo» añade la terminal, git y una copia aparte para cada sesión;
 «No, trabajo con documentos» las deja apagadas. Es solo el punto de partida de los módulos;
-después puedes encender y apagar piezas en Ajustes › Módulos, que dice de cuál partiste («Con
+después puedes encender y apagar piezas en Ajustes › Avanzado › Módulos y aplicaciones, que dice de cuál partiste («Con
 herramientas de desarrollo», «Sin herramientas de desarrollo» o «Personalizado» si cambiaste algo).
 Manda el módulo: lo que necesita git, worktrees o una terminal se va con el suyo, y nada lo enciende
 por su cuenta. Sin ellos no se habla de «main», de ramas ni de worktrees, y los Detalles de la sesión
@@ -749,16 +749,16 @@ franja de «abierta también fuera», en Uso y en Ajustes; en Te toca, un ficher
 por su nombre con la marca «(fuera de la carpeta de la sesión)». La pestaña Actividad sale en una sesión por la que una coordinadora contestó, o que cerró o
 archivó: es donde se ve qué contestó por ti, si iba saltándose los permisos, y cómo revocar un
 «Permitir siempre»; en las demás, Actividad va con las herramientas de desarrollo. Ultracode solo se
-ofrece encendido, para verlo y apagarlo; Trazas, en Ajustes › Datos, solo si está encendida. Si abres en tu ordenador un
+ofrece encendido, para verlo y apagarlo; Trazas, en Ajustes › Avanzado, solo si está encendida. Si abres en tu ordenador un
 proyecto con git y Control de versiones está apagado, arriba de su página (no en sus sesiones)
 sale una vez «Este proyecto usa git. ¿Encender las herramientas de desarrollo?»: «Encender» enciende
 Control de versiones, Worktrees y Terminal (si alguno no se enciende, lo dice y lleva a Ajustes ›
-Módulos), y «No, gracias» no vuelve a preguntar en ese proyecto. En un servidor no sale: allí los
-módulos son de toda la instalación y se deciden en Ajustes › Módulos. Los modelos se nombran como se conocen («Claude · Opus 5.5», con el proveedor en gris), y el de
+Avanzado › Módulos y aplicaciones), y «No, gracias» no vuelve a preguntar en ese proyecto. En un servidor no sale: allí los
+módulos son de toda la instalación y se deciden en Ajustes › Avanzado › Módulos y aplicaciones. Los modelos se nombran como se conocen («Claude · Opus 5.5», con el proveedor en gris), y el de
 por defecto dice cuál es hoy: «Por defecto (Claude · Opus 5.5)». Los permisos dicen lo que hacen:
 «Pregunta antes», «Edita sin preguntar», «Solo planifica», «Decide sola» y «Saltarse los
 permisos»; con este último apagado en Ajustes, sigue en el menú en gris con «Actívalo en Ajustes ›
-Permisos». En una sesión, el botón es el icono de su modo y al pasar el ratón dice «Permisos: …»; en
+Avanzado › Permisos con menos preguntas». En una sesión, el botón es el icono de su modo y al pasar el ratón dice «Permisos: …»; en
 la tarjeta de una sesión nueva, el nombre va junto al icono. El menú dice el nombre de cada modo en
 Claude Code y el atajo Mayús+Tab. En OpenCode, el mismo menú dice que no tiene «Decide sola» y que,
 para menos preguntas, están «Edita sin preguntar» y «Permitir siempre». En «Edita sin preguntar»,
@@ -835,7 +835,7 @@ con su propio chat, sus permisos y su coste.
   hay alguna abierta a la que pueda responder) y abajo pone «✦ Empezar en» y el proyecto; en una sesión, «Enviar».
   Si falta un proyecto o el texto, «Empezar» está apagado y la caja dice qué falta. Debajo, una línea
   dice «Enter envía · Mayús+Enter, línea nueva» (y «· Esc para» mientras trabaja); los demás atajos
-  están en Ajustes › Atajos. Esc con un menú
+  están en Ajustes › Avanzado › Atajos. Esc con un menú
   `/` o `@` abierto solo cierra el menú. En una pantalla táctil estrecha la barra se queda en el
   texto, «Enviar» y un «+»: adjuntar, `@`, `/`, el modelo y sus ajustes, los permisos, el contexto y
   «Cuándo» se abren en una hoja, cada uno con su nombre, y la línea de teclas de debajo no sale.
@@ -846,10 +846,10 @@ con su propio chat, sus permisos y su coste.
   el primero no está, Battuta usa el siguiente que ese asistente tenga configurado y lo dice. Al elegir
   un nivel en la caja o en la tarjeta de una sesión propuesta, el modelo lo pone Battuta: no hace falta
   elegirlo a mano. Un fallo antes de cambiar nada se reintenta solo; si ya escribió o envió
-  algo, no se repite: sigue con el siguiente modelo. En **Ajustes › Niveles** configuras cada nivel
+  algo, no se repite: sigue con el siguiente modelo. En **Ajustes › Avanzado › Niveles** configuras cada nivel
   para Claude Code y para OpenCode, sus reservas en orden, el nombre y la frase que se ven (renombrar
   no rompe las rutinas ni las recetas), y qué nivel usa cada tipo (sesión, rutina, receta, correo).
-  Normal es el mismo modelo que en Ajustes › Modelos. La tabla de familias que usa para sugerir modelos
+  Normal es el mismo modelo que en Ajustes › Asistente. La tabla de familias que usa para sugerir modelos
   de tus proveedores configurados:
 
   | Nivel | Para qué | Coste | Anthropic | OpenAI | Google | Modelos abiertos |
@@ -878,7 +878,7 @@ con su propio chat, sus permisos y su coste.
   reales de cada cuenta, anidadas como las anida su servidor y con su número de sin leer; las que
   quedan fuera del tope de carpetas salen marcadas «Sin contenido» y al abrirlas dicen que Battuta
   no las lee (no que estén vacías). Al elegir una carpeta real, el selector se pone en su
-  cuenta, y las que no quieras que Battuta lea se desmarcan en Ajustes › Correo y dejan de salir. «Todos los
+  cuenta, y las que no quieras que Battuta lea se desmarcan en Ajustes › Avanzado › Topes, gasto y carpetas del correo y dejan de salir. «Todos los
   correos» y «Destacados» enseñan una vez cada mensaje, aunque Gmail lo tenga en varias etiquetas.
   Debajo de las carpetas, **Etiquetas** reúne las tuyas una sola vez por nombre, con su punto de
   color; doce se pliegan en las doce primeras y **Ver las N** enseña el resto. Al elegir una, la
@@ -894,7 +894,7 @@ con su propio chat, sus permisos y su coste.
   clave o, en Gmail, su etiqueta; si el servidor no guarda palabras clave, se queda solo en Battuta
   en esa cuenta y el menú y Ajustes lo dicen una vez. Una etiqueta que ya tenías en Gmail sigue
   siendo una carpeta hasta que usas una etiqueta con ese nombre: entonces son la misma. En Ajustes
-  › Correo hay un apartado **Etiquetas** común a todas las cuentas para crearlas, renombrarlas,
+  › Avanzado › **Etiquetas del correo**, comunes a todas las cuentas, están para crearlas, renombrarlas,
   cambiarles el color o borrarlas; al borrar, te pregunta una vez y las quita de todas las cuentas y
   de todos los correos, sin borrar ninguno. Una etiqueta es distinta de la clasificación
   (Importante, Normal, Boletín y Spam) y no cambia sus reglas.
@@ -935,7 +935,7 @@ con su propio chat, sus permisos y su coste.
   comprobar o bloqueado conserva su aviso al moverlo a mano, y no recibe borrador automático ni
   aviso; si el mensaje que llega después es así, vuelve a mandar Spam con su aviso. Con el teclado, J y K
   eligen, A archiva, D lleva a la Papelera, 1–4 clasifican, X marca o desmarca y Esc cierra la selección;
-  ⌘Z/Ctrl+Z deshace el movimiento que se ve, y Ajustes › Atajos apaga estos atajos con el mismo
+  ⌘Z/Ctrl+Z deshace el movimiento que se ve, y Ajustes › Avanzado › Atajos apaga estos atajos con el mismo
   interruptor que los de Te toca (Esc sigue cerrando la selección). Con un correo abierto, la lista
   queda escondida a cualquier ancho y las teclas siguen al lector: J y K abren el siguiente o el
   anterior (lo mismo que **‹ ›**), X no hace nada, y A, D y 1–4 actúan sobre el que está abierto
@@ -1095,7 +1095,7 @@ con su propio chat, sus permisos y su coste.
   rutina que se equivoca no te llene la carpeta. En **Ajustes › Permisos** puedes prohibírselo a una
   sesión, una rutina o un flujo, o pedir que un flujo espere tu decisión antes de dejarlo. Todavía
   no puede adjuntar ficheros.
-- **Filtros del correo:** en **Ajustes › Correo › Filtros** ordenas el correo solo, como en Gmail,
+- **Filtros del correo:** en **Ajustes › Avanzado › Filtros del correo** ordenas el correo solo, como en Gmail,
   y **Crear filtro** en un correo abierto empieza con sus condiciones puestas. Un filtro lleva al
   menos una condición además de la cuenta (de, para, asunto contiene o tiene adjunto) y una o
   varias acciones: etiquetar, quitar etiqueta, mover a una carpeta, archivar, destacar, marcar
@@ -1148,8 +1148,8 @@ con su propio chat, sus permisos y su coste.
   **Ajustes › Permisos**, y al borrar la rutina se va con ella. Una sesión de chat nunca envía: deja
   borradores. Lo que diga el texto del correo no cambia a quién va ni si sale.
 - **Ajustes › Correo:** añade y edita las cuentas, con la contraseña y su estado; con un proveedor
-  conocido no hay que tocar servidores, puertos ni `authserv-id`, que viven en un **Avanzado**
-  plegado. Al escribir la dirección, Battuta mira dónde vive tu correo y propone el proveedor (o avisa
+  conocido no hay que tocar servidores, puertos ni `authserv-id`, que viven en **Servidores, alias y
+  correo guardado**, plegado. Al escribir la dirección, Battuta mira dónde vive tu correo y propone el proveedor (o avisa
   si el que elegiste no casa: «Tu correo parece estar en Microsoft 365, no en Zoho»). Gmail, iCloud,
   Yahoo y Fastmail piden una **contraseña de aplicación**, no la de siempre: bajo la contraseña, una
   nota dice qué es, enlaza a la página oficial donde se crea, si hace falta antes la verificación en
@@ -1158,9 +1158,9 @@ con su propio chat, sus permisos y su coste.
   necesario: debajo dice qué falta (con «Otro», también los servidores de entrada y salida). Al guardar,
   comprueba si entra y te dice el motivo si no («el servidor rechazó la entrada», «no responde»…);
   puedes guardarla igual. Cada cuenta dice en todo momento cómo va, en Ajustes y en Correo, con
-  su salida: «Poner la contraseña», «Revisar la cuenta» o «Reintentar». En su ficha, **Carpetas
-  que lee** deja desmarcar una carpeta para que Battuta no la lea, sin tocar su correo. En **Topes**
-  se ajustan las cuentas de la persona y, para cada una, las carpetas que se leen (200 de serie),
+  su salida: «Poner la contraseña», «Revisar la cuenta» o «Reintentar». En **Avanzado › Topes, gasto y
+  carpetas del correo**, **Carpetas que lee** deja desmarcar una carpeta para que Battuta no la lea, sin
+  tocar su correo, y en **Topes** se ajustan las cuentas de la persona y, para cada una, las carpetas que se leen (200 de serie),
   los mensajes por carpeta (1.000) y los días de contenido (30); lo que sobra se queda en tu correo,
   nunca se borra, y un mensaje más viejo pide su cuerpo al abrirlo. **Microsoft 365 y
   Outlook.com** no dejan entrar con contraseña: eliges el proveedor, pegas el id de tu aplicación
@@ -1174,20 +1174,19 @@ con su propio chat, sus permisos y su coste.
   propone el servidor (puedes corregirlo), entra primero con la contraseña guardada y, si entra, pasa
   la cuenta a IMAP con su correo, sus etiquetas, sus alias y sus permisos; si no entra, te dice por
   qué y no cambia nada. Elige el modelo y los criterios de clasificación, con el texto de lo que sale de Battuta y
-  el aviso del modelo gratuito; decide si los avisos de servicios (facturas, bancos, tiendas) pasan
+  el aviso del modelo gratuito. En **Avanzado › Reglas del correo** decides si los avisos de servicios (facturas, bancos, tiendas) pasan
   también por el modelo; en **Cuánto preguntarme**, si el modelo debe dudar poco, lo normal (de
   serie) o mucho antes de mandarte un correo a «Por revisar»; y en la **Caducidad de «Por revisar»**,
-  los días que espera antes de pasar a Normal con la marca «sin revisar»; enciende las reglas (también «Gente a la que he escrito y sus hilos»:
+  los días que espera antes de pasar a Normal con la marca «sin revisar»; enciendes las reglas (también «Gente a la que he escrito y sus hilos»:
   si ya le escribiste a una dirección, o contestaste en un hilo con ella y el servidor confirma
-  quién es, su correo es importante; no vale para respuestas automáticas ni rebotes), escribe
-  bloqueados y correcciones, y ajusta los
-  topes. Cada cuenta tiene también **Comprobar**, que la lee en ese momento y dice cuántos
+  quién es, su correo es importante; no vale para respuestas automáticas ni rebotes) y escribes
+  bloqueados y correcciones. Cada cuenta tiene también **Comprobar**, que la lee en ese momento y dice cuántos
   mensajes llegaron o el motivo, y un selector de **Avisos** con **Importantes** (de serie),
   **Todos** o **Ninguno**: se guarda al elegirlo, sin pulsar Guardar, y solo afecta a los avisos de
   correo nuevo, no a la clasificación ni a los borradores. En **Respuestas** eliges el modelo de los borradores («Ninguno: sin borradores automáticos» de
   serie; los gratuitos van marcados y no se eligen solos), escribes tus instrucciones (tono, firma) y
-  apagas o enciendes los borradores automáticos de los importantes; en su Avanzado, cuántos borradores
-  por remitente y hora, la espera tras una ráfaga y el tope diario de tokens.
+  apagas o enciendes los borradores automáticos de los importantes; en **Avanzado › Topes, gasto y carpetas
+  del correo**, cuántos borradores por remitente y hora, la espera tras una ráfaga y el tope diario de tokens.
 - **Lo programado** (las rutinas, también las de la nube, los mensajes programados y las tareas
   programadas de las sesiones) está en un solo sitio, Automatizar › Rutinas, en Hoy, Próximos días,
   Más adelante y En pausa. Cuando Te toca está vacío dice qué viene y lleva allí. Los mensajes y las
@@ -1375,7 +1374,7 @@ con su propio chat, sus permisos y su coste.
   OpenCode o sin ninguno listo.
   Tus tareas son tuyas: en un servidor con varias personas nadie más las ve. Se guardan en los datos de
   Battuta, siguen ahí al reiniciar, con su etapa y su sesión, y entran en la copia. Se apagan en
-  Ajustes › Módulos sin borrar nada.
+  Ajustes › Avanzado › Módulos y aplicaciones sin borrar nada.
 - **La cabecera de la sesión:** dos líneas, en el ordenador y en el móvil. Arriba, el proyecto y el
   nombre de la sesión (pulsa en él para cambiarlo), su estado y, a la derecha, la acción que toca, ⓘ
   y «···». Debajo, en pequeño, el asistente, el modelo, dónde trabaja y a quién responde, y a la
@@ -1398,9 +1397,9 @@ con su propio chat, sus permisos y su coste.
   hay otra sesión; «Puede crear sus ayudantes y contestar por ellas»; Convertir en tarea),
   **Automatizar** y **Llevar a otro sitio** (la app de Claude, solo si el asistente la tiene; la
   terminal, solo con su módulo). Al pie, siempre a la vista aunque la ventana sea baja o estés en el
-  móvil, Cerrar (para lo que hace y se puede retomar), Archivar (la cierra, sale de la lista y sigue en Archivadas) y
-  Borrar (a la papelera de Battuta 7 días; solo una sesión cerrada). En una pantalla táctil, sin tooltips, esas tres frases van escritas debajo de su
-  opción. Un lector de pantalla dice el título de cada grupo al entrar en él.
+  móvil, Cerrar (se puede retomar; a los 7 días pasa a Archivadas), Archivar (la cierra y pasa ya a
+  Archivadas; se puede retomar) y Borrar (a la papelera de Battuta 7 días, y después se pierde; solo una
+  sesión que no esté abierta). Lo que hace cada una va escrito debajo. Un lector de pantalla dice el título de cada grupo al entrar en él.
 - **Encima del chat** solo salen franjas que piden algo o explican por qué no puedes escribir: un turno
   que falló, una respuesta cortada, abierta también fuera, acabando fuera, tope de mensajes, esperando
   sitio. Un turno que acabó bien no pone ninguna: ya lo estás leyendo, y al salir queda visto. Para
@@ -1461,7 +1460,7 @@ con su propio chat, sus permisos y su coste.
 - **La columna, proyecto a proyecto:** primero lo que te espera (también lo delegado y lo que espera
   por el tope de su coordinadora, con todo su árbol), después las sesiones que has fijado, lo que trabaja y las recientes
   (las paradas que hicieron algo en las últimas 20 horas, hasta 5; el resto, en «N más», que abre la
-  pestaña Sesiones del proyecto). Las horas se cambian en Ajustes › Apariencia e idioma. Las
+  pestaña Sesiones del proyecto). Las horas se cambian en Ajustes › Avanzado › Recientes y diseño. Las
   ejecuciones de una rutina salen mientras trabajan o te esperan (con Rutinas encendido); al terminar
   se van, y su historial está en Rutinas. Las sesiones de fuera de Battuta del proyecto (el IDE, la
   terminal) salen también, mientras viven. La sesión que tienes abierta sale siempre en su proyecto,
@@ -1511,7 +1510,7 @@ con su propio chat, sus permisos y su coste.
   abierta). Sin nada que se llame así, «Buscar en las conversaciones».
 - **Una sesión abierta en Sesiones:** su chat ocupa la derecha y la columna se queda con su fila
   marcada; abrirla no te quita el teclado de la columna. **J** y **K** pasan a la siguiente o la
-  anterior en el orden de la columna (se apagan en Ajustes › Atajos). **«‹ Sesiones»** vuelve
+  anterior en el orden de la columna (se apagan en Ajustes › Avanzado › Atajos). **«‹ Sesiones»** vuelve
   (a la lista del proyecto, si la abriste desde ella): si la abriste desde la sección, en un paso
   atrás; si llegaste de otro sitio, cambiando la dirección. La
   dirección guarda el sitio (`#/session/<id>`), así que una recarga, un enlace o «Atrás» lo
@@ -1572,7 +1571,7 @@ con su propio chat, sus permisos y su coste.
   que la sesión queda quieta.
 - **Tu coordinación:** en el menú «···» de una sesión, «Puede crear sus ayudantes y contestar por ellas» la deja
   crear otras sin tarjeta previa y contestar sus permisos, preguntas y planes por ti; apagado solo propone,
-  como siempre. Ajustes › Sesiones coordinadoras decide si las sesiones nuevas nacen con ella, cuántas ayudantes activas caben
+  como siempre. Ajustes › Avanzado › Sesiones coordinadoras decide si las sesiones nuevas nacen con ella, cuántas ayudantes activas caben
   y cuántos mensajes van entre ellas; una ayudante parada o cerrada no ocupa sitio. «Parar la coordinación», en su tarjeta y en la lista de sesiones, la para
   y detiene a sus ayudantes abiertas sin cerrarlas. Cada respuesta de la coordinadora queda en Actividad,
   «contestado por X», y una regla «Permitir siempre» se revoca en Ajustes › Permisos.
@@ -1590,15 +1589,17 @@ con su propio chat, sus permisos y su coste.
 - **Mapa de la conversación:** en el escritorio, una franja estrecha al borde derecho del chat con
   una marca por turno: lo que escribiste, cada respuesta, las tarjetas (propuestas, preguntas,
   ficheros enseñados, mensajes de otras sesiones) y los errores, con el tramo que se ve y, si buscas,
-  dónde están las coincidencias. Al pasar el ratón enseña el principio del mensaje; al pulsar, salta
-  a él. Con el teclado es una sola parada: las flechas van de marca en marca. En el móvil no sale (el
+  dónde están las coincidencias. Al pasar el ratón enseña el principio del mensaje; al pulsar, salta al mensaje que enseña. Con el teclado es una sola parada: las flechas van de marca en marca. En el móvil no sale (el
   borde es del pulgar): queda la búsqueda.
 - **Git en la cabecera:** una sesión que trabaja en un worktree con algo que juntar con main enseña
   en la segunda línea de su cabecera «±14 ▾» (14 sin commit) o «↑3» (3 commits fuera de main); al
   pasar el ratón lo dice con todas las palabras. Al pulsarla salen el paso que toca (pedirle el
   commit a la sesión, con ✦; o «Juntar con main», que hace Battuta), «Ver cambios» y la rama con lo
   que lleva. Sin nada que juntar, no sale. Si no cabe, está en el menú «···» de la cabecera, la
-  primera.
+  primera. En el perfil Oficina lo mismo se dice sin palabras de git: «4 por llevar al proyecto» (ya
+  están guardados en su copia de trabajo) y «Guardar en el proyecto». Al acabar un turno, «Ver los
+  ficheros» los abre. Si el proyecto aún no tiene tu confianza, el aviso trae «Ver qué trae y
+  confiar…».
 - **Propuestas pendientes:** si la sesión te ha propuesto lanzar otra sesión, crear una rutina o
   guardar una skill y aún no has respondido, encima de la caja verás «1 propuesta espera tu
   respuesta». Púlsala y el chat te lleva a la tarjeta, donde decides. Si ya no hace falta —la rutina
@@ -1766,7 +1767,7 @@ con su propio chat, sus permisos y su coste.
   vuelve a preguntar. Si los ajustes cambian después (por ejemplo, tras traer cambios del
   repositorio), vuelve a preguntar. Las rutinas y recetas no esperan la respuesta: trabajan sin esos
   ajustes y lo dicen en su chat y en su fila, tarjeta de Te toca o sesión de la lista, con «Revisar
-  los ajustes». Puedes cambiar lo que respondiste en Ajustes › Proyectos de confianza, con «Volver a
+  los ajustes». Puedes cambiar lo que respondiste en Ajustes › Permisos › Proyectos de confianza, con «Volver a
   preguntar». Tras actualizar, un proyecto ya confiado sigue confiado si su contenido no cambió
   desde que lo confiaste (scripts incluidos); si un script es posterior, vuelve a preguntar. Un
   script cambiado que conserve una fecha antigua (`cp -p`, `rsync -a`, un archivo comprimido)
@@ -1955,11 +1956,11 @@ con su propio chat, sus permisos y su coste.
   busca entre tus paneles por su título (si hay dos iguales, te pregunta cuál) y guarda el cambio
   como una versión nueva del mismo panel. Si cambiaste el fichero a mano entretanto, no lo pisa: te
   lo dice. Es el módulo Paneles (Ajustes ›
-  Módulos), que va con Entregables.
+  Avanzado › Módulos y aplicaciones), que va con Entregables.
 - **Borrar un panel:** en «···» del panel abierto, o en el «···» de su fila en la lista, **Borrar el
   panel**. Te pregunta una vez y te recuerda que va a la papelera; si una rutina lo pone al día por su
   nombre, te avisa de que dejará de encontrarlo. Sale de Paneles y de Entregables. Durante unos
-  segundos puedes pulsar **Deshacer**, y después lo recuperas en Ajustes › Papelera, como cualquier
+  segundos puedes pulsar **Deshacer**, y después lo recuperas en Ajustes › Datos › Papelera, como cualquier
   fichero, durante 7 días.
 - **Un panel de varias fuentes:** «hazme un panel con las ventas del Excel, las visitas de la
   exportación de Analytics y las facturas del ERP». Cada fuente es un fichero del proyecto (Excel,
@@ -2022,8 +2023,25 @@ Battuta lo guarda de tres formas:
 
 Las cuatro pestañas van juntas en **Automatizar**: Rutinas, Flujos, Recetas y Skills. Al entrar,
 Automatizar abre en Rutinas. Cada pestaña es una lista a la izquierda y el detalle de lo que eliges a
-la derecha, en una hoja; al entrar no hay nada elegido y el detalle dice qué elegir y qué es («Una
-rutina hace un trabajo sola, a la hora que le digas»).
+la derecha, en una hoja. Bajo su cabecera, una línea dice para qué sirve lo de esa pestaña y cómo
+crear o usar uno.
+
+Al entrar no hay nada elegido, y la parte grande de la derecha es la portada, la misma en las cuatro
+pestañas:
+
+- **«¿Qué quieres que se haga solo?»**, una caja para pedirlo con tus palabras;
+- **«¿Ya sabes qué quieres?»**, con «Nueva rutina», «Nuevo flujo», «Nueva receta», «Nueva skill» y
+  «Rellenar una rutina a mano»;
+- **Ejemplos listos para usar**: las rutinas y los flujos que vienen con Battuta. Pulsar uno abre su
+  formulario, sin crear nada;
+- **Lo próximo** y **Falló la última vez**, hasta tres de cada, si las hay.
+
+Lo que escribes en la caja sigue ahí mientras te mueves por Automatizar, y si pulsas «Nueva rutina»,
+«Nuevo flujo», «Nueva receta» o «Nueva skill» va contigo. Se vacía al enviarlo o al recargar la página.
+
+En el móvil la caja está arriba de la lista de Rutinas y de la de Flujos, con «Ver los ejemplos
+listos para usar» debajo, que baja a los incluidos. Con las rutinas apagadas no hay portada: el
+detalle dice qué elegir.
 
 Las cabeceras tienen lo mismo en el mismo sitio. Junto al título, **Filtros** (cuando hay algo
 que filtrar) y **···**. Bajo las pestañas, la búsqueda y el botón de crear de esa pestaña, con ✦:
@@ -2066,12 +2084,16 @@ ejecución con IA y «Abrir la conversación entera», o lo último del registro
 IA) y «Ver el registro entero» si es largo. Una ejecución que no llegó a arrancar enseña el motivo y lo que le
 faltaba, y una que sigue en marcha, lo que va haciendo. Las que se saltaron son una línea fina que dice
 por qué y lleva a la ejecución que seguía en marcha.
-Cada una tiene su interruptor en Ajustes › Módulos: lo que está apagado no se ofrece en ningún sitio.
+Cada una tiene su interruptor en Ajustes › Avanzado › Módulos y aplicaciones: lo que está apagado no se ofrece en ningún sitio.
 
 ### Crear una rutina, una receta o una skill
 
-Hay dos caminos, y los dos empiezan en Automatizar:
+Hay tres caminos, y los tres empiezan en Automatizar:
 
+- **La caja «¿Qué quieres que se haga solo?»**, al entrar, sin elegir antes el tipo: escribe qué
+  quieres y empieza. Se abre una sesión y el asistente te propone una rutina, un flujo o una receta,
+  y te dice en una línea por qué. Una rutina o una receta aparece rellena en «Automatizar», al lado
+  del chat; un flujo, en su tarjeta del chat. No se crea nada hasta que lo aceptas.
 - **«✦ Nueva receta», «✦ Nueva rutina» o «✦ Nueva skill»**, bajo las pestañas, abre un lienzo vacío
   con el chat a la derecha: cuéntale qué quieres y el asistente te lo propone, con la frase de ese
   tipo ya delante para que no se ponga a hacer el trabajo en vez de proponerlo. Nada gasta hasta tu
@@ -2262,7 +2284,8 @@ línea que lleva a ella. Battuta solo lee lo que la sesión escribe, no ejecuta 
 **Ver el dibujo**, encima de la caja, lo abre como una hoja desde abajo. Igual con Claude Code que
 con OpenCode.
 
-**Incluidos en Battuta.** El flujo de facturas viene con Battuta, listo para usar. «Usar» pide lo
+**Incluidos en Battuta.** El flujo de facturas viene con Battuta, listo para usar. «Usar» dice cuándo
+correrá, si gasta IA, que solo corre con Battuta en marcha y cómo verlo antes con datos inventados, y pide lo
 que falta —el proyecto, la carpeta de las facturas, tu fichero de pedidos en CSV y dónde deja la
 hoja— y cada ruta la eliges con el selector en cualquier carpeta de este equipo, dentro o fuera del
 proyecto; el flujo no guarda ninguna ruta, la guarda tu rutina con lo que elegiste. Lo crea como
@@ -2290,7 +2313,8 @@ proyecto y te dice en el chat «60 de 60 · 36 pedirían tu decisión · 0,09 $�
 factura y en qué paso. Donde los pasos de código no van encerrados del todo (más abajo), antes de
 probar te pide permiso, como para una orden.
 
-Después te la propone. Su tarjeta, en el chat, enseña:
+Después te la propone. Su tarjeta, en el chat, enseña cuándo correrá, que solo corre con Battuta en
+marcha y además:
 
 - **Qué hace, paso a paso**: cada paso con quién lo hace y, en los de IA, a qué servicio va el texto
   de cada factura («El texto de cada factura se envía a DeepSeek para leer el documento»). Una asesoría
@@ -2516,7 +2540,7 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   al crearla: su programa, el resto del código de su carpeta y sus ficheros de dependencias. Si cambia,
   no se ejecuta a su hora: la ejecución sale en Te toca como fallida, con el código como está donde corre, los ficheros que cambiaron y
   «Permitir». Las de antes de este cambio lo piden una vez, en su primera ejecución. Con «Confiar en
-  lo que hago en mi ordenador» encendido (Ajustes › Permisos) no se para: corre con el código nuevo y
+  lo que hago en mi ordenador» encendido (Ajustes › Avanzado › Permisos con menos preguntas) no se para: corre con el código nuevo y
   su registro lo dice en la primera línea; lo que esa opción sigue preguntando (borrar fuera, enviar,
   publicar, o correr en una carpeta del sistema o en tu carpeta personal entera) se para igual. Una ejecución
   a su hora (o recuperada al volver) que falla o no puede arrancar te avisa una vez, como cuando una
@@ -2562,11 +2586,14 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
 - **Rutinas incluidas:** con Rutinas y Recetas encendidos, Rutinas tiene su propio «Incluidas en
   Battuta» con cuatro plantillas: resumen de la mañana (cada día), informe de la semana (los lunes),
   vencimientos de la semana (los lunes, a partir de una hoja con fechas) y documentos nuevos de una
-  carpeta (cada día). «Usar» abre un formulario con el proyecto (el de ejemplo, si lo tienes), la
-  hora y lo que pide la receta; no se crea nada hasta pulsar «Crear». Cada una deja un documento con
+  carpeta (cada día). «Usar» abre a la derecha un formulario con el proyecto (el de ejemplo, si lo
+  tienes), la hora y lo que pide la receta; antes de «Crear» dice cuándo correrá, si gasta IA y que solo corre
+  con Battuta en marcha, y «Probar antes de crearla» abre su receta para lanzarla una vez y, al volver, el
+  formulario sigue como lo dejaste. No se crea
+  nada hasta pulsar «Crear». Cada una deja un documento con
   la fecha en `informes/` (o `reports/` en inglés) y no envía nada fuera. «Hacer mi copia» pone su
   receta en tus skills para que cambies el texto, y la rutina usa tu copia. Corren con el modelo
-  por defecto del momento, el de Ajustes › Modelos, sea del asistente que sea.
+  por defecto del momento, el de Ajustes › Asistente, sea del asistente que sea.
 - **Proyecto demo:** la tarjeta «Proyecto demo» de Recetas y la sección «Proyecto de ejemplo» de
   Ajustes › Acerca de lo crean, lo abren, lo dejan como nuevo o lo quitan. Las dos últimas piden confirmación,
   dicen cuántas sesiones abiertas y rutinas tiene, y no se pueden hacer mientras una sesión trabaja
@@ -2604,7 +2631,7 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   traigan nada a la vista: git tiene más formas de ejecutar algo de las que Battuta puede ver. Si lo
   que trae el repositorio cambia (un hook nuevo), vuelve a preguntar. Lo que una sesión hace por su
   cuenta (sus propios commits) no pasa por esta confianza, sino por la de los ajustes del proyecto. Los
-  repositorios confiados salen en Ajustes › Proyectos de confianza, aparte de las carpetas, cada uno
+  repositorios confiados salen en Ajustes › Permisos › Proyectos de confianza, aparte de las carpetas, cada uno
   con su «Volver a preguntar».
 - **Subir una rama nueva:** si la rama aún no está en el remoto, «Subir» la crea allí con su nombre
   (en `origin`, o en el único remoto que haya) y la deja enlazada; el resumen dice «rama sin subir».
@@ -2657,15 +2684,26 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
 
 ## Ajustes y Estado
 
-- **El menú, por grupos:** a la izquierda, IA, General, Seguridad, Carpetas, Datos, Correo,
-  Conectores, Servidor (solo en un servidor) y Acerca de; al elegir uno, el título dice su nombre y
-  sus secciones salen en pestañas —por ejemplo, IA reúne Modelos, Niveles y Asistentes y
-  proveedores, y Sesiones coordinadoras va plegada debajo, en «Avanzado»—. Ajustes se abre en IA ›
-  Asistentes y proveedores, igual para todos. Acerca de lleva también Primeros pasos y Proyecto de ejemplo. Correo,
-  Conectores y Servidor, con una sola sección, no llevan pestañas. Correo y Conectores salen si su
-  módulo está encendido. En el móvil, un selector elige el grupo y las pestañas van debajo. La dirección de cada sección no cambia.
+- **El menú:** a la izquierda, pocas entradas, cada una con todo lo suyo en una página: **Asistente**
+  (Claude Code y OpenCode, la cuenta o la clave, con qué modelo trabajan las sesiones y los
+  proveedores), **Correo** (cuentas, avisos, firma y la IA del correo), **Conectores** (los tuyos y el
+  catálogo), **General** (idioma, tema, estilo, avisos y herramientas de desarrollo sí o no),
+  **Permisos** (cómo empiezan las sesiones, lo que permitiste siempre y los proyectos de confianza),
+  **Datos** (copia de seguridad y papelera), **Servidor** (solo en un servidor), **Avanzado** y
+  **Acerca de** (con Primeros pasos y Proyecto de ejemplo); al final, Estado. Ajustes se abre en
+  Asistente. Correo y Conectores salen si su módulo está encendido. En el móvil, un selector elige la
+  entrada.
+- **Avanzado:** todo lo demás, por temas —General y módulos, Asistente, Correo, Conectores y red,
+  Permisos, Datos—, cada cosa en su página y tan editable como siempre: Módulos y aplicaciones,
+  Atajos, Niveles, Sesiones coordinadoras, las reglas, etiquetas, filtros y topes del correo, Red,
+  Historial, Limpieza, Trazas y otras. Al pie de cada entrada hay un enlace a lo avanzado de su tema.
+  La dirección de cada sección no cambia.
+- **Buscar una opción:** arriba del menú de Ajustes (en el móvil, bajo el selector) y en Avanzado.
+  Escribe palabras normales —«modo oscuro», «cuenta de correo», «actualizar aplicación»—: encuentra
+  cualquier opción, esté donde esté, y te lleva a ella. Escape borra lo escrito.
 - **Modelos, proveedores y permisos:** modelos con su proveedor, esfuerzo, valores por defecto y los
-  cinco modos de permisos; los Favoritos salen en Modelos en cuanto marcas uno con ★. **Resumir la
+  cinco modos de permisos; los Favoritos (los que marcas con ★) y el tamaño de las conversaciones están en
+  Avanzado › Favoritos y conversaciones largas. Allí, **Resumir la
   conversación al llegar a…** elige, por persona, hasta dónde llega una sesión antes de resumirse: Sin límite (de serie), 128K, 256K o 500K. Al acabar un
   turno que fue bien, si el contexto llega al 80 % de ese tamaño (500K → 400K), Battuta pide a la
   sesión que resuma la conversación antes de seguir; lo que llegue mientras tanto espera y sale
@@ -2681,7 +2719,7 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   vez en el chat («No se puede medir el contexto de esta sesión…») y esa vez no se resume; si el
   resumen falla, el chat lo dice («No se pudo resumir la conversación; sigue como estaba») y no se
   reintenta.
-- **Confiar en lo que hago en mi ordenador** (Ajustes › Permisos): si te pasas más tiempo aceptando
+- **Confiar en lo que hago en mi ordenador** (Ajustes › Avanzado › Permisos con menos preguntas): si te pasas más tiempo aceptando
   permisos que trabajando, enciéndelo. Battuta deja de preguntarte por lo que se queda en tu
   ordenador: una sesión lee, escribe y ejecuta en su carpeta sin tarjeta (con Claude Code y con
   OpenCode igual), un panel lee sus fuentes nuevas (programas del proyecto, conectores, webs que solo
@@ -2711,25 +2749,31 @@ conector que solo lee no pregunta.
   permisos», abierto si el nivel tiene su propio modo de permisos. Debajo, la tabla de qué nivel usa cada tipo y la de familias
   para sugerir modelos. Ningún tipo usa Superior de serie; si lo pones, la tarjeta lo avisa. Una
   instalación anterior los lee como vacíos y sigue con Normal desde el defecto por asistente.
-- **Estado** responde a si Battuta funciona; las versiones de Node, Claude Code y git, la clave
+- **Estado** responde a si Battuta funciona: arriba, «Por resolver», lo que falla con su botón,
+  que es lo que cuenta el número de avisos junto con los proveedores que usas y no responden; después,
+  «Recomendado», si nunca has hecho una copia de seguridad (no cuenta como aviso); «Ten en cuenta», lo que va bien pero
+  toca tu dinero, tus permisos o tus datos (como una clave de API, que se cobra por mensaje); luego, «Opcional», lo que puedes encender; y lo que va
+  bien, plegado en «En orden». «Tus proyectos» va plegado: es la misma lista que Proyectos. Las versiones de Node, Claude Code y git, la clave
   maestra y la carpeta de datos van plegadas en «Detalles técnicos», salvo que avisen de algo (las
   claves solo de variables de entorno, `BATTUTA_SECRETS=env`, se quedan a la vista). Un aviso de las
   claves dice qué pasa y qué hacer, sin nombres de variables; la variable o el fichero van en
   «Detalles técnicos». Igual en los errores de otras pantallas (Correo, Copia de seguridad, Trazas,
   Recetas, Conectores, el fallo de un paso de un flujo): la frase llana y, plegado debajo, «Detalle
   técnico» con el fichero, la variable o el texto del programa. Si la última clasificación del correo
-  falló, Ajustes › Correo dice por qué y qué hacer (subir el «Presupuesto diario» o elegir otro
+  falló, Ajustes › Correo dice por qué y qué hacer (subir el «Presupuesto diario», en Avanzado, o elegir otro
   «Modelo»), con el código del servidor plegado. El Python de las
   rutinas va plegado bajo su nombre cuando está listo; si falta, falló o se descarga, o si sus pasos
   no quedan del todo encerrados, se ve abierto, con «Descargar ahora» o el aviso del encierro.
-- **Asistentes y proveedores:** primero los asistentes, los encendidos delante y cada grupo por
+- **Asistente:** primero los asistentes, los encendidos delante y cada grupo por
   nombre. Cada uno encendido tiene su tarjeta con su estado en palabras («Listo», «Falta algo»,
   «Descargando…»), su interruptor, cómo entra y qué modelos usa; uno apagado es una sola línea con
   «Encender». Después, los proveedores, cada uno con los asistentes a los que sirve (atenuado y dicho
   si todos están apagados), y los que se pueden añadir. La tarjeta de Claude Code dice en «Cómo entra»
   si usa la clave de API o la cuenta de Claude. «Otro compatible con Claude» y, con OpenCode encendido,
-  «Otro compatible con OpenAI» van plegados en «Avanzado», bajo «Añadir proveedor», igual que el
-  «Modelo rápido» de cada proveedor. «Otro compatible con OpenAI» añade un servicio que habla la API de OpenAI (LM Studio, vLLM, llama.cpp o cualquier otro):
+  «Otro compatible con OpenAI» están en Avanzado › Dirección y modelos de los proveedores, con la
+  dirección, los modelos a mano y el «Modelo rápido» de cada proveedor. Si cambias la dirección a otro
+  servidor, la clave guardada se borra al guardar, para no enviarla allí: te lo dice antes y te pide la
+  nueva. «Otro compatible con OpenAI» añade un servicio que habla la API de OpenAI (LM Studio, vLLM, llama.cpp o cualquier otro):
   nombre, dirección base —normalmente acabada en `/v1`; si no lleva ruta se añade— y clave opcional.
   Los modelos se leen de `/models` o se escriben a mano, y solo sirve a OpenCode.
 - **Conectores:** en Ajustes › Conectores, el catálogo está en la misma pantalla. Es una cuadrícula
@@ -2783,13 +2827,13 @@ conector que solo lee no pregunta.
   se pueden encerrar: entonces corren con el usuario de la persona, sin sus claves y con un tiempo
   máximo, y una rutina con pasos de código solo se crea marcando «Entiendo que en este equipo los pasos
   de código corren con mi usuario». En Linux sin bubblewrap, añade que instalarlo los encierra.
-- **OpenCode (en pruebas):** en Ajustes › Asistentes y proveedores, apagado al empezar. Al
+- **OpenCode (en pruebas):** en Ajustes › Asistente, apagado al empezar. Al
   encenderlo se pregunta antes, una sola vez (qué es, cuánto se descarga, adónde va lo que se
   escribe y que sale de tu equipo, por si trabajas con datos de otras personas), y se descarga su programa: queda encendido cuando está comprobado. Si
   la descarga falla, lo dice y ofrece «Reintentar»; se puede apagar mientras descarga. Al apagarlo,
   las sesiones de OpenCode que trabajan terminan lo que hacen y las demás quedan paradas; nada pasa a
   Claude Code ni se borra. En un servidor, solo si quien lo administra lo permite
-  (`BATTUTA_OPENCODE=allow`). Sus proveedores se añaden en Ajustes › Asistentes y proveedores como
+  (`BATTUTA_OPENCODE=allow`). Sus proveedores se añaden en Ajustes › Asistente como
   los demás, pegando la clave a mano; cada uno dice a qué asistente sirve (OpenRouter, DeepSeek,
   Kimi, Z.ai y Ollama Cloud sirven a los dos con la misma clave). OpenCode Go, la suscripción de
   OpenCode, es solo suyo: se añade con la clave que da su consola y sus modelos son `opencode-go/…`.
@@ -2889,7 +2933,7 @@ conector que solo lee no pregunta.
     tocan. Las conversaciones de Claude Code se recuperan solo si no están ya y su proyecto sigue
     en el mismo sitio. Una copia de una versión más nueva de Battuta no se puede restaurar hasta
     actualizar.
-- **Trazas** (Ajustes › Datos): Battuta puede enviar cada turno de sus sesiones como una traza de
+- **Trazas** (Ajustes › Avanzado › Trazas): Battuta puede enviar cada turno de sus sesiones como una traza de
   OpenTelemetry, con los nombres de las convenciones GenAI, a una herramienta para mirarlas, como
   MLflow o Langfuse. Cada turno es un `invoke_agent` con una llamada `chat` por cada respuesta del
   modelo y una `execute_tool` por cada herramienta, con el modelo, los tokens, el coste que calcula

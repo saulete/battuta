@@ -179,6 +179,7 @@ test('Estado draws each notice with the button its action says: a link, the term
   // The variables-only store (BATTUTA_SECRETS=env): said as it is, not «install secret-tool».
   assert.ok(text(row(tr('status.secrets'))).includes(tr('status.secretsEnvOnly')));
   assert.ok(!text(row(tr('status.secrets'))).includes('secret-tool'));
+  assert.ok(row(tr('status.secrets')).closest('.st-optional'), 'it asks to act: in sight, not folded with what is fine');
   // In plain words above; the variables stay in «Detalles técnicos», folded.
   assert.ok(!text(row(tr('status.secrets'))).includes('BATTUTA_'));
   assert.ok(text(box.querySelector('.st-tech')!).includes(tr('status.secretsEnvOnlyTech')));
@@ -334,4 +335,178 @@ test('Claude Code installed more than once: its line says the others, each with 
   assert.match(fix, /\/a\/claude \(2\.1\.300\)/);
   assert.match(fix, /\/c\/claude \(no responde\)/);
   await act(async () => { render(null, box); });
+});
+
+/** The sheets of Estado by what they ask, top to bottom, with their rows. */
+const block = (cls: string) => box.querySelector<HTMLElement>(`.${cls}`);
+const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+const names = (el: Element | null) => [...(el?.querySelectorAll('.st-row .st-name') ?? [])].map((x) => text(x));
+const BACKUP = { onServer: false, folder: null, folderIsData: false, passwordSaved: false, passwordFromVariable: false, daily: false, hour: 3, minute: 0, keepDaily: 7, keepWeekly: 4, running: false, waiting: false, last: null, big: false, storeBackups: 'core' as const, parts: [] };
+
+test('Estado: what fails first with its button, then what can be turned on, and what is fine folded with every line and button still there', async () => {
+  delete fake.routes['GET /api/settings/general'];
+  fake.routes['GET /api/settings/general'] = { language: 'es', theme: 'system', cloneDir: '/w', dataDir: '/d/battuta', autostart: false, autostartCommand: '/n /m autostart install' };
+  fake.routes['GET /api/other-instances'] = { state: 'none' };
+  appState.value = stateOf({ lang: 'es', notifications: 'ask', backup: { ...BACKUP, last: { at: 1, ok: true, size: 10 } } as never, checks: [check('node', null, true), { ...check('claude'), required: true }, check('gh')], unreadable: { mac: true, folders: [{ path: '/Users/ana/Desktop/x', by: ['files'], since: 1 }] } });
+  await act(async () => { go('status'); });
+  await act(async () => { render(h(Status, {}), box); });
+  await flush();
+  const attention = block('st-attention')!, optional = block('st-optional')!, fine = block('st-fine')!;
+  assert.deepEqual(names(attention).sort(), [tr('status.claude'), tr('status.unreadable')].sort());
+  assert.deepEqual(names(optional).sort(), [tr('settings.notifications'), tr('status.autostart'), tr('status.gh')].sort());
+  assert.ok(before(attention, optional) && before(optional, fine), 'in that order');
+  // Folded, never taken away: its names are in sight and each line keeps its button.
+  assert.equal(fine.querySelector('.ds-sheet-fold')!.getAttribute('aria-expanded'), 'false');
+  assert.ok(names(fine).includes(tr('status.backup')));
+  assert.match(text(fine.querySelector('.ds-sheet-head')), new RegExp(tr('status.backup')), 'its name, without unfolding');
+  assert.equal(text(action(tr('status.backup'))), tr('rail.settings'));
+  // The accent only for what fails.
+  assert.ok(attention.querySelector('.st-act.ds-btn--primary'));
+  assert.equal(optional.querySelector('.st-act.ds-btn--primary'), null);
+  assert.equal(fine.querySelector('.st-act.ds-btn--primary'), null);
+  await act(async () => { render(null, box); });
+});
+
+test('Estado: a backup never made is recommended first, with why it matters and its button, and never counts; one that failed does', async () => {
+  const { warningCount } = await import('../web/src/warnings.ts');
+  appState.value = stateOf({ lang: 'es', checks: [] });
+  const n = warningCount();
+  appState.value = stateOf({ lang: 'es', checks: [], backup: BACKUP as never });
+  assert.equal(warningCount(), n, 'whoever wants no backups is not left with a warning for good');
+  await act(async () => { render(h(Status, {}), box); });
+  await flush();
+  assert.equal(names(block('st-attention')).includes(tr('status.backup')), false, 'nothing fails');
+  assert.deepEqual(names(block('st-recommended')), [tr('status.backup')]);
+  assert.ok(box.querySelector('.st-recommended')!.compareDocumentPosition(box.querySelector('.st-optional')!) & 4, 'before what is optional');
+  assert.ok(row(tr('status.backup')).querySelector('.dot-yours'), 'with its amber dot');
+  assert.ok(text(row(tr('status.backup'))).includes(tr('status.backupNoneFix')));
+  await act(async () => { action(tr('status.backup'))!.click(); });
+  assert.equal(location.hash, '#/settings/backup');
+  for (const over of [{ daily: true, folder: '/c', passwordSaved: true }, { running: true }, { last: { at: 1, ok: true, size: 1 } }]) {
+    appState.value = stateOf({ lang: 'es', checks: [], backup: { ...BACKUP, ...over } as never });
+    assert.equal(warningCount(), n, JSON.stringify(over));
+    await flush();
+    assert.equal(box.querySelector('.st-recommended'), null, 'nothing left to recommend');
+  }
+  appState.value = stateOf({ lang: 'es', checks: [], backup: { ...BACKUP, last: { at: 1, ok: false } } as never });
+  assert.equal(warningCount(), n + 1, 'a copy that failed counts as always');
+  await flush();
+  assert.ok(names(block('st-attention')).includes(tr('status.backup')));
+  await act(async () => { render(null, box); });
+});
+
+test('Estado: the number of warnings is what the page shows as failing, whatever fails, and with none it says all is fine', async () => {
+  const { warningCount } = await import('../web/src/warnings.ts');
+  const { routinesView } = await import('../web/src/routines.ts');
+  const { defaults, setProviders } = await import('../web/src/models.ts');
+  const prev = routinesView.value;
+  const secrets = (detail: string, ok = true): CheckView => ({ ...check('secrets', detail), ok });
+  const bridge = (state: string) => ({ state, claude: { version: '2.1.300', min: '2.1.322', tooOld: false, usingBundled: false } }) as never;
+  const provider = { id: 'openrouter', preset: 'openrouter', name: 'OpenRouter', baseUrl: 'https://o', keyHint: 'a', needsKey: true, fastModel: null, models: [], flatRate: false, keyUrl: null, health: { state: 'bad-key', reason: 'key', at: 1, fails: 0, counts: true } } as never;
+  const startup = (o: object) => ({ code: 'engine-missing', ready: false, block: true, warnings: [], engine: { source: null, path: null, version: null, reference: null, forced: false, needsShell: false }, auth: { known: true, kind: 'none' }, claudeAuth: 'account', provider: null, server: false, secretsEnvOnly: false, terminal: true, limit: null, ...o }) as never;
+  const claude = { ...check('claude'), required: true };
+  const cases: [string, number, Parameters<typeof stateOf>[0], (() => void)?][] = [
+    ['nothing', 0, {}],
+    ['a backup never made', 0, { backup: BACKUP as never }],
+    ['skills blocked', 1, { library: bridge('blocked') }],
+    ['skills broken', 1, { library: bridge('broken') }],
+    ['the old master key still there', 1, { checks: [secrets('file-old-done')] }],
+    ['a master key that is no good', 1, { checks: [secrets('bad-master-key', false)] }],
+    ['a routine that cannot start', 1, { ready: [], claudeCode: { on: true, chosen: true, forced: false } as never }, () => {
+      routinesView.value = { ...prev, routines: [{ id: 'r', name: 'Informe', projectPath: '/w', kind: 'ai', schedule: '0 9 * * *', missed: 'once', notify: 'problems', paused: false, createdAt: 1, lastCheck: 1, next: null, runs: [] }] };
+    }],
+    ['the program missing, and nothing else can answer', 1, { checks: [claude], startup: startup({}), blocked: true }],
+    ['the program missing with another assistant ready', 0, { checks: [claude], startup: startup({}), blocked: false }],
+    ['a provider in use refused', 1, {}, () => { setProviders([provider]); defaults.value = { ...defaults.value, model: 'openrouter/x' }; }],
+    ['the same one, not in use', 0, {}, () => { setProviders([provider]); }],
+  ];
+  const model = defaults.value.model;
+  fake.routes['POST /api/provider-checks'] = () => ({ providers: [provider] });
+  try {
+    for (const [what, n, state, more] of cases) {
+      routinesView.value = { ...prev, routines: [] };
+      setProviders([]);
+      defaults.value = { ...defaults.value, model: null };
+      appState.value = stateOf({ lang: 'es', checks: [], ...state });
+      more?.();
+      await act(async () => { render(null, box); render(h(Status, {}), box); });
+      await flush();
+      const page = box.querySelector('.st-status-page')!;
+      const providers = block('st-providers');
+      const up = providers && (!block('st-fine') || before(providers, block('st-fine')!)) ? [...providers.querySelectorAll('.st-row')].filter((r) => text(r).includes('Clave no válida') && !text(r).includes(tr('status.provider.notUsed'))).length : 0;
+      assert.equal(warningCount(), n, what);
+      assert.equal(names(block('st-attention')).length + up, n, `${what}: as many as in sight`);
+      assert.match(text(page), n ? /Hay 1 aviso/ : new RegExp(tr('status.allGood')), what);
+      if (what === 'the same one, not in use') assert.ok(text(providers).includes(tr('status.provider.notUsed')), 'in sight, with why it does not count');
+    }
+  } finally {
+    routinesView.value = prev;
+    setProviders([]);
+    defaults.value = { ...defaults.value, model };
+    delete fake.routes['POST /api/provider-checks'];
+    await act(async () => { render(null, box); });
+  }
+});
+
+test('Estado: what is fine but costs money or leaves something out is never folded', async () => {
+  const { catalog } = await import('../web/src/catalog.ts');
+  const { groupLines } = await import('../web/src/status-lines.ts');
+  const account = catalog.value.account;
+  try {
+    catalog.value = { ...catalog.value, account: { apiKeySource: 'ANTHROPIC_API_KEY' } as never };
+    appState.value = stateOf({ lang: 'es', checks: [] });
+    await act(async () => { render(h(Status, {}), box); });
+    await flush();
+    const noted = block('st-noted')!;
+    assert.deepEqual(names(noted), [tr('status.account')]);
+    assert.match(text(noted), /cada mensaje se cobra a precio de lista/);
+    assert.ok(before(noted, block('st-optional')!));
+    // The account known only from the start-up says the cost too.
+    catalog.value = { ...catalog.value, account: null as never };
+    appState.value = stateOf({ lang: 'es', checks: [], startup: { code: 'ready-key', ready: true, block: false, warnings: [], engine: {}, auth: { known: true, kind: 'key' }, claudeAuth: 'account' } as never });
+    await flush();
+    assert.ok(text(block('st-noted')).includes(tr('status.apiKeyPlain')));
+  } finally {
+    catalog.value = { ...catalog.value, account };
+    await act(async () => { render(null, box); });
+  }
+  // The rule, for every line: a green one with something to say is not among the folded ones.
+  const line = (key: string, fix?: string) => ({ key, name: key, detail: '', tone: 'ok' as const, ...(fix ? { fix } : {}) });
+  const g = groupLines([line('documents', '3 sin leer'), line('library', 'otro programa'), line('history')]);
+  assert.deepEqual([g.noted.map((l) => l.key), g.fine.map((l) => l.key)], [['documents', 'library'], ['history']]);
+});
+
+test('Estado: many other Battutas are counted in one line, and where each one is unfolds one by one', async () => {
+  fake.routes['GET /api/other-instances'] = { state: 'found', items: ['/a', '/b', '/c'].map((folder, i) => ({ pid: i, mine: true, since: null, folder })) };
+  appState.value = stateOf({ lang: 'es', checks: [] });
+  await act(async () => { render(h(Status, {}), box); });
+  await flush();
+  const r = row(tr('status.others'));
+  assert.ok(r.closest('.st-optional'), 'not a failure: it goes with what you may do');
+  assert.equal(text(r).includes('En /a'), false);
+  const where = r.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')!;
+  await act(async () => { where.click(); });
+  assert.deepEqual([...r.querySelectorAll('li')].map((x) => text(x)), ['En /a', 'En /b', 'En /c']);
+  await act(async () => { render(null, box); });
+  fake.routes['GET /api/other-instances'] = { state: 'none' };
+});
+
+test('Estado: the list of projects is folded with its count, says where else it is, and unticking works as before', async () => {
+  const { projects } = await import('../web/src/sessions.ts');
+  const sent: unknown[] = [];
+  fake.routes['POST /api/projects/p1'] = (c: { body: unknown }) => { sent.push(c.body); };
+  projects.value = [{ id: 'p1', path: '/w/tienda', name: 'tienda', exists: true, hidden: false, starred: false, worktrees: [], transcripts: 1, lastActivity: 5 }];
+  await act(async () => { render(h(Status, {}), box); });
+  await flush();
+  const list = block('st-projects')!;
+  assert.equal(list.querySelector('.ds-sheet-fold')!.getAttribute('aria-expanded'), 'false');
+  assert.match(text(list.querySelector('.ds-sheet-head')), /1/);
+  assert.ok(text(list).includes(tr('status.yourProjectsAlso')));
+  const tick = list.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  await act(async () => { tick.click(); });
+  await flush();
+  assert.deepEqual(sent, [{ hidden: true }]);
+  for (const key of ['status.start', 'status.addFolder', 'rail.settings'] as const) assert.ok(button(box, tr(key)), key);
+  await act(async () => { render(null, box); });
+  projects.value = [];
 });

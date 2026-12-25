@@ -212,7 +212,7 @@ export function createSessionTools(d: SessionToolsDeps) {
       // A routine that launches a recipe: only one Recetas lists, with Recetas on.
       const wanted = (args as { recipe?: { name?: unknown; layer?: unknown } }).recipe;
       if (wanted !== undefined) {
-        if (!modules.on('recipes')) return { text: 'Recetas is turned off in this Battuta (Ajustes › Módulos): propose the routine with a prompt instead.', isError: true as const };
+        if (!modules.on('recipes')) return { text: 'Recetas is turned off in this Battuta (Ajustes › Avanzado › Módulos y aplicaciones): propose the routine with a prompt instead.', isError: true as const };
         const list = (await recipes.list()).recipes;
         // Without a layer: «Tuya» first, then the recipes included in Battuta (as a run resolves it).
         const known = list.find((x) => x.name === wanted.name && (typeof wanted.layer === 'string' ? x.layer === wanted.layer : x.layerKind === 'library'))

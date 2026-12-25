@@ -23,8 +23,7 @@ import {
 } from '../deliverables-turn.ts';
 import { BannerBar, Button, Sheet, StatusBadge } from '../design/primitives.tsx';
 import { ago, elapsed } from '../format.ts';
-import { mergeWorktree } from '../merge.ts';
-import { isOn } from '../modules.ts';
+import { isOn, officeKey, technicalOn } from '../modules.ts';
 import { loadRecipes, recipeOf, recipeRef, recipeRunText, recipesView } from '../recipes.ts';
 import { confirmUpdate, dismissRelease, type ReleaseCard } from '../release.ts';
 import {
@@ -38,10 +37,9 @@ import { projectName, projects, sessions, type Card } from '../sessions.ts';
 import { appState, go, inboxOrigin, openSession, now, t } from '../store.ts';
 import { showToast } from '../toast.ts';
 import type { TurnProposal } from '../turn-proposals.ts';
-import { isOldParked, stashFact, stoppedText } from '../worktree-facts.ts';
 import { AskActions } from '../components/AskCard.tsx';
 import { FileIcon } from '../components/FileIcon.tsx';
-import { MergeAction } from '../components/MergeAction.tsx';
+import { ParkedWorktreesDetail } from './ParkedWorktreesDetail.tsx';
 import { OtherProposalDetail, SessionProposalDetail } from './ProposalTurnDetail.tsx';
 import { ScriptRunDetail } from './ScriptRunDetail.tsx';
 import { failedToast } from './run-toast.ts';
@@ -172,82 +170,6 @@ function RecipeRunDetail({ run, onDone }: { run: RunView; onDone?: () => void })
   );
 }
 
-function ParkedWorktreesDetail({
-  worktrees,
-  onDone,
-}: {
-  worktrees: WorktreeView[];
-  onDone?: () => void;
-}): VNode {
-  const tr = t.value;
-  const lang = appState.value?.lang ?? 'es';
-  const old = worktrees.filter((w) => isOldParked(w, now.value)).length;
-
-  const toTrash = async (w: WorktreeView) => {
-    await api.worktree('trash', w.repo, w.path);
-    showToast(tr('worktree.toTrashToast'), async () => {
-      await api.worktree('untrash', w.repo, w.path);
-    });
-    onDone?.();
-  };
-
-  return (
-    <Sheet
-      title={tr(worktrees.length === 1 ? 'yourTurn.parkedOne' : 'yourTurn.parkedN', {
-        n: worktrees.length,
-      })}
-      actions={
-        old > 0 ? (
-          <StatusBadge tone="amber">
-            {tr(old === 1 ? 'yourTurn.parkedOldOne' : 'yourTurn.parkedOldN', { n: old })}
-          </StatusBadge>
-        ) : undefined
-      }
-    >
-      <div class="bt-turn-wt-list">
-        {worktrees.map((w) => (
-          <div
-            key={w.path}
-            class={`bt-turn-wt-item${isOldParked(w, now.value) ? ' is-old' : ''}`}
-          >
-            <div class="bt-turn-wt-info">
-              <span class="ds-mono">{w.branch ?? w.path.split(/[\\/]/).pop()}</span>
-              <span class="ds-meta">
-                {[
-                  projectName(w.repo),
-                  stoppedText(tr, lang, w.stoppedSince, now.value),
-                  tr(w.clean ? 'worktree.reasonCommits' : 'worktree.reasonDirty'),
-                  stashFact(tr, w),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </div>
-            <div class="bt-turn-actions">
-              {w.mergeBlock === undefined ? (
-                w.canMergeHere ? (
-                  <Button size="sm" onClick={() => mergeWorktree(w)}>
-                    {tr('worktree.mergeHere')}
-                  </Button>
-                ) : !w.merged ? (
-                  <Button size="sm" onClick={() => mergeWorktree(w)}>
-                    {tr(w.mainProtected ? 'worktree.askPr' : 'worktree.askMerge')}
-                  </Button>
-                ) : null
-              ) : (
-                <MergeAction w={w} primary onChange={onDone} />
-              )}
-              <Button variant="ghost" size="sm" onClick={() => void toTrash(w)}>
-                {tr('worktree.toTrash')}
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Sheet>
-  );
-}
-
 function FailedScheduledDetail({
   scheduled: x,
   onDone,
@@ -300,14 +222,14 @@ function RepoTrustDetailCard({
   return (
     <Sheet
       title={projectName(p.projectPath)}
-      actions={<StatusBadge tone="red">{tr('git.trust.title')}</StatusBadge>}
+      actions={<StatusBadge tone="red">{tr(officeKey('git.trust.title', 'git.trust.titleOffice'))}</StatusBadge>}
     >
       <p class="ds-ui">
-        {tr(p.routines.length === 1 ? 'routines.repoTrust.titleOne' : 'routines.repoTrust.title', {
+        {tr(p.routines.length === 1 ? (technicalOn() ? 'routines.repoTrust.titleOne' : 'git.trust.routinesPlainOne') : technicalOn() ? 'routines.repoTrust.title' : 'git.trust.routinesPlainMany', {
           names,
         })}
       </p>
-      <p class="ds-meta">{tr(p.unchecked ? 'git.trust.unchecked' : 'routines.repoTrust.body')}</p>
+      <p class="ds-meta">{tr(p.unchecked ? officeKey('git.trust.unchecked', 'git.trust.uncheckedOffice') : technicalOn() ? 'routines.repoTrust.body' : 'git.trust.routinesPlain')}</p>
       {!p.unchecked ? (
         <>
           <RepoTrustDetail items={p.items} />

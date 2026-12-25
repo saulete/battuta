@@ -1,16 +1,13 @@
 import { useState } from 'preact/hooks';
 import type { VNode } from 'preact';
 import type { ProjectView } from '../../../src/shared/api.ts';
-import { api } from '../api.ts';
 import { BannerBar, Button } from '../design/primitives.tsx';
+import { setDevTools } from '../dev-tools.ts';
 import { isOn } from '../modules.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { appState, go, t } from '../store.ts';
 import { showToast, showToastActions } from '../toast.ts';
 import { dismissGitOffer, gitOfferDismissed } from '../ui-prefs.ts';
-
-/** What «Encender» turns on, in this order (Worktrees needs Control de versiones on first). */
-const DEV_TOOLS = ['vcs', 'worktrees', 'terminal'] as const;
 
 /**
  * Whether a project may be offered developer tools: version control off, never answered there by
@@ -38,15 +35,7 @@ export function GitOffer({ project, isGit }: { project: ProjectView | undefined;
 
   const turnOn = async () => {
     setBusy(true);
-    const failed: string[] = [];
-    // Each one apart, each answer into the page as it comes: one that fails leaves the others on.
-    for (const id of DEV_TOOLS) {
-      try {
-        const r = await api.setModule(id, true);
-        const s = appState.value;
-        if (s) appState.value = { ...s, modules: r.view };
-      } catch { failed.push(id); }
-    }
+    const failed = await setDevTools(true);
     setBusy(false);
     if (!failed.length) {
       dismissGitOffer(project.id);

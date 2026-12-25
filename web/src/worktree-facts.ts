@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import type { WorktreeView } from './api.ts';
 import type { T, Lang } from '../../src/shared/i18n/t.ts';
 import { elapsed } from './format.ts';
+import { officeKey, technicalOn } from './modules.ts';
 
 /** The worktree a session works in: its folder or one inside it. */
 export const findWorktree = (list: readonly WorktreeView[], cwd: string): WorktreeView | null =>
@@ -13,7 +14,16 @@ export const findWorktree = (list: readonly WorktreeView[], cwd: string): Worktr
  */
 export function stashFact(tr: T, w: Pick<WorktreeView, 'parked' | 'stashes'>): string | null {
   if (!w.parked || !w.stashes) return null;
-  return w.stashes === 1 ? tr('worktree.stashOne') : tr('worktree.stashN', { n: w.stashes });
+  return w.stashes === 1 ? tr(officeKey('worktree.stashOne', 'worktree.stashOneOffice')) : tr(officeKey('worktree.stashN', 'worktree.stashNOffice'), { n: w.stashes });
+}
+
+/**
+ * What a worktree is called on screen: its branch with the developer tools; without them, the name
+ * it was made with («battuta/limpia» and «worktree-limpia» are «limpia»).
+ */
+export function copyName(w: Pick<WorktreeView, 'branch' | 'path'>): string {
+  const name = w.branch ?? w.path.split(/[\\/]/).pop() ?? '';
+  return technicalOn() ? name : name.replace(/^battuta\//, '').replace(/^worktree-(?=.)/, '');
 }
 
 /** Something to bring into main: commits outside it or files without a commit (spec 6). */
@@ -33,8 +43,8 @@ export const outsideCount = (w: WorktreeView | null | undefined, fromHistory: nu
 /** «3 commits fuera de main · 2 ficheros sin commit», the «Terminó» card's sentence. */
 export function mergeFacts(w: WorktreeView, tr: T): string {
   const facts: string[] = [];
-  if (w.ahead) facts.push(tr(w.ahead === 1 ? 'worktree.aheadOne' : 'worktree.aheadN', { n: w.ahead }));
-  if (w.changed) facts.push(tr(w.changed === 1 ? 'worktree.changedOne' : 'worktree.changedN', { n: w.changed }));
+  if (w.ahead) facts.push(tr(w.ahead === 1 ? officeKey('worktree.aheadOne', 'worktree.aheadOneOffice') : officeKey('worktree.aheadN', 'worktree.aheadNOffice'), { n: w.ahead }));
+  if (w.changed) facts.push(tr(w.changed === 1 ? officeKey('worktree.changedOne', 'worktree.changedOneOffice') : officeKey('worktree.changedN', 'worktree.changedNOffice'), { n: w.changed }));
   return facts.join(' · ');
 }
 
@@ -60,10 +70,10 @@ export const isOldParked = (w: Pick<WorktreeView, 'parked' | 'stoppedSince'>, no
 export function stoppedText(tr: T, lang: Lang, at: number | null | undefined, now: number): string | null {
   if (at == null) return null;
   const d = Math.max(0, now - at);
-  if (d < DAY) return tr('worktree.stoppedAgo', { time: elapsed(lang, Math.max(d, 60_000)) });
+  if (d < DAY) return tr(officeKey('worktree.stoppedAgo', 'worktree.stoppedAgoOffice'), { time: elapsed(lang, Math.max(d, 60_000)) });
   const day = (t: number) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime(); };
   const days = Math.round((day(now) - day(at)) / DAY);
-  if (days <= 1) return tr('worktree.stoppedYesterday');
-  if (days < 7) return tr('worktree.stoppedOn', { day: new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(at)) });
-  return tr('worktree.stoppedOn', { day: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(at)).replace(/\.$/, '') });
+  if (days <= 1) return tr(officeKey('worktree.stoppedYesterday', 'worktree.stoppedYesterdayOffice'));
+  if (days < 7) return tr(officeKey('worktree.stoppedOn', 'worktree.stoppedOnOffice'), { day: new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(at)) });
+  return tr(officeKey('worktree.stoppedOn', 'worktree.stoppedOnOffice'), { day: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(at)).replace(/\.$/, '') });
 }

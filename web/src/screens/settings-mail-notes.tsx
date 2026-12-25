@@ -1,4 +1,5 @@
 import type { VNode } from 'preact';
+import { opencodeFreeList } from '../models.ts';
 import { t } from '../store.ts';
 import { TechDetail } from '../components/TechDetail.tsx';
 import { catalogKey, dictionaries, type Key } from '../../../src/shared/i18n/t.ts';
@@ -25,6 +26,20 @@ export function SecretsReadOnlyNote(): VNode {
       <strong>{tr('settingsMail.secretsReadOnlyTitle')}</strong>
       <span>{tr('settingsMail.secretsReadOnlyBody')}</span> <TechDetail text={tr('settingsMail.secretsReadOnlyDetail')} />
     </div>
+  );
+}
+
+/** Whether a model is one of OpenCode's free ones: its warning goes with it. */
+const free = (ref: string): boolean => !!ref && (ref.startsWith('opencode/') || (opencodeFreeList.value?.models ?? []).some((m) => m.value === ref));
+
+/** What goes out of Battuta to a model with this choice, and with a free one, what its maker does with it. */
+export function WhatLeaves({ model, what = 'settingsMail.whatLeavesBody' }: { model: string; what?: Key }): VNode {
+  const tr = t.value;
+  return (
+    <>
+      <div class="mst-note"><strong>{tr('settingsMail.whatLeaves')}</strong><span>{tr(what)}</span></div>
+      {free(model) ? <div class="mst-note is-warn"><strong>{tr('settingsMail.freeTitle')}</strong><span>{tr('settingsMail.freeBody')}</span></div> : null}
+    </>
   );
 }
 

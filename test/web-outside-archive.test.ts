@@ -43,7 +43,7 @@ test('«Archivar» in the menu of an outside session: it hides it, says so with 
   await act(async () => { render(outside(ID), box); });
   await flush();
   await click(menuButton());
-  const archiveItem = buttons(box).find((b) => text(b) === tr('life.archive'));
+  const archiveItem = buttons(box).find((b) => text(b) === tr('life.archive') + tr('life.archiveClosedNote'));
   assert.ok(archiveItem, 'the menu offers «Archivar» (spec 6)');
   await click(archiveItem);
   assert.equal(server.to(`POST /api/external/${ID}/archive`).length, 1);

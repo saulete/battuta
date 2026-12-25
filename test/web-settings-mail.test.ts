@@ -43,7 +43,17 @@ const server = fakeServer({
   }),
 });
 
-test('Ajustes › Correo shows accounts, keeps the server under Avanzado and saves rules and criteria', async () => {
+/** Another page of Ajustes drawn apart: what was one long page is now Correo and its pages in «Avanzado». */
+async function page(section: () => preact.JSX.Element | null): Promise<HTMLElement> {
+  const root = document.createElement('div');
+  document.body.append(root);
+  render(h(section, {}), root);
+  await settle();
+  await until(() => !!root.querySelector('.mst-card'), 'the page');
+  return root;
+}
+
+test('Ajustes › Correo shows accounts, keeps the servers folded and saves the criteria; its rules are saved in Avanzado', async () => {
   const { appState } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });
   const { MailSettingsSection } = await import('../web/src/screens/SettingsMail.tsx');
@@ -76,21 +86,23 @@ test('Ajustes › Correo shows accounts, keeps the server under Avanzado and sav
   await act(async () => { modelButton.click(); });
   const details = root.querySelector('details.mst-advanced') as HTMLDetailsElement;
   assert.equal(details.open, false, 'the servers stay folded for a known account');
-  const auto = [...root.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label')?.startsWith('Automáticos')) as HTMLButtonElement;
+  const { MailRulesSection } = await import('../web/src/screens/settings-mail-rules.tsx');
+  const rules = await page(MailRulesSection);
+  const auto = [...rules.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label')?.startsWith('Automáticos')) as HTMLButtonElement;
   assert.ok(auto);
   await act(async () => { auto.click(); });
-  const service = [...root.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Mandar los avisos de servicios al modelo') as HTMLButtonElement;
+  const service = [...rules.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Mandar los avisos de servicios al modelo') as HTMLButtonElement;
   assert.ok(service, 'the service notices switch');
   await act(async () => { service.click(); });
-  const written = [...root.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Gente a la que he escrito y sus hilos') as HTMLButtonElement;
+  const written = [...rules.querySelectorAll('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Gente a la que he escrito y sus hilos') as HTMLButtonElement;
   assert.ok(written, 'the free rule switch');
   assert.equal(written.getAttribute('aria-checked'), 'true', 'the free rule is on by default');
   await act(async () => { written.click(); });
-  const ask = [...root.querySelectorAll('select')].find((s) => text(s).includes('Mucho: ante la duda, te pregunto')) as HTMLSelectElement;
+  const ask = [...rules.querySelectorAll('select')].find((s) => text(s).includes('Mucho: ante la duda, te pregunto')) as HTMLSelectElement;
   assert.ok(ask, '«Cuánto preguntarme» is there');
   assert.equal(ask.value, 'normal', 'Normal is the value of the fixture and the default');
   await act(async () => { ask.value = 'much'; ask.dispatchEvent(new Event('change', { bubbles: true })); });
-  const expiry = [...root.querySelectorAll('select')].find((s) => text(s).includes('30 días')) as HTMLSelectElement;
+  const expiry = [...rules.querySelectorAll('select')].find((s) => text(s).includes('30 días')) as HTMLSelectElement;
   assert.equal(expiry.value, '14', 'fourteen days is the value of the fixture');
   await act(async () => { expiry.value = '30'; expiry.dispatchEvent(new Event('change', { bubbles: true })); });
   const criteria = root.querySelector('textarea') as HTMLTextAreaElement;
@@ -99,13 +111,17 @@ test('Ajustes › Correo shows accounts, keeps the server under Avanzado and sav
   assert.equal(save.disabled, false);
   await act(async () => { save.click(); });
   await settle();
-  const sent = server.to('POST /api/mail/settings')[0]!.body as { criteria: string; rules: { auto: boolean; serviceToModel: boolean; written: boolean; blockedSenders: unknown[] }; classify: { model: string; ask: string; reviewDays: number } };
-  assert.equal(sent.criteria, 'Facturas, plazos y clientes.');
+  assert.deepEqual(server.to('POST /api/mail/settings')[0]!.body, {
+    criteria: 'Facturas, plazos y clientes.', classify: { model: 'provider/model' }, reply: { model: null, instructions: '', auto: true },
+  }, 'Correo saves what it shows and nothing of the pages in Avanzado');
+  const saveRules = [...rules.querySelectorAll('button')].find((b) => text(b) === 'Guardar') as HTMLButtonElement;
+  await act(async () => { saveRules.click(); });
+  await settle();
+  const sent = server.to('POST /api/mail/settings')[1]!.body as { rules: { auto: boolean; serviceToModel: boolean; written: boolean; blockedSenders: unknown[] }; classify: { ask: string; reviewDays: number } };
   assert.equal(sent.rules.auto, false);
   assert.equal(sent.rules.serviceToModel, false, 'the service notices switch is saved');
   assert.equal(sent.rules.written, false, 'the free rule switch is saved');
   assert.deepEqual(sent.rules.blockedSenders, [{ value: '@spam.example', kind: 'domain' }]);
-  assert.equal(sent.classify.model, 'provider/model');
   assert.equal(sent.classify.ask, 'much', '«Cuánto preguntarme» is saved');
   assert.equal(sent.classify.reviewDays, 30, 'the review expiry is saved');
   assert.deepEqual((sent as unknown as { corrections: unknown[] }).corrections, [
@@ -114,17 +130,13 @@ test('Ajustes › Correo shows accounts, keeps the server under Avanzado and sav
   ], 'each correction keeps its own important flag');
 });
 
-test('Ajustes › Correo saves the four caps and hides a folder from the account card', async () => {
+test('Topes, gasto y carpetas saves the four caps and hides a folder', async () => {
   const { appState } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });
-  const { MailSettingsSection } = await import('../web/src/screens/SettingsMail.tsx');
-  const root = document.createElement('div');
-  document.body.append(root);
-  render(h(MailSettingsSection, {}), root);
-  await settle();
-  await until(() => /Trabajo/.test(text(root)), 'the account');
+  const { MailLimitsSection } = await import('../web/src/screens/settings-mail-limits.tsx');
+  const root = await page(MailLimitsSection);
 
-  // The folders of the account, in its card: one is unchecked and the pass stops reading it.
+  // The folders of the account: one is unchecked and the pass stops reading it.
   const folders = root.querySelector<HTMLDetailsElement>('details.mst-account-folders')!;
   assert.ok(folders, 'the folders of the account');
   folders.open = true;
@@ -790,22 +802,32 @@ test('Respuestas: no model by default, the person\'s voice, the switch and the c
   const auto = card.querySelector('button[role="switch"]') as HTMLButtonElement;
   assert.equal(auto.getAttribute('aria-checked'), 'true');
   await act(async () => { auto.click(); });
-  const keep = [...card.querySelectorAll<HTMLButtonElement>('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Guardar una copia de lo que envío')!;
-  assert.equal(keep.getAttribute('aria-checked'), 'true');
-  await act(async () => { keep.click(); });
-  const perSender = card.querySelector('input[type="number"]') as HTMLInputElement;
-  await act(async () => { perSender.value = '0'; perSender.dispatchEvent(new Event('input', { bubbles: true })); });
   const save = [...root.querySelectorAll('button')].find((b) => text(b) === 'Guardar') as HTMLButtonElement;
   await act(async () => { save.click(); });
-  await settle();
-  assert.equal(local.to('POST /api/mail/settings').length, 0, 'a cap out of range is not sent');
-  assert.match(text(card), /Escribe un número entre 1 y 100/);
-  assert.equal((card.querySelector('details') as HTMLDetailsElement).open, true, 'Avanzado opens on its error');
-  await act(async () => { perSender.value = '4'; perSender.dispatchEvent(new Event('input', { bubbles: true })); });
-  await act(async () => { save.click(); });
   await until(() => local.to('POST /api/mail/settings').length === 1, 'the save');
-  const sent = local.to('POST /api/mail/settings')[0]!.body as { reply: unknown };
-  assert.deepEqual(sent.reply, { model: null, instructions: 'Breve, de tú. Firma: Ana.', auto: false, saveSent: false, perSenderPerHour: 4, burstSeconds: 15, maxTokens: 200_000 });
+  assert.deepEqual((local.to('POST /api/mail/settings')[0]!.body as { reply: unknown }).reply, { model: null, instructions: 'Breve, de tú. Firma: Ana.', auto: false });
+
+  // How they are paced and what they may spend: Avanzado › Topes, gasto y carpetas.
+  const { MailLimitsSection } = await import('../web/src/screens/settings-mail-limits.tsx');
+  const limits = await page(MailLimitsSection);
+  const pace = limits.querySelector('[data-mail-settings="reply"]')!;
+  const keep = [...pace.querySelectorAll<HTMLButtonElement>('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Guardar una copia de lo que envío')!;
+  assert.equal(keep.getAttribute('aria-checked'), 'true');
+  await act(async () => { keep.click(); });
+  const perSender = pace.querySelector('input[type="number"]') as HTMLInputElement;
+  await act(async () => { perSender.value = '0'; perSender.dispatchEvent(new Event('input', { bubbles: true })); });
+  const saveLimits = [...limits.querySelectorAll('button')].find((b) => text(b) === 'Guardar') as HTMLButtonElement;
+  await act(async () => { saveLimits.click(); });
+  await settle();
+  assert.equal(local.to('POST /api/mail/settings').length, 1, 'a cap out of range is not sent');
+  assert.match(text(pace), /Escribe un número entre 1 y 100/);
+  await act(async () => { perSender.value = '4'; perSender.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { saveLimits.click(); });
+  await until(() => local.to('POST /api/mail/settings').length === 2, 'the save of the caps');
+  const sent = local.to('POST /api/mail/settings')[1]!.body as { reply: unknown };
+  assert.deepEqual(sent.reply, { saveSent: false, perSenderPerHour: 4, burstSeconds: 15, maxTokens: 200_000 });
+  render(null, limits);
+  limits.remove();
   render(null, root);
   root.remove();
 });

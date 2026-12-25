@@ -5,8 +5,10 @@ import { ActionMenu, Button, type ActionMenuItem } from '../../design/primitives
 import { t } from '../../store.ts';
 import type { TaskAction } from '../../tasks.ts';
 import { TaskCoordinate } from '../../components/TaskCoordinate.tsx';
+import type { T } from '../../../../src/shared/i18n/t.ts';
 import { copyTaskLink } from '../task-menu.ts';
 import { TaskStart } from './TaskStart.tsx';
+import { officeKey } from '../../modules.ts';
 
 /** What the side column's actions need of the page; the rest they read from the task. */
 export interface TaskActionsProps {
@@ -29,10 +31,10 @@ export interface TaskActionsProps {
 }
 
 /** Why starting cannot happen, in the person's words; null when it can. */
-function startReason(task: TaskView, tr: (key: 'tasks.startNeedsGit' | 'tasks.startWorktreesOff' | 'tasks.startRepoUntrusted' | 'tasks.startFailed', vars?: Record<string, string>) => string): string | null {
+function startReason(task: TaskView, tr: T): string | null {
   if (task.startError === 'not-a-repo') return tr('tasks.startNeedsGit');
   if (task.startError === 'worktrees-off') return tr('tasks.startWorktreesOff');
-  if (task.startError === 'repo-untrusted') return tr('tasks.startRepoUntrusted');
+  if (task.startError === 'repo-untrusted') return tr(officeKey('tasks.startRepoUntrusted', 'tasks.startRepoUntrustedOffice'));
   if (task.startError) return tr('tasks.startFailed', { detail: task.startError });
   return null;
 }

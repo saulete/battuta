@@ -197,7 +197,7 @@ export function ModelMenu({ value, onPick, inSession, assistant, onAssistantChoo
         {nothing && <span class="menu-info">{tr('modelMenu.none')}</span>}
       </div>
       {inSession && providerList.value.length > 0 && <span class="menu-info">{tr('modelMenu.otherProvider')}</span>}
-      <button type="button" class="menu-item add" onClick={() => go('settings', 'providers')}>{tr('modelMenu.addProvider')}</button>
+      <button type="button" class="menu-item add" onClick={() => go('settings', 'providerKeys')}>{tr('modelMenu.addProvider')}</button>
     </div>
   );
 }
@@ -241,7 +241,7 @@ export function ModeMenu({ mode, onMode, choice, routine, trial, assistant, sess
       ))}
       {/* «Saltarse los permisos» off in Ajustes is shown greyed, with the way to turn it on. */}
       {!allow && mode !== 'bypassPermissions' && (
-        <button type="button" role="menuitem" aria-disabled="true" aria-label={`${tr('modes.bypassPermissions')} · ${tr('modeMenu.bypassOff')}`} class="menu-item mode-item off" onClick={() => go('settings', 'permissions')}>
+        <button type="button" role="menuitem" aria-disabled="true" aria-label={`${tr('modes.bypassPermissions')} · ${tr('modeMenu.bypassOff')}`} class="menu-item mode-item off" onClick={() => go('settings', 'permissionsMore')}>
           <DesignIcon name={MODE_ICON.bypassPermissions ?? 'bypass'} size={18} class="mode-icon" />
           <span class="mode-text">
             <span class="mode-name">{tr('modes.bypassPermissions')}</span>

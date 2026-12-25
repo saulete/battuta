@@ -32,8 +32,11 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
   const lastTop = useRef(0);
   const lastSize = useRef({ h: 0, sh: 0 });
   const [shown, setShown] = useState(PAGE);
-  const shownRef = useRef(shown);
-  shownRef.current = shown;
+  /**
+   * The first row drawn. It stays where it is while messages come in: counted from the end, each new
+   * one took the oldest away, the message being read with it, and the chat stopped following its end.
+   */
+  const start = useRef<number | null>(null);
   /** The rows the search found, for the map: a signal, so typing redraws the bar and the map, not the chat. */
   const hits = useMemo(() => signal<ReadonlySet<number>>(new Set()), []);
   // A subagent's steps are shown inside the card of the call that launched it (spec 6). Both this
@@ -77,6 +80,12 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
   // Without the development tools (Office), every run of calls folds into its line in words.
   const plain = !isOn('vcs');
   const all = useMemo(() => rows(items, links.linked, plain), [items, links, plain]);
+  const wanted = Math.max(0, all.length - shown);
+  if (loading || !all.length) start.current = null;
+  // Following its end, a whole page of new ones lets the oldest go: a session at work all day does not grow for ever.
+  else if (start.current === null || wanted < start.current || (atBottom.current && wanted - start.current > PAGE)) start.current = wanted;
+  const from = start.current ?? wanted;
+  const drawn = all.length - from;
   // «Ver en el chat» from Activity: scroll to the selected message/call once it is drawn. If it is
   // older than the page shown, show enough to reach it; if it is not there at all, drop the anchor.
   useEffect(() => {
@@ -94,7 +103,7 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
       return;
     }
     const needed = all.length - idx + 5;
-    if (idx >= 0 && needed > shown) { setShown(needed); return; }
+    if (idx >= 0 && from > 0 && needed > drawn) { setShown(needed); return; }
     const el = tailCard ?? [...(ref.current?.querySelectorAll<HTMLElement>('[data-item-id]') ?? [])].find((x) => x.dataset.itemId === a.itemId || (x.dataset.itemIds ?? '').split(' ').includes(a.itemId));
     if (!el) { chatAnchor.value = null; return; }
     const host = tailCard ?? (el.firstElementChild as HTMLElement | null) ?? el;
@@ -118,18 +127,18 @@ export function ChatView({ items, cwd, projectPath, sessionId, asks, model = nul
     }
     chatAnchor.value = null;
   }, [items, chatAnchor.value, shown, loading]);
-  const visible = all.slice(Math.max(0, all.length - shown));
+  const visible = all.slice(from);
   const how = { cwd, hides: find && hidesData(sessionId) };
   // A row older than the page shown: show as many as it takes to reach it (and a few before it).
   const reach = (row: number) => {
     const needed = all.length - row + 5;
-    if (needed > shownRef.current) setShown(needed);
+    if (needed > drawn) setShown(needed);
   };
   const leaveBottom = () => { atBottom.current = false; };
   const more = () => {
     const el = ref.current;
     const from = el ? el.scrollHeight - el.scrollTop : 0;
-    setShown(shown + PAGE);
+    setShown(drawn + PAGE);
     // Keep the reading position where it was.
     requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - from; });
   };

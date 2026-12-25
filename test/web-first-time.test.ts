@@ -133,7 +133,7 @@ test('a server\'s profile question asks whether developer tools are needed and s
     const says = options.map((b) => text(document.getElementById(b.getAttribute('aria-describedby')!)));
     assert.match(says[0]!, /Terminal, git y una copia aparte/);
     assert.match(says[1]!, /documentos, tareas, correo y rutinas/);
-    assert.match(text(box), /se cambia después en Ajustes › Módulos/);
+    assert.match(text(box), /se cambia después en Ajustes › Avanzado › Módulos y aplicaciones/);
     assert.ok(!/Programar|Oficina|perfil/i.test(text(box)), 'no profile named');
     await click(options[answer === 'modules.first.yes' ? 0 : 1]!);
     assert.deepEqual(server.to('POST /api/modules/profile').map((c) => c.body), [{ profile }], answer);

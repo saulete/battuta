@@ -20,7 +20,7 @@ export function assistantsWithoutLimit(capabilities: PageCapabilityTable | undef
 }
 
 /**
- * «Tamaño máximo de conversación», in Ajustes › Modelos (spec 6): one size per person, read at the
+ * «Tamaño máximo de conversación», in Ajustes › Avanzado (spec 6): one size per person, read at the
  * end of every turn. A saved value survives another setting's save, and an assistant without the
  * capability says here that the size does not apply to its sessions.
  */
