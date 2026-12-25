@@ -69,19 +69,16 @@ do; that way the approach is decided before any code is written.
   (where it lives, how a place cut short is kept) is in the comments of `scripts/check.ts` and
   `scripts/check-lib.ts`.
 - **The CI:** when the CI runs, every pull request runs the `quick` job, required to merge: the
-  whole check on Linux with Node 24. When it does not run, the daily whole check on `main` takes its
-  place. The whole matrix (macOS, Linux and Windows with Node 24, Linux with Node 26, each split in
-  six parts) runs every night on `main`, by hand (Actions › ci › Run workflow) and on a pull request
-  with the `full-ci` label. It never starts by itself on a pull request, so the quick checks do not
-  wait for runners; a merge to `main` runs nothing more. Put the label on a pull request that
+  same quick check as before a push (types, secrets, licences, the tests that always run and those
+  of what changed), on Linux with Node 24. The whole suite with its inventory and the whole matrix (macOS, Linux and Windows with Node 24, Linux with Node 26, each split in
+  six parts) run every night on `main` and on a pull request with the `full-ci` label; the matrix, by
+  hand too (Actions › ci › Run workflow). They never start by themselves on a pull request; what the
+  night finds is fixed the next day; a merge to `main` runs nothing more. Put the label on a pull request that
   changes code that depends on the system when it should not wait for the night: the scope job
   (`scripts/ci-scope.ts`) names those files (under `src/system/`, `scripts/`, `.githooks/` or
   `.github/workflows/`, `src/launcher.ts`, `src/container-*`, `package.json`, `package-lock.json`
   or `.node-version`, or a code file that mentions `process.platform`, `platform()`, `os.EOL`,
-  `path.win32` or `path.posix`). The `quick` job runs
-  in parts at once: types, secrets and licences in one machine, the suite split in six
-  (`BATTUTA_TEST_SHARD`, balanced by each test file's time, see «Tests»), the suite's inventory
-  (`inventory`), and a last job, `quick`, green when all of them are. A pull request of
+  `path.win32` or `path.posix`). A pull request of
   documentation only (`docs/` and Markdown files) passes `quick` without a code check.
 - **Asking GitHub:** sessions and tools look at the state of the CI at most every 5 minutes, never
   in a loop: the API's limit is shared by everyone who uses the account, and it has run out before.
@@ -101,8 +98,7 @@ do; that way the approach is decided before any code is written.
 ## Tests
 
 - **Tests first:** a change of behaviour comes with its test. The whole check, `npm run check` (the
-  web build, types, tests, secrets and licences), runs once a day on `main`, and in GitHub's CI when
-  the CI runs (see «The CI»). `npm install` turns on two hooks: before each commit it looks for
+  web build, types, tests, secrets and licences), runs once a day on `main` (see «The CI»). `npm install` turns on two hooks: before each commit it looks for
   secrets, and before each push it runs the quick check.
 - **Tests that do not depend on the machine:** a test that compares an interface text fixes the
   language (`LANG` in the environment `createApp` receives); it does not rely on the system's
@@ -122,7 +118,7 @@ do; that way the approach is decided before any code is written.
   how many files at once. `BATTUTA_TEST_CONCURRENCY` changes it (from 1 to 24; any other value counts
   as unset). With the computer free, more files at once is somewhat faster; with other tasks running,
   some tests that measure real time fail, which is why it is not the default.
-- **The suite's times and inventory:** the CI splits the suite in six parts of about the same time,
+- **The suite's times and inventory:** at night the CI splits the suite in six parts of about the same time,
   from each test file's time kept in `.ci/test-durations.json` (`scripts/test-shards.ts`; a new
   file with no time yet counts as the median and starts first). Each part keeps a record of its run
   (`BATTUTA_TEST_RECORD`), and the `inventory` job checks them together against

@@ -1,11 +1,12 @@
 name: ci
 
-# Every pull request runs the quick check: Linux, one Node, split over several machines, reported
-# as «quick» (the check main requires); a pull request of documentation only passes it without a
-# code check. A merge to main runs nothing more: the pull request's «quick» checked it. The whole
-# matrix (macOS, Linux and Windows with Node 24, Linux with Node 26, each in six parts) runs every
-# night on main, by hand, and on a pull request that carries the «full-ci» label (spec 10.2,
-# portability). It does not start by itself on a pull request: its jobs took the account's runners
+# Every pull request runs the quick check, the same one the pre-push hook runs (types, secrets,
+# licences, the tests that always run and those of what changed), on Linux, reported as «quick» (the
+# check main requires); a pull request of documentation only passes it without a code check. A merge
+# to main runs nothing more. The whole suite, with a real Postgres and its inventory, and the whole
+# matrix (macOS, Linux and Windows with Node 24, Linux with Node 26, each in six parts) run every
+# night on main and on a pull request that carries the «full-ci» label; the matrix, by hand too
+# (spec 10.2, portability). It does not start by itself on a pull request: its jobs took the account's runners
 # and kept the quick check of every open pull request waiting for half an hour.
 on:
   pull_request:
@@ -63,36 +64,37 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/ci-scope.ts
 
-  # The quick check, split to run at once: types, secrets and licences here…
-  static:
+  # The quick check: what the pre-push hook runs (scripts/check.ts --pre-push), here for every pull
+  # request, also one pushed without the hook.
+  check:
     needs: [scope]
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # What changed is told against origin/main.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build:web
-      - run: npm run typecheck
-        if: matrix.part == 1
-      - run: npm run check:secrets
-        if: matrix.part == 1
-      - run: npm run check:licenses
-        if: matrix.part == 1
+      - run: npm run check -- --pre-push
 
-  # …and the whole suite in six parts (BATTUTA_TEST_SHARD: every test file in exactly one part,
+  # The whole suite, every night and with the «full-ci» label, in six parts (BATTUTA_TEST_SHARD: every test file in exactly one part,
   # balanced by the times in .ci/test-durations.json, scripts/test-shards.ts), on Linux and
   # Node 24. A real Postgres 17 is there for the common store battery; the job requires it
   # (BATTUTA_TEST_STORE_REQUIRED), so a missing service is red, not a skipped green. The same with
   # the enclosure (BATTUTA_TEST_ENCLOSURE_REQUIRED, bubblewrap). Each part keeps a record of its run
   # (BATTUTA_TEST_RECORD: each file's time, each test's name) for the inventory job.
   tests:
-    needs: [scope]
-    if: needs.scope.outputs.code == 'true'
+    needs: [scope, quick]
+    if: >-
+      !cancelled() && (github.event_name == 'schedule'
+      || (github.event_name == 'pull_request' && needs.scope.outputs.full == 'true'
+          && needs.quick.result == 'success'))
     strategy:
       fail-fast: false
       matrix:
@@ -158,8 +160,8 @@ jobs:
   # leaves this run's file times and inventory in the «test-baselines» artifact, to bring them to the
   # repository when they drift (scripts/test-baselines.ts says how).
   inventory:
-    needs: [scope, tests]
-    if: needs.scope.outputs.code == 'true'
+    needs: [tests]
+    if: ${{ !cancelled() && needs.tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -180,31 +182,29 @@ jobs:
           retention-days: 30
       - run: node scripts/test-baselines.ts check records/*.jsonl
 
-  # The check main requires, by this name: green when every part is green, or when the change is
+  # The check main requires, by this name: green when the quick check is, or when the change is
   # documentation only. It always reports, so a required check never stays waiting.
   quick:
-    needs: [scope, static, tests, inventory]
+    needs: [scope, check]
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every part of the quick check
+      - name: The quick check
         env:
           SCOPE: ${{ needs.scope.result }}
           CODE: ${{ needs.scope.outputs.code }}
-          STATIC: ${{ needs.static.result }}
-          TESTS: ${{ needs.tests.result }}
-          INVENTORY: ${{ needs.inventory.result }}
+          CHECK: ${{ needs.check.result }}
         run: |
-          echo "scope: $SCOPE, code: $CODE, static: $STATIC, tests: $TESTS, inventory: $INVENTORY"
+          echo "scope: $SCOPE, code: $CODE, check: $CHECK"
           [ "$SCOPE" = success ] || { echo "The scope job did not finish."; exit 1; }
           if [ "$CODE" != true ]; then echo "Documentation only: no code check."; exit 0; fi
-          [ "$STATIC" = success ] && [ "$TESTS" = success ] && [ "$INVENTORY" = success ] || { echo "A part of the quick check is not green."; exit 1; }
+          [ "$CHECK" = success ] || { echo "The quick check is not green."; exit 1; }
 
   # The full check: macOS, Linux and Windows, every night, by hand from the Actions tab, or for a
   # pull request with the «full-ci» label. On a pull request it starts only once the quick
-  # check passed: its jobs would otherwise take the account's runners while the quick parts of
-  # every open pull request wait their turn. A failure on any of the three systems makes it red.
+  # check passed: its jobs would otherwise take the account's runners while the quick check of
+  # every open pull request waits its turn. A failure on any of the three systems makes it red.
   full:
     needs: [scope, quick]
     if: >-
@@ -222,7 +222,7 @@ jobs:
               || github.event.inputs.os == 'windows-latest' && fromJSON('["windows-latest"]')
               || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
         node: [24, 26]
-        # The suite in six parts, as the quick check splits it (scripts/test-shards.ts); a run by
+        # The suite in six parts, as the `tests` job splits it (scripts/test-shards.ts); a run by
         # hand with `files` is one part, since it runs only those files.
         part: ${{ fromJSON(github.event.inputs.files && '[1]' || '[1,2,3,4,5,6]') }}
         # Node 26 on Linux only: what changes between Node versions seldom depends on the system,

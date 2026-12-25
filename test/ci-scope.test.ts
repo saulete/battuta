@@ -32,16 +32,24 @@ test('documentation only (docs/ and Markdown) needs no code check; anything else
   assert.equal(docsOnly(['.github/workflows/ci.yml']), false);
 });
 
-test('the workflow: «quick» in parts on every pull request, passed by documentation only; nothing on a merge to main; the matrix nightly, by hand or by the full-ci label', async () => {
+test('the workflow: «quick» on every pull request is the check before a push, passed by documentation only; nothing on a merge to main; the whole suite and the matrix nightly or by the full-ci label', async () => {
   // A Windows checkout may bring it with CRLF.
   const yml = (await readFile(resolve(import.meta.dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8')).replace(/\r\n/g, '\n');
-  // «quick», the check main requires, always reports: green with every part green, or for documentation only.
-  assert.match(yml, /\n  quick:\n    needs: \[scope, static, tests, inventory\]\n    if: always\(\) && github\.event_name == 'pull_request'\n/);
+  // «quick», the check main requires, always reports: green with its check green, or for documentation only.
+  assert.match(yml, /\n  quick:\n    needs: \[scope, check\]\n    if: always\(\) && github\.event_name == 'pull_request'\n/);
   // A merge to main runs nothing more: the pull request's «quick» checked it, and the nightly matrix runs on main.
   assert.doesNotMatch(yml.slice(0, yml.indexOf('\njobs:')), /\n  push:/);
   assert.match(yml, /cron: '0 3 \* \* \*'/);
   assert.match(yml, /if \[ "\$CODE" != true \]; then echo "Documentation only: no code check\."; exit 0; fi/);
-  assert.match(yml, /\[ "\$STATIC" = success \] && \[ "\$TESTS" = success \] && \[ "\$INVENTORY" = success \]/);
+  assert.match(yml, /\[ "\$CHECK" = success \] \|\|/);
+  // What a pull request waits for is what the pre-push hook runs, with main at hand to tell what changed.
+  const check = yml.slice(yml.indexOf('\n  check:'), yml.indexOf('\n  # The whole suite'));
+  assert.match(check, /fetch-depth: 0\n/);
+  assert.match(check, /run: npm run check -- --pre-push\n/);
+  // The whole suite never on a pull request by itself.
+  const suite = yml.slice(yml.indexOf('\n  tests:'), yml.indexOf('\n  inventory:'));
+  assert.match(suite, /github\.event_name == 'schedule'/);
+  assert.match(suite, /needs\.scope\.outputs\.full == 'true'/);
   // The suite in parts, every one run (1 to n, and each says it is of n); nothing left out.
   const parts = /shard: \[([\d, ]+)\]/.exec(yml)?.[1]?.split(',').map(Number) ?? [];
   assert.ok(parts.length > 1, 'the suite in parts');
@@ -49,11 +57,11 @@ test('the workflow: «quick» in parts on every pull request, passed by document
   assert.match(yml, new RegExp(`BATTUTA_TEST_SHARD: \\$\\{\\{ matrix\\.shard \\}\\}/${parts.length}\\n`));
   // Each part keeps its record, and the inventory job checks them together (scripts/test-baselines.ts).
   assert.match(yml, /BATTUTA_TEST_RECORD: test-record-\$\{\{ matrix\.shard \}\}\.jsonl/);
-  assert.match(yml, /\n  inventory:\n    needs: \[scope, tests\]\n/);
+  assert.match(yml, /\n  inventory:\n    needs: \[tests\]\n/);
   assert.match(yml, /run: node scripts\/test-baselines\.ts check records\/\*\.jsonl/);
   // The test database's data in memory.
   assert.match(yml, /--tmpfs \/var\/lib\/postgresql\/data/);
-  assert.equal((yml.match(/cache: npm/g) ?? []).length, 3, 'npm\'s cache in static, tests and the matrix');
+  assert.equal((yml.match(/cache: npm/g) ?? []).length, 3, 'npm\'s cache in check, tests and the matrix');
   // Pull requests are never filtered by path: the required check must always report.
   assert.doesNotMatch(yml.slice(yml.indexOf('  pull_request:'), yml.indexOf('  schedule:')), /paths/);
   assert.match(yml, /types: \[opened, synchronize, reopened, labeled\]/);
