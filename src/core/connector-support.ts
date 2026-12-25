@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
-import { canonicalJson } from '../mcp/client.ts';
+import { normalize } from 'node:path';
+import { canonicalJson, type ConnectorToolInfo } from '../mcp/client.ts';
+import type { CatalogEntry } from '../mcp/catalog.ts';
+import type { InstalledConnector } from '../system/connector-install.ts';
 import type { Action } from './access.ts';
 import type { FileEntry } from './connector-schema.ts';
 import type { EncloseTarget } from './connector-enclosure.ts';
@@ -73,3 +76,32 @@ export const localUnavailableText = (why: 'extension-old' | 'extension-no-launch
   why === 'extension-old'
     ? 'this Battuta\'s extension is older than contract 4: local connectors cannot start with it'
     : 'this Battuta\'s extension does not start processes: local connectors cannot start with it';
+
+/** The name kept for the screen, when the person wrote one that is not the id. */
+export function labelFor(id: string, label: string | undefined): { label?: string } {
+  const written = label?.trim();
+  if (written && /[\u0000-\u001f\u007f]/.test(written)) throw new Error('connector: bad label');
+  return written && written !== id ? { label: written } : {};
+}
+
+/** A catalogue entry's command, with the person's values and its installed package in their places. */
+export function buildCommand(entry: CatalogEntry, values: Record<string, string>, installed: InstalledConnector | null): string[] {
+  // `{package}` is the root package's own folder, where its files are (`node_modules/<name>`), not
+  // the install's folder: an entry says `{package}/dist/index.js` as the package lays it out.
+  const all: Record<string, string> = { ...values, node: process.execPath, ...(installed ? { package: installed.package } : {}) };
+  const fill = (s: string): string => s.replace(/\{([a-z0-9-]+)\}/gi, (_, k: string) => all[k] ?? '');
+  const command = entry.start.kind === 'local' ? entry.start.command.map((c) => (c.startsWith('{package}/') ? normalize(fill(c)) : fill(c))) : [];
+  if (command.some((c) => !c || /\{[^}]+\}/.test(c))) throw new Error('connector: missing a value');
+  return command;
+}
+
+/**
+ * What a talkative connector lists is cut to what the file may carry before it is written: a
+ * description of 5,000 or 250 tools would be saved and the whole file set aside on the next load,
+ * hiding every other connector.
+ */
+export const keptTools = (tools: readonly ConnectorToolInfo[]): FileEntry['tools'] => tools.slice(0, 200).map((t) => ({
+  name: t.name.slice(0, 200), description: t.description.slice(0, 4000),
+  properties: t.properties.slice(0, 48).map((p) => p.slice(0, 200)).filter(Boolean),
+  schema: t.schema.slice(0, 4000), annotations: t.annotations, readOnly: t.readOnly, contract: t.contract.slice(0, 128),
+})).filter((t) => t.name.length > 0);
