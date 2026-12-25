@@ -31,7 +31,7 @@ export const FROZEN: Readonly<Record<string, number>> = {
   'scripts/demo.ts': 1041,
   'src/core/activity.ts': 912,
   'src/core/builders.ts': 674,
-  'src/core/connectors.ts': 1244,
+  'src/core/connectors.ts': 1230,
   'src/core/deliverables.ts': 1561,
   'src/core/library.ts': 620,
   'src/system/files.ts': 647,

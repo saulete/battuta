@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../mcp/client.ts';
 import type { Action } from './access.ts';
+import type { FileEntry } from './connector-schema.ts';
+import type { EncloseTarget } from './connector-enclosure.ts';
 
 /** What a connector call tells about its wait: its own process or server, and the person's card. */
 export interface ConnectorTiming {
@@ -50,3 +52,24 @@ export const keyHeaderAllowed = (name: string): boolean => {
   const n = name.trim().toLowerCase();
   return /^[!#$%&'*+.^_`|~0-9a-z-]{1,200}$/.test(n) && !NOT_KEY_HEADERS.has(n) && !n.startsWith('mcp-') && !n.startsWith('proxy-') && !n.startsWith('sec-');
 };
+
+/** A copy of a connector's definition: changing it never changes the one kept. */
+export const publicEntry = (e: FileEntry): FileEntry => ({ ...e, ...(e.command ? { command: [...e.command] } : {}), values: { ...e.values }, secretFields: [...e.secretFields], env: [...e.env], headers: e.headers.map((h) => ({ ...h })), secretNames: [...e.secretNames], projects: [...e.projects], off: [...e.off], tools: e.tools.map((t) => ({ ...t, properties: [...t.properties], annotations: { ...t.annotations } })) });
+
+/** Where an «Encerrada» connector writes: its catalogue's folder or the project's. */
+export const targetOf = (entry: { data: FileEntry; project?: { cwd: string } }): EncloseTarget => ({
+  ...(entry.data.values.path ? { path: entry.data.values.path } : {}),
+  ...(entry.project ? { cwd: entry.project.cwd } : {}),
+});
+
+/** The fingerprints of a connector now, by tool (`undefined`: the whole connector). */
+export function printsOf(entry: FileEntry): (tool?: string) => string | undefined {
+  const connector = connectorPrint(entry, entry.tools);
+  const tools = new Map(entry.tools.map((t) => [t.name, toolPrint(entry, t)]));
+  return (tool) => tool === undefined ? connector : tools.get(tool);
+}
+
+export const localUnavailableText = (why: 'extension-old' | 'extension-no-launcher'): string =>
+  why === 'extension-old'
+    ? 'this Battuta\'s extension is older than contract 4: local connectors cannot start with it'
+    : 'this Battuta\'s extension does not start processes: local connectors cannot start with it';

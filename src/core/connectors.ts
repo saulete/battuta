@@ -8,7 +8,7 @@ import { RemoteConnector } from '../mcp/remote.ts';
 import { canonicalJson, storedToolsShown } from '../mcp/client.ts';
 import { ConnectorAccount, NeedsSignIn, detectAccess, type DetectedAccess } from '../mcp/oauth.ts';
 import { problemOf, said } from './connector-problems.ts';
-import { actionOf, connectorPrint, coverCredentials, definitionOf, hashOf, keyHeaderAllowed, toolPrint, type ConnectorTiming } from './connector-support.ts';
+import { actionOf, connectorPrint, coverCredentials, definitionOf, hashOf, keyHeaderAllowed, localUnavailableText, printsOf, publicEntry, targetOf, toolPrint, type ConnectorTiming } from './connector-support.ts';
 export { keyHeaderAllowed } from './connector-support.ts';
 export type { ConnectorTiming } from './connector-support.ts';
 import { runnableAt, which } from '../system/exec.ts';
@@ -16,7 +16,7 @@ import { connectorWorkFolder, installConnectorTree, removeConnectorWorkFolder, t
 import { lockPrint, treeOf, type LockedTree } from '../mcp/npm-lock.ts';
 import { ConnectorNets, type ConnectorNetsDeps } from './connector-net.ts';
 import { EntrySchema, FileSchema, LegacyFile, NAME, empty, legacyConnectors, type File, type FileEntry } from './connector-schema.ts';
-import { enclosedError, enclosedFolder, enclosedProblem, enclosedRead, type EncloseTarget } from './connector-enclosure.ts';
+import { enclosedError, enclosedFolder, enclosedProblem, enclosedRead } from './connector-enclosure.ts';
 import { RemovedConnectors } from './connector-undo.ts';
 import { deleteSecrets, forgetAccount, secretNamesOf } from './connector-removal.ts';
 import { connectorIdFrom, freeConnectorId } from '../shared/connector-id.ts';
@@ -127,14 +127,6 @@ interface Resolved {
   data: FileEntry;
   project?: { cwd: string; file: string; real: string | null; hash: string; approved: boolean };
 }
-
-/** Where an «Encerrada» connector writes: its catalogue's folder or the project's. */
-const targetOf = (entry: Resolved): EncloseTarget => ({
-  ...(entry.data.values.path ? { path: entry.data.values.path } : {}),
-  ...(entry.project ? { cwd: entry.project.cwd } : {}),
-});
-
-const publicEntry = (e: FileEntry): FileEntry => ({ ...e, ...(e.command ? { command: [...e.command] } : {}), values: { ...e.values }, secretFields: [...e.secretFields], env: [...e.env], headers: e.headers.map((h) => ({ ...h })), secretNames: [...e.secretNames], projects: [...e.projects], off: [...e.off], tools: e.tools.map((t) => ({ ...t, properties: [...t.properties], annotations: { ...t.annotations } })) });
 
 export class Connectors {
   private readonly file: string;
@@ -781,7 +773,7 @@ export class Connectors {
     const sameAddressRekey = !!change.key && entry.kind === 'remote' && !fromCatalog && auth === 'key'
       && entry.auth === 'key' && url === entry.url && change.command === undefined;
     const kept = sameAddressRekey ? this.access.list().filter((g) => g.subject.kind === 'connector' && g.subject.id === name) : [];
-    const printsBefore = sameAddressRekey ? this.printsOf(entry) : null;
+    const printsBefore = sameAddressRekey ? printsOf(entry) : null;
     const next = await this.redefine(name, (e) => {
       const out: FileEntry = { ...e, auth, headers, secretNames, ...(url !== undefined ? { url } : {}), ...(command ? { command } : {}) };
       if (label) out.label = label; else delete out.label;
@@ -795,7 +787,7 @@ export class Connectors {
       if (auth === 'key' && !headers.length && entry.kind === 'remote' && !fromCatalog) out.problem = { code: 'needs-key', at: this.now() };
       return out;
     }, sameAddressRekey);
-    if (kept.length && printsBefore) await this.access.rebind(new Set(kept.map((g) => g.id)), printsBefore, this.printsOf(next));
+    if (kept.length && printsBefore) await this.access.rebind(new Set(kept.map((g) => g.id)), printsBefore, printsOf(next));
     for (const n of goneSecrets) await this.deleteSecret(n);
     if (!next.problem) this.details.delete(name);
     if (key) {
@@ -1082,13 +1074,6 @@ export class Connectors {
       if (problem.code === 'needs-key' || problem.code === 'bad-key') return { text: `connector ${name}: it needs a key; the person can put it in Ajustes › Conectores`, isError: true };
     }
     return { text: externalContent(`${name} · ${tool}`, entry.project ? message : await this.coverOwn(name, message)), isError: true };
-  }
-
-  /** The fingerprints of a connector now, by tool (`undefined`: the whole connector). */
-  private printsOf(entry: FileEntry): (tool?: string) => string | undefined {
-    const connector = connectorPrint(entry, entry.tools);
-    const tools = new Map(entry.tools.map((t) => [t.name, toolPrint(entry, t)]));
-    return (tool) => tool === undefined ? connector : tools.get(tool);
   }
 
   private printOf(entry: Resolved, tool?: LocalToolInfo): string {
@@ -1557,8 +1542,3 @@ export class Connectors {
     return writeJsonAtomic(this.file, this.data);
   }
 }
-
-const localUnavailableText = (why: 'extension-old' | 'extension-no-launcher'): string =>
-  why === 'extension-old'
-    ? 'this Battuta\'s extension is older than contract 4: local connectors cannot start with it'
-    : 'this Battuta\'s extension does not start processes: local connectors cannot start with it';
