@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { VNode } from 'preact';
-import { ActionMenu, BannerBar, Button, EmptyNotice, EmptyPane, FilterChip, FilterPopover, ListRow, MasterDetail, ProjectAvatar, StatusBadge, type ColumnHeadProps } from '../../design/primitives.tsx';
+import { ActionMenu, BannerBar, Button, EmptyNotice, EmptyPane, FilterChip, FilterPopover, ListRow, MasterDetail, StatusBadge, type ColumnHeadProps } from '../../design/primitives.tsx';
 import { projectName, projects } from '../../sessions.ts';
 import { go, routeId, routeQuery, t } from '../../store.ts';
 import type { DashboardItem } from '../../../../src/shared/api.ts';
@@ -13,7 +13,8 @@ import './dashboards.css';
 /**
  * Paneles (spec 6): every panel of this person, of all their projects, newest first, with the
  * project filter in the address (`?project=<id>`); a panel opens beside the list (`#/dashboards/<id>`),
- * in the same PageView as Entregables. Each row's «···» deletes it. Empty, it says what a panel is and
+ * in the same PageView as Entregables. A row is the whole title, in up to two lines, and its data
+ * below: where it reads from, and when it did or that the sheet is gone. Each row's «···» deletes it. Empty, it says what a panel is and
  * offers «Nuevo panel».
  */
 export function DashboardsScreen(): VNode {
@@ -92,16 +93,22 @@ export function DashboardsScreen(): VNode {
         : (
           <ul class="bt-dash-list" aria-label={tr('dashboards.listLabel')}>
             {shown.map((d) => {
-              const fresh = freshness(d);
+              const source = sourceLine(d);
+              const state = d.sourceFound === false ? <StatusBadge tone="amber">{tr('dashboards.row.sourceGone')}</StatusBadge> : freshness(d);
               return (
                 <li key={d.row.id} class="bt-dash-item">
                   <ListRow
                     selected={selected?.row.id === d.row.id}
-                    leading={<ProjectAvatar name={projectName(d.row.projectPath)} />}
+                    wrapTitle
                     title={d.title}
-                    subtitle={sourceLine(d)}
-                    meta={d.sourceFound === false ? undefined : fresh ?? undefined}
-                    badge={d.sourceFound === false ? <StatusBadge tone="amber">{tr('dashboards.row.sourceGone')}</StatusBadge> : undefined}
+                    subtitle={(
+                      <span class="bt-dash-lines">
+                        <span class="bt-dash-source" title={source}>{source}</span>
+                        {/* Not drawn, but keeps the two lines' words apart for a screen reader (as ListRow does). */}
+                        {' '}
+                        {state}
+                      </span>
+                    )}
                     onClick={() => open(d)}
                   />
                   {/* Beside the row's button, never inside it: a control of its own, also on a phone. */}

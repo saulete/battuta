@@ -66,9 +66,14 @@ test('every panel of the person, of every project: title, project and sheet, whe
   const r = rows();
   assert.equal(r.length, 3);
   assert.match(r[0]!, /Ventas por mes.*tienda · ventas\.xlsx.*Al día hace/);
-  assert.match(r[1]!, /Caja diaria.*No se encuentra la hoja.*caja · caja\.csv/);
+  assert.match(r[1]!, /Caja diaria.*caja · caja\.csv.*No se encuentra la hoja/);
   assert.doesNotMatch(r[1]!, /Al día/, 'a sheet gone is not «up to date»');
   assert.match(r[2]!, /Hecho a mano.*tienda/);
+  for (const li of box.querySelectorAll('.bt-dash-list li')) {
+    assert.ok(li.querySelector('.ds-row--wrap'), 'the title takes up to two lines');
+    assert.equal(li.querySelector('.ds-row-head')!.children.length, 1, 'nothing beside the title takes its room');
+    assert.equal(li.querySelector('.ds-row-side'), null, 'its data goes below, never at its right');
+  }
   assert.match(text(box.querySelector('.ds-empty-pane')), new RegExp(tr()('dashboards.empty.pick')));
   render(null, box);
 });

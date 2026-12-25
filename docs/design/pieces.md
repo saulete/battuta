@@ -452,6 +452,10 @@ del nombre solo en la apilada) y `check` solo tiene efecto con ella: en la apila
 elegir iría dentro del `<button>`. Se enseña en `#/design` (ficha «Lista y detalle») y se prueba en
 `test/web-design-layout.test.ts`.
 
+**`wrapTitle` (Automatizar y Paneles).** Para una columna estrecha con nombres largos: el título
+entero arriba, en dos líneas como mucho, sin nada al lado que le quite sitio; los datos (de dónde
+sale, cuándo, un aviso) van debajo, en el subtítulo.
+
 **`dot` (Correo: etiquetas).** Un punto de 6 px antes del título, con el mismo `.ds-group-heading-dot`
 y sus tonos que usa `GroupHeading`: dice el color de una etiqueta de la persona sin convertir la fila
 en una píldora. El nombre de la etiqueta sigue siendo el texto de la fila; el punto nunca es lo único

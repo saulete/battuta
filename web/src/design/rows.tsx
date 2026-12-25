@@ -69,6 +69,8 @@ export interface ListRowProps {
    * the subtitle with its labels, then the time), and two lines below 900.
    */
   layout?: 'stack' | 'line';
+  /** The whole name in up to two lines, for a narrow column whose names are long; its data goes below. */
+  wrapTitle?: boolean;
   /**
    * The row's own control, outside the button (a `Checkbox` to choose the row): it stays a real
    * control, not a mark inside a button. With it, the row is a wrapper and the button holds the rest.
@@ -94,9 +96,10 @@ export function ListRow({
   class: cls,
   turnKey,
   layout = 'stack',
+  wrapTitle = false,
   check,
 }: ListRowProps): VNode {
-  const classes = ['ds-row', layout === 'line' ? 'ds-row--line' : '', selected ? 'is-selected' : '', unread ? 'is-unread' : '', cls ?? ''].filter(Boolean).join(' ');
+  const classes = ['ds-row', layout === 'line' ? 'ds-row--line' : '', wrapTitle ? 'ds-row--wrap' : '', selected ? 'is-selected' : '', unread ? 'is-unread' : '', cls ?? ''].filter(Boolean).join(' ');
   const inner = (
     <>
       {layout === 'stack' ? leading : null}

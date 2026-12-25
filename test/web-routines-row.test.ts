@@ -79,6 +79,7 @@ test('the whole name goes above, and one small line below has its kind, when it 
   assert.equal(title.getAttribute('title'), long, 'and the whole name in its tooltip');
   assert.ok(title.compareDocumentPosition(row.querySelector('.rt-item-line')!) & Node.DOCUMENT_POSITION_FOLLOWING, 'the name comes before the small line');
 
+  assert.ok(row.classList.contains('ds-row--wrap'), 'the name takes up to two lines');
   const line = row.querySelector('.rt-item-line')!;
   const kind = line.querySelector('.rt-item-kind')!;
   assert.equal(kind.getAttribute('aria-label'), tr('routines.cls.ai'), 'its kind, for the reader');
