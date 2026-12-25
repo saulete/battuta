@@ -24,6 +24,7 @@ import { MailScreen } from './screens/MailScreen.tsx';
 import { TasksScreen } from './screens/TasksScreen.tsx';
 import { AutomateScreen } from './screens/AutomateScreen.tsx';
 import { InboxWorkspace } from './inbox/index.ts';
+import { AllSessionsScreen } from './screens/AllSessionsScreen.tsx';
 import { SessionsWorkspace } from './screens/SessionsWorkspace.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Search } from './screens/Search.tsx';
@@ -57,6 +58,9 @@ export function Root() {
 
 const FLUSH_ROUTES = new Set(['your-turn', 'sessions', 'session', 'outside', 'mail', 'deliverables', 'recipes', 'routines', 'flows', 'library']);
 
+/** «Todas las sesiones» (`#/sessions/all`): a page of its own, that scrolls as any other. */
+const allSessions = (): boolean => route.value === 'sessions' && routeId.value === 'all';
+
 function Screen() {
   // Tests only: a screen the test asked to break, to prove a broken screen never blanks the app.
   // The list comes from createApp's option in code; a real Battuta never sends it.
@@ -68,7 +72,7 @@ function Screen() {
     // Te toca is its list and its sheet; a session always lives in Sesiones, with its column
     // and «‹ Te toca» or the section it came from as its way back (issue 317).
     case 'your-turn': return <InboxWorkspace />;
-    case 'sessions':
+    case 'sessions': return allSessions() ? <AllSessionsScreen /> : <SessionsWorkspace />;
     case 'session':
     case 'outside': return <SessionsWorkspace />;
     case 'new': return <NewSessionScreen />;
@@ -381,7 +385,7 @@ export function App() {
       },
     });
   });
-  const flush = !screenOff(route.value) && (FLUSH_ROUTES.has(route.value) || !!pageApp(route.value)?.flush);
+  const flush = !screenOff(route.value) && ((FLUSH_ROUTES.has(route.value) && !allSessions()) || !!pageApp(route.value)?.flush);
   return (
     <div class="bt-app-shell">
       <SkipLink />

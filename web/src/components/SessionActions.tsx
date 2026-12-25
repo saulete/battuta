@@ -4,15 +4,12 @@ import { t, go } from '../store.ts';
 import { Button, Input } from '../design/primitives.tsx';
 import { api } from '../api.ts';
 import { deleteFailed } from '../fail-text.ts';
-import { dropDraft } from '../catalog.ts';
-import { draftSaved } from '../draft-actions.ts';
 import { isBusy, projects } from '../sessions.ts';
 import { isOn, officeKey, technicalOn } from '../modules.ts';
 import { inWorktree } from '../format.ts';
 import { showToast } from '../toast.ts';
 import { askConfirm } from '../confirm.ts';
-import { forgetKeptTabsFor } from '../panels/FilesPanel.tsx';
-import { keepFormNow } from '../automation.ts';
+import { runLife, type LifeResult } from '../session-life.ts';
 import type { SessionSummary } from '../../../src/shared/api.ts';
 
 /**
@@ -24,25 +21,29 @@ export const closeConfirmBodyKey = (s: { cwd: string; projectPath: string }): 'l
   isOn('worktrees') ? 'life.confirmCloseBodyLong' : inWorktree(s) ? 'life.confirmCloseBodyLongOfficeCopy' : 'life.confirmCloseBodyLongOffice';
 
 /**
- * Without the developer tools, deleting a session that works in its copy says what happens to the
- * files too: the conversation goes, the copy with something still to save does not.
+ * Deleting a session that works in its copy says what happens to the files too: the conversation
+ * goes, the copy with something still to save does not. With the developer tools, only of an open
+ * one, which is closed first: that is when its worktree is looked at.
  */
-export const deleteCopyNote = (s: { cwd: string; projectPath: string }): string =>
-  !technicalOn() && inWorktree(s) ? ` ${t.value('life.deleteKeepsCopyOffice')}` : '';
+export const deleteCopyNote = (s: { cwd: string; projectPath: string; status?: SessionSummary['status'] }): string =>
+  !inWorktree(s) ? '' : !technicalOn() ? ` ${t.value('life.deleteKeepsCopyOffice')}` : s.status === 'open' ? ` ${t.value('life.deleteKeepsCopy')}` : '';
+
+/** What was not done, in words. */
+export function lifeFailed(r: Extract<LifeResult, { done: false }>, name: string): string {
+  const tr = t.value;
+  if (r.why === 'draft') return tr('session.draftNotSaved');
+  if (r.why === 'closedOnly') return tr('life.deleteClosedOnly', { name });
+  return deleteFailed(r.error);
+}
 
 /** Closing a stopped session offers Deshacer; a working one confirms first. */
 export function closeSession(s: SessionSummary): void {
   const tr = t.value;
   const doClose = async () => {
-    // Saved first: closing joins the queue after it, and a later save would undo that.
-    if (!(await draftSaved(s.id))) return;
-    // The «Automatizar» form as it is now, kept before the close: a session that only waited for its
-    // first message is kept by the server when its form holds the person's changes.
-    await keepFormNow(s.id).catch(() => {});
-    const r = await api.closeSession(s.id);
+    const r = await runLife('close', s.id);
+    if (!r.done) { showToast(lifeFailed(r, s.name)); return; }
     // A waiting session the server removed has nothing to reopen: no «Deshacer» then.
-    if (r?.removed) showToast(tr('life.closedToastName', { name: s.name }));
-    else showToast(tr('life.closedToastName', { name: s.name }), async () => { await api.reopen(s.id); });
+    showToast(tr('life.closedToastName', { name: s.name }), r.removed ? undefined : async () => { await api.reopen(s.id); });
   };
   if (isBusy(s)) askConfirm({ title: tr('life.confirmCloseTitleName', { name: s.name }), body: tr(closeConfirmBodyKey(s)), action: tr('life.closeSession'), danger: true, onYes: doClose });
   else void doClose();
@@ -51,25 +52,35 @@ export function closeSession(s: SessionSummary): void {
 /** Archiving closes too: a working session confirms first, like Cerrar (spec 8). */
 export function archiveSession(s: SessionSummary): void {
   const tr = t.value;
-  const doArchive = async () => { if (!(await draftSaved(s.id))) return; await api.archive(s.id); showToast(tr('life.archivedToastName', { name: s.name }), async () => { await api.unarchive(s.id); }); };
+  const doArchive = async () => {
+    const r = await runLife('archive', s.id);
+    if (!r.done) { showToast(lifeFailed(r, s.name)); return; }
+    showToast(tr('life.archivedToastName', { name: s.name }), async () => { await api.unarchive(s.id); });
+  };
   if (isBusy(s)) askConfirm({ title: tr('life.confirmArchiveTitle', { name: s.name }), body: tr('life.confirmArchiveBody'), action: tr('life.archive'), danger: true, onYes: doArchive });
   else void doArchive();
 }
 
-export function deleteSession(s: SessionSummary): void {
+/**
+ * Borrar, asked once: an open one says that it is closed, and what is cut if it works. `stay`: asked
+ * from a list, whoever does it stays there; from the session itself, its project opens.
+ */
+export function deleteSession(s: SessionSummary, { stay = false }: { stay?: boolean } = {}): void {
   const tr = t.value;
-  const body = tr(officeKey('life.confirmDeleteBodyLong', 'life.confirmDeleteBodyLongOffice')) + deleteCopyNote(s) + (s.queue.length ? ` ${tr('life.confirmDeleteQueue', { n: s.queue.length })}` : '');
+  const body = [
+    s.status === 'open' ? tr(isBusy(s) ? 'life.confirmDeleteWorking' : 'life.confirmDeleteOpen') : '',
+    tr(officeKey('life.confirmDeleteBodyLong', 'life.confirmDeleteBodyLongOffice')) + deleteCopyNote(s),
+    s.queue.length ? s.queue.length === 1 ? tr('sessions.list.askQueueOne') : tr('life.confirmDeleteQueue', { n: s.queue.length }) : '',
+  ].filter(Boolean).join(' ');
   const project = projects.value.find((p) => p.path === s.projectPath);
   askConfirm({
     title: tr('life.confirmDeleteTitleName', { name: s.name }), body, action: tr('life.delete').replace('…', ''), danger: true,
     onYes: async () => {
-      // Saved first, so the trash keeps what was typed last; nothing pending after.
-      if (!(await draftSaved(s.id))) return;
-      // Refused or failed: nothing moved, and the notice says why.
-      try { await api.removeSession(s.id); } catch (e) { showToast(deleteFailed(e)); return; }
-      forgetKeptTabsFor('session', s.id);
-      dropDraft(s.id);
+      const r = await runLife('delete', s.id);
+      // Refused or failed: nothing moved (or only closed), and the notice says why.
+      if (!r.done) { showToast(lifeFailed(r, s.name)); return; }
       showToast(tr('life.deletedToast', { name: s.name }));
+      if (stay) return;
       if (project) go('project', project.id); else go('projects');
     },
   });

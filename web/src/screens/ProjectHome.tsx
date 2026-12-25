@@ -12,7 +12,7 @@ import { GitOffer } from '../components/GitOffer.tsx';
 import { Composer } from '../components/composer/Composer.tsx';
 import { DescriptionDialog, ProjectDescription } from '../components/ProjectDescription.tsx';
 import { ProjectHeadActions } from './ProjectHeadActions.tsx';
-import { ArchivedView, confirmDeleteSession } from './project-home/ArchivedView.tsx';
+import { ArchivedView } from './project-home/ArchivedView.tsx';
 import { ProjectFacts } from './project-home/ProjectFacts.tsx';
 import { ProjectFigures } from './project-home/ProjectFigures.tsx';
 import { ProjectNameEditor } from './project-home/ProjectNameEditor.tsx';
@@ -45,6 +45,7 @@ import { appState, go, now, openSession, repoCreated, routeId, routeQuery, route
 import { showToast } from '../toast.ts';
 import { shownCloud } from '../usage.ts';
 import { isForeign } from '../worktree-facts.ts';
+import { deleteSession } from '../components/SessionActions.tsx';
 import { AllSessionsView, sessionSub } from '../components/ProjectSessions.tsx';
 import { ProjectSessionsList } from './ProjectSessionsList.tsx';
 import './projects-home.css';
@@ -65,10 +66,6 @@ const SKIP_KEYS: [string, Key, Key][] = [
 ];
 
 const projectTerm = new Set<string>();
-
-function langNow(): 'es' | 'en' {
-  return appState.value?.lang ?? 'es';
-}
 
 function tabFromRoute(routeTab: Tab, rest: string): ProjectTab {
   if (rest === 'sessions' && routeTab === 'chat') return 'sessions';
@@ -233,7 +230,7 @@ export function ProjectHome(): VNode {
     return <Page class="bt-project-page" width="wide" title={tr('projects.notFound')} />;
   }
 
-  const l = langNow();
+  const l = appState.value?.lang ?? 'es';
   const showVcs = isOn('vcs') && isGitRepo === true;
   const showWorktrees = isGitRepo === true && (isOn('worktrees') || wts.length > 0);
   const showTerminal = isOn('terminal') && p.exists;
@@ -512,7 +509,7 @@ export function ProjectHome(): VNode {
         class={`bt-project-panel${fill ? ' bt-project-panel--fill' : ''}`}
       >
         {effectiveTab === 'summary' && subView === 'all' ? (
-          <AllSessionsView p={p} list={all} onBack={() => setSubView('none')} />
+          <AllSessionsView p={p} list={all} worktrees={wts} onBack={() => setSubView('none')} />
         ) : null}
 
         {effectiveTab === 'summary' && subView === 'archived' ? (
@@ -609,7 +606,7 @@ export function ProjectHome(): VNode {
                             <Button size="sm" onClick={() => openSession(s.id, { from: { kind: 'project', id: p.id } })}>
                               {tr('life.reopen')}
                             </Button>
-                            <Button variant="danger" size="sm" onClick={() => confirmDeleteSession(s)}>
+                            <Button variant="danger" size="sm" onClick={() => deleteSession(s, { stay: true })}>
                               {tr('life.delete')}
                             </Button>
                           </>

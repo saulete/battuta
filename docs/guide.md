@@ -1398,8 +1398,8 @@ con su propio chat, sus permisos y su coste.
   **Automatizar** y **Llevar a otro sitio** (la app de Claude, solo si el asistente la tiene; la
   terminal, solo con su módulo). Al pie, siempre a la vista aunque la ventana sea baja o estés en el
   móvil, Cerrar (se puede retomar; a los 7 días pasa a Archivadas), Archivar (la cierra y pasa ya a
-  Archivadas; se puede retomar) y Borrar (a la papelera de Battuta 7 días, y después se pierde; solo una
-  sesión que no esté abierta). Lo que hace cada una va escrito debajo. Un lector de pantalla dice el título de cada grupo al entrar en él.
+  Archivadas; se puede retomar) y Borrar (a la papelera de Battuta 7 días, y después se pierde; aquí,
+  solo una sesión que no esté abierta). Lo que hace cada una va escrito debajo. Un lector de pantalla dice el título de cada grupo al entrar en él.
 - **Encima del chat** solo salen franjas que piden algo o explican por qué no puedes escribir: un turno
   que falló, una respuesta cortada, abierta también fuera, acabando fuera, tope de mensajes, esperando
   sitio. Un turno que acabó bien no pone ninguna: ya lo estás leyendo, y al salir queda visto. Para
@@ -1490,6 +1490,25 @@ con su propio chat, sus permisos y su coste.
   sesiones, «Archivar ayudantes inactivas (N)» hace lo mismo con las que le responden a ella. En
   Proyecto › Resumen › «Todas las sesiones», la pestaña «Inactivas» filtra las del proyecto y ofrece
   la misma acción.
+- **Todas las sesiones:** la línea «Todas las sesiones · N» de la columna de Sesiones, debajo del
+  filtro (también en el móvil y en la paleta ⌘K), abre la lista completa: las de todos tus proyectos,
+  de la más reciente a la más antigua. Se busca por nombre, se elige un proyecto y se filtra (Todas,
+  Abiertas, Cerradas, Archivadas, De rutina e Inactivas, cada una con su cuenta). Cada fila dice su
+  proyecto, su estado, cuándo hizo algo por última vez (la fecha completa, al pasar el ratón), «con
+  cambios sin juntar» si Battuta ya sabe que su worktree tiene trabajo pendiente, y lo que costó su
+  última respuesta, si se sabe. Pulsarla abre la sesión, y «‹ Todas las sesiones» te
+  devuelve a la lista como la dejaste. A la derecha están sus botones (en el móvil, en «···»): Cerrar,
+  Archivar y Borrar en una abierta; Retomar, Archivar y Borrar en una cerrada; Retomar y Borrar en una
+  archivada. Cerrar y Archivar ofrecen «Deshacer». Borrar una abierta desde aquí la cierra primero,
+  después de preguntarte una vez, y la manda a la papelera de Battuta 7 días; si su proceso no acaba a
+  tiempo, se queda cerrada, sin borrar, y te lo dice.
+- **Varias sesiones a la vez:** en una pantalla ancha, marca sus casillas (o «Marcar todas», que marca solo las que ves) y
+  sale una barra con cuántas has elegido, Cerrar, Archivar y Borrar, y «Retomar» si todas están
+  cerradas o archivadas (vuelven a estar abiertas sin que salgas de la lista). Cada botón dice a
+  cuántas llega; Battuta pregunta una sola vez, con cuántas están trabajando, y al acabar dice cuántas
+  se hicieron, cuántas no y por qué. Cerrar y Archivar tienen «Deshacer» para todas. Cambiar de
+  filtro, de proyecto o de búsqueda quita de la selección las que dejas de ver. En Proyecto › Resumen
+  › «Todas las sesiones» es la misma lista, con las de ese proyecto.
 - **Las sesiones que responden a otra** cuelgan siempre bajo ella, un nivel más adentro por generación
   y con una línea a la izquierda, también la que te espera o has fijado: esa va en negrita y su
   coordinadora sube con ella, aunque esté parada. Una ayudante de una coordinadora de otro proyecto sale en

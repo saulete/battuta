@@ -6,6 +6,7 @@ import type { SessionOrigin } from './origin.ts';
 import { loadRecipes, recipesView } from './recipes.ts';
 import { routinesView } from './routines.ts';
 import { projects, sessions } from './sessions.ts';
+import { sessionsDepth } from './sessions-depth.ts';
 import { deliverablesHref, go, focusArrival, inboxHref, projectHref, t, type Route } from './store.ts';
 import { shownCloud } from './usage.ts';
 
@@ -43,7 +44,8 @@ const projectOf = (id: string): ProjectView | undefined => projects.value.find((
  */
 export function originSection(o: SessionOrigin): OriginSection | null {
   // The Bandeja is a place of its own, not a section of the rail: `originBack` knows the way.
-  if (o.kind === 'inbox') return null;
+  // «Todas las sesiones» is a page of Sesiones, which is lit without a section of its own.
+  if (o.kind === 'inbox' || o.kind === 'sessions') return null;
   if (o.kind === 'project') return projectOf(o.id) ? { project: o.id } : null;
   if (o.kind === 'deliverables') return isOn('deliverables') ? 'deliverables' : null;
   // A flow is a routine with steps: Flujos lives behind the Rutinas module.
@@ -67,7 +69,7 @@ export function sessionHome(o: SessionOrigin | null): 'origin' | 'sessions' {
  * gone. Null when there is nowhere to go back to (its module is off, or the project is hidden).
  */
 export function originBack(o: SessionOrigin): OriginBack | null {
-  if (!originSection(o) && o.kind !== 'inbox') return null;
+  if (!originSection(o) && o.kind !== 'inbox' && o.kind !== 'sessions') return null;
   const tr = t.value;
   const to = (label: string, href: string, run: () => void): OriginBack => ({
     label,
@@ -76,6 +78,13 @@ export function originBack(o: SessionOrigin): OriginBack | null {
   });
 
   if (o.kind === 'inbox') return to(tr('shell.inbox'), inboxHref(o.projectId), () => go('your-turn', undefined, undefined, o.projectId ? { project: o.projectId } : undefined));
+
+  // Straight back when it was opened from the page: with its filter and its place.
+  if (o.kind === 'sessions') {
+    const d = sessionsDepth();
+    const page = to(tr('sessions.list.title'), '#/sessions/all', () => go('sessions', 'all'));
+    return d ? { ...page, go: () => history.go(-d) } : page;
+  }
 
   if (o.kind === 'routines') {
     const routine = routinesView.value.routines.find((r) => `r-${r.id}` === o.key);

@@ -14,6 +14,12 @@ import { keepParentIfValid, type ParentIo } from './parent.ts';
 import { clearCut, resumeText } from './restart.ts';
 import type { SessionProcess } from './process.ts';
 
+/** How long «Borrar» of an open session waits for its process to end; past it, it stays closed. */
+const DELETE_WAIT_MS = 30_000;
+
+/** `trial`: a draft's trial (removeTrial). `close`: an open one is closed first, waiting up to `waitMs`. */
+export interface RemoveOptions { trial?: boolean; close?: boolean; waitMs?: number }
+
 /** What a session's life uses of the session manager. */
 export type LifecycleIo = ParentIo & Pick<SessionIo, 'now' | 'seen' | 'save' | 'saveSeen' | 'apply' | 'afterEnding' | 'ending' | 'checkOrphans' | 'orphans' | 'reopen' | 'ensureHandle' | 'refusedStart'>;
 
@@ -140,15 +146,65 @@ export class SessionLifecycle {
     await this.remove(id, { trial: true });
   }
 
-  /** Borrar: only closed or archived ones, the whole session to the trash for 7 days. */
-  async remove(id: string, o: { trial?: boolean } = {}): Promise<void> {
+  /**
+   * Borrar: the whole session to the trash for 7 days. Only closed or archived ones, unless `close`
+   * asks to close an open one first (`closeAndRemove`).
+   */
+  async remove(id: string, o: RemoveOptions = {}): Promise<void> {
     const l = this.io.get(id);
+    // Also one closed a moment ago, its process still ending: waited for instead of refused.
+    if (o.close && (l.record.status === 'open' || l.closing || l.ending || this.deleting.has(id))) return this.closeAndRemove(l, o.waitMs);
     await this.removing(l, o.trial === true, async () => {
       if (this.io.d.trash) await this.io.d.trash.move(id, l.record, this.io.d.draftOf?.(id));
       // Battuta's record of its chat goes now, not to the trash; the assistant keeps its own copy.
       if (!this.io.assistants.claudeFiles(l)) await this.io.d.chatLog?.remove(id).catch(() => {});
     });
     await this.forget(id, false);
+  }
+
+  /** The open sessions being closed to be deleted: a second «Borrar» of one is the same one. */
+  private readonly deleting = new Map<string, Promise<void>>();
+
+  /**
+   * Borrar an open one, in one operation: closed by the usual way (its worktree rule, its queue back
+   * to its draft), then moved to the trash by the same `remove`, with its checks, once its process is
+   * really gone. What would refuse it is looked at before closing. If it cannot be deleted in the end
+   * it stays closed, and the refusal says so (`closed`): the person asked for one thing and got half.
+   */
+  private closeAndRemove(l: Live, waitMs = DELETE_WAIT_MS): Promise<void> {
+    const id = l.record.id;
+    const going = this.deleting.get(id);
+    if (going) return going;
+    const mine = this.closeThenRemove(l, waitMs).finally(() => { this.deleting.delete(id); });
+    this.deleting.set(id, mine);
+    return mine;
+  }
+
+  private async closeThenRemove(l: Live, waitMs: number): Promise<void> {
+    const id = l.record.id;
+    if (l.orphanPid || l.alsoOutside) throw new SessionError('still-running');
+    if (await this.noRegistry()) throw new SessionError('unknown');
+    await this.io.orphans.liveElsewhere(id, true).catch(() => { throw new SessionError('unknown'); });
+    // A real clock: the sessions' own (`now`) may stand still in a test.
+    const until = Date.now() + waitMs;
+    // Not waited for here: its process may never end, and the close goes on by itself past the limit.
+    // One already closed or closing: closeNow leaves it as it is.
+    void this.io.ending(l, () => this.process.closeNow(l)).catch((e: unknown) => console.error(`delete: the close of ${id}:`, e));
+    for (;;) {
+      // Gone meanwhile (one that only waited for its first message, deleted from another tab): done.
+      if (this.io.live.get(id) !== l) return;
+      try {
+        await this.remove(id);
+        return;
+      } catch (e) {
+        if (!(e instanceof SessionError)) throw e;
+        if (this.io.live.get(id) !== l) return;
+        // Still ending, or its process still in the registry for a moment.
+        const waits = e.code === 'still-running' || (e.code === 'still-open' && !!l.ending);
+        if (!waits || Date.now() >= until) throw l.record.status === 'open' ? e : new SessionError(e.code, { ...e.extra, closed: true });
+      }
+      await new Promise<void>((r) => { setTimeout(r, 50); });
+    }
   }
 
   /**
@@ -183,7 +239,7 @@ export class SessionLifecycle {
       // folder»: refused, as for one of outside (5.7). A trial of a draft is the one exception, and only
       // when there is no registry folder at all: Battuta started it hidden and never hands it out, so
       // with no registry nothing outside can be running it (removeTrial).
-      const noRegistry = !!this.io.d.registry && !!this.io.d.registryPresent && !(await this.io.d.registryPresent().catch(() => false));
+      const noRegistry = await this.noRegistry();
       const trialWithoutRegistry = trial && !!l.record.automation && noRegistry;
       if (noRegistry && !trialWithoutRegistry) throw new SessionError('unknown');
       const other = trialWithoutRegistry ? null : await this.io.orphans.liveElsewhere(l.record.id, true).catch(() => { throw new SessionError('unknown'); });
@@ -192,6 +248,11 @@ export class SessionLifecycle {
     } finally {
       l.removing = false;
     }
+  }
+
+  /** There is no folder where Claude Code lists its processes, or it cannot be looked at. */
+  private async noRegistry(): Promise<boolean> {
+    return !!this.io.d.registry && !!this.io.d.registryPresent && !(await this.io.d.registryPresent().catch(() => false));
   }
 
   /** The session gone from Battuta's lists, and everyone told (`erased`: nothing of it was kept). */

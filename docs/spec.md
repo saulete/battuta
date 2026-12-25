@@ -4022,6 +4022,25 @@ neutro: «el asistente», «la sesión».
   y se recorta tras cada uno; al arrancar, `resume()` acaba lo que quedó, sin dejar una sesión a
   medias. «Deshacer» es `unarchive`, el de archivar una sola. En «Todas las sesiones» de un proyecto,
   la pestaña «Inactivas» filtra las suyas y ofrece la misma acción (`projectPath`).
+  **Todas las sesiones** (`#/sessions/all`, `web/src/screens/AllSessionsScreen.tsx`): se llega desde
+  una línea de la columna, bajo el filtro, y desde la paleta. El proyecto, el filtro, los días y la
+  búsqueda van en la dirección (`?project=&only=&days=&q=`); lo que se veía y cuántas filas había
+  dibujadas, en `history.state.allSessions`. Una sesión abierta desde ella lleva el origen `sessions` y
+  vuelve con `history.go(-n)`, con el foco en su fila. La lista es `SessionList`
+  (`web/src/components/session-list/`), la misma en «Todas las sesiones» de un proyecto, que no lleva
+  selector de proyecto; dibuja 100 filas y «Ver más», con la búsqueda, los filtros y sus cuentas sobre
+  todas. Los botones de cada fila salen de una sola regla (`actionsOf`) y cada acción, de
+  `web/src/session-life.ts`, también la del menú de la sesión; una que acaba fuera de Battuta no tiene
+  ninguna. «Con cambios sin juntar» sale de los worktrees que la página ya tiene (los de sesiones
+  cerradas con trabajo pendiente y, en un proyecto, los suyos): nunca pide git por sesión. La selección
+  es de lo que se ve: cambiar el filtro, el proyecto o la búsqueda quita lo que deja de verse, y la
+  acción vuelve a mirar cada una antes de tocarla. El lote va de una en una por las mismas rutas.
+  **Borrar una abierta:** `POST /api/sessions/:id/remove` con `{ "close": true }` la cierra por el
+  camino de siempre (su regla de worktree, su cola a su borrador) y la manda a la papelera cuando su
+  proceso ha acabado de verdad, en una sola operación del servidor (`closeAndRemove`): dos peticiones
+  a la vez son la misma, y cerrar la pestaña no la deja a medias. Sin `close`, una abierta sigue dando
+  `409 still-open`. Espera 30 s como mucho; pasado ese tiempo, `409` con `closed: true`: está cerrada,
+  no borrada. Abierta también fuera de Battuta, o sin poder saberlo, no se cierra ni se borra.
   **La lista de sesiones** (`web/src/control-room.ts`, `web/src/components/ControlRoom.tsx`), a la
   derecha sin sesión: un tablero por proyecto, una tesela por sesión activa, de Battuta (también los
   ensayos de un borrador) y de fuera. Te espera: las tarjetas de «Te esperan» de Te toca (`cardBlock` = `waiting`: una pregunta,

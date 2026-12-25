@@ -4,7 +4,8 @@ import { useRef } from 'preact/hooks';
 import { DesignIcon } from '../design/Icon.tsx';
 import { Button, ColumnSearch, GroupHead, GroupHeading, ListColumn, ListRow, ProjectAvatar } from '../design/primitives.tsx';
 import { InactiveArchiveButton } from './InactiveArchive.tsx';
-import { placeName, projects, projectsPending, sessionsWaiting, workingNow } from '../sessions.ts';
+import { countOf } from './session-list/index.ts';
+import { placeName, projects, projectsPending, sessions, sessionsWaiting, workingNow } from '../sessions.ts';
 import { appOfProject } from '../app-kit/shown.ts';
 import {
   FILTER_SHOWN, columnProjects, filterHits, groupName,
@@ -255,6 +256,12 @@ export function SessionsColumn({ level = 1, above, onOpen = goTo, chosenProject 
             <span class="sr-only bt-sc-filter-live" role="status" aria-live="polite">{said}</span>
           </>
         ),
+        notices: sessions.value.length ? (
+          <a class="ds-btn ds-btn--link ds-btn--sm bt-sc-all" href="#/sessions/all">
+            {tr('sessions.list.count', { n: countOf(sessions.value.length) })}
+            <DesignIcon name="chevron-right" size={14} />
+          </a>
+        ) : undefined,
       }}
     >
       {above}

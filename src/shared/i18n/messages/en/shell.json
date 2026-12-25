@@ -168,7 +168,7 @@
     "delete": "Delete…",
     "reopen": "Resume",
     "archivedChip": "Archived",
-    "confirmDeleteQueue": "{n} queued messages are discarded too.",
+    "confirmDeleteQueue": "The {n} queued messages go with it: they come back as a draft if you restore it.",
     "menu": "More actions",
     "archived": "Archived · {n}",
     "alsoOutside": "Also open outside Battuta: another process has this conversation, and what is written there shows here. To continue here, close the IDE window of this folder (or the terminal); meanwhile Battuta does not write to it.",
@@ -236,7 +236,11 @@
     },
     "confirmCloseBodyLongOffice": "It is working: what it is doing stops and the session is no longer alive. The conversation is kept and can be resumed.",
     "confirmCloseBodyLongOfficeCopy": "It is working: what it is doing stops and the session is no longer alive. The conversation is kept and can be resumed. What it has already changed is still in its working copy: if something is still to be taken to the project, the copy stays and you see it in Your turn; if everything is there already, it goes to the trash for 7 days.",
-    "deleteKeepsCopyOffice": "What it changed in the files is not deleted: if its working copy has something still to be taken to the project, the copy stays."
+    "deleteKeepsCopy": "Its worktree stays if it has changes not merged; clean and merged, it goes to the trash for 7 days.",
+    "deleteKeepsCopyOffice": "What it changed in the files is not deleted: if its working copy has something still to be taken to the project, the copy stays.",
+    "confirmDeleteOpen": "It is open: it closes first.",
+    "confirmDeleteWorking": "It is working: what it is doing stops and it closes first.",
+    "deleteClosedOnly": "{name} is closed, but not deleted: something of it has not finished closing. Try deleting it in a moment."
   },
   "card": {
     "later": "For later",
@@ -360,7 +364,8 @@
     "tagTask": "task",
     "tagRoutine": "routine",
     "tagRecipe": "recipe",
-    "tagDeliverable": "deliverable"
+    "tagDeliverable": "deliverable",
+    "goAllSessions": "Go to All sessions"
   },
   "cap": {
     "phrase": "It reached the cap: {n} messages with the sessions that answer to it without you. Go on when you want.",

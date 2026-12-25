@@ -2,6 +2,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeServer, settle, stateOf, summaryOf, EMPTY_STATE_ROUTES } from './web-dom.ts';
 import type { ProjectView } from '../src/shared/api.ts';
+import type { WorktreeView } from '../web/src/api.ts';
 
 /**
  * «Todas las sesiones» of a project: every session, whatever its state, with a search
@@ -30,7 +31,7 @@ const sessions = [
 test('all of them, newest first, and the filter narrows by state', async () => {
   await act(async () => { render(h(AllSessionsView, { p: project, list: sessions, onBack: () => {} }), box); });
   await flush();
-  const names = () => [...box.querySelectorAll('.ps-name')].map((x) => x.textContent);
+  const names = () => [...box.querySelectorAll('.bt-sl-row .ds-row-title')].map((x) => x.textContent);
   assert.deepEqual(names(), ['checkout', 'precios', 'informe-semanal'], 'every state, newest activity first');
   assert.match(box.textContent ?? '', new RegExp(tr('projects.allTitle', { n: 3 })));
   // «Cerradas»: only the closed one.
@@ -39,7 +40,20 @@ test('all of them, newest first, and the filter narrows by state', async () => {
   assert.deepEqual(names(), ['precios']);
   // Search inside the filter's list.
   await act(async () => { (box.querySelector('[role="radiogroup"] button') as HTMLButtonElement).click(); });
-  const input = box.querySelector<HTMLInputElement>('.projects-search')!;
+  const input = box.querySelector<HTMLInputElement>('input[type="search"]')!;
   await act(async () => { input.value = 'informe'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.deepEqual(names(), ['informe-semanal']);
+});
+
+test('the same list as every project\'s: the row\'s buttons, its box, and what is known of its worktree; no project', async () => {
+  const wts = [{ path: '/w/p/.battuta-worktrees/x', branch: 'battuta/x', clean: false, merged: true, ahead: 0, changed: 1, parked: false }] as WorktreeView[];
+  const list = [summaryOf({ id: 'a', name: 'abierta', projectPath: '/w/p', cwd: '/w/p/.battuta-worktrees/x', lastTurnAt: 9 }), summaryOf({ id: 'b', name: 'cerrada', projectPath: '/w/p', cwd: '/w/p', status: 'closed' })];
+  await act(async () => { render(h(AllSessionsView, { p: project, list, worktrees: wts, onBack: () => {} }), box); });
+  await flush();
+  const rows = [...box.querySelectorAll('.bt-sl-row')];
+  assert.deepEqual(rows.map((r) => [...r.querySelectorAll('.bt-sl-actions button')].map((b) => b.textContent)), [['Cerrar', 'Archivar', 'Borrar'], ['Retomar', 'Archivar', 'Borrar']]);
+  assert.equal(box.querySelectorAll('.bt-sl-row input[type="checkbox"]').length, 2);
+  assert.match(rows[0]!.textContent ?? '', /con cambios sin juntar/, 'an open one too: the project already asked for its worktrees');
+  assert.doesNotMatch(rows[0]!.textContent ?? '', /tienda/, 'its project is the page');
+  assert.equal(box.querySelector('.bt-sl-place'), null);
 });

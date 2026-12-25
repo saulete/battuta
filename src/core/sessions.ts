@@ -9,7 +9,7 @@ import type { HandedOut } from './sessions-file.ts';
 import { ASSISTANT_NAMES, type AssistantId } from '../shared/assistants.ts';
 import type { ResumeSlots, RestartKind } from './restart-prep.ts';
 import { keptLastText, LAST_TEXT_MAX } from './session-last-text.ts';
-import { RestartCoordinator, flushAfter, releaseRestart, releaseCap, releaseLimit, releasePersonLimit, type Live, type ConnectorDecision, SessionError, type AskAnswer, type PeerNow, type SendResult, type SendOpts, type RegistryView, type SessionTrash, type SessionManagerDeps, withTimeout, turnPending, working, apply, touch, publishSummary, logReady, type SessionIo, SessionStore, SeenLists, connectorAsk as connectorCard, battutaToolAsk as battutaToolCard, couldRun as couldRunIn, answer as answerCard, rename as renameSession, setParent as setParentOf, OutsideCustody, relaunchIfQuiet, OrphanWatch, SessionProcess, SessionLifecycle, SessionSender, SessionCreator, SessionEvents, sessionSummary, note as noteIn, briefToolCall, type CreateOpts, ending, afterEnding, refusedStart, nextReserve as nextReserveOf, setModel as setModelOf, setEffort as setEffortOf, setMode as setModeOf, dropBypass as dropBypassOf, projectLimitsChanged as projectLimitsChangedIn } from './session-runtime/index.ts';
+import { RestartCoordinator, flushAfter, releaseRestart, releaseCap, releaseLimit, releasePersonLimit, type Live, type ConnectorDecision, SessionError, type AskAnswer, type PeerNow, type SendResult, type SendOpts, type RegistryView, type SessionTrash, type SessionManagerDeps, withTimeout, turnPending, working, apply, touch, publishSummary, logReady, type SessionIo, SessionStore, SeenLists, connectorAsk as connectorCard, battutaToolAsk as battutaToolCard, couldRun as couldRunIn, answer as answerCard, rename as renameSession, setParent as setParentOf, OutsideCustody, relaunchIfQuiet, OrphanWatch, SessionProcess, SessionLifecycle, type RemoveOptions, SessionSender, SessionCreator, SessionEvents, sessionSummary, note as noteIn, briefToolCall, type CreateOpts, ending, afterEnding, refusedStart, nextReserve as nextReserveOf, setModel as setModelOf, setEffort as setEffortOf, setMode as setModeOf, dropBypass as dropBypassOf, projectLimitsChanged as projectLimitsChangedIn } from './session-runtime/index.ts';
 
 export type { ConnectorDecision };
 
@@ -151,8 +151,8 @@ export class SessionManager {
     return this.lifecycle.removeTrial(id, o);
   }
 
-  /** Borrar: the whole session to the trash for 7 days (session-runtime/lifecycle.ts). */
-  remove(id: string, o: { trial?: boolean } = {}): Promise<void> {
+  /** Borrar: the whole session to the trash for 7 days; `close`, an open one too (session-runtime/lifecycle.ts). */
+  remove(id: string, o: RemoveOptions = {}): Promise<void> {
     return this.lifecycle.remove(id, o);
   }
 

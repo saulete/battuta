@@ -12,6 +12,8 @@ import type { Route } from '../store.ts';
 export interface Destination {
   /** The address it opens. */
   route: Route;
+  /** A page of its own inside that screen (`#/sessions/all`). */
+  id?: string;
   icon: IconName;
   /** A name the screen had before: the palette still finds it by it. */
   also?: Key;
@@ -21,6 +23,7 @@ export interface Destination {
 export const DESTINATIONS = {
   inbox: { route: 'your-turn', icon: 'inbox' },
   sessions: { route: 'sessions', icon: 'activity', also: 'palette.alsoSessions' },
+  allSessions: { route: 'sessions', id: 'all', icon: 'activity' },
   mail: { route: 'mail', icon: 'mail' },
   tasks: { route: 'tasks', icon: 'tasks' },
   deliverables: { route: 'deliverables', icon: 'deliverables' },

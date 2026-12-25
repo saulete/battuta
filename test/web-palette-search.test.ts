@@ -160,6 +160,17 @@ test('«en marcha», the old name, still finds Sesiones', async () => {
   await shut();
 });
 
+test('«Ir a Todas las sesiones» opens its page, not Sesiones', async () => {
+  appState.value = withModules(built);
+  server.routes['GET /api/search/documents'] = { hits: [], truncated: false };
+  await open();
+  await typeIn('todas las ses', 0);
+  const all = rows().find((r) => text(r) === 'Ir a Todas las sesiones');
+  assert.ok(all, 'found by its name');
+  await act(async () => { (all as HTMLElement).click(); });
+  assert.equal(location.hash, '#/sessions/all');
+});
+
 test('Tareas is a destination of the palette, and only with its module on', async () => {
   appState.value = withModules(built);
   await open();

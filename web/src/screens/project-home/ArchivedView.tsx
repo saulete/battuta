@@ -2,41 +2,10 @@ import { useState } from 'preact/hooks';
 import type { VNode } from 'preact';
 import type { ProjectView, SessionSummary } from '../../../../src/shared/api.ts';
 import { api } from '../../api.ts';
-import { askConfirm } from '../../confirm.ts';
-import { draftSaved } from '../../draft-actions.ts';
-import { deleteFailed } from '../../fail-text.ts';
-import { dropDraft } from '../../catalog.ts';
 import { Button, Input, ListRow, Sheet } from '../../design/primitives.tsx';
-import { forgetKeptTabsFor } from '../../panels/FilesPanel.tsx';
 import { appState, now, openSession, t } from '../../store.ts';
-import { loadSessions } from '../../sessions.ts';
 import { showToast } from '../../toast.ts';
-import { officeKey } from '../../modules.ts';
-import { deleteCopyNote } from '../../components/SessionActions.tsx';
-
-/** Deleting a session, asked once and said if it fails: the archived list and the summary share it. */
-export function confirmDeleteSession(s: SessionSummary): void {
-  const tr = t.value;
-  askConfirm({
-    title: tr('projects.deleteTitle', { name: s.name }),
-    body: tr(officeKey('projects.deleteBody', 'projects.deleteBodyOffice')) + deleteCopyNote(s),
-    action: tr('projects.deleteAction'),
-    danger: true,
-    onYes: async () => {
-      if (!(await draftSaved(s.id))) return;
-      try {
-        await api.removeSession(s.id);
-      } catch (e) {
-        showToast(deleteFailed(e));
-        return;
-      }
-      forgetKeptTabsFor('session', s.id);
-      dropDraft(s.id);
-      await loadSessions();
-      showToast(tr('projects.deletedToast', { name: s.name }));
-    },
-  });
-}
+import { deleteSession } from '../../components/SessionActions.tsx';
 
 function dayName(at: number): string {
   const recent = now.value - at < 6 * 864e5;
@@ -94,7 +63,7 @@ export function ArchivedView({ p, list, onBack }: {
                 >
                   {tr('life.reopen')}
                 </Button>
-                <Button variant="danger" size="sm" onClick={() => confirmDeleteSession(s)}>
+                <Button variant="danger" size="sm" onClick={() => deleteSession(s, { stay: true })}>
                   {tr('life.delete')}
                 </Button>
               </>

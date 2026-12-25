@@ -58,6 +58,8 @@ const ModelSchema = z.object({ model: z.string().min(1).max(300) });
 const EffortSchema = z.object({ effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).nullable(), ultracode: z.boolean() });
 const ModeSchema = z.object({ mode: Mode });
 const Empty = z.object({}).passthrough();
+/** «Borrar»; `close`: an open one is closed first, in the same operation (else 409 `still-open`). */
+const RemoveSchema = z.object({ close: z.literal(true).optional() }).passthrough();
 const Note = z.string().max(20_000).optional();
 /** Only decisions and answers to questions: a tool input never comes from the page (spec 4). */
 const AnswerSchema = z.discriminatedUnion('kind', [
@@ -248,12 +250,16 @@ export function sessionRoutes(sessions: SessionManager, lastSeq: () => number, o
       ['reopen', (i: string) => sessions.reopen(i)],
       ['archive', (i: string) => sessions.archive(i)],
       ['unarchive', (i: string) => sessions.unarchive(i)],
-      ['remove', (i: string) => sessions.remove(i)],
       ['stop-orphan', (i: string) => sessions.stopOrphan(i)],
     ] as const).map(([action, fn]): Route => ({
       method: 'POST', path: `/api/sessions/:id/${action}`, access: 'session',
       handler: guard(async (c) => { await c.body(Empty); await fn(id(c)); sendEmpty(c.res, 204); }),
     })),
+    {
+      // A 409 with `closed: true`: closed as asked, but not deleted (its process did not end in time).
+      method: 'POST', path: '/api/sessions/:id/remove', access: 'session',
+      handler: guard(async (c) => { const { close } = await c.body(RemoveSchema); await sessions.remove(id(c), { close }); sendEmpty(c.res, 204); }),
+    },
     {
       method: 'POST', path: '/api/sessions/:id/tasks/:tid/stop', access: 'session',
       handler: guard(async (c) => { await c.body(Empty); await sessions.stopTask(id(c), c.params.tid!); sendEmpty(c.res, 202); }),

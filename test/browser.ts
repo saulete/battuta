@@ -60,6 +60,8 @@ export interface Page {
   setViewport(width: number, height: number): Promise<void>;
   /** Emulates a touch screen: `(pointer: coarse)` and `(hover: none)`, as on a phone. */
   touch(): Promise<void>;
+  /** The page has the focus, as the window a person looks at: without it Chrome sends no `focusin`. */
+  focused(): Promise<void>;
   /**
    * The system's light or dark, as the operating system would say it (`prefers-color-scheme`), for a
    * page whose theme follows the system. Writing `data-theme` by hand does not hold: the app writes
@@ -286,6 +288,10 @@ export async function openBrowser(chrome: string, dir: string, width = 1440, hei
       touch: async () => {
         await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
         await page.waitFor(`matchMedia('(pointer: coarse)').matches`, 'a touch screen');
+      },
+      focused: async () => {
+        await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+        await page.waitFor('document.hasFocus()', 'the page with the focus');
       },
       colorScheme: async (scheme) => {
         await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });

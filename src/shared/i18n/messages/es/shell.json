@@ -168,7 +168,7 @@
     "delete": "Borrar…",
     "reopen": "Retomar",
     "archivedChip": "Archivada",
-    "confirmDeleteQueue": "Se descartan también {n} mensajes en cola.",
+    "confirmDeleteQueue": "Los {n} mensajes en cola van con ella: vuelven como borrador si la recuperas.",
     "menu": "Más acciones",
     "archived": "Archivadas · {n}",
     "alsoOutside": "Abierta también fuera de Battuta: otro proceso tiene esta conversación, y lo que se escriba allí se ve aquí. Para seguir aquí, cierra la ventana del IDE de esta carpeta (o la terminal); mientras tanto, no se le puede escribir desde Battuta.",
@@ -236,7 +236,11 @@
     },
     "confirmCloseBodyLongOffice": "Está trabajando: lo que hace se corta y la sesión deja de estar viva. La conversación se guarda y se puede retomar.",
     "confirmCloseBodyLongOfficeCopy": "Está trabajando: lo que hace se corta y la sesión deja de estar viva. La conversación se guarda y se puede retomar. Lo que ya ha cambiado sigue en su copia de trabajo: si falta llevar algo al proyecto, la copia se queda y la ves en Te toca; si ya está todo allí, va a la papelera 7 días.",
-    "deleteKeepsCopyOffice": "Lo que cambió en los ficheros no se borra: si en su copia de trabajo hay algo que falta llevar al proyecto, la copia se queda."
+    "deleteKeepsCopy": "Su worktree se queda si tiene cambios sin juntar; si está limpio y juntado, va a la papelera 7 días.",
+    "deleteKeepsCopyOffice": "Lo que cambió en los ficheros no se borra: si en su copia de trabajo hay algo que falta llevar al proyecto, la copia se queda.",
+    "confirmDeleteOpen": "Está abierta: primero se cierra.",
+    "confirmDeleteWorking": "Está trabajando: lo que hace se corta y primero se cierra.",
+    "deleteClosedOnly": "{name} se ha cerrado, pero no se ha borrado: algo suyo no ha terminado de cerrarse. Prueba a borrarla en un momento."
   },
   "card": {
     "later": "Para luego",
@@ -360,7 +364,8 @@
     "tagTask": "tarea",
     "tagRoutine": "rutina",
     "tagRecipe": "receta",
-    "tagDeliverable": "entregable"
+    "tagDeliverable": "entregable",
+    "goAllSessions": "Ir a Todas las sesiones"
   },
   "cap": {
     "phrase": "Ha llegado al tope: {n} mensajes con las sesiones que le responden sin ti. Sigue cuando quieras.",

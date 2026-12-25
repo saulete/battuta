@@ -76,6 +76,11 @@
   margin: 4px 0 2px 18px;
 }
 
+/* «Todas las sesiones · N ›»: across the head, its arrow at the far end. */
+.bt-sc-all {
+  justify-content: space-between;
+}
+
 .bt-sc-summary {
   white-space: nowrap;
 }

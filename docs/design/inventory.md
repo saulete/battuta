@@ -46,6 +46,7 @@ secciones 6 y 7 no tiene ningún valor suelto, clase vieja ni control a mano.
 | Proyectos | `#/projects` (`Projects`, `NewProjectBox`, `CloneBox`) | `Page` ancha | hecho: tarjetas a `--s-radius-lg`, añadir un proyecto en `Dialog` ancho; el renombrar, contado (sección 6) |
 | Proyecto | `#/project/<id>` (`ProjectHome`, `project-home/*`, `ProjectHeadActions`, `ProjectDescription`, `ProjectActions`) | `Page` ancha con `leading` y `views`; Ficheros, Terminal y Versiones con `body="fill"` | hecho: la columna lateral de 260 se midió y no cabe («Conectores» se sale 22 px), así que el Resumen guarda su reparto de dos tercios y un tercio |
 | Sesiones de un proyecto | `#/project/<id>/sessions` (`ProjectSessions`, `ProjectSessionsList`) | Vista de Proyecto; «Todas las sesiones», `Page` estrecha con su vuelta | hecho |
+| Todas las sesiones | `#/sessions/all` (`AllSessionsScreen`, `components/session-list/`) | `Page` ancha con `back`; la lista (búsqueda, filtros y filas), la misma pieza que en un proyecto | hecho |
 | Documento de un proyecto | `#/project/<id>/document` | Hoja de lectura | hecho |
 | Uso | `#/usage` (`Usage`) | `Page` ancha | hecho |
 | Buscar | `#/search` (`Search`) | `Page` estrecha con `tools` | hecho |

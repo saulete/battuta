@@ -46,7 +46,7 @@ const STARTS: [Key, () => void][] = [['palette.newSession', openNewSession]];
 type DestinationId = keyof typeof DESTINATIONS;
 /** The palette's own order; the route, the module and an old name come from the shared destinations. */
 const GOTO: readonly [Key, DestinationId][] = [
-  ['palette.goYourTurn', 'inbox'], ['palette.goSessions', 'sessions'], ['palette.goMail', 'mail'], ['palette.goTasks', 'tasks'], ['palette.goProjects', 'projects'],
+  ['palette.goYourTurn', 'inbox'], ['palette.goSessions', 'sessions'], ['palette.goAllSessions', 'allSessions'], ['palette.goMail', 'mail'], ['palette.goTasks', 'tasks'], ['palette.goProjects', 'projects'],
   ['palette.goRoutines', 'routines'], ['palette.goDeliverables', 'deliverables'], ['palette.goLibrary', 'library'], ['palette.goRecipes', 'recipes'], ['palette.goUsage', 'usage'], ['palette.goSearch', 'search'], ['palette.goSettings', 'settings'], ['palette.goStatus', 'status'],
 ];
 const destinationOf = (id: DestinationId): Destination => DESTINATIONS[id];
@@ -188,7 +188,7 @@ export function Palette() {
     // A module that is off is not offered; a screen is still found by an old name.
     ...(n ? GOTO.filter(([k, id]) => match(tr(k)) || (!!destinationOf(id).also && match(tr(destinationOf(id).also!)))) : GOTO)
       .filter(([, id]) => destinationOn(destinationOf(id)))
-      .map(([k, id]): Row => ({ key: `a-${id}`, group: 'palette.actions', label: tr(k), run: () => (id === 'mail' ? openMail() : go(destinationOf(id).route)) })),
+      .map(([k, id]): Row => ({ key: `a-${id}`, group: 'palette.actions', label: tr(k), run: () => (id === 'mail' ? openMail() : go(destinationOf(id).route, destinationOf(id).id)) })),
     // Each app the page shows, by its name.
     ...shownApps().map((a) => ({ a, label: tr('palette.goApp', { name: appName(a) }) })).filter(({ label }) => !n || match(label))
       .map(({ a, label }): Row => ({ key: `a-app-${a.id}`, group: 'palette.actions', label, run: () => go(a.id) })),
