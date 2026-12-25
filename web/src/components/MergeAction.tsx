@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { t, go, openSession } from '../store.ts';
+import { officeKey } from '../modules.ts';
 import { api, ApiError, type WorktreeView } from '../api.ts';
 import { askConfirm } from '../confirm.ts';
 import { showToast, showToastActions, type ToastAction } from '../toast.ts';
@@ -7,7 +8,7 @@ import { projects, sessions } from '../sessions.ts';
 import { mergeWorktree } from '../merge.ts';
 import { draftSaved } from '../draft-actions.ts';
 import { notifyGitFailed } from './GithubAuthor.tsx';
-import { hasWorkToMerge, worktreeEpoch } from '../worktree-facts.ts';
+import { copyName, hasWorkToMerge, worktreeEpoch } from '../worktree-facts.ts';
 import type { ComponentChildren } from 'preact';
 import { AiIcon, Button } from '../design/primitives.tsx';
 import type { T } from '../../../src/shared/i18n/t.ts';
@@ -30,12 +31,12 @@ export function mergeReason(w: WorktreeView, tr: T): string {
   const b = w.mergeBlock;
   if (!b) return '';
   switch (b.reason) {
-    case 'conflicts': return tr('worktree.reasonConflicts');
-    case 'no-branch': return tr('worktree.reasonNoBranch');
-    case 'worktree-busy': return tr('worktree.reasonWorktreeBusy', { name: b.who });
-    case 'main-busy': return b.who ? tr('worktree.reasonMainBusy', { name: b.who }) : tr('worktree.reasonMainBusyOutside');
-    case 'main-dirty': return b.who ? tr('worktree.reasonMainDirtyOf', { name: b.who.name }) : tr('worktree.reasonMainDirty');
-    case 'not-on-main': return b.branch ? tr('worktree.reasonOtherBranch', { branch: b.branch }) : tr('worktree.reasonNoBranchHere');
+    case 'conflicts': return tr(officeKey('worktree.reasonConflicts', 'worktree.reasonConflictsOffice'));
+    case 'no-branch': return tr(officeKey('worktree.reasonNoBranch', 'worktree.reasonNoBranchOffice'));
+    case 'worktree-busy': return tr(officeKey('worktree.reasonWorktreeBusy', 'worktree.reasonWorktreeBusyOffice'), { name: b.who });
+    case 'main-busy': return b.who ? tr(officeKey('worktree.reasonMainBusy', 'worktree.reasonMainBusyOffice'), { name: b.who }) : tr(officeKey('worktree.reasonMainBusyOutside', 'worktree.reasonMainBusyOutsideOffice'));
+    case 'main-dirty': return b.who ? tr(officeKey('worktree.reasonMainDirtyOf', 'worktree.reasonMainDirtyOfOffice'), { name: b.who.name }) : tr(officeKey('worktree.reasonMainDirty', 'worktree.reasonMainDirtyOffice'));
+    case 'not-on-main': return b.branch ? tr(officeKey('worktree.reasonOtherBranch', 'worktree.reasonOtherBranchOffice'), { branch: b.branch }) : tr(officeKey('worktree.reasonNoBranchHere', 'worktree.reasonNoBranchHereOffice'));
     default: return '';
   }
 }
@@ -52,7 +53,7 @@ const PUSH_WATCH_MS = 2 * 60 * 60_000 + 60_000;
 export async function pushAfterMerge(w: WorktreeView): Promise<void> {
   const tr = t.value;
   let r: Awaited<ReturnType<typeof api.worktree>>;
-  try { r = await api.worktree('push', w.repo, w.path); } catch (e) { notifyGitFailed(e); return; }
+  try { r = await api.worktree('push', w.repo, w.path); } catch (e) { notifyGitFailed(e, { untrusted: { repo: w.repo, again: () => void pushAfterMerge(w) } }); return; }
   if (!r?.started) { showToast(tr('worktree.pushedToast')); return; }
   showToast(tr('git.pushing.started'));
   const since = r.since ?? 0;
@@ -79,11 +80,11 @@ const defaultMerge: MergeFn = (w) => api.worktree('merge', w.repo, w.path);
 
 export function confirmMerge(w: WorktreeView, onDone?: () => void, merge: MergeFn = defaultMerge): void {
   const tr = t.value;
-  const branch = w.branch ?? '';
+  const branch = copyName(w);
   askConfirm({
-    title: tr('worktree.mergeTitle', { branch }),
-    body: tr(w.mainDirty ? 'worktree.mergeBodyDirty' : 'worktree.mergeBody', { branch }),
-    action: tr('worktree.mergeHere'),
+    title: tr(officeKey('worktree.mergeTitle', 'worktree.mergeTitleOffice'), { branch }),
+    body: tr(w.mainDirty ? officeKey('worktree.mergeBodyDirty', 'worktree.mergeBodyDirtyOffice') : officeKey('worktree.mergeBody', 'worktree.mergeBodyOffice'), { branch }),
+    action: tr(officeKey('worktree.mergeHere', 'worktree.mergeHereOffice')),
     onYes: async () => {
       try {
         const r = await merge(w);
@@ -102,9 +103,9 @@ export function confirmMerge(w: WorktreeView, onDone?: () => void, merge: MergeF
           if (!(await draftSaved(own.id))) return;
           await api.closeSession(own.id).then(() => { showToast(tr('worktree.closedToast')); worktreeEpoch.value++; onDone?.(); }, () => showToast(tr('files.failed', { detail: '' })));
         } });
-        showToastActions(tr('worktree.mergedToast'), next);
+        showToastActions(tr(officeKey('worktree.mergedToast', 'worktree.mergedToastOffice')), next);
       } catch (e) {
-        notifyGitFailed(e);
+        notifyGitFailed(e, { untrusted: { repo: w.repo, again: () => confirmMerge(w, onDone, merge) } });
         onDone?.();
       }
     },
@@ -154,13 +155,13 @@ export function MergeAction({ w, primary = false, onChange, reason = true, menu 
   );
   if (w.mergeBlock === undefined) {
     return menu
-      ? menuButton(tr('card.askMerge'), () => mergeWorktree(w, onChange), true)
-      : <Button variant={variant} onClick={() => mergeWorktree(w, onChange)}>{tr('card.askMerge')}</Button>;
+      ? menuButton(tr(officeKey('card.askMerge', 'card.askMergeOffice')), () => mergeWorktree(w, onChange), true)
+      : <Button variant={variant} onClick={() => mergeWorktree(w, onChange)}>{tr(officeKey('card.askMerge', 'card.askMergeOffice'))}</Button>;
   }
   if (w.canMergeHere) {
     return menu
-      ? menuButton(tr('worktree.mergeHere'), () => confirmMerge(w, onChange, merge))
-      : <Button variant={variant} onClick={() => confirmMerge(w, onChange, merge)}>{tr('worktree.mergeHere')}</Button>;
+      ? menuButton(tr(officeKey('worktree.mergeHere', 'worktree.mergeHereOffice')), () => confirmMerge(w, onChange, merge))
+      : <Button variant={variant} onClick={() => confirmMerge(w, onChange, merge)}>{tr(officeKey('worktree.mergeHere', 'worktree.mergeHereOffice'))}</Button>;
   }
   const b = w.mergeBlock;
   if (!b) return null;
@@ -193,15 +194,15 @@ export function MergeAction({ w, primary = false, onChange, reason = true, menu 
     ? <>{why && <p class="meta merge-why">{why}</p>}{children}</>
     : <span class="merge-action">{why && <span class="meta merge-why">{why}</span>}{children}</span>);
   switch (b.reason) {
-    case 'protected': return button('pr', tr('worktree.askPr'));
-    case 'uncommitted': return button('commit', name ? tr('worktree.askCommitOf', { name }) : tr('worktree.askCommitNew'), !!name);
-    case 'conflicts': return line(button('update', name ? tr('worktree.askUpdateOf', { name }) : tr('worktree.askUpdateNew'), !!name));
-    case 'main-dirty': return line(b.who ? button('commit-main', tr('worktree.askCommitOf', { name: b.who.name }), true) : null);
+    case 'protected': return button('pr', tr(officeKey('worktree.askPr', 'worktree.askPrOffice')));
+    case 'uncommitted': return button('commit', name ? tr(officeKey('worktree.askCommitOf', 'worktree.askCommitOfOffice'), { name }) : tr(officeKey('worktree.askCommitNew', 'worktree.askCommitNewOffice')), !!name);
+    case 'conflicts': return line(button('update', name ? tr(officeKey('worktree.askUpdateOf', 'worktree.askUpdateOfOffice'), { name }) : tr(officeKey('worktree.askUpdateNew', 'worktree.askUpdateNewOffice')), !!name));
+    case 'main-dirty': return line(b.who ? button('commit-main', tr(officeKey('worktree.askCommitOf', 'worktree.askCommitOfOffice'), { name: b.who.name }), true) : null);
     case 'not-on-main': {
       const pid = projects.value.find((p) => p.path === w.repo)?.id;
       return line(pid ? (menu
-        ? menuButton(tr('worktree.toGit'), () => go('project', pid, 'git'))
-        : <Button variant="link" onClick={() => go('project', pid, 'git')}>{tr('worktree.toGit')}</Button>) : null);
+        ? menuButton(tr(officeKey('worktree.toGit', 'worktree.toGitOffice')), () => go('project', pid, 'git'))
+        : <Button variant="link" onClick={() => go('project', pid, 'git')}>{tr(officeKey('worktree.toGit', 'worktree.toGitOffice'))}</Button>) : null);
     }
     default: return line(null);
   }

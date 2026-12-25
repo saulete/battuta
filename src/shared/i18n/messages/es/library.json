@@ -188,7 +188,7 @@
     "inSessions": "En las sesiones",
     "folder": "Carpeta",
     "turnOff": "Apagar",
-    "recipeNeedsModule": "Es una receta: su formulario se cambia con Recetas encendido (Ajustes › Módulos).",
+    "recipeNeedsModule": "Es una receta: su formulario se cambia con Recetas encendido (Ajustes › Avanzado › Módulos y aplicaciones).",
     "turnOn": "Encender",
     "offHint": "Apagada: se queda aquí, pero no llega a las sesiones.",
     "remove": "Quitar",
@@ -236,7 +236,7 @@
       "saved": "Guardada en tus skills",
       "discarded": "Descartada",
       "gone": "Ya no espera",
-      "moduleOff": "No se puede guardar: Skills está apagado (Ajustes › Módulos).",
+      "moduleOff": "No se puede guardar: Skills está apagado (Ajustes › Avanzado › Módulos y aplicaciones).",
       "instructions": "Instrucciones",
       "open": "Ver en Skills",
       "fromSession": "Sesión",
@@ -254,7 +254,6 @@
     "linkedHint": "Es un enlace: llega a tus sesiones, pero se cambia donde apunta. Battuta no escribe a través de él ni guarda copias."
   },
   "modules": {
-    "title": "Módulos",
     "intro": "Enciende lo que usas y apaga lo que no: desaparece del menú, de las pestañas y del servidor. Apagar no borra nada.",
     "profileLabel": "Punto de partida",
     "startedFrom": "Partió de «{profile}» y luego cambiaste algún módulo.",
@@ -350,7 +349,7 @@
       "yesHint": "Todo lo de abajo y, además, Terminal, git y una copia aparte del proyecto para cada sesión.",
       "no": "No, trabajo con documentos",
       "noHint": "Proyectos, documentos, tareas, correo y rutinas. Sin Terminal ni git a la vista.",
-      "hint": "Elijas lo que elijas, se cambia después en Ajustes › Módulos sin perder nada.",
+      "hint": "Elijas lo que elijas, se cambia después en Ajustes › Avanzado › Módulos y aplicaciones sin perder nada.",
       "failed": "No se pudo guardar. Prueba otra vez."
     },
     "gitOffer": {
@@ -358,12 +357,12 @@
       "on": "Encender",
       "no": "No, gracias",
       "done": "Herramientas de desarrollo encendidas.",
-      "failed": "No se pudo encender: {names}. Se enciende en Ajustes › Módulos.",
+      "failed": "No se pudo encender: {names}. Se enciende en Ajustes › Avanzado › Módulos y aplicaciones.",
       "go": "Ir a Módulos"
     },
     "off": {
       "title": "{name} está apagado",
-      "body": "Se enciende en Ajustes › Módulos. No se ha borrado nada.",
+      "body": "Se enciende en Ajustes › Avanzado › Módulos y aplicaciones. No se ha borrado nada.",
       "go": "Ir a Módulos"
     },
     "name": {

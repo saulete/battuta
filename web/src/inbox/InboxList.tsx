@@ -1,4 +1,5 @@
 import type { ComponentChildren, VNode } from 'preact';
+import { officeKey } from '../modules.ts';
 import type { Delegated } from '../attention.ts';
 import { DesignIcon } from '../design/Icon.tsx';
 import { Button, FilterChip, GroupHeading, ListColumn, ListRow, TypeLabel } from '../design/primitives.tsx';
@@ -71,7 +72,7 @@ export function InboxList(p: InboxListProps): VNode {
     }
     if (item.target.kind === 'detail') {
       const kind = item.target.detail.kind;
-      if (kind === 'parked-worktrees') return { text: tr('inbox.type.worktree'), tone: 'muted' };
+      if (kind === 'parked-worktrees') return { text: tr(officeKey('inbox.type.worktree', 'inbox.type.worktreeOffice')), tone: 'muted' };
       if (kind === 'release') return { text: tr('inbox.type.release'), tone: 'muted' };
       if (kind === 'notify-offer') return { text: tr('inbox.type.notice'), tone: 'muted' };
     }

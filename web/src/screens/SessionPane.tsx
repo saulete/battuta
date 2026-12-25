@@ -193,7 +193,7 @@ export function SessionPane({
   const stoppedHeld = s.status === 'open' && !isBusy(s) && s.queue.some((q) => q.held && q.heldBy === 'stop');
   const metaText = [
     routine ? tr('session.runOf', { name: routine.name }) : '',
-    shownPlace(s) ? tr('session.where', { place: shownPlace(s) }) : '',
+    shownPlace(s) ? tr(officeKey('session.where', 'session.whereOffice'), { place: shownPlace(s) }) : '',
     modelOf(s),
     tr(`modes.${s.permissionMode}` as Key).toLowerCase(),
   ]
@@ -310,7 +310,7 @@ export function SessionPane({
               onClose={() => setMenu(null)}
               align="right"
               role={panel ? 'dialog' : 'menu'}
-              label={tr(panel === 'git' ? 'tabs.gitTitle' : panel === 'reply-to' ? 'life.replyToTitle' : panel ? 'life.coordinateTitle' : 'life.menu')}
+              label={tr(panel === 'git' ? officeKey('tabs.gitTitle', 'tabs.gitTitleOffice') : panel === 'reply-to' ? 'life.replyToTitle' : panel ? 'life.coordinateTitle' : 'life.menu')}
               class={`bt-session-menu${panel ? ' pick-menu' : ''}`}
               trigger={
                 <Button
@@ -462,7 +462,7 @@ export function SessionPane({
                 {answered === s.id ? (
                   <NextBar s={s} onOpenSession={onOpenSession} onBackToTurn={onBackToTurn} keys={nextKeys} />
                 ) : null}
-                <FinishedCard s={s} onOpenGit={() => onSelectWork('git')} />
+                <FinishedCard s={s} onSeeChanges={onSelectWork} />
                 {/* The waiting messages, open, at the end of the chat: only the chat scrolls. */}
                 <QueueList key={`queue-${s.id}`} s={s} />
               </>

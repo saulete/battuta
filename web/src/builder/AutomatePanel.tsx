@@ -404,6 +404,7 @@ export function AutomatePanel({ s, view, loading }: { s: SessionSummary; view: A
               <Button variant="ghost" size="sm" disabled={busy === 'draft'} onClick={() => void discard()}>{tr('builder.automate.discard')}</Button>
             </div>
             <TryNote block={tryOff} />
+            <span class="meta tiny">{tr(d.kind === 'script' ? 'routines.facts.lineScript' : 'routines.facts.lineAi')}</span>
           </div>
         </>
       ) : (

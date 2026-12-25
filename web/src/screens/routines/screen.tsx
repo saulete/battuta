@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
 import { t, appState, go, routeId, routeQuery, routeRest } from '../../store.ts';
 import { sessions, projects, projectName, projectPathOf } from '../../sessions.ts';
 import { cloudError, shownCloud } from '../../usage.ts';
 import { routinesView, loadRoutines, entries, routineFilter, byFilter, entryProject, focusedRun, type Entry, type RoutineFilter } from '../../routines.ts';
 import { RoutineRow, dayGroups } from './row.tsx';
-import { AutomateEmpty, AutomatePage, useAutomateHead } from '../automate-head.tsx';
+import { AutomatePage, useAutomateHead } from '../automate-head.tsx';
+import { AutomateHome, PhoneAsk, TabLead } from '../automate-home/index.ts';
 import { RoutinesCalendar } from '../RoutinesCalendar.tsx';
-import { ActionMenu, Button, ColumnSearch, FilterChip, FilterPopover, GroupHeading, MasterDetail, type ActionMenuItem } from '../../design/primitives.tsx';
+import { ActionMenu, Button, ColumnSearch, FilterChip, FilterPopover, GroupHeading, MasterDetail, useMedia, type ActionMenuItem } from '../../design/primitives.tsx';
+import { NARROW_QUERY } from '../../design/layout.ts';
 import { CloudState, refreshCloud, useCloudRefresh } from '../routines-cloud.tsx';
 import { isOn } from '../../modules.ts';
 import { Detail } from './detail.tsx';
-import { Templates } from './templates.tsx';
+import { templateAtAddress, TemplateDetail, Templates, useTemplateFocus } from './templates.tsx';
 import { HowTo } from './parts.tsx';
 import { NewPiece } from '../automate-new.tsx';
 
@@ -119,11 +120,13 @@ function RoutinesList() {
   const picked = all.find((e) => e.key === selKey) ?? null;
   const outside = picked && project !== null && !scoped.includes(picked) ? picked : null;
   // The last row opened: back on the list with no row in the address («Volver» on a phone), it stays
-  // the chosen one, so the row marked and the row that takes the focus are the same.
+  // the chosen one, so the row marked and the row that takes the focus are the same. Wider, no row in
+  // the address is Automatizar's home, and no row is marked.
+  const narrow = useMedia(NARROW_QUERY);
   const lastOpened = useRef<string | null>(null);
   if (picked && shown.includes(picked)) lastOpened.current = picked.key;
-  const kept = !selKey ? shown.find((e) => e.key === lastOpened.current) ?? null : null;
-  // Entering Rutinas marks no row: the detail says what to do until one is chosen (or the address names one).
+  const kept = narrow && !selKey ? shown.find((e) => e.key === lastOpened.current) ?? null : null;
+  // Entering Rutinas marks no row: the detail is the home until one is chosen (or the address names one).
   const selected = outside ? null : picked && shown.includes(picked) ? picked : kept;
   // A row keeps the project in the address, resolved or not, so both survive a reload.
   const open = (e: Entry) => { focusedRun.value = null; go('routines', e.key, undefined, { project: wanted }); };
@@ -226,29 +229,21 @@ function RoutinesList() {
       {!claudeOff && !cloudShown && <p class="meta rt-cloud-foot">{tr('cloud.footer')} · {/* It stays here while it updates, so the focus does not jump; with cloud routines it moves to the top. */}<Button variant="link" type="button" ariaBusy={busy} onClick={() => { if (!busy) void refreshCloud(); }}>{tr(busy ? 'cloud.refreshing' : 'cloud.update')}</Button></p>}
     </div>
   );
-  // No list to choose from (none at all, none of the project, the calendar): one page, its tools on top.
-  const page = (body: ComponentChildren) => (
-    <AutomatePage head={head} class="rt-screen">
-      {body}
-      {foot}
-    </AutomatePage>
-  );
-  if (all.length === 0 && !inCalendar) return page(<><div class="rt-empty"><h2 class="rt-empty-title">{tr('routines.emptyTitle')}</h2><p class="meta">{tr('routines.whatIs')}</p><HowTo /></div><Templates /></>);
-  if (scoped.length === 0 && !inCalendar) {
-    return page(
-      <>
-        <div class="rt-empty">
-          <h2 class="rt-empty-title">{tr('routines.noneInProject', { name: projectName(project!) })}</h2>
-          {shownCloud.value.routines.length > 0 && <p class="meta">{tr('routines.cloudNoProject')}</p>}
-          <Button size="sm" onClick={() => pickProject('')}>{tr('routines.projectAll')}</Button>
-        </div>
-        <Templates />
-      </>,
+  // «Usar» on an included one: its form takes the detail's place, also with no routine yet.
+  const template = templateAtAddress();
+  useTemplateFocus(template);
+  // The calendar is a page of its own, its tools on top.
+  if (inCalendar) {
+    return (
+      <AutomatePage head={head} class="rt-screen">
+        <RoutinesCalendar filter={filter} onList={toList} focusList={refocus.current === 'calendar'} />
+        {foot}
+      </AutomatePage>
     );
   }
-  if (inCalendar) return page(<RoutinesCalendar filter={filter} onList={toList} focusList={refocus.current === 'calendar'} />);
   // A phone shows one pane: the detail when the address names a row, else the list.
-  const pane = selKey && (outside || (picked && shown.includes(picked))) ? 'detail' : 'list';
+  const pane = template || (selKey && (outside || (picked && shown.includes(picked)))) ? 'detail' : 'list';
+  const rowOrHome = selected ? <Detail e={selected} /> : <AutomateHome tab="routines" />;
   return (
     <MasterDetail
       class="rt-screen"
@@ -259,9 +254,20 @@ function RoutinesList() {
       backLabel={tr('automate.backTo', { name: tr('routines.title') })}
       list={(
         <>
+          {!q.trim() && <PhoneAsk examples="rt-templates-title" />}
+          {!q.trim() && <TabLead tab="routines" />}
           <div class="rt-list">
+            {/* None yet, or none of the project chosen: said; the included ones follow and how one is made is below. */}
+            {scoped.length === 0 && (
+              <div class="rt-empty rt-filter-empty">
+                <h2 class="rt-empty-title">{tr(all.length === 0 ? 'routines.emptyTitle' : 'routines.noneInProject', { name: project ? projectName(project) : '' })}</h2>
+                {all.length === 0 && <p class="meta">{tr('routines.whatIs')}</p>}
+                {all.length > 0 && shownCloud.value.routines.length > 0 && <p class="meta">{tr('routines.cloudNoProject')}</p>}
+                {all.length > 0 && <Button size="sm" onClick={() => pickProject('')}>{tr('routines.projectAll')}</Button>}
+              </div>
+            )}
             {/* A filter with nothing in it: what it is and how one is made. */}
-            {filter !== 'all' && shown.length === 0 && (
+            {scoped.length > 0 && filter !== 'all' && shown.length === 0 && (
               <div class="rt-empty rt-filter-empty" role="status">
                 <p class="meta">{tr(`routines.emptyFilter.${filter}`)}</p>
                 {filter === 'local' && <Button size="sm" onClick={newRoutine}>{tr('routines.new.title')}</Button>}
@@ -281,7 +287,7 @@ function RoutinesList() {
             ))}
             <Templates />
           </div>
-          <HowTo folded />
+          <HowTo />
           {foot}
         </>
       )}
@@ -291,8 +297,8 @@ function RoutinesList() {
           <span class="meta">{tr(outside.cls === 'cloud' ? 'routines.cloudNoProject' : 'routines.notInProject', { name: projectName(project!) })}</span>
           <div class="actions"><Button size="sm" onClick={() => pickProject('')}>{tr('routines.projectAll')}</Button></div>
         </div>
-      ) : selected ? <Detail e={selected} /> : <AutomateEmpty tab="routines" />}
-      bareDetail={!outside}
+      ) : template ? <TemplateDetail x={template} /> : rowOrHome}
+      bareDetail={!outside && !template}
     />
   );
 }

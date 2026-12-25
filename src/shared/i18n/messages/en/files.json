@@ -241,7 +241,7 @@
     "replaceUnsaved": "Your unsaved changes are lost.",
     "replaceTrash": "The current version is kept in Battuta’s trash: “Undo”, right after, brings it back.",
     "replaced": "Replaced: {path}",
-    "replaceUndoChanged": "It has changed since, so it is not undone. The previous version is in Settings › Trash: “Restore as a copy” puts it next to it.",
+    "replaceUndoChanged": "It has changed since, so it is not undone. The previous version is in Settings › Data › Trash: “Restore as a copy” puts it next to it.",
     "replaceConflict": "{name} changed it after you opened it: not replaced.",
     "replaceAnyway": "Replace anyway",
     "downloadTheirs": "Download its version",

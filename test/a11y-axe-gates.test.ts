@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import { findChrome } from './chrome.ts';
 import { openBrowser, type Page } from './browser.ts';
 import { until } from './until.ts';
 import { RULES, skip } from './a11y-axe-support.ts';
-import { CLAUDE_MIN } from '../src/system/claude-cli.ts';
+import { signedOutClaude } from './support/signed-out-claude.ts';
 import type { Secrets } from '../src/system/secrets.ts';
 
 /**
@@ -31,14 +31,6 @@ interface GateApp {
   close: () => Promise<void>;
 }
 
-/**
- * Claude Code installed and signed out, so the start-up is blocked and «Prepara Battuta» shows. Labels,
- * not `if (...)` blocks, in the `.cmd`: a parenthesis inside `echo` would close the block.
- */
-const SIGNED_OUT = JSON.stringify({ loggedIn: false, authMethod: 'none', apiProvider: 'firstParty' });
-const signedOutCli = process.platform === 'win32'
-  ? `@echo off\r\nif "%1"=="--version" goto version\r\nif "%1"=="auth" goto auth\r\nexit /b 1\r\n:version\r\necho ${CLAUDE_MIN} (Claude Code)\r\nexit /b 0\r\n:auth\r\necho ${SIGNED_OUT}\r\nexit /b 1\r\n`
-  : `#!/bin/sh\nif [ "$1" = "--version" ]; then printf '%s\\n' "${CLAUDE_MIN} (Claude Code)"; exit 0; fi\nif [ "$1" = "auth" ]; then printf '%s\\n' '${SIGNED_OUT}'; exit 1; fi\nexit 1\n`;
 /** Keys in memory: never the keychain of the machine that runs the test. */
 const memorySecrets = (): Secrets => {
   const values = new Map<string, string>();
@@ -51,8 +43,7 @@ async function start(over: Record<string, unknown> = {}, o: { signedOut?: boolea
   await mkdir(home, { recursive: true });
   await writeFile(join(home, 'settings.json'), JSON.stringify({ version: 1, language: 'es', modules: { start: 'development' }, firstTime: 'done', prepare: 'done', ...over }));
   await writeFile(join(home, 'demo-project.json'), JSON.stringify({ offer: 'answered' }));
-  const claude = join(t.dir, process.platform === 'win32' ? 'claude.cmd' : 'claude');
-  if (o.signedOut) { await writeFile(claude, signedOutCli); await chmod(claude, 0o755); }
+  const claude = o.signedOut ? await signedOutClaude(t.dir) : '';
   const app = await createApp({
     env: { BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(t.dir, 'claude'), PATH: process.env.PATH, LANG: 'es_ES.UTF-8', ...(o.signedOut ? { HOME: join(t.dir, 'user'), BATTUTA_CLAUDE_PATH: claude } : {}) },
     port: 0,

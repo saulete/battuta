@@ -56,7 +56,7 @@ async function show(r: RoutineView, on = ['routines', 'recipes', 'library', 'wor
   const row = box.querySelector<HTMLElement>('.ds-md-list .ds-row');
   assert.ok(row, 'its row in the list');
   assert.equal(box.querySelector('.ds-md-list .ds-row.is-selected'), null, 'no row marked on entering');
-  assert.equal(text(box.querySelector('.ds-empty-pane h2')), tr()('automate.empty.routines'), 'the common empty pane');
+  assert.equal(text(box.querySelector('.ah-home h2')), tr()('automate.home.ask'), 'Automatizar\'s home');
   await act(async () => { row.click(); });
   await act(() => settle(20));
   // The detail opens on its runs: the controls of a run are in Ajustes, its own tab.

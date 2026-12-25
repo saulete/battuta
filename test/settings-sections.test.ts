@@ -5,45 +5,35 @@ import { MODULES, type ProfileId } from '../src/shared/modules.ts';
 import { dictionaries, type Key } from '../src/shared/i18n/t.ts';
 
 /**
- * Ajustes' registry: one list of sections for the desk's menu and the phone's picker, with each
- * section's text, its group and what hides it. The list follows the menu's groups and each group's
- * tabs; the addresses still name sections, never groups.
+ * Ajustes' registry: one list of sections for the desk's menu, the phone's picker and «Avanzado», with
+ * each section's text, its page and what hides it. The addresses name sections, never pages.
  */
 
 fakeServer(EMPTY_STATE_ROUTES);
 const { appState } = await import('../web/src/store.ts');
-const {
-  SECTION_GROUPS, SECTIONS, ENTRY_SECTION, groupEntry, groupLabel, groupSections, isShown, sectionFor, sectionGroup, visibleGroups,
-} = await import('../web/src/screens/settings-sections.ts');
-type SectionGroup = (typeof SECTION_GROUPS)[number];
+const { PAGES, SECTIONS, ENTRY_SECTION, THEMES, isShown, pageEntry, pageSections, sectionFor, themeLabel, themeSections, visiblePages } = await import('../web/src/screens/settings-sections.ts');
 
-/** The sections' ids, in the menu's groups and then each group's tabs' order. */
-const ORDER: string[] = [
-  'models', 'levels', 'providers', 'coordination',
-  'appearance', 'notifications', 'shortcuts', 'modules', 'network',
-  'permissions', 'trust',
-  'folders', 'connectedFolders',
-  'trash', 'history', 'backup', 'tracing', 'cleanup',
-  'mail', 'connectors', 'server', 'about', 'firstSteps', 'demo',
-];
-/** The group decided for each section: moving one to another group has to be a decision, not a slip. */
-const GROUP_OF: Record<string, string> = {
-  models: 'ai', levels: 'ai', providers: 'ai', coordination: 'ai',
-  appearance: 'general', notifications: 'general', shortcuts: 'general', modules: 'general', network: 'general',
-  permissions: 'security', trust: 'security',
-  folders: 'folders', connectedFolders: 'folders',
-  trash: 'data', history: 'data', backup: 'data', tracing: 'data', cleanup: 'data',
-  mail: 'mail', connectors: 'connectors', server: 'server', about: 'about', firstSteps: 'about', demo: 'about',
+/** The page decided for each section: moving one to another has to be a decision, not a slip. */
+const ON_PAGE: Record<string, string[]> = {
+  assistant: ['providers', 'models', 'providerKeys'],
+  mail: ['mail'], connectors: ['connectors'],
+  general: ['appearance', 'notifications', 'devTools'],
+  permissions: ['permissions', 'trust'],
+  data: ['backup', 'trash'],
+  server: ['server'],
+  about: ['about', 'firstSteps', 'demo'],
 };
-/** Each group's tabs, in their order, with every module on and a server. */
-const TABS_OF: Record<string, string[]> = {
-  ai: ['models', 'levels', 'providers', 'coordination'],
-  general: ['appearance', 'notifications', 'shortcuts', 'modules', 'network'],
-  security: ['permissions', 'trust'],
-  folders: ['folders'],
-  data: ['trash', 'history', 'backup', 'tracing', 'cleanup'],
-  mail: ['mail'], connectors: ['connectors'], server: ['server'], about: ['about', 'firstSteps', 'demo'],
+const IN_ADVANCED: Record<string, string[]> = {
+  general: ['modules', 'appearanceMore', 'shortcuts'],
+  assistant: ['levels', 'modelsMore', 'providersMore', 'coordination'],
+  mail: ['mailRules', 'mailTags', 'mailFilters', 'mailLimits'],
+  connectors: ['network'],
+  permissions: ['permissionsMore'],
+  data: ['backupMore', 'history', 'folders', 'connectedFolders', 'cleanup', 'tracing'],
 };
+/** The addresses of before the short menu: every one keeps its section. */
+const OLD = ['models', 'levels', 'providers', 'coordination', 'appearance', 'notifications', 'shortcuts', 'modules', 'network', 'permissions', 'trust', 'folders', 'connectedFolders', 'trash', 'history', 'backup', 'tracing', 'cleanup', 'mail', 'connectors', 'server', 'about', 'firstSteps', 'demo'];
+
 const ids: string[] = SECTIONS.map((s) => s.id);
 /** A profile's own modules on, as Módulos would save them. */
 const onOf = (profile: ProfileId): string[] => MODULES.filter((m) => !m.hidden && (m.category === 'core' || m.profiles[profile])).map((m) => m.id);
@@ -55,122 +45,58 @@ const withState = (opts: { profile?: ProfileId; on?: string[]; server?: boolean 
     capabilities: { openLocal: true, server: opts.server ?? false },
   });
 };
-const visible = (): string[] => SECTIONS.filter(isShown).map((s) => s.id);
-const groups = (): SectionGroup[] => visibleGroups().map((g) => g.id);
-const groupIds = (group: SectionGroup): string[] => groupSections(group).map((s) => s.id);
+const all = (): string[] => [...onOf('development'), 'connectedFolders'];
+const pages = (): string[] => visiblePages().map((p) => p.id);
 const inLanguage = (key: Key, lang: 'es' | 'en'): unknown => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dictionaries[lang]);
 
-test('each section keeps its id and its group, in the menu\'s groups and each group\'s tabs', () => {
-  assert.deepEqual(ids, ORDER, 'the menu follows the groups and their tabs');
+test('each section has its place and its texts in both languages', () => {
+  withState({ server: true, on: all() });
   assert.equal(new Set(ids).size, ids.length, 'no id is written twice');
-  assert.deepEqual(Object.keys(GROUP_OF).sort(), [...ids].sort(), 'every section has a decided group');
-  for (const section of SECTIONS) {
-    assert.ok(SECTION_GROUPS.includes(section.group), `${section.id} is in a group that exists`);
-    assert.equal(section.group, GROUP_OF[section.id], `${section.id} is in its decided group`);
-    assert.equal(sectionGroup(section.id), section.group);
-    for (const lang of ['es', 'en'] as const) assert.equal(typeof inLanguage(section.label, lang), 'string', `${section.id}'s text in ${lang}`);
+  for (const [page, list] of Object.entries(ON_PAGE)) assert.deepEqual(pageSections(page as never).map((s) => s.id), list, page);
+  for (const theme of THEMES) assert.deepEqual(themeSections(theme).map((s) => s.id), IN_ADVANCED[theme], `Avanzado › ${theme}`);
+  assert.deepEqual([...Object.values(ON_PAGE), ...Object.values(IN_ADVANCED), ['advanced']].flat().sort(), [...ids].sort(), 'every section has a decided place');
+  for (const s of SECTIONS) {
+    for (const lang of ['es', 'en'] as const) for (const key of [s.label, ...(s.hint ? [s.hint] : [])]) assert.equal(typeof inLanguage(key, lang), 'string', `${s.id}'s text in ${lang}`);
+    assert.equal(!!s.theme, s.page === 'advanced' && s.id !== 'advanced', `${s.id}: only what is inside «Avanzado» has a theme`);
+    assert.equal(!!s.hint, !!s.theme, `${s.id}: and says what it holds`);
   }
-  for (const group of SECTION_GROUPS) {
-    assert.ok(SECTIONS.some((s) => s.group === group), `${group} has a section`);
-    for (const lang of ['es', 'en'] as const) assert.equal(typeof inLanguage(groupLabel(group), lang), 'string', `${group}'s name in ${lang}`);
-  }
-  // A group named after its (first) section reuses that section's text: no second copy to drift.
-  for (const group of ['mail', 'connectors', 'server', 'about'] as const) assert.equal(groupLabel(group), SECTIONS.find((s) => s.id === group)!.label);
-  // Proyecto de ejemplo is in Acerca de, after it; no other section moved.
-  assert.equal(sectionGroup('demo'), 'about');
+  for (const theme of THEMES) assert.equal(themeLabel(theme), PAGES.find((p) => p.id === theme)!.label, 'a theme is named as its page');
 });
 
-test('Ajustes opens on Asistentes y proveedores for everyone, in both profiles and without a known section', () => {
-  assert.equal(ENTRY_SECTION, 'providers', 'the entry section');
-  assert.equal(sectionGroup(ENTRY_SECTION), 'ai', 'in the IA group, whose tabs keep their order');
+test('Ajustes opens on the assistant for everyone, in both profiles and without a known section', () => {
   for (const profile of ['development', 'office'] as const) {
     withState({ profile });
-    assert.equal(sectionFor(''), 'providers', `${profile}: Ajustes with no section`);
-    assert.equal(sectionFor('nope'), 'providers', `${profile}: an unknown address`);
-    assert.equal(groupEntry('ai'), 'providers', `${profile}: the IA group opens where Ajustes does`);
-    assert.deepEqual(groupIds('ai').slice(0, 3), ['models', 'levels', 'providers'], `${profile}: the tabs keep their order`);
+    assert.equal(sectionFor(''), ENTRY_SECTION, `${profile}: Ajustes with no section`);
+    assert.equal(sectionFor('nope'), ENTRY_SECTION, `${profile}: an unknown address`);
+    assert.equal(pageEntry('assistant'), ENTRY_SECTION);
   }
 });
 
-test('the menu lists one entry per group with something to show, in its order', () => {
+test('the menu lists the pages with something to show, in order', () => {
   withState({ server: true });
-  assert.deepEqual(groups(), SECTION_GROUPS, 'every group has a section');
-  for (const group of SECTION_GROUPS) {
-    assert.deepEqual(groupIds(group), TABS_OF[group], `${group}'s tabs`);
-    assert.equal(groupEntry(group), group === 'ai' ? ENTRY_SECTION : TABS_OF[group]![0], `${group} opens on its first tab, IA on the entry section`);
-  }
-
-  // Carpetas conectadas is off in both profiles; turned on, its tab sits between the other two.
-  withState({ server: true, on: [...onOf('development'), 'connectedFolders'] });
-  assert.deepEqual(groupIds('folders'), ['folders', 'connectedFolders']);
-
-  // Without development tools: Limpieza goes, and Trazas waits until it is on, so Datos keeps three
-  // tabs; Carpetas keeps one, and Acerca de keeps its three.
-  withState({ profile: 'office' });
-  assert.deepEqual(groupIds('data'), ['trash', 'history', 'backup']);
-  assert.deepEqual(groupIds('folders'), ['folders']);
-  assert.deepEqual(groupIds('about'), ['about', 'firstSteps', 'demo']);
-
-  // Conectores off, without a server: those two groups have nothing and are not places; the rest stay.
-  withState({ on: onOf('development').filter((id) => id !== 'connectors') });
-  assert.deepEqual(groups(), SECTION_GROUPS.filter((g) => g !== 'connectors' && g !== 'server'));
-  assert.equal(groupEntry('connectors'), ENTRY_SECTION);
-
-  // A group with one visible section still is a place (Correo), and paints no bar.
-  assert.deepEqual(groups().includes('mail'), true);
+  assert.deepEqual(pages(), ['assistant', 'mail', 'connectors', 'general', 'permissions', 'data', 'server', 'advanced', 'about']);
+  withState({ on: onOf('development').filter((id) => id !== 'connectors' && id !== 'mail') });
+  assert.deepEqual(pages(), ['assistant', 'general', 'permissions', 'data', 'advanced', 'about'], 'a module that is off takes its page');
 });
 
-test('a group is no address: only a section is a destination, and old links still land where they went', () => {
-  withState({ server: true });
-  // A group whose id is not a section's opens the entry section, never itself.
-  for (const group of SECTION_GROUPS) {
-    if (ids.includes(group)) continue;
-    assert.notEqual(sectionFor(group), group, `${group} is not a route`);
-    assert.ok(ids.includes(sectionFor(group)), `${group} opens a section`);
-  }
-  assert.equal(sectionFor('security'), ENTRY_SECTION);
-  assert.equal(sectionFor('data'), ENTRY_SECTION);
-  // «general» is the old address of Apariencia, and it still lands there, not on a group page.
-  assert.equal(sectionFor('general'), 'appearance', 'the old link to Apariencia');
-  // Every section on offer opens from its own address, on its own tab of its group.
-  for (const entry of SECTIONS.filter(isShown)) {
-    assert.equal(sectionFor(entry.id), entry.id, `#/settings/${entry.id}`);
-    assert.ok(groupIds(sectionGroup(entry.id)).includes(entry.id), `${entry.id} is one of its group's tabs`);
-  }
-  assert.equal(sectionFor('nope'), ENTRY_SECTION, 'an unknown address opens Asistentes y proveedores');
+test('every address of before still opens its section, and «general» lands on Apariencia', () => {
+  withState({ server: true, on: all() });
+  for (const id of OLD) assert.equal(sectionFor(id), id, `#/settings/${id}`);
+  for (const s of SECTIONS.filter(isShown)) assert.equal(sectionFor(s.id), s.id, `#/settings/${s.id}`);
+  assert.equal(sectionFor('general'), 'appearance');
+  assert.equal(sectionFor('data'), ENTRY_SECTION, 'a page is no address');
 });
 
-test('a section hidden by its module opens the first visible tab of its group; a hidden group opens the entry section', () => {
-  // Con herramientas de desarrollo, no servidor: Carpetas conectadas off, Servidor not there.
+test('a section that is off opens «Avanzado» when its place is there, and the entry when it had a page', () => {
   withState({ server: false });
-  assert.deepEqual(visible(), ORDER.filter((id) => id !== 'server' && id !== 'connectedFolders'), 'the dev profile, without a server');
-  assert.equal(sectionFor('connectedFolders'), 'folders', 'its group is still there: Carpetas');
-  assert.equal(sectionFor('server'), ENTRY_SECTION, 'Servidor has nothing visible');
-
-  // Sin herramientas de desarrollo: Worktrees off, so Limpieza goes; Historial stays in both profiles.
+  assert.equal(sectionFor('connectedFolders'), 'advanced');
+  assert.equal(sectionFor('server'), ENTRY_SECTION);
   withState({ profile: 'office' });
-  const office = visible();
-  assert.ok(!office.includes('cleanup'), 'Limpieza needs Worktrees');
-  assert.ok(office.includes('history'), 'Historial is in both profiles');
-  assert.ok(office.includes('trash') && office.includes('backup'), 'Datos keeps its other sections');
-  assert.equal(sectionFor('cleanup'), 'trash', 'Limpieza lands on the first tab of Datos');
-
-  // On a server, Servidor is offered like any other.
-  withState({ server: true });
-  assert.ok(visible().includes('server'));
-  assert.equal(sectionFor('server'), 'server');
-
-  // Módulos off: Correo and Conectores hide their whole group; Historial goes and leaves Datos with its other tabs.
+  assert.equal(sectionFor('cleanup'), 'advanced', 'Limpieza needs Worktrees');
+  assert.equal(sectionFor('history'), 'history', 'Historial is in both profiles');
   withState({ on: onOf('development').filter((id) => !['mail', 'connectors', 'history'].includes(id)) });
-  const withoutModules = visible();
-  for (const id of ['mail', 'connectors', 'history']) assert.ok(!withoutModules.includes(id), `${id} off is not offered`);
-  assert.equal(sectionFor('mail'), ENTRY_SECTION, 'a hidden group opens the entry section');
-  assert.equal(sectionFor('connectors'), ENTRY_SECTION, 'a hidden group opens the entry section');
-  assert.equal(sectionFor('history'), 'trash', 'its group is still there: Datos');
-  assert.deepEqual(groupIds('data'), ['trash', 'backup', 'tracing', 'cleanup'], 'Datos without Historial');
-
-  // A module that is on is shown through isShown, the one rule the menu and the picker read.
-  withState({ on: onOf('development').filter((id) => id !== 'connectors') });
-  assert.equal(isShown(SECTIONS.find((s) => s.id === 'connectors')!), false);
-  assert.equal(isShown(SECTIONS.find((s) => s.id === 'mail')!), true);
+  assert.equal(sectionFor('mail'), ENTRY_SECTION);
+  assert.equal(sectionFor('connectors'), ENTRY_SECTION);
+  for (const id of ['mailRules', 'mailTags', 'mailFilters', 'mailLimits', 'history']) assert.equal(sectionFor(id), 'advanced', id);
+  assert.deepEqual(themeSections('mail'), [], 'and «Avanzado» has nothing of Correo');
 });

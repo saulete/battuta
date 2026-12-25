@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Signal } from '@preact/signals';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { VNode } from 'preact';
 import { ASSISTANT_NAMES, firstReadyAssistant, type AssistantId } from '../../../../src/shared/assistants.ts';
 import type { ProjectView } from '../../../../src/shared/api.ts';
@@ -46,10 +47,17 @@ export interface LaunchComposerProps {
    * draft made (after any question of the folder's trust). None: the chat. Not with `onCreated`,
    * which decides where the session goes.
    */
-  /** Also `flow`, from «Nuevo flujo»: the session writes a flow with its drawing beside the chat. */
-  automate?: AutomateFor | 'flow' | null;
+  /**
+   * Also `flow`, from «Nuevo flujo»: the session writes a flow with its drawing beside the chat; and
+   * `any`, from Automatizar's box: the assistant chooses the kind.
+   */
+  automate?: AutomateFor | 'flow' | 'any' | null;
   /** The box's own words, where it has them (the Asistente). */
   placeholder?: string;
+  /** What it says while nothing is written, where «Escribe el primer mensaje.» does not fit. */
+  emptyText?: string;
+  /** Where its words and files stay while the person moves (Automatizar), emptied once sent. */
+  kept?: Signal<{ text: string; files: File[] }>;
   /** Puts this text in the box and the caret at its end, each time `seq` changes (a suggestion). */
   preset?: { text: string; seq: number };
   /** One line that unfolds when used (a project's page). */
@@ -76,12 +84,14 @@ function LiveLaunchComposer({
   autoFocus = false,
   automate = null,
   placeholder,
+  emptyText,
+  kept,
   preset,
   compact = false,
 }: LaunchComposerProps): VNode {
   const isFixed = fixedProject ?? !onProjectChange;
   const tr = t.value;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(kept?.peek().text ?? '');
   const d = defaults.value;
   const ready = appState.value?.ready;
   const first: AssistantId = firstReadyAssistant(ready);
@@ -152,7 +162,8 @@ function LiveLaunchComposer({
   const [place, setPlace] = useState<{ busyBy: string | null; existing: { path: string; branch: string | null }[]; git?: boolean } | null>(null);
   const [where, setWhere] = useState('auto');
   const [tail] = useState(() => Math.random().toString(36).slice(2, 6));
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(kept?.peek().files ?? []);
+  useLayoutEffect(() => { if (kept) kept.value = { text, files }; }, [text, files]);
   const saved = useRef(new Map<File, string>());
 
   useEffect(() => {
@@ -323,8 +334,9 @@ function LiveLaunchComposer({
             : target === 'new'
               ? tr('launch.chosenNew')
               : tr('launch.chosenExisting');
+  const emptyWords = emptyText ?? tr('newSession.errorEmpty');
   // What is missing for «Crear»: the button is off and says it, instead of a mute disabled state.
-  const whyOff = !project ? tr('launch.mustChoose') : !text.trim() ? tr('newSession.errorEmpty') : null;
+  const whyOff = !project ? tr('launch.mustChoose') : !text.trim() ? emptyWords : null;
 
   const toggle = (m: Exclude<OpenTopMenu, null>) => setTopMenu(topMenu === m ? null : m);
   const radio = (checked: boolean, label: VNode | string, onPick: () => void, key?: string) => (
@@ -613,7 +625,7 @@ function LiveLaunchComposer({
           <p class="bt-composer-error" id="launch-card-error" role="alert">{refusedByLimits}</p>
         ) : error || whyOff ? (
           <p class={error ? 'bt-composer-error' : 'bt-composer-why'} id="launch-card-error" role={error ? 'alert' : undefined}>
-            {error ? tr(error) : whyOff}
+            {error === 'newSession.errorEmpty' ? emptyWords : error ? tr(error) : whyOff}
             {error === 'newSession.errorGeneric' ? (
               <>
                 {' '}

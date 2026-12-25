@@ -30,7 +30,7 @@
         "time": "Hora",
         "cardLoading": "Leyendo lo que hará en tu proyecto…",
         "cardFailed": "No se pudo leer el flujo con esos sitios. Repasa los sitios y prueba otra vez. {detail}",
-        "noModel": "No hay un asistente listo: la IA no podrá leer las facturas. Prepara uno en Ajustes › Modelos.",
+        "noModel": "No hay un asistente listo: la IA no podrá leer las facturas. Prepara uno en Ajustes › Asistente.",
         "prepare": "Preparar un asistente",
         "create": "Crear el flujo",
         "creating": "Creando…",

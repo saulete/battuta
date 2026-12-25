@@ -25,7 +25,7 @@ const { cloudView } = await import('../web/src/usage.ts');
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
 const { Routines } = await import('../web/src/screens/routines/index.ts');
-const { PermissionsSection } = await import('../web/src/screens/SettingsModels.tsx');
+const { PermissionsSection } = await import('../web/src/screens/SettingsPermissions.tsx');
 appState.value = stateOf({ lang: 'es' });
 const tr = t.value;
 

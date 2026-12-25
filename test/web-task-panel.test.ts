@@ -1463,7 +1463,8 @@ test('a repository without trust shows its why when the task merge is refused', 
     await until(async () => { await settle(); return !!confirmState.value; }, 'the confirmation');
     await act(async () => { await confirmState.value!.onYes(); });
     await settle();
-    assert.equal(toast.value?.text, t.value('git.trust.refused'));
+    assert.equal(toast.value?.text, t.value('git.trust.refusedHere'));
+    assert.deepEqual(toast.value?.actions?.map((a) => a.label), [t.value('git.trust.review')], 'and offers to see what it brings and trust it');
   } finally {
     resetConfirms();
     toast.value = null;

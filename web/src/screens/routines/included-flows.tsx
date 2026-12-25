@@ -3,7 +3,11 @@ import type { VNode } from 'preact';
 import type { FlowInputView, FlowProposalView, IncludedFlowCardView, IncludedFlowView } from '../../../../src/shared/api.ts';
 import type { Key } from '../../../../src/shared/i18n/t.ts';
 import { ApiError, api } from '../../api.ts';
-import { go, t } from '../../store.ts';
+import { go, routeId, routeQuery, t } from '../../store.ts';
+import { flowSchedule, includedFlowOf } from '../../../../src/kit/flows.ts';
+import { includedFlows, loadIncludedFlows } from '../../included-flows.ts';
+import { useKeptForm } from '../../automate-kept.ts';
+import { RunFacts } from '../../builder/RunFacts.tsx';
 import { projects } from '../../sessions.ts';
 import { showToast } from '../../toast.ts';
 import { Button, Dialog, Field, GroupHeading, Input, Select } from '../../design/primitives.tsx';
@@ -45,13 +49,17 @@ function said(e: unknown, tr: typeof t.value): string {
 const noModel = (card: FlowProposalView): boolean => card.steps.some((s) => s.kind === 'ai' && !s.ai?.model);
 
 /** «Usar» on an included flow: the project, each thing that enters, where it leaves and the card. */
-function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; name: string; onClose: () => void; onCreated: () => void }) {
+function UseForm({ flow, name, onClose, onCreated, onSeeHow }: { flow: IncludedFlowView; name: string; onClose: () => void; onCreated: () => void; onSeeHow: () => void }) {
   const tr = t.value;
   const list = projects.value.filter((p) => p.exists && !p.hidden && !p.deleted).sort((a, b) => Number(!!b.demo) - Number(!!a.demo) || b.lastActivity - a.lastActivity);
-  const [project, setProject] = useState(list[0]?.path ?? '');
-  const [paths, setPaths] = useState<Record<string, string>>({});
-  const [out, setOut] = useState('');
-  const [time, setTime] = useState(flow.time);
+  // The project of the address (the list's filter), as the box; what was filled comes back after «Ver cómo funciona».
+  const wanted = routeQuery.value.get('project');
+  const form = useKeptForm(`use-${flow.id}`, () => ({ project: '', paths: {} as Record<string, string>, out: '', time: flow.time }));
+  const { paths, out, time } = form.value;
+  const project = (list.find((p) => p.path === form.value.project) ?? list.find((p) => p.id === wanted) ?? list[0])?.path ?? '';
+  // With its project, so it never comes back in another one.
+  const fill = (patch: Partial<typeof form.value>) => form.change({ project, ...patch });
+  const cancel = () => { form.drop(); onClose(); };
   const [picking, setPicking] = useState<{ id: string } | 'out' | null>(null);
   const [card, setCard] = useState<FlowProposalView | null>(null);
   const [loading, setLoading] = useState(false);
@@ -94,6 +102,7 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
         projectPath: project, inputs: paths, output: out, time, flowPrint: card.print, ...(needsBox ? { confirm: checked } : {}),
       });
       showToast(tr('flows.included.form.created'), undefined);
+      form.drop();
       onCreated();
       go('flows', `r-${made.routineId}`);
     } catch (err) {
@@ -106,8 +115,8 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
   };
 
   const pick = (path: string) => {
-    if (picking === 'out') setOut(path);
-    else if (picking) setPaths((p) => ({ ...p, [picking.id]: path }));
+    if (picking === 'out') fill({ out: path });
+    else if (picking) fill({ paths: { ...paths, [picking.id]: path } });
     setPicking(null);
   };
   const idp = `fi-${flow.id}`;
@@ -122,16 +131,17 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
       </div>
     </Field>
   );
+  const kit = includedFlowOf(flow.id);
   const pickingEntry = picking && picking !== 'out' ? entries.find((e) => e.id === picking.id) ?? null : null;
 
   return (
-    <Dialog size="wide" title={tr('flows.included.form.title', { name })} closeLabel={tr('flows.included.form.cancel')} onClose={onClose}>
+    <Dialog size="wide" title={tr('flows.included.form.title', { name })} closeLabel={tr('flows.included.form.cancel')} onClose={cancel}>
       <form class="fi-form" aria-label={tr('flows.included.form.title', { name })} onSubmit={(e) => void create(e)}>
         <p class="meta ds-meta">{tr('flows.included.form.lead')}</p>
         {list.length === 0 ? <p class="meta" role="status">{tr('flows.included.form.noProject')}</p> : (
           <>
             <Field id={`${idp}-project`} label={tr('flows.included.form.project')}>
-              <Select ref={first} value={project} onChange={(e) => { setProject((e.target as HTMLSelectElement).value); setPaths({}); setOut(''); setPicking(null); setCard(null); }}>
+              <Select ref={first} value={project} onChange={(e) => { fill({ project: (e.target as HTMLSelectElement).value, paths: {}, out: '' }); setPicking(null); setCard(null); }}>
                 {list.map((p) => <option key={p.path} value={p.path}>{p.name}</option>)}
               </Select>
             </Field>
@@ -155,7 +165,7 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
               />
             )}
             <Field id={`${idp}-time`} label={tr('flows.included.form.time')}>
-              <Input type="time" required value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} />
+              <Input type="time" required value={time} onInput={(e) => fill({ time: (e.target as HTMLInputElement).value })} />
             </Field>
           </>
         )}
@@ -176,10 +186,19 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
             )}
           </div>
         )}
+        {/* Before «Crear»: when it will run, what it spends and how to see it work without your own files. */}
+        {card && (
+          <RunFacts
+            schedule={kit ? flowSchedule(kit, time) : null}
+            spends={card.steps.some((s) => s.kind === 'ai') ? 'flow-ai' : 'flow-code'}
+            missed="once"
+            tryIt={<>{tr('routines.facts.tryFlow')} <Button type="button" variant="link" size="sm" onClick={onSeeHow}>{tr('flows.included.how')}</Button></>}
+          />
+        )}
         {failed && <p class="error" role="alert">{failed}</p>}
         <div class="actions">
           <Button type="submit" variant="primary" size="sm" disabled={!canCreate}>{tr(busy ? 'flows.included.form.creating' : 'flows.included.form.create')}</Button>
-          <Button type="button" size="sm" onClick={onClose}>{tr('flows.included.form.cancel')}</Button>
+          <Button type="button" size="sm" onClick={cancel}>{tr('flows.included.form.cancel')}</Button>
         </div>
       </form>
     </Dialog>
@@ -187,7 +206,7 @@ function UseForm({ flow, name, onClose, onCreated }: { flow: IncludedFlowView; n
 }
 
 /** «Ver cómo funciona»: what the demo is, the box where it is needed, and its start, open or removal. */
-function DemoDialog({ flow, onClose, onChanged }: { flow: IncludedFlowView; onClose: () => void; onChanged: () => void }) {
+function DemoDialog({ flow, onClose, onGone, onChanged }: { flow: IncludedFlowView; onClose: () => void; /** It went on to its routine. */ onGone: () => void; onChanged: () => void }) {
   const tr = t.value;
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -202,7 +221,7 @@ function DemoDialog({ flow, onClose, onChanged }: { flow: IncludedFlowView; onCl
       const made = await api.includedDemo(flow.id, needsBox && checked);
       showToast(tr('flows.included.demo.running'), undefined);
       onChanged();
-      onClose();
+      onGone();
       go('flows', `r-${made.routineId}`, undefined, { tab: 'runs' });
     } catch (e) {
       setCode(e instanceof ApiError ? e.message : null);
@@ -230,7 +249,7 @@ function DemoDialog({ flow, onClose, onChanged }: { flow: IncludedFlowView; onCl
       closeLabel={tr('flows.included.demo.cancel')}
       onClose={onClose}
       actions={<>
-        {demo && <Button type="button" variant="link" onClick={() => { onClose(); go('flows', `r-${demo.routineId}`, undefined, { tab: 'runs' }); }}>{tr('flows.included.demo.open')}</Button>}
+        {demo && <Button type="button" variant="link" onClick={() => { onGone(); go('flows', `r-${demo.routineId}`, undefined, { tab: 'runs' }); }}>{tr('flows.included.demo.open')}</Button>}
         {demo && <Button type="button" onClick={() => void remove()} disabled={busy}>{tr(busy ? 'flows.included.demo.deleting' : 'flows.included.demo.delete')}</Button>}
         <Button type="button" onClick={onClose}>{tr('flows.included.demo.cancel')}</Button>
         <Button type="button" variant="primary" disabled={busy || (needsBox && !checked)} onClick={() => void start()}>{tr(busy ? 'flows.included.demo.starting' : demo ? 'flows.included.demo.again' : 'flows.included.demo.start')}</Button>
@@ -251,20 +270,29 @@ function DemoDialog({ flow, onClose, onChanged }: { flow: IncludedFlowView; onCl
   );
 }
 
+const idOfUse = (f: IncludedFlowView) => `fl-use-${f.id}`;
+
 /** The group «Incluidos en Battuta»: the kit's flows, what each does and the two ways to start. */
 export function IncludedFlows(): VNode | null {
   const tr = t.value;
-  const [flows, setFlows] = useState<IncludedFlowView[] | null>(null);
-  const [using, setUsing] = useState<IncludedFlowView | null>(null);
-  const [demo, setDemo] = useState<IncludedFlowView | null>(null);
-  const [tick, setTick] = useState(0);
+  const flows = includedFlows.value;
+  // `over`: opened from «Usar», whose address stays; closing it brings the form back as it was.
+  const [demo, setDemo] = useState<{ flow: IncludedFlowView; over: boolean } | null>(null);
+  const reload = () => void loadIncludedFlows();
+  useEffect(reload, []);
+  // «Usar» has its own address, `#/flows/use-<id>`, so Automatizar's home opens the same form.
+  const using = flows.find((f) => `use-${f.id}` === routeId.value) ?? null;
+  const goTo = (key?: string) => go('flows', key, undefined, { project: routeQuery.value.get('project') });
+  // Opened from the home, the form has no button of its own to give the focus back to: its «Usar» here.
+  const last = useRef<string | null>(null);
   useEffect(() => {
-    let on = true;
-    void api.includedFlows().then((x) => { if (on) setFlows(x); }, () => { if (on) setFlows([]); });
-    return () => { on = false; };
-  }, [tick]);
-  if (!flows?.length) return null;
-  const reload = () => setTick((n) => n + 1);
+    if (using) { last.current = idOfUse(using); return; }
+    const button = last.current;
+    last.current = null;
+    if (button && document.activeElement === document.body) document.getElementById(button)?.focus();
+  }, [using?.id]);
+  useEffect(() => { if (!using) setDemo((d) => (d?.over ? null : d)); }, [using?.id]);
+  if (!flows.length) return null;
   const title = (f: IncludedFlowView) => tr(`flows.included.${f.id}.title` as Key);
   return (
     <section class="rt-lgroup rt-templates" aria-labelledby="fl-included-title">
@@ -283,14 +311,14 @@ export function IncludedFlows(): VNode | null {
               <span class="meta">{tr(`flows.included.${f.id}.line` as Key)}</span>
             </span>
             <span class="actions">
-              <Button size="sm" variant="primary" ariaLabel={tr('flows.included.useLabel', { name: title(f) })} onClick={() => setUsing(f)}>{tr('flows.included.use')}</Button>
-              <Button size="sm" variant="ghost" ariaLabel={tr('flows.included.howLabel', { name: title(f) })} onClick={() => setDemo(f)}>{tr('flows.included.how')}</Button>
+              <Button size="sm" variant="primary" id={idOfUse(f)} ariaLabel={tr('flows.included.useLabel', { name: title(f) })} onClick={() => goTo(`use-${f.id}`)}>{tr('flows.included.use')}</Button>
+              <Button size="sm" variant="ghost" ariaLabel={tr('flows.included.howLabel', { name: title(f) })} onClick={() => setDemo({ flow: f, over: false })}>{tr('flows.included.how')}</Button>
             </span>
           </div>
         </div>
       ))}
-      {using && <UseForm flow={using} name={title(using)} onClose={() => setUsing(null)} onCreated={reload} />}
-      {demo && <DemoDialog flow={demo} onClose={() => setDemo(null)} onChanged={reload} />}
+      {using && !demo?.over && <UseForm flow={using} name={title(using)} onClose={() => goTo()} onCreated={reload} onSeeHow={() => setDemo({ flow: using, over: true })} />}
+      {demo && <DemoDialog flow={demo.flow} onClose={() => setDemo(null)} onGone={() => { if (!demo.over) setDemo(null); }} onChanged={reload} />}
     </section>
   );
 }

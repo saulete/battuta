@@ -10,7 +10,7 @@ import type { RoutineChange, SaveResult } from './save.ts';
 type Save = (change: RoutineChange, before: RoutineChange) => Promise<SaveResult>;
 
 /**
- * «Cuándo»: the frequency and hour with the picker the rest of Battuta uses, «si se pierde» and the
+ * «Cuándo»: the frequency and hour with the picker the rest of Battuta uses, «si está apagado» and the
  * next run in words. Each choice saves itself; a refusal puts the picker back as the server has it.
  */
 export function WhenSection({ r, save, locked }: { r: RoutineView; save: Save; locked: boolean }) {

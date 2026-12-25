@@ -30,7 +30,7 @@ afterEach(async () => {
 
 test('the provider\'s 400 field error goes under its field, not only a toast', async () => {
   appState.value = stateOf({ lang: 'es' });
-  await act(async () => { render(h(ProviderCard, { p: provider() }), box); });
+  await act(async () => { render(h(ProviderCard, { p: provider(), part: 'more' }), box); });
   await act(async () => { await settle(); });
   const url = box.querySelector<HTMLInputElement>('#url-eco')!;
   await act(async () => { url.value = 'https://eco.example/v2'; url.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -48,7 +48,7 @@ test('the provider\'s 400 field error goes under its field, not only a toast', a
 test('a field the card does not draw falls to the general notice, never to silence', async () => {
   appState.value = stateOf({ lang: 'es' });
   server.routes['POST /api/providers/eco'] = () => failure(400, 'invalid', { fields: [{ path: 'unknownField', code: 'invalid_type' }] });
-  await act(async () => { render(h(ProviderCard, { p: provider() }), box); });
+  await act(async () => { render(h(ProviderCard, { p: provider(), part: 'more' }), box); });
   await act(async () => { await settle(); });
   const url = box.querySelector<HTMLInputElement>('#url-eco')!;
   await act(async () => { url.value = 'https://eco.example/v2'; url.dispatchEvent(new Event('input', { bubbles: true })); });

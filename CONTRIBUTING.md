@@ -386,7 +386,7 @@ what happens for each point that applies («not applicable» if it does not):
     - **Visible focus** on everything that receives it; no `outline: none` without another mark.
     - **Everything by keyboard:** every action is reached with Tab and done with Enter or Space; a
       dialog keeps the focus inside and gives it back when it closes; single-key shortcuts can be
-      turned off (Ajustes › Atajos).
+      turned off (Ajustes › Avanzado › Atajos).
     - **A name** on every icon-only button (`aria-label`) and on every field.
     - **Targets of 24 px** or more to press.
     - **Reduced motion:** with «reduce motion» on in the system, nothing pulses or slides.

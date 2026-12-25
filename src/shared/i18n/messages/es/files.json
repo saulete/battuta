@@ -241,7 +241,7 @@
     "replaceUnsaved": "Pierdes los cambios sin guardar.",
     "replaceTrash": "La versión de ahora se guarda en la papelera de Battuta: «Deshacer», justo después, la trae de vuelta.",
     "replaced": "Reemplazado: {path}",
-    "replaceUndoChanged": "Ha cambiado desde entonces y no se deshace. La versión anterior está en Ajustes › Papelera: «Restaurar como copia» la deja al lado.",
+    "replaceUndoChanged": "Ha cambiado desde entonces y no se deshace. La versión anterior está en Ajustes › Datos › Papelera: «Restaurar como copia» la deja al lado.",
     "replaceConflict": "{name} lo cambió después de abrirlo: no se ha reemplazado.",
     "replaceAnyway": "Reemplazar igualmente",
     "downloadTheirs": "Descargar su versión",

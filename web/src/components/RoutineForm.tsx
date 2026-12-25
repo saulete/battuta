@@ -50,7 +50,7 @@ export function RoutineForm({ draft, onChange, locked = false, lockedNote, chang
   label?: string;
   /**
    * The session's panel: the «Sesión» tab's flat sections, «Cuándo» one dropdown that starts
-   * unchosen, the notice in one line and «Cómo corre» with «Si se pierde» folded; no numbered cards.
+   * unchosen, the notice in one line and «Cómo corre» with «Si está apagado» folded; no numbered cards.
    */
   compact?: boolean;
   /**
@@ -146,7 +146,7 @@ export function RoutineForm({ draft, onChange, locked = false, lockedNote, chang
   if (compact) {
     // The session's panel (spec 6, piece 2): the sections of «Sesión» (a small title, thin rows),
     // «Cuándo» one dropdown that starts unchosen, the notice one line, and how it runs folded with
-    // «Si se pierde» in one line that opens. What the assistant filled is tinted; the draft's head
+    // «Si está apagado» in one line that opens. What the assistant filled is tinted; the draft's head
     // names those fields, and a reader hears it with each label.
     const said = (f: RoutineFormField) => (isNew(f) ? <span class="sr-only"> ({changedWord})</span> : null);
     const foldChanged = runChanged || isNew('missed');

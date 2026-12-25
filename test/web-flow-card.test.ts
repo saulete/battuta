@@ -133,6 +133,11 @@ test('the card: steps, their model and service, the trial, what it reads and lea
   await close();
 });
 
+test('it says it only runs with Battuta running, as a routine does', async () => {
+  await open();
+  assert.match(text(box.querySelector('.flow-card-facts')), /Solo corre con Battuta en marcha\./);
+});
+
 test('without a trial it says «sin probar con esta versión» and still shows the examples', async () => {
   await open({ card: view({ examples: { count: 60, print: EXAMPLES, trial: null, changed: null } }) });
   assert.match(text(box), /Sin probar con esta versión/);

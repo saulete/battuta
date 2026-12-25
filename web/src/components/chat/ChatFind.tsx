@@ -106,6 +106,8 @@ export function ChatFind({ sessionId, rows, how, scroller, reach, hits, leaveBot
   // The marks follow what the chat draws: a row shown or unfolded, an answer still streaming.
   useEffect(() => {
     const col = scroller.current?.firstElementChild;
+    // Closed: a draw already on its way when it closed may have painted again on a slow computer.
+    if (!open) unpaint();
     if (!open || !col) return;
     let frame = 0;
     const draw = () => {

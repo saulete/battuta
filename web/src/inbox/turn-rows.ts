@@ -24,6 +24,7 @@ import { isObsolete } from '../../../src/shared/proposal-staleness.ts';
 import { staleWords, turnProposalStaleness } from '../turn-proposals.ts';
 import type { YourTurnDetailItem } from './YourTurnDetail.tsx';
 import { officeKey } from '../modules.ts';
+import { copyName } from '../worktree-facts.ts';
 
 export interface TurnEntry {
   key: string;
@@ -188,7 +189,7 @@ export function buildTurnRows(path: string | null = null): {
           ...base,
           title: projectName(p.projectPath),
           // What happened, in words; the routines it holds back. It has no time: nothing to put in that column.
-          subtitle: `${tr('git.trust.title')} · ${p.routines.map((r) => r.name).join(', ')}`,
+          subtitle: `${tr(officeKey('git.trust.title', 'git.trust.titleOffice'))} · ${p.routines.map((r) => r.name).join(', ')}`,
           meta: '',
           dotTone: 'amber',
           target: { kind: 'detail', detail: { kind: 'repo-trust', pending: p } },
@@ -402,13 +403,13 @@ export function buildTurnRows(path: string | null = null): {
       ? {
           key: 'parked-worktrees',
           block: 'extra',
-          title: tr(parked.length === 1 ? 'yourTurn.parkedOne' : 'yourTurn.parkedN', {
+          title: tr(parked.length === 1 ? officeKey('yourTurn.parkedOne', 'yourTurn.parkedOneOffice') : officeKey('yourTurn.parkedN', 'yourTurn.parkedNOffice'), {
             n: parked.length,
           }),
           subtitle:
             parked.length === 1
-              ? parked[0]!.branch ?? projectName(parked[0]!.repo)
-              : tr('inbox.parkedWorktreesTitle'),
+              ? (parked[0]!.branch ? copyName(parked[0]!) : projectName(parked[0]!.repo))
+              : tr(officeKey('inbox.parkedWorktreesTitle', 'inbox.parkedWorktreesTitleOffice')),
           meta: '',
           dotTone: 'neutral',
           target: {

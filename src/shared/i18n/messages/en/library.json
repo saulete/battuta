@@ -188,7 +188,7 @@
     "inSessions": "In the sessions",
     "folder": "Folder",
     "turnOff": "Turn off",
-    "recipeNeedsModule": "It is a recipe: its form is changed with Recipes turned on (Settings › Modules).",
+    "recipeNeedsModule": "It is a recipe: its form is changed with Recipes turned on (Settings › Advanced › Modules and apps).",
     "turnOn": "Turn on",
     "offHint": "Off: it stays here, but does not reach the sessions.",
     "remove": "Remove",
@@ -236,7 +236,7 @@
       "saved": "Saved in your skills",
       "discarded": "Discarded",
       "gone": "No longer waiting",
-      "moduleOff": "Cannot be saved: Skills is off (Settings › Modules).",
+      "moduleOff": "Cannot be saved: Skills is off (Settings › Advanced › Modules and apps).",
       "instructions": "Instructions",
       "open": "See in Skills",
       "fromSession": "Session",
@@ -254,7 +254,6 @@
     "linkedHint": "It is a link: it reaches your sessions, but it is changed where it points. Battuta neither writes through it nor keeps copies."
   },
   "modules": {
-    "title": "Modules",
     "intro": "Turn on what you use and off what you do not: it leaves the menu, the tabs and the server. Turning off deletes nothing.",
     "profileLabel": "Starting point",
     "startedFrom": "It started from “{profile}” and then you changed some module.",
@@ -350,7 +349,7 @@
       "yesHint": "Everything below and, besides, Terminal, git and a separate copy of the project for each session.",
       "no": "No, I work with documents",
       "noHint": "Projects, documents, tasks, mail and routines. No Terminal or git in sight.",
-      "hint": "Whatever you choose, it can be changed later in Settings › Modules, with nothing lost.",
+      "hint": "Whatever you choose, it can be changed later in Settings › Advanced › Modules and apps, with nothing lost.",
       "failed": "It could not be saved. Try again."
     },
     "gitOffer": {
@@ -358,12 +357,12 @@
       "on": "Turn on",
       "no": "No, thanks",
       "done": "Developer tools turned on.",
-      "failed": "Could not turn on: {names}. It is turned on in Settings › Modules.",
+      "failed": "Could not turn on: {names}. It is turned on in Settings › Advanced › Modules and apps.",
       "go": "Go to Modules"
     },
     "off": {
       "title": "{name} is off",
-      "body": "It is turned on in Settings › Modules. Nothing was deleted.",
+      "body": "It is turned on in Settings › Advanced › Modules and apps. Nothing was deleted.",
       "go": "Go to Modules"
     },
     "name": {

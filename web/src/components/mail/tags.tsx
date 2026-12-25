@@ -186,7 +186,7 @@ export function MailTagMenu({ threads, iconOnly = false, disabled = false, onCha
           </Select>
           <Button size="sm" disabled={busy || !name.trim()} onClick={() => void create()}>{tr('mail.tagCreate')}</Button>
         </div>
-        <Button size="sm" variant="ghost" class="bt-mail-tagmenu-settings" onClick={() => { close(); go('settings', 'mail'); }}>
+        <Button size="sm" variant="ghost" class="bt-mail-tagmenu-settings" onClick={() => { close(); go('settings', 'mailTags'); }}>
           {tr('mail.tagManage')}
         </Button>
       </div>

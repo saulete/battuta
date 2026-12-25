@@ -1,4 +1,5 @@
 import { t } from './store.ts';
+import { officeKey } from './modules.ts';
 import { ApiError } from './api.ts';
 import type { Key } from '../../src/shared/i18n/t.ts';
 
@@ -43,7 +44,7 @@ export function gitFailed(e: unknown): string {
   const why = codeOf(e);
   if (why === 'repo-untrusted') return t.value('git.trust.refused');
   if (why === 'no-identity') return t.value('git.noIdentity');
-  if (why === 'merging') return t.value('worktree.mergingAlready');
+  if (why === 'merging') return t.value(officeKey('worktree.mergingAlready', 'worktree.mergingAlreadyOffice'));
   if (why === 'no-remote') return t.value('git.noRemote');
   if (why === 'no-branch') return t.value('git.noBranchPush');
   if (why === 'not-merged') return t.value('git.branchNotMerged');

@@ -16,7 +16,7 @@ export interface ModulesDeps {
 
 /** Battuta's tools that can ask for a new worktree. */
 const WHERE_TOOLS = ['propose_routine', 'propose_session'];
-const NO_WORKTREES = 'Worktrees are turned off in this Battuta (Ajustes › Módulos): leave `where` out or use "main"; "worktree" is refused.';
+const NO_WORKTREES = 'Worktrees are turned off in this Battuta (Ajustes › Avanzado › Módulos y aplicaciones): leave `where` out or use "main"; "worktree" is refused.';
 
 /** Which modules are on now, asked at each request, tool call and session start. */
 export class Modules {
@@ -72,7 +72,7 @@ export class Modules {
       const t = noWorktrees && WHERE_TOOLS.includes(t0.name) ? { ...t0, description: `${t0.description} ${NO_WORKTREES}` } : t0;
       const m = moduleOf('tools', t.name);
       if (!m) return t;
-      return { ...t, run: async (args, signal, meta) => (this.on(m) ? t.run(args, signal, meta) : { text: `This part of Battuta (${m}) was turned off by the user in Ajustes › Módulos: do not use ${t.name} now.`, isError: true as const }) };
+      return { ...t, run: async (args, signal, meta) => (this.on(m) ? t.run(args, signal, meta) : { text: `This part of Battuta (${m}) was turned off by the user in Ajustes › Avanzado › Módulos y aplicaciones: do not use ${t.name} now.`, isError: true as const }) };
     });
   }
 }

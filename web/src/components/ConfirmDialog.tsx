@@ -28,6 +28,7 @@ export function ConfirmDialog() {
       </>}
     >
       <p>{c.body}</p>
+      {c.detail}
     </Dialog>
   );
 }

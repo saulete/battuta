@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { t } from '../store.ts';
+import { leaveGuard, t } from '../store.ts';
 import { showToast } from '../toast.ts';
 import type { General } from './Status.tsx';
 
@@ -19,4 +19,21 @@ export function useGeneral(): [General | null, SaveGeneral] {
     try { await api.saveGeneral(change); setG({ ...g, ...change }); showToast(tr('status.saved')); } catch (e) { if (!onError?.(e)) failed(); }
   };
   return [g, save];
+}
+
+/** The forms with something not saved, on one page: the guard is there while there is any. */
+const unsaved = new Set<object>();
+
+/** A form with something not saved: leaving its page, or the browser's tab, asks first. */
+export function useUnsaved(dirty: boolean): void {
+  const tr = t.value;
+  useEffect(() => {
+    if (!dirty) return;
+    const me = {};
+    unsaved.add(me);
+    leaveGuard.current = () => window.confirm(tr('settings.leaveUnsaved'));
+    const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', unload);
+    return () => { window.removeEventListener('beforeunload', unload); unsaved.delete(me); if (!unsaved.size) leaveGuard.current = null; };
+  }, [dirty]);
 }

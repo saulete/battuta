@@ -4,9 +4,9 @@ import type { SessionSummary } from '../../../src/shared/api.ts';
 import type { WorktreeView } from '../api.ts';
 import type { T } from '../../../src/shared/i18n/t.ts';
 import { t } from '../store.ts';
-import { isOn } from '../modules.ts';
+import { isOn, officeKey, technicalOn } from '../modules.ts';
 import { PillMenu } from '../design/primitives.tsx';
-import { hasWorkToMerge, mergeFacts } from '../worktree-facts.ts';
+import { copyName, hasWorkToMerge, mergeFacts } from '../worktree-facts.ts';
 import { useSessionWorktree } from './WorktreeCard.tsx';
 import { isBusy } from '../sessions.ts';
 import { MergeAction } from './MergeAction.tsx';
@@ -31,8 +31,8 @@ export function useGitPill(s: SessionSummary | undefined): GitPillState | null {
 
 /** «14 sin commit», else «3 commits fuera de main»: the pill's words. */
 export function gitPillLabel(w: WorktreeView, tr: T): string {
-  if (w.changed) return w.changed === 1 ? tr('git.pillUncommitted1') : tr('git.pillUncommitted', { n: w.changed });
-  return tr(w.ahead === 1 ? 'worktree.aheadOne' : 'worktree.aheadN', { n: w.ahead });
+  if (w.changed) return w.changed === 1 ? tr(officeKey('git.pillUncommitted1', 'git.pillUncommitted1Office')) : tr(officeKey('git.pillUncommitted', 'git.pillUncommittedOffice'), { n: w.changed });
+  return tr(w.ahead === 1 ? officeKey('worktree.aheadOne', 'worktree.aheadOneOffice') : officeKey('worktree.aheadN', 'worktree.aheadNOffice'), { n: w.ahead });
 }
 
 /**
@@ -49,7 +49,7 @@ export function GitPillPanel({ git, onOpenGit, close }: { git: GitPillState; onO
       <MergeAction w={w} menu onChange={git.refresh} />
       {isOn('vcs') ? <button type="button" class="ds-menu-item" onClick={onOpenGit}>{tr('card.seeChanges')}</button> : null}
       <p class="git-pill-note meta">
-        <span class="mono" title={w.path}>{w.branch ?? w.path.split(/[\\/]/).pop()}</span>
+        <span class={technicalOn() ? 'mono' : undefined} title={w.path}>{technicalOn() ? copyName(w) : tr('git.workingCopy', { name: copyName(w) })}</span>
         {facts ? <> · {facts}</> : null}
       </p>
     </div>
@@ -58,7 +58,7 @@ export function GitPillPanel({ git, onOpenGit, close }: { git: GitPillState; onO
 
 /** «±14», else «↑3»: the pill's words in short, for the session header's second line. */
 export function gitPillShort(w: WorktreeView, tr: T): string {
-  return w.changed ? tr('git.pillShortUncommitted', { n: w.changed }) : tr('git.pillShortAhead', { n: w.ahead });
+  return w.changed ? tr(officeKey('git.pillShortUncommitted', 'git.pillShortUncommittedOffice'), { n: w.changed }) : tr(officeKey('git.pillShortAhead', 'git.pillShortAheadOffice'), { n: w.ahead });
 }
 
 /**
@@ -72,10 +72,10 @@ export function GitPill({ git, onOpenGit, short = false, away = false }: { git: 
   const open = asked && !away;
   useEffect(() => { if (away) setOpen(false); }, [away]);
   const label = gitPillLabel(git.w, tr);
-  const name = `${tr('tabs.git')}: ${label}`;
+  const name = `${tr(officeKey('tabs.git', 'tabs.gitOffice'))}: ${label}`;
   return (
     <PillMenu
-      label={tr('tabs.gitTitle')}
+      label={tr(officeKey('tabs.gitTitle', 'tabs.gitTitleOffice'))}
       pill={short ? gitPillShort(git.w, tr) : label}
       ariaLabel={name}
       {...(short ? { tip: name } : {})}

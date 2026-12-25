@@ -91,7 +91,7 @@ test('Trazas shows in Oficina only when it is on; and Coordinación lives in Ava
   use(dev);
   assert.equal(isShown(tracing), true, 'the tools show it either way');
   const coordination = SECTIONS.find((s) => s.id === 'coordination')!;
-  assert.equal(coordination.advanced, true);
+  assert.equal(coordination.page, 'advanced');
 });
 
 test('Ultracode is offered with the developer tools, and without them only while it is on', async () => {
@@ -117,8 +117,8 @@ test('Ultracode is offered with the developer tools, and without them only while
 
 test('the commit author, Clonar and the worktree in Permisos wait for their module', async () => {
   const { showsGitAuthor } = await import('../web/src/screens/SettingsServer.tsx');
-  const { showsCloneDir } = await import('../web/src/screens/Settings.tsx');
-  const { permissionsIntroKey } = await import('../web/src/screens/SettingsModels.tsx');
+  const { showsCloneDir } = await import('../web/src/screens/settings-data.tsx');
+  const { permissionsIntroKey } = await import('../web/src/screens/SettingsPermissions.tsx');
   use(dev);
   assert.equal(showsGitAuthor(), true);
   assert.equal(showsCloneDir(), true);
@@ -134,7 +134,7 @@ test('Estado folds Python and the keys only while they ask nothing: «Descargar�
   const { render, h } = await import('preact');
   const { act } = await import('preact/test-utils');
   const { PythonStatus } = await import('../web/src/screens/StatusPython.tsx');
-  const { techLine } = await import('../web/src/screens/Status.tsx');
+  const { techLine } = await import('../web/src/status-lines.ts');
   const { t } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es', modules: { ...office, on: [...office.on, 'routines'] } });
   const box = document.createElement('div');

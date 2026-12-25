@@ -37,7 +37,7 @@ export function MailNotices(props: MailNoticesProps): preact.JSX.Element {
     <>
       <MailLegacyNotice />
       {folderNotRead ? (
-        <BannerBar tone="neutral" icon="info" action={<Button size="sm" variant="ghost" onClick={() => go('settings', 'mail')}>{tr('mail.folderNotReadAction')}</Button>}>
+        <BannerBar tone="neutral" icon="info" action={<Button size="sm" variant="ghost" onClick={() => go('settings', 'mailLimits')}>{tr('mail.folderNotReadAction')}</Button>}>
           <strong>{tr('mail.folderNotRead')}</strong> <span>{tr('mail.folderNotReadBody')}</span>
         </BannerBar>
       ) : null}

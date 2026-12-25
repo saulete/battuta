@@ -179,6 +179,23 @@
     "convertPrompt": "I want to turn something we did in this session into a routine.\n\nReview what was done and ask me with options which routine I want: up to three possible ones, each with what it does and when it would run. If you see none worth repeating, tell me in one line and do not ask. Prepare only the one I choose: test it by what it does and propose it to me with Battuta's propose_routine tool. Do not create it any other way."
   },
   "routines": {
+    "facts": {
+      "ai": "Spends AI",
+      "aiYes": "Yes, every time it runs.",
+      "aiNo": "No: it is a command, without AI.",
+      "aiFlow": "Yes, in the steps the AI does.",
+      "aiFlowNo": "No: none of its steps uses AI.",
+      "onlyRunning": "It only runs while Battuta is running.",
+      "offOnce": "If it is off or asleep at that time, it runs once when it is back, marked “recovered”.",
+      "offSkip": "If it is off or asleep at that time, that run is skipped.",
+      "try": "Try it once",
+      "tryAfter": "Once you create it, “Run now” on its page runs it once.",
+      "tryTemplate": "Launch the recipe it uses now and see what it leaves; it spends like one run.",
+      "tryTemplateGo": "Try it before creating it",
+      "tryFlow": "See it first with made-up data, without touching your files.",
+      "lineAi": "It spends AI every time it runs. It only runs while Battuta is running.",
+      "lineScript": "It spends no AI when it runs. It only runs while Battuta is running."
+    },
     "folderOut": {
       "title": "This routine's folder is out of reach",
       "gone": "The routine works in {path}, and that folder no longer exists: no session can open there to change it, and the routine cannot run either.",
@@ -224,7 +241,7 @@
         "title": "New documents in a folder",
         "line": "A summary of each document that arrived or changed since last time."
       },
-      "noModel": "This routine would run with OpenCode, which needs its free models to pick a model by itself. Turn them on in Settings › Assistants and providers, or set up Claude Code."
+      "noModel": "This routine would run with OpenCode, which needs its free models to pick a model by itself. Turn them on in Settings › Assistant, or set up Claude Code."
     },
     "title": "Routines",
     "onlyRunning": "This computer's routines only run while Battuta is running; if the computer sleeps, a missed run either runs once on wake or is skipped, depending on the routine.",
@@ -262,7 +279,7 @@
     "when": "When",
     "what": "What it does",
     "perms": "Permissions",
-    "missed": "If missed",
+    "missed": "If it is off",
     "notify": "Notice in Your turn",
     "to": "To",
     "nextAt": "{when} · next, {next}",
@@ -351,10 +368,10 @@
       "aiUntested": "Not rehearsed, since it would spend: “Try it once now” runs it as it will run.",
       "tryInRoutines": "Not rehearsed. It cannot be tried from this session: create it and try it with “Run now” in Routines.",
       "notifyUnusual": "The session proposes “{proposed}” instead of “{usual}”, the usual notice. Change it here if you did not ask for it.",
-      "bypassOff": "“Skip permissions” is turned off in Settings › Permissions: choose another mode.",
+      "bypassOff": "“Skip permissions” is turned off in Settings › Advanced › Permissions with fewer questions: choose another mode.",
       "assistantModel": "That model does not work with that assistant: pick one from its list (OpenCode needs one from a provider that serves it).",
       "notRepo": "Not a git repository: it runs in the project's folder.",
-      "assistantOff": "Its assistant is off now: turn it on in Settings › Assistants and providers, or choose another on the card.",
+      "assistantOff": "Its assistant is off now: turn it on in Settings › Assistant, or choose another on the card.",
       "existsShortName": "You already have one with that name",
       "existsShortWork": "You already have one that does the same",
       "existsName": "You already have a routine with that name: open it to compare",
@@ -409,14 +426,14 @@
       "createdRunOnce": "Routine created: {name}. To try it once, “Run now” on its page.",
       "errNotProject": "That folder is not one of your projects: choose one from the list.",
       "errRecipeLayer": "That recipe cannot be used in a routine: choose one of yours or an included one.",
-      "errNoAssistant": "No assistant is ready to run it: set one up in Settings › Assistants and providers.",
+      "errNoAssistant": "No assistant is ready to run it: set one up in Settings › Assistant.",
       "errPrompt": "Write what the routine should do.",
       "errRecipeMissing": "The recipe is missing values: {detail}",
       "asksHelp": "If it asks for permission, it will wait for your answer."
     },
     "editForm": {
       "name": "Name",
-      "worktreesOff": "Worktrees is turned off (Settings › Modules): it runs in the project folder.",
+      "worktreesOff": "Worktrees is turned off (Settings › Advanced › Modules and apps): it runs in the project folder.",
       "undoFailed": "Could not undo: {detail}",
       "cancel": "Cancel",
       "saved": "Routine changed",
@@ -498,7 +515,7 @@
     "assistant": "Assistant",
     "errModelGone": "did not start: OpenCode no longer offers its model; choose another in the routine",
     "errAssistantOff": "did not start: its assistant is not on in this Battuta",
-    "errAssistantNotReady": "did not start: its assistant is not ready; set it up in Status or in Settings › Assistants and providers",
+    "errAssistantNotReady": "did not start: its assistant is not ready; set it up in Status or in Settings › Assistant",
     "errModelUnfit": "did not start: the model no longer fits its assistant; choose another in the routine",
     "assistantOff": "Runs with {assistant}, which is not on in this Battuta: it will not start until it is, or until you pick another.",
     "wontStart": "Will not start",
@@ -508,9 +525,9 @@
     "blockedNoModel": "{assistant} has no free models and no provider that serves it",
     "blockedChooseModel": "{assistant} can use a provider, but the routine has no model",
     "blockedModel": "the model {model} no longer fits {assistant}",
-    "blockedFixOff": "Turn it on in Settings › Assistants and providers.",
-    "blockedFixNotReady": "Finish setting it up in Status or in Settings › Assistants and providers.",
-    "blockedFixNoModel": "Turn on its free models or add a provider that serves it, in Settings › Assistants and providers.",
+    "blockedFixOff": "Turn it on in Settings › Assistant.",
+    "blockedFixNotReady": "Finish setting it up in Status or in Settings › Assistant.",
+    "blockedFixNoModel": "Turn on its free models or add a provider that serves it, in Settings › Assistant.",
     "blockedFixChooseModel": "Choose a model in the routine.",
     "blockedFixModel": "Choose another model in the routine.",
     "reason": {
@@ -521,7 +538,8 @@
       "modelUnfit": "Its model no longer fits"
     },
     "errOther": "could not start ({detail})",
-    "errWorktreesOff": "could not start: worktrees are off in Settings › Modules (turn them on or change “Where” to the project folder)",
+    "errWorktreesOff": "could not start: worktrees are off in Settings › Advanced › Modules and apps (turn them on or change “Where” to the project folder)",
+    "errWorktreesOffOffice": "could not start: it is set to work in a separate copy of the project, and that is turned off. In the routine’s Settings, change “Where” to the project folder",
     "errRepoUntrusted": "could not start: this repository needs your trust to make the routine's worktree (in Your turn or in the Git panel, “Trust this repository”)",
     "errCodeChanged": "did not run: its code changed since you approved it. Look at it and allow it in Your turn",
     "errCodeUnapproved": "did not run: Battuta now binds each script routine to its code, and you have not approved this one’s yet. Look at it and allow it in Your turn",
@@ -738,6 +756,29 @@
     "readFailed": "This run could not be opened."
   },
   "automate": {
+    "home": {
+      "ask": "What do you want done by itself?",
+      "askLead": "Say it in your own words: the assistant proposes a routine, a flow or a recipe and tells you why. Nothing is created until you accept it.",
+      "askLeadNoRecipes": "Say it in your own words: the assistant proposes a routine or a flow and tells you why. Nothing is created until you accept it.",
+      "askSkill": "To teach it to do something your way, use “New skill”.",
+      "empty": "Write what you want done by itself.",
+      "placeholder": "For example: every Monday, a summary of what changed last week",
+      "known": "Already know what you want?",
+      "byHand": "Fill in a routine by hand",
+      "examples": "Examples ready to use",
+      "seeExamples": "See the examples ready to use",
+      "next": "Up next",
+      "failed": "Failed last time"
+    },
+    "lead": {
+      "routines": "They run by themselves at the time you say. Create one with “New routine” or use an included one.",
+      "routinesOwn": "They run by themselves at the time you say. Create one with “New routine”.",
+      "flows": "Routines in steps, for work that repeats case by case. Create one with “New flow” or use the included one.",
+      "flowsOwn": "Routines in steps, for work that repeats case by case. Create one with “New flow”.",
+      "recipes": "Jobs you launch whenever you want, always the same way, filling in a few details. Pick one, or create your own with “New recipe”.",
+      "skills": "They teach your assistants to do something your way; they use them on their own when they fit. Create one with “New skill”.",
+      "skillsProject": "They teach your assistants to do something your way; they use them on their own when they fit. These are this project’s."
+    },
     "tabsLabel": "Automate sections",
     "empty": {
       "recipes": "Choose a recipe",
@@ -755,7 +796,9 @@
       "routine": "Battuta's context, not written by the user: they want a new routine in Battuta, and what they ask for is their message above. If the request is too thin, before proposing ask them two or three questions with options: when it should run, what it should do and what it should leave behind. If you already have what you need, do not ask. Then propose it with Battuta's propose_routine tool. Do not create the routine yourself.",
       "recipe": "Battuta's context, not written by the user: they want a new recipe in Battuta, and what they ask for is their message above. If the request is too thin, before proposing ask them two or three questions with options: what it does, what it asks for each time and what it should leave behind. If you already have what you need, do not ask. Then propose it with Battuta's propose_recipe tool. Do not write any file yourself.",
       "skill": "Battuta's context, not written by the user: they want a new skill in Battuta, and what they ask for is their message above. If the request is too thin, before proposing ask them two or three questions with options: when to use it, an example of a good result and what to avoid. If you already have what you need, do not ask. Then propose it with Battuta's propose_skill tool. Do not write any skill file yourself.",
-      "flow": "Battuta's context, not written by the user: they want a new flow in Battuta, and what they ask for is their message above. Start with the design, fast: read only part \"design\" of the guide with Battuta's flow_guide tool, and write only .battuta-project/flujos/<name>/flujo.json with its version, casos.nombre, resultado and its steps (explica, tipo, si, si_falla and the model of each AI step), without writing scripts or instructions yet.\n\nWrite and read the flow's files with your file tools (write, edit, read), never with terminal commands: folders are created when you write. Battuta draws them for the user beside the chat; the files still missing say «por escribir». Ask them in one or two lines whether the design suits them, with the choices that matter (what a case is, where their yes goes, what happens if a step fails). Do not write code or examples, do not use try_flow, do not propose anything yet. Only on their «sí» or «constrúyelo», read the whole guide, write the code, try it with try_flow and propose it with propose_routine (kind \"flow\"). A change of one step they ask for in the chat is one edit of flujo.json and one sentence back, without reading the guide again. If the job needs no steps, tell them in one line and propose a plain routine."
+      "flow": "Battuta's context, not written by the user: they want a new flow in Battuta, and what they ask for is their message above. Start with the design, fast: read only part \"design\" of the guide with Battuta's flow_guide tool, and write only .battuta-project/flujos/<name>/flujo.json with its version, casos.nombre, resultado and its steps (explica, tipo, si, si_falla and the model of each AI step), without writing scripts or instructions yet.\n\nWrite and read the flow's files with your file tools (write, edit, read), never with terminal commands: folders are created when you write. Battuta draws them for the user beside the chat; the files still missing say «por escribir». Ask them in one or two lines whether the design suits them, with the choices that matter (what a case is, where their yes goes, what happens if a step fails). Do not write code or examples, do not use try_flow, do not propose anything yet. Only on their «sí» or «constrúyelo», read the whole guide, write the code, try it with try_flow and propose it with propose_routine (kind \"flow\"). A change of one step they ask for in the chat is one edit of flujo.json and one sentence back, without reading the guide again. If the job needs no steps, tell them in one line and propose a plain routine.",
+      "any": "Battuta's context, not written by the user: they want to automate something in Battuta, and what they ask for is their message above. They have not chosen the kind: choose it yourself and tell them in one line, in plain words, which one you propose and why. A routine, if it must run by itself at a set time. A flow (a routine with steps), if each run brings many cases or a part must come out exactly the same every time. A recipe, if they will launch it themselves whenever they want, filling in a few details. If the request is too thin, before proposing ask them two or three questions with options. If you already have what you need, do not ask. Then propose it: a routine or a flow with Battuta's propose_routine tool (for a flow, follow flow_guide first); a recipe with propose_recipe. Do not create the routine or write any recipe yourself.",
+      "anyNoRecipes": "Battuta's context, not written by the user: they want to automate something in Battuta, and what they ask for is their message above. They have not chosen the kind: choose it yourself and tell them in one line, in plain words, which one you propose and why. A routine, if it must run by itself at a set time. A flow (a routine with steps), if each run brings many cases or a part must come out exactly the same every time. If the request is too thin, before proposing ask them two or three questions with options. If you already have what you need, do not ask. Then propose it with Battuta's propose_routine tool (for a flow, follow flow_guide first). Do not create the routine yourself."
     },
     "newRecipe": "New recipe",
     "newRoutine": "New routine",
@@ -931,8 +974,8 @@
         "longTitle": "The title is too long.",
         "formUnsupported": "Its form was written by hand with things Battuta's form cannot show: ask a session for the change.",
         "linked": "It is a link: it is changed where it points.",
-        "libraryOff": "Skills is turned off: turn it on in Settings › Modules to save.",
-        "moduleOff": "Recipes is turned off: turn it on in Settings › Modules to save recipes."
+        "libraryOff": "Skills is turned off: turn it on in Settings › Advanced › Modules and apps to save.",
+        "moduleOff": "Recipes is turned off: turn it on in Settings › Advanced › Modules and apps to save recipes."
       }
     },
     "title": "Recipes",
@@ -1025,7 +1068,7 @@
       "missing": "Did not start: it lacks {list}.",
       "unknown": "Did not start: its recipe is no longer in your skills.",
       "cannot": "Did not start: its recipe cannot be launched (turned off or with a problem).",
-      "off": "Did not start: Recipes is turned off (Settings › Modules).",
+      "off": "Did not start: Recipes is turned off (Settings › Advanced › Modules and apps).",
       "fill": "Fill in and launch",
       "filled": "Saved and launched",
       "recipe": "Recipe",

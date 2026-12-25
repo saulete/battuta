@@ -9,6 +9,12 @@ import type { OpencodeSettingsView } from '../../../src/shared/api.ts';
 
 /** Where each free model's policy is: OpenCode's own page. */
 export const FREE_MODELS_POLICY = 'https://opencode.ai/docs/zen/';
+
+/** «Probar sin cuenta ni clave» is offered until OpenCode and its free models are both on. */
+export const tryOffered = (): boolean => {
+  const x = appState.value?.opencode;
+  return !!x?.canTry && !(x.on && x.freeModels);
+};
 /** How often the download is asked about while it runs (the server keeps it if the page goes). */
 const POLL_MS = 1000;
 

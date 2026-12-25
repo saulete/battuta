@@ -334,14 +334,14 @@ export function OutsidePane({
       ...(reason ? { tip: tr(reason) } : {}),
     },
     ...(alive && !reason && !closeHint ? [{ label: tr('outside.stopHere'), run: stopHere }] : []),
-    { label: tr(v.archived ? 'life.unarchive' : 'life.archive'), run: v.archived ? unarchiveNow : archiveNow, sep: true },
+    { label: tr(v.archived ? 'life.unarchive' : 'life.archive'), run: v.archived ? unarchiveNow : archiveNow, sep: true, ...(v.archived ? {} : { tip: tr('life.archiveClosedNote'), note: true }) },
     {
       label: tr('life.delete'),
       run: remove,
       danger: true,
       off: alive || closeHint,
-      // Why it is off, and where the session is closed: its tooltip, not lines of their own.
-      ...(alive ? { tip: `${tr('outside.deleteOffHint')} ${tr(ide ? officeKey('outside.closedFromIde', 'outside.closedFromIdeOffice') : 'outside.closedFromTerminal')}.` } : {}),
+      // Off: why, and where the session is closed, in its tooltip. On: what it does, under it.
+      ...(alive ? { tip: `${tr('outside.deleteOffHint')} ${tr(ide ? officeKey('outside.closedFromIde', 'outside.closedFromIdeOffice') : 'outside.closedFromTerminal')}.` } : closeHint ? {} : { tip: tr('life.deleteNote'), note: true }),
     },
   ];
 
@@ -353,7 +353,7 @@ export function OutsidePane({
   const meta = [
     ...(look.where ? [look.where] : []),
     ...(shownPlace({ cwd: v.cwd, projectPath: v.projectPath })
-      ? [tr('session.where', { place: shownPlace({ cwd: v.cwd, projectPath: v.projectPath }) })]
+      ? [tr(officeKey('session.where', 'session.whereOffice'), { place: shownPlace({ cwd: v.cwd, projectPath: v.projectPath }) })]
       : []),
     tr('status.claude'),
   ].join(' · ');

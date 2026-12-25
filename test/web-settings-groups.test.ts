@@ -4,9 +4,9 @@ import { fakeServer, settle, stateOf, text, EMPTY_STATE_ROUTES } from './web-dom
 import { MODULES } from '../src/shared/modules.ts';
 
 /**
- * Ajustes' groups: the menu lists the groups, the chosen group's sections are its tabs, and the
- * title is the group's name. A section's own address still opens its tab; a hidden section opens the
- * first visible one of its group, and a hidden group opens Asistentes y proveedores. One visible section, no bar.
+ * Ajustes on screen: the menu has few entries, each one a page with its sections one after another, and
+ * «Avanzado» holds the rest, each a page of its own with the way back. A section's address opens it wherever
+ * it is.
  */
 /** Something to apply: the badge on Acerca de's menu entry. */
 const UPDATE_VIEW = {
@@ -53,84 +53,67 @@ async function showSettings(section?: string) {
   await act(async () => { render(h(Settings, {}), box); });
   for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
 }
-const tabs = (): HTMLElement[] => [...box.querySelectorAll<HTMLElement>('.ds-page-tabs [role="tab"]')];
-const panel = (): HTMLElement | null => box.querySelector('.st-body');
+const blocks = (): string[] => [...box.querySelectorAll<HTMLElement>('[data-block]')].map((b) => b.dataset.block!);
+const title = (): string => text(box.querySelector('.ds-page-title'));
+const menu = (): string[] => [...box.querySelectorAll<HTMLElement>('.st-nav .nav-item')].map((b) => text(b));
 
 afterEach(async () => {
   await act(async () => { render(null, box); });
   selfUpdate.value = null;
 });
 
-test('every section address opens its group with that tab chosen, one h1 and a labelled tabpanel', async () => {
+test('every section address opens it: on its page with the others, or on its own inside «Avanzado»', async () => {
   withState();
   for (const section of sections.SECTIONS) {
     await showSettings(section.id);
-    const group = sections.sectionGroup(section.id);
-    const groupTabs = sections.groupSections(group);
-    assert.equal(text(box.querySelector('.ds-page-title')), tr()(sections.groupLabel(group)), `${section.id}: the title is the group's name`);
+    const inner = section.page === 'advanced';
     assert.equal(box.querySelectorAll('h1').length, 1, `${section.id}: one h1`);
-    if (groupTabs.length > 1) {
-      const main = groupTabs.filter((s) => !s.advanced);
-      const advanced = groupTabs.filter((s) => s.advanced);
-      assert.deepEqual(tabs().map((t) => text(t)), main.map((s) => tr()(s.label)), `${section.id}: its group's tabs`);
-      const chosen = section.advanced
-        ? box.querySelector<HTMLElement>(`#st-tab-${section.id}[aria-current="page"]`)
-        : tabs().find((t) => t.getAttribute('aria-selected') === 'true');
-      assert.equal(text(chosen!), tr()(section.label), `${section.id}: its tab is the chosen one`);
-      if (advanced.length) assert.ok(box.querySelector('.st-advanced'), `${section.id}: the advanced fold`);
-      assert.equal(panel()!.getAttribute('role'), 'tabpanel', `${section.id}: the body is a tabpanel`);
-      assert.equal(panel()!.getAttribute('aria-labelledby'), chosen!.id, `${section.id}: the panel is labelled by its tab`);
-      assert.equal(chosen!.id, `st-tab-${section.id}`);
-      assert.equal(panel()!.id, `st-panel-${section.id}`);
-    } else {
-      assert.equal(panel()!.getAttribute('role'), null, `${section.id}: a lone section is no tabpanel`);
-      assert.equal(tabs().length, 0, `${section.id}: a lone section paints no bar`);
-    }
+    assert.deepEqual(blocks(), inner ? [section.id] : sections.pageSections(section.page).map((s) => s.id), `${section.id}: what its page has`);
+    assert.equal(title(), tr()(inner ? section.label : sections.PAGES.find((p) => p.id === section.page)!.label), `${section.id}: the title`);
+    const back = box.querySelector<HTMLAnchorElement>('.ds-page-back');
+    assert.equal(back?.getAttribute('href') ?? null, inner && section.id !== 'advanced' ? '#/settings/advanced' : null, `${section.id}: the way back to «Avanzado»`);
+    assert.equal(text(box.querySelector('.st-nav [aria-current="page"] .label')), tr()(sections.PAGES.find((p) => p.id === section.page)!.label), `${section.id}: its entry in the menu`);
+    // Each block of a page of several says what it is.
+    if (!inner) for (const s of sections.pageSections(section.page)) if (!s.ownTitle) assert.equal(text(box.querySelector(`#st-${s.id}-title`)), tr()(s.label));
   }
 });
 
-test('Ajustes with no section opens IA › Asistentes y proveedores, and Acerca de holds Proyecto de ejemplo', async () => {
+test('the menu: six entries, Servidor where there is one, «Avanzado», and Acerca de and Estado at the foot', async () => {
   withState();
   await showSettings();
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.groups.ai'));
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.models'), tr()('settings.levels'), tr()('settings.providers')], 'the tabs keep their order');
-  assert.equal(text(tabs().find((t) => t.getAttribute('aria-selected') === 'true')!), tr()('settings.providers'));
-  await showSettings('about');
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.about'), tr()('firstSteps.name'), tr()('settings.demo')]);
+  assert.equal(title(), tr()('settings.pages.assistant'), 'with no section, the assistant');
+  assert.deepEqual(menu(), ['Asistente', 'Correo', 'Conectores', 'General', 'Permisos', 'Datos', 'Servidor', 'Avanzado', 'Acerca de', 'Estado']);
+  withState(allModules, false);
+  await showSettings();
+  assert.deepEqual(menu(), ['Asistente', 'Correo', 'Conectores', 'General', 'Permisos', 'Datos', 'Avanzado', 'Acerca de', 'Estado']);
+  await act(async () => { [...box.querySelectorAll<HTMLElement>('.st-nav .nav-item')].find((b) => text(b) === 'Datos')!.click(); });
+  for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
+  assert.equal(location.hash, '#/settings/backup', 'an entry opens on its first section');
 });
 
-test('the old address of Apariencia lands on General › Apariencia, and a hidden section on its group\'s first tab', async () => {
+test('the old address of Apariencia lands on General; a section that is off, on «Avanzado» or the entry', async () => {
   withState();
   await showSettings('general');
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.groups.general'));
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.appearance'), tr()('settings.notifications'), tr()('shortcuts.title'), tr()('modules.title'), tr()('settings.network')]);
-  assert.equal(text(tabs().find((t) => t.getAttribute('aria-selected') === 'true')!), tr()('settings.appearance'), 'the old link still opens Apariencia');
-
-  // Conectores off: its whole group is gone, so the address opens Asistentes y proveedores.
+  assert.equal(title(), tr()('settings.pages.general'));
   withState(allModules.filter((m) => m !== 'connectors'), false);
   await showSettings('connectors');
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.groups.ai'), 'a hidden group opens the entry group');
-  assert.equal(text(tabs().find((t) => t.getAttribute('aria-selected') === 'true')!), tr()('settings.providers'));
-
-  // Historial off: Datos is still there, and the address opens its first tab.
+  assert.equal(title(), tr()('settings.pages.assistant'), 'its page is gone from the menu');
   withState(allModules.filter((m) => m !== 'history'), false);
   await showSettings('history');
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.groups.data'));
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.trash'), tr()('settings.backup'), tr()('settings.tracing'), tr()('worktree.cleanup')]);
-  assert.equal(text(tabs().find((t) => t.getAttribute('aria-selected') === 'true')!), tr()('settings.trash'), 'the hidden one opens the first visible tab');
+  assert.equal(title(), tr()('settings.advanced'), 'where its place would be');
+  assert.equal(box.querySelector('a[href="#/settings/history"]'), null, 'and it is not offered');
 });
 
-test('Oficina: Datos keeps Papelera, Historial and Copia de seguridad; Trazas only when it is on; Limpieza is not a tab', async () => {
+test('Oficina: «Avanzado» has Historial; Trazas only when it is on; Limpieza is not there', async () => {
   // The office profile's own modules, as Módulos would have them.
-  const modules = MODULES.filter((m) => !m.hidden && (m.category === 'core' || m.profiles.office)).map((m) => m.id);
-  withState(modules, false);
-  const data = await import('../web/src/screens/settings-sections.ts');
-  data.tracingEnabled.value = false;
-  await showSettings('trash');
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.trash'), tr()('settings.history'), tr()('settings.backup')]);
-  data.tracingEnabled.value = true;
-  await showSettings('trash');
-  assert.deepEqual(tabs().map((t) => text(t)), [tr()('settings.trash'), tr()('settings.history'), tr()('settings.backup'), tr()('settings.tracing')]);
+  withState(MODULES.filter((m) => !m.hidden && (m.category === 'core' || m.profiles.office)).map((m) => m.id), false);
+  sections.tracingEnabled.value = false;
+  await showSettings('advanced');
+  const has = (id: string) => !!box.querySelector(`a[href="#/settings/${id}"]`);
+  assert.deepEqual(['history', 'tracing', 'cleanup', 'modules'].map(has), [true, false, false, true]);
+  sections.tracingEnabled.value = true;
+  await showSettings('advanced');
+  assert.ok(has('tracing'));
 });
 
 test('Oficina: turning Trazas off from its own section keeps the section until another one opens', async () => {
@@ -149,32 +132,15 @@ test('Oficina: turning Trazas off from its own section keeps the section until a
   sections.tracingEnabled.value = false;
   await showSettings('tracing');
   for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
-  const chosen = () => text(tabs().find((t) => t.getAttribute('aria-selected') === 'true'));
-  assert.equal(chosen(), tr()('settings.tracing'), 'on, Trazas is its tab');
+  assert.equal(title(), tr()('settings.tracing'), 'on, Trazas opens');
   const toggle = box.querySelector<HTMLElement>('[aria-labelledby="tracing-on"]')!;
   await act(async () => { toggle.click(); });
   for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
   assert.deepEqual(server.to('POST /api/settings/tracing').map((c) => c.body), [{ on: false }]);
   assert.equal(sections.tracingEnabled.value, false, 'it is off');
-  assert.equal(chosen(), tr()('settings.tracing'), 'the section turned off stays while it is open');
-  await showSettings('trash');
-  assert.ok(!tabs().some((t) => text(t) === tr()('settings.tracing')), 'off, it leaves once another section opens');
-});
-
-test('a change of tab replaces the step, and the arrows move along the tabs', async () => {
-  withState();
-  await showSettings('appearance');
-  const first = tabs()[0]!;
-  const steps = history.length;
-  first.focus();
-  await act(async () => {
-    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-  });
-  for (let i = 0; i < 4; i++) await act(async () => { await settle(); });
-  assert.equal(location.hash, '#/settings/notifications', 'the arrow opens the next tab in its own address');
-  assert.equal(history.length, steps, 'the tab replaces the step, it does not add one to the history');
-  assert.equal(document.activeElement, tabs()[1], 'the focus follows the arrow');
-  assert.equal(tabs()[1]!.getAttribute('aria-selected'), 'true');
+  assert.equal(title(), tr()('settings.tracing'), 'the section turned off stays while it is open');
+  await showSettings('advanced');
+  assert.equal(box.querySelector('a[href="#/settings/tracing"]'), null, 'off, it leaves once another section opens');
 });
 
 test('Acerca de keeps its update badge on its menu entry', async () => {
@@ -186,7 +152,7 @@ test('Acerca de keeps its update badge on its menu entry', async () => {
   assert.ok(about.querySelector('.ds-badge'), 'the badge is on its entry');
 });
 
-test('on a phone the picker chooses a group and the tabs sit under it', async () => {
+test('on a phone the picker has the same entries as the menu', async () => {
   withState();
   const before = globalThis.matchMedia;
   globalThis.matchMedia = ((query: string) => ({ matches: query === NARROW_QUERY, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof matchMedia;
@@ -194,20 +160,43 @@ test('on a phone the picker chooses a group and the tabs sit under it', async ()
     await showSettings('appearance');
     const select = box.querySelector<HTMLSelectElement>('#st-mobile-section');
     assert.ok(select, 'the phone has its picker');
-    assert.deepEqual([...select.options].map((o) => o.textContent), [
-      tr()('settings.groups.ai'), tr()('settings.groups.general'), tr()('settings.groups.security'),
-      tr()('settings.groups.folders'), tr()('settings.groups.data'), tr()('settingsMail.section'),
-      tr()('settings.connectors'), tr()('settings.server'), tr()('settings.about'), tr()('settings.status'),
-    ]);
-    assert.equal(select.value, 'general', 'the picker names the chosen group');
-    assert.equal(box.querySelectorAll('.ds-page-tabs [role="tab"]').length, 5, 'the tabs stay under it');
+    assert.deepEqual([...select.options].map((o) => o.textContent), ['Asistente', 'Correo', 'Conectores', 'General', 'Permisos', 'Datos', 'Servidor', 'Avanzado', 'Acerca de', 'Estado'], 'the same entries as the menu');
+    assert.equal(select.value, 'general', 'the picker names the chosen page');
 
     select.value = 'data';
     await act(async () => { select.dispatchEvent(new Event('change', { bubbles: true })); });
-    assert.equal(location.hash, '#/settings/trash', 'a group opens its first tab');
+    assert.equal(location.hash, '#/settings/backup', 'a page opens on its first section');
   } finally {
     globalThis.matchMedia = before;
   }
+});
+
+test('General: developer tools turn on the three modules of development and no other; off, it says what goes', async () => {
+  const office = MODULES.filter((m) => !m.hidden && (m.category === 'core' || m.profiles.office)).map((m) => m.id);
+  withState(office, false);
+  let on = [...office];
+  const view = () => ({ profile: 'custom', start: 'office', on, ask: false });
+  const server = fakeServer({
+    ...EMPTY_STATE_ROUTES,
+    'GET /api/settings/general': { language: 'es', theme: 'light', cloneDir: '/w/Projects', dataDir: '/w/data', autostart: false },
+    'POST /api/ui': undefined,
+    'POST /api/modules': (c: { body: unknown }) => { const b = c.body as { id: string; on: boolean }; on = b.on ? [...on, b.id] : on.filter((x) => x !== b.id); return { view: view(), carried: [] }; },
+  });
+  await showSettings('devTools');
+  const toggle = () => box.querySelector<HTMLElement>('[aria-labelledby="dev-tools"]')!;
+  assert.equal(toggle().getAttribute('aria-checked'), 'false', 'Oficina has none on');
+  await act(async () => { toggle().click(); });
+  for (let i = 0; i < 6; i++) await act(async () => { await settle(); });
+  assert.deepEqual(server.to('POST /api/modules').map((c) => c.body), [{ id: 'vcs', on: true }, { id: 'worktrees', on: true }, { id: 'terminal', on: true }]);
+  assert.equal(toggle().getAttribute('aria-checked'), 'true');
+  assert.deepEqual(office.filter((m) => !on.includes(m)), [], 'every other module as it was');
+  await act(async () => { toggle().click(); });
+  const { confirmState } = await import('../web/src/confirm.ts');
+  assert.match(confirmState.value!.body, /Terminal/);
+  assert.match(confirmState.value!.body, /Se cierran las terminales/);
+  await act(async () => { await confirmState.value!.onYes(); });
+  for (let i = 0; i < 6; i++) await act(async () => { await settle(); });
+  assert.deepEqual([...on].sort(), [...office].sort(), 'back as it was');
 });
 
 test('Escape with something open in a section closes that, never Ajustes', async () => {

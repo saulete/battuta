@@ -19,7 +19,8 @@ import { SkillDiff } from '../components/SkillDiff.tsx';
 import { BridgeBanner } from './Library.tsx';
 import { EDITOR_ID } from './RecipeEditor.tsx';
 import { NewPiece } from './automate-new.tsx';
-import { AutomateEmpty, AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from './automate-head.tsx';
+import { AutomateHome, TabLead } from './automate-home/index.ts';
+import { AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from './automate-head.tsx';
 import { AutomateCanvas, canvasAddress, canvasTabOf, type CanvasTab } from './automate-canvas.tsx';
 import { RecipeText, RecipeVista } from './automate-vista.tsx';
 import { PieceEdit } from './automate-edit.tsx';
@@ -507,6 +508,7 @@ function RecipesList() {
       }}
       list={(
         <>
+          {!q.trim() && <TabLead tab="recipes" />}
           {v.proposals.length > 0 && (
             <section class="rc-group" aria-labelledby="rc-group-proposals">
               <GroupHeading id="rc-group-proposals" label={tr('automate.group.proposals')} count={v.proposals.length} />
@@ -535,7 +537,7 @@ function RecipesList() {
       detail={outside ? (
         // The address names a recipe this project does not have: said; the project's chip is the way back to every one.
         <div class="rt-detail2"><span class="meta">{tr('recipes.notInProject', { name: outside, project: scopeName })}</span></div>
-      ) : chosen ? <Detail r={chosen} project={project} onProject={setLaunchPath} onMine={() => { setQ(''); setSel({ layer: 'user-local', name: chosen.name }); }} /> : <AutomateEmpty tab="recipes" />}
+      ) : chosen ? <Detail r={chosen} project={project} onProject={setLaunchPath} onMine={() => { setQ(''); setSel({ layer: 'user-local', name: chosen.name }); }} /> : <AutomateHome tab="recipes" />}
       bareDetail={!outside}
     />
   );

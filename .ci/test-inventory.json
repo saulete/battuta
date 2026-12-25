@@ -118,7 +118,8 @@
  },
  "test/a11y-axe-providers.test.ts": {
   "tests": [
-   "axe: Ajustes › Asistentes y proveedores and its «Otro compatible con OpenAI» form, light desktop"
+   "axe: Ajustes › Asistente and in Avanzado the «Otro compatible con OpenAI» form, light desktop",
+   "axe: the search of Ajustes with something found and with nothing, on the menu and on the phone, light and dark"
   ]
  },
  "test/a11y-axe-routine-code.test.ts": {
@@ -1525,7 +1526,9 @@
    "if the session never starts, the box gets the person's words back, without the phrase",
    "with OpenCode: the session is its, the phrase goes to it and the recipe draft exists before its turn",
    "with its module off: 409 module_disabled, before a session or a turn",
-   "with the folder untrusted: no draft until it is answered, then the session says what it is for"
+   "with the folder untrusted: no draft until it is answered, then the session says what it is for",
+   "«any» does not name recipes with Recetas off, and with Rutinas off it is refused",
+   "«any», from the box of Automatizar: no draft, and each proposal reaches the person the usual way"
   ]
  },
  "test/api-session-journey.test.ts": {
@@ -3914,6 +3917,7 @@
  },
  "test/e2e-chat-find.test.ts": {
   "tests": [
+   "a very long chat: the first press goes to the message the card says, also one not drawn yet, idle or at work",
    "the search over a long chat: painted, counted, unfolded, and the map goes to a turn"
   ]
  },
@@ -4033,12 +4037,13 @@
  },
  "test/e2e-settings-context-limit.test.ts": {
   "tests": [
-   "Ajustes › Modelos: the conversation size is named, saves, and stays on the phone"
+   "Ajustes › Avanzado › Favoritos y conversaciones largas: the conversation size is named, saves, and stays on the phone"
   ]
  },
  "test/e2e-settings-page.test.ts": {
   "tests": [
-   "Ajustes: groups on the desk, the picker on the phone, and tabs that do not stack history"
+   "Ajustes: entries on the desk, the picker on the phone, and any option from the search of Avanzado",
+   "nothing ready: «Entrar en Claude Code» leads to the key's field with a real click"
   ]
  },
  "test/e2e-shell-scroll.test.ts": {
@@ -9617,11 +9622,11 @@
  },
  "test/settings-sections.test.ts": {
   "tests": [
-   "Ajustes opens on Asistentes y proveedores for everyone, in both profiles and without a known section",
-   "a group is no address: only a section is a destination, and old links still land where they went",
-   "a section hidden by its module opens the first visible tab of its group; a hidden group opens the entry section",
-   "each section keeps its id and its group, in the menu's groups and each group's tabs",
-   "the menu lists one entry per group with something to show, in its order"
+   "Ajustes opens on the assistant for everyone, in both profiles and without a known section",
+   "a section that is off opens «Avanzado» when its place is there, and the entry when it had a page",
+   "each section has its place and its texts in both languages",
+   "every address of before still opens its section, and «general» lands on Apariencia",
+   "the menu lists the pages with something to show, in order"
   ]
  },
  "test/settings-shared.test.ts": {
@@ -9891,6 +9896,12 @@
    "Estado draws each notice with the button its action says: a link, the terminal, Ajustes, a copy or the browser's question",
    "Estado on two devices: a taken number steps to the next one, not «no free number»",
    "Estado says which project folders the system does not let Battuta read, how to allow it on a Mac, and counts it as a warning",
+   "Estado: a backup never made is recommended first, with why it matters and its button, and never counts; one that failed does",
+   "Estado: many other Battutas are counted in one line, and where each one is unfolds one by one",
+   "Estado: the list of projects is folded with its count, says where else it is, and unticking works as before",
+   "Estado: the number of warnings is what the page shows as failing, whatever fails, and with none it says all is fine",
+   "Estado: what fails first with its button, then what can be turned on, and what is fine folded with every line and button still there",
+   "Estado: what is fine but costs money or leaves something out is never folded",
    "every notice of Estado has a button that does something, or none",
    "git is a problem only with Control de versiones on: in the Office profile it is information",
    "git missing on a Mac with only the system stand-in: Estado types the installer of Apple's tools",
@@ -11062,11 +11073,10 @@
    "both on: two cards, by name, each a region named after its assistant, with its state in words",
    "each provider says whom it serves, by name; one serving only assistants that are off is dimmed, and said",
    "stopping the download from the card: the focus goes to the line's «Encender»",
-   "the name: «Asistentes y proveedores»; Estado keeps «Proveedores» for its list",
    "the ones on first: OpenCode on and Claude Code off is OpenCode's card, then Claude Code's line",
    "«Encender» that fails: turned on later from another tab, the focus stays where the person is",
    "«Probar sin cuenta ni clave» from the line: once OpenCode is on, its progress stays in view",
-   "«Probar» is the same in every card, OpenCode-only ones too, with a short line on what they lack; one test at a time"
+   "«Probar» is the same in every card, OpenCode-only ones too; one test at a time"
   ]
  },
  "test/web-automate-canvas.test.ts": {
@@ -11121,6 +11131,28 @@
    "the runs tab › lists each run with its state, its time and the documents it left"
   ]
  },
+ "test/web-automate-home.test.ts": {
+  "tests": [
+   "a phone: the box is at the top of the list, once, and leaves while searching; the detail has none",
+   "a run stopped because worktrees are off: without the developer tools, in everyday words",
+   "an example opens its own form: a routine's beside the list, the flow's in Flujos; nothing made",
+   "another project chosen with the text already written: the text stays and goes there",
+   "each tab opens on the box and the examples, with its column and the four tabs beside it",
+   "each tab says in one line what it is for and how to make one; without included ones it does not name them",
+   "going back to Rutinas with no row in the address is the home again, never the last routine",
+   "in Skills the box says a skill is made with «Nueva skill», where that is offered",
+   "modules apart: without Rutinas the other tabs say what to choose, as before; without Recetas only the flow is an example",
+   "the box asks for no kind: the words as they are, the session on its chat, and its own reason while empty",
+   "the box says what may be proposed: recipes only while they are on",
+   "the project picked in the box goes with it; a project in the address counts before one picked elsewhere",
+   "what failed: only when its last real run failed, with why; not one that ran well after, nor a paused one",
+   "what is written in the box stays while moving, goes to each «Nueva …» and is emptied once sent",
+   "what runs next, nearest first and three at most, flows too; paused ones are left out; the calendar is beside it",
+   "who already knows: each kind's own «Nueva …» and the form by hand, only the kinds that are on",
+   "with a project in the address the home speaks of that project only",
+   "with no assistant ready the box says so and the rest stays"
+  ]
+ },
  "test/web-automate-new.test.ts": {
   "tests": [
    "the empty canvas of a new piece",
@@ -11139,7 +11171,7 @@
    "AutomateScreen renders shared header, tabs filtered by isOn, and no nested buttons",
    "Automatizar has a single h1",
    "Flujos lists the routines with steps, by days, and Rutinas leaves them out",
-   "Flujos' empty state: what a flow is and the create button, with no list",
+   "Flujos' empty state: what a flow is and the create button in the column, with the home beside it",
    "Flujos' head: the search and «✦ Nuevo flujo», which opens the flow's own session",
    "Keyboard navigation moves between tabs and all-modules-off renders notice",
    "Recetas is a list and a detail; selecting a row shows its actions in the detail",
@@ -11171,7 +11203,7 @@
    "changing tab with the arrows keeps the focus on the tab, in the new column",
    "loading Recetas and Skills draw no title of their own; TokenColumns tooltips may overflow",
    "no big header: «Automatizar» and the tabs at the top of the list column",
-   "no «Crear con el asistente» in any tab nor in the empty pane: each tab has its own «✦ Nueva …»",
+   "no «Crear con el asistente» in any tab nor in the home: each tab has its own «✦ Nueva …»",
    "the calendar shows the routines with steps and opens one in Flujos",
    "the calendar: «‹ Lista» on top goes back to the list; the search is not shown there and its words stay",
    "the search does not look at a cloud routine's hidden id",
@@ -11430,13 +11462,18 @@
  "test/web-chat-find.test.ts": {
   "tests": [
    "Esc closes the bar alone: the turn is not stopped, and the focus goes back",
+   "Esc closes the map’s preview and nothing else, with the pointer or the keyboard; a press clears the way too",
    "a chat drawn elsewhere (a trial, Activity) has neither the bar nor the map",
+   "a press goes to the message of the card that is open, not to the one of its own point",
    "a search that finds too much stops counting at the cap",
    "landing on folded reasoning or a call inside a run unfolds it",
    "the header’s button opens the bar of its own session only",
    "the map is one keyboard stop that goes from turn to turn",
    "the map marks the person, the answers, the cards and the errors, and nothing else",
+   "the map says who speaks on one line and the message under it, and lights the mark it is about",
    "the text searched ignores accents and capitals, and says what must unfold for each occurrence",
+   "what the map says of a message: a few lines of it, in words and not in Markdown, cut with «…»",
+   "where marks are packed, the pointer prefers what the person wrote",
    "⌘F / Ctrl+F opens the bar; the search reaches an older page, counts and steps"
   ]
  },
@@ -11664,7 +11701,9 @@
    "the catalogue adds with its fields, and the button says what is missing is not sent",
    "the catalogue searches by name, line and group, and filters by group",
    "the detail of a broken one: plain words, the raw text folded in «Detalles», and «Reintentar» probes it",
+   "the detail says one line of what each tool does; its whole description is one click away, as the connector wrote it",
    "the detail: the mode is the only editor of the table in «Elegir»",
+   "the line of a tool: its first sentence, without Markdown, cut at a word when it is long",
    "the list puts what needs the person first, with its state in words",
    "the project switch says on or off and sends that project",
    "the row sign-in opens the detail and leaves the round-trip link there",
@@ -11773,7 +11812,6 @@
    "it adds with a key and an address that already has /v1, and does not warn",
    "it adds without a key, says that /v1 was added, and closes the form",
    "its card shows the person’s name, the address and the optional key; never the fast model nor OpenCode’s name",
-   "the two «Otro compatible…» wait folded under «Avanzado», and folding keeps a form half filled",
    "with OpenCode off the server offers only «Otro compatible con Claude», so the OpenAI button is not shown",
    "with OpenCode on the server offers it too, and the button is there, next to the Claude one"
   ]
@@ -11798,7 +11836,7 @@
  "test/web-default-model.test.ts": {
   "tests": [
    "Ajustes › Proveedores: «Falta con qué entrar» takes the whole width, only when Claude Code is on with nothing to sign in with",
-   "Modelos: the model and the effort are Field rows with their own label column; Favoritos only once there is one",
+   "Modelos: the model and the effort are Field rows with their own label column; Favoritos is in Avanzado, also before there is one",
    "Nueva sesión matches Ajustes: no selector unless both are ready; an OpenCode default starts an OpenCode session with it",
    "OpenCode on but not ready (no free models nor provider), Claude Code off: nothing of OpenCode offered, and how to get it ready",
    "OpenCode on but not ready, Claude Code ready: Claude Code's models only, and how to get OpenCode ready",
@@ -12313,6 +12351,7 @@
    "a step that leaves the case in its folder is not counted as code, and says what it does",
    "answers the session wrote: the card asks to review them, and never says the person already knows these cases",
    "enclosed fully: no box, and «Crear» sends no confirmation the person never gave",
+   "it says it only runs with Battuta running, as a routine does",
    "several people share this Battuta and the flow's code goes out: the card warns, and «Crear» waits for the box",
    "several people without full enclosure: the same box, warning that it is for everyone; whoever creates it decides",
    "steps that go out: the card says each one before «Crear», what a change adds as new, and on a Mac the box says they could send keys out",
@@ -12555,6 +12594,7 @@
  },
  "test/web-github-author.test.ts": {
   "tests": [
+   "Office: with no author, Estado has no line for it: the notice gives the command, in plain words",
    "signed out of gh: no button; signed in: the button fills with the GitHub user and its noreply address, and saves nothing",
    "the no-identity notice: in words, with «Usar mi cuenta de GitHub» when gh is signed in, else where to set the author"
   ]
@@ -12663,7 +12703,9 @@
  "test/web-included-flows.test.ts": {
   "tests": [
    "the group: the flow, what it does, «Usar» and «Ver cómo funciona»",
+   "«Usar» has its own address: opened from it, and closed it is Flujos again; «Ver cómo funciona» inside goes to the demo",
    "«Usar»: the project, the invoices and the orders, picked anywhere on this computer, and where it leaves",
+   "«Usar»: what was filled is there after «Ver cómo funciona», closed or gone on to its run; «Cancelar» empties it",
    "«Ver cómo funciona» with an assistant: the demo starts and opens its live run",
    "«Ver cómo funciona» without an assistant: the sentence and the way to set one up"
   ]
@@ -13036,10 +13078,11 @@
   "tests": [
    "a closed session's «Borrar…» says where it goes; «Llevar a otro sitio» only with what it can do",
    "a session's «···» in groups, each under its heading; Cerrar, Archivar and Borrar say what they do",
-   "a session's «···»: every option one line; «Borrar…» off says why, by its tooltip",
+   "a session's «···»: every option one line; «Borrar…» off says why, written under it",
    "an option that is off does nothing when pressed",
    "an orphan session: «Lo demás, cuando acabe» is the tooltip of its option, not a line of its own",
-   "the design system says the rule, with a menu that keeps it"
+   "the design system says the rule, with a menu that keeps it",
+   "what Cerrar, Archivar and Borrar do is in sight with a pointer too, not only on a touch screen"
   ]
  },
  "test/web-merge-push.test.ts": {
@@ -13154,6 +13197,17 @@
    "the launch card offers «Que responda a otra sesión» as a quiet link, never «Responde a: nadie», in both profiles",
    "the model is named as people know it, its provider in a lower voice, the default saying which it is today",
    "«main» is said only where there is a choice of place: with Worktrees on"
+  ]
+ },
+ "test/web-office-git-words.test.ts": {
+  "tests": [
+   "Office: a session in its copy says so without the name of a branch, and the stopped copies in Te toca too",
+   "Office: the pill, its panel and every reason say it in plain words, in both languages, and the steps are the same ones",
+   "Office: what is in its copy is said as kept there and still to take to the project, never as something about to be lost",
+   "Office: «Guardar en el proyecto» asks the same confirmation and does the same as «Juntar con main»",
+   "saving to a project not trusted yet: the notice offers the trust itself, with what it brings and the same yes, and then asks to save again",
+   "with the developer tools, the words of today",
+   "«Ver cambios» of a finished session opens the version panel, and Ficheros without it"
   ]
  },
  "test/web-office-view.test.ts": {
@@ -13641,6 +13695,7 @@
    "a change drawn before the routines arrive: once they do, the routine's own notice shows, and «Crear» does not change it",
    "a change of a routine: the usual notice is the one it has now",
    "a notice the session chose that is not the usual one is pointed out; changed on the card, «Crear» sends the change",
+   "its card says it only runs with Battuta running, and what happens to a run missed meanwhile",
    "the control is named for a screen reader, and no id is repeated",
    "without a notice the default is shown in words, nothing is pointed out, and «Crear» sends none (the default stays the server's)"
   ]
@@ -13704,8 +13759,11 @@
  },
  "test/web-provider-card-layout.test.ts": {
   "tests": [
-   "the provider card stacks Field rows; each field owns its label column",
-   "«Modelo rápido» waits under «Avanzado», after the other fields, and unfolds with its title"
+   "Avanzado has the address, the models by hand and the fast model; Asistente only asks for the key",
+   "a new address shows the key's field next to it: a kept key belongs to its address",
+   "another server for a saved key: said before saving, and its field stays while there is no key",
+   "one that only OpenCode uses says why Avanzado asks for no address nor fast model",
+   "the provider card stacks Field rows; each field owns its label column"
   ]
  },
  "test/web-provider-field-error.test.ts": {
@@ -13961,6 +14019,7 @@
    "the draft comes back after a reload; a broken one is dropped; Recetas off offers only a text",
    "the projects arriving after the screen: the first one is taken; the schedule's legend is said once",
    "the screen at its address: the project of the address, the steps and how it will look",
+   "what happens to a run missed while it was off has one name, in both languages: the field and «Así queda» say the same",
    "what is missing is said, never a button that does nothing; an untouched screen keeps no draft",
    "«Nueva rutina» in Rutinas opens the empty canvas, in that project",
    "«Rellenarla yo» only creates: no «Probar», no assistant box; «Crear» goes through the routines' route and offers the routine to run it once"
@@ -14027,7 +14086,7 @@
    "saving a field by itself › reloaded or closed with two fields waiting: one request with both, with keepalive",
    "saving a field by itself › the instruction, after the typing stops, without leaving the field",
    "saving a field by itself › the instruction, when the field loses the focus, with the version it read",
-   "saving a field by itself › the name and «si se pierde» save by themselves",
+   "saving a field by itself › the name and «si está apagado» save by themselves",
    "saving a field by itself › the permissions and the assistant save at once",
    "saving a field by itself › the project: another of the person's moves the same routine, with «Deshacer»; a refusal says why and puts it back",
    "saving a field by itself › the schedule saves the cron the picker writes",
@@ -14051,8 +14110,13 @@
    "a paused routine's row says it is paused where the schedule goes, never an hour it will not run at",
    "a refusal is said in the form, and nothing else changes",
    "a routine made from a template says the model its runs use: the default one, never «claude/default»",
-   "closing the form gives the focus back to the button that opened it: Escape, «Cancelar» and after «Crear»",
-   "with no routine, the four templates under «Cómo», each with its title, its line and when it runs",
+   "an address of an included one that is not offered any more is the home; «Hacer mi copia» has its own",
+   "before «Crear» it says when it runs and its next time, that it spends AI, that Battuta must be running, and how to try it once",
+   "closing the form gives the focus back to the button that opened it: Escape and «Cancelar»; after «Crear» it goes to the new routine",
+   "filled in the project of a filter, it never comes back in another one",
+   "on a phone, back from the form the focus goes to its «Usar», also when the example opened it",
+   "what was filled comes back after trying it, with Back or opening it again; «Cancelar» and «Crear» empty it",
+   "with no routine, the four templates in the list, each with its title, its line and when it runs",
    "with routines, the group is at the end of the list; with Recetas off there is none",
    "«Hacer mi copia» says the copy goes to the Library and sends `own`; a copy already there is said; Escape closes the form",
    "«Usar»: a labelled form, the demo project first; nothing made until «Crear», then the template with what was chosen"
@@ -14361,27 +14425,42 @@
    "no text of Ajustes or of the coordination says hijas, nietas or daughters"
   ]
  },
+ "test/web-settings-goto.test.ts": {
+  "tests": [
+   "Papelera stays in view although the block above comes later",
+   "an account half written asks before leaving; opening its form is not writing",
+   "an account's own option opens the form of the only account; with several, it goes to theirs",
+   "an option in a fold of Niveles is unfolded and takes the keyboard",
+   "developer tools half on say which one is missing, and one that does not turn off is said so",
+   "every block that is not the first of its page is opened on its title, whoever draws it",
+   "on the phone, the picker says the page it is on when leaving is refused, and the search is next to it",
+   "the rules of the mail say what goes out to the model, and what a free one does with it",
+   "whoever has moved already is not moved again",
+   "«Entrar en Claude Code» shows the key's field, goes to it and gives it the keyboard, each time",
+   "«Nueva etiqueta» and «Crear filtro» keep the keyboard when their list comes"
+  ]
+ },
  "test/web-settings-groups.test.ts": {
   "tests": [
    "Acerca de keeps its update badge on its menu entry",
-   "Ajustes with no section opens IA › Asistentes y proveedores, and Acerca de holds Proyecto de ejemplo",
    "Escape with something open in a section closes that, never Ajustes",
-   "Oficina: Datos keeps Papelera, Historial and Copia de seguridad; Trazas only when it is on; Limpieza is not a tab",
+   "General: developer tools turn on the three modules of development and no other; off, it says what goes",
    "Oficina: turning Trazas off from its own section keeps the section until another one opens",
-   "a change of tab replaces the step, and the arrows move along the tabs",
-   "every section address opens its group with that tab chosen, one h1 and a labelled tabpanel",
-   "on a phone the picker chooses a group and the tabs sit under it",
-   "the old address of Apariencia lands on General › Apariencia, and a hidden section on its group's first tab"
+   "Oficina: «Avanzado» has Historial; Trazas only when it is on; Limpieza is not there",
+   "every section address opens it: on its page with the others, or on its own inside «Avanzado»",
+   "on a phone the picker has the same entries as the menu",
+   "the menu: six entries, Servidor where there is one, «Avanzado», and Acerca de and Estado at the foot",
+   "the old address of Apariencia lands on General; a section that is off, on «Avanzado» or the entry"
   ]
  },
  "test/web-settings-mail.test.ts": {
   "tests": [
    "Ajustes › Correo checks one account without losing the focus or sending twice",
-   "Ajustes › Correo saves the four caps and hides a folder from the account card",
-   "Ajustes › Correo shows accounts, keeps the server under Avanzado and saves rules and criteria",
+   "Ajustes › Correo shows accounts, keeps the servers folded and saves the criteria; its rules are saved in Avanzado",
    "Microsoft 365: no password, the application fields, the guide with the callback, and «Entrar con la cuenta» opens Microsoft",
    "Respuestas warns when a free model writes the drafts",
    "Respuestas: no model by default, the person's voice, the switch and the caps are saved; a cap out of range is said",
+   "Topes, gasto y carpetas saves the four caps and hides a folder",
    "a Microsoft account saved with POP: the server is not editable, and a refused sign-in offers «Entrar con la cuenta»",
    "a POP account on a Battuta that cannot save passwords: the dialog offers neither another server nor a password",
    "a provider that takes an app password says so under the password, with its official link",
@@ -14416,14 +14495,40 @@
    "whoever administers turns the flows' private network on, apart from the connectors' one"
   ]
  },
+ "test/web-settings-options.test.ts": {
+  "tests": [
+   "a block that is not the first of its page is opened on its title",
+   "a section offered before is offered now, at its own address",
+   "development: every control Ajustes had is still on a page it offers",
+   "each page of the menu ends with what «Avanzado» keeps of its theme",
+   "en: each option the search offers is on its page, by that name or by the way to it",
+   "es: each option the search offers is on its page, by that name or by the way to it",
+   "everything: every control Ajustes had is still on a page it offers",
+   "office: every control Ajustes had is still on a page it offers",
+   "the search finds every option by its name, and says which page it is on",
+   "the search reads no accents nor capitals, goes to the option and leaves the keyboard on it"
+  ]
+ },
+ "test/web-settings-search.test.ts": {
+  "tests": [
+   "a page brings its sections by its name, not each one of their options",
+   "en: ordinary words find their option, near the top",
+   "es: ordinary words find their option, near the top",
+   "it offers only what leads to a control: nothing always on, and no block that is not there",
+   "leaving Ajustes forgets what was searched",
+   "the menu has the search on top: what it finds takes the place of the entries, and Escape brings them back",
+   "what is named exactly so goes first, then what starts so, then the rest",
+   "«Avanzado» keeps its search: going into a result and back finds it as it was, with the keyboard on that row"
+  ]
+ },
  "test/web-settings-skin.test.ts": {
   "tests": [
    "CSS rules cover [data-offline] for .ds-seg-btn / .ds-btn and preserve overflow: auto on .ft-modal",
    "ClaudeCodeOffLine uses ds-sheet ds-sheet--flat without ds-banner flex conflict on .startup-row",
-   "Settings › About keeps SourceLink (AGPL §13) and the 22 sections sit in nine menu groups",
+   "Settings › About keeps SourceLink (AGPL §13) and the menu has nine entries with everything on",
    "Settings › Appearance does NOT render skin selector when brand.lockedSkin is set",
-   "Settings › Appearance links to the design scheme with its existing name and no new copy",
    "Settings › Appearance renders warm, corp, terra skins when unlocked and persists selection",
+   "Settings › Avanzado links to the design scheme with its existing name and no new copy",
    "offline, icon buttons, a filter's ×, the origin tabs and menu entries that ask Battuta wait; the ways about the screen stay",
    "on a phone, the pieces give the close buttons and a favourite's «×» 44 px for a finger",
    "«Estado · 1 aviso» in Ajustes' list reads at 4.5:1: its amber leans towards the text, locally, tokens untouched"
@@ -14521,6 +14626,7 @@
   "tests": [
    "Estado checks the providers when it opens and with «Comprobar ahora»; only one in use with a problem is a warning",
    "a provider is ready or needs a key from its config alone; the default gets no special treatment",
+   "a provider's address and models are where Ajustes has them, with a name of their own",
    "a session retry goes by the session, not by the app-wide start-up",
    "a signed-in account says so without the name of any plan",
    "a startup warning shows the plain line, with the version numbers as its tooltip",
@@ -14554,7 +14660,7 @@
    "Estado's line when the data folder's lock was taken from another machine: which one, and that a deploy needs nothing",
    "Estado's line while sessions.json cannot be written: since when, and what to do by its reason",
    "Estado's line: none, not known, and each one, another account's without its folder",
-   "Estado's lines for routines that will not start: one per reason, with count and names, and they do not count as warnings",
+   "Estado's lines for routines that will not start: one per reason, with count and names, and each line counts as a warning, as it is shown in «Por resolver»",
    "Estado's title: «casi lista» only when no session can start; a warning that leaves it working says it works"
   ]
  },

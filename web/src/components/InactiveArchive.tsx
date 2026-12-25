@@ -6,7 +6,7 @@ import { Button, Dialog, Field, ListRow, Select } from '../design/primitives.tsx
 import { inactiveArchive, inactivePlan, inactiveUndo } from '../inactive-archive.ts';
 import { loadSessions, projectName, sessions } from '../sessions.ts';
 import { now, t } from '../store.ts';
-import { isOn } from '../modules.ts';
+import { isOn, officeKey } from '../modules.ts';
 import { showToast } from '../toast.ts';
 
 /** The archive's explanation without the worktree sentence when that module is off. */
@@ -38,7 +38,10 @@ function worktreeState(w: InactiveWorktreeView): string {
   if (w.foreign) return tr('inactive.worktreeForeign');
   if (w.unknown) return tr('inactive.worktreeUnknown');
   if (!w.kept) return tr('inactive.worktreeClean');
-  return tr(`inactive.kept.${w.kept}`, { changed: w.changed, ahead: w.ahead });
+  const kept = w.kept === 'unmerged' ? officeKey('inactive.kept.unmerged', 'inactive.kept.unmergedOffice')
+    : w.kept === 'changes-and-unmerged' ? officeKey('inactive.kept.changes-and-unmerged', 'inactive.kept.changes-and-unmergedOffice')
+    : officeKey('inactive.kept.changes', 'inactive.kept.changesOffice');
+  return tr(kept, { changed: w.changed, ahead: w.ahead });
 }
 
 /**
@@ -155,15 +158,15 @@ export function InactiveArchiveButton({ parents, projectPath, variant = 'ghost',
                 {moreSessions ? <p class="ds-meta">{tr('inactive.moreSessions', { n: moreSessions })}</p> : null}
                 {plan.worktrees.length ? (
                   <>
-                    <p class="ds-meta">{tr(plan.worktrees.length === 1 ? 'inactive.worktreeOne' : 'inactive.worktreesMany', { n: plan.worktrees.length })}</p>
-                    <div role="list" aria-label={tr('inactive.worktreeList')}>
+                    <p class="ds-meta">{tr(plan.worktrees.length === 1 ? officeKey('inactive.worktreeOne', 'inactive.worktreeOneOffice') : officeKey('inactive.worktreesMany', 'inactive.worktreesManyOffice'), { n: plan.worktrees.length })}</p>
+                    <div role="list" aria-label={tr(officeKey('inactive.worktreeList', 'inactive.worktreeListOffice'))}>
                       {plan.worktrees.slice(0, SHOWN).map((w) => (
                         <p role="listitem" key={w.path} class="ds-meta">
                           <strong>{w.name}</strong> · {tr(w.sessions === 1 ? 'inactive.worktreeSessionOne' : 'inactive.worktreeSessionsMany', { n: w.sessions })} · {worktreeState(w)}
                         </p>
                       ))}
                     </div>
-                    {moreWorktrees ? <p class="ds-meta">{tr('inactive.moreWorktrees', { n: moreWorktrees })}</p> : null}
+                    {moreWorktrees ? <p class="ds-meta">{tr(officeKey('inactive.moreWorktrees', 'inactive.moreWorktreesOffice'), { n: moreWorktrees })}</p> : null}
                   </>
                 ) : null}
               </>

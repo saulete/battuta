@@ -12,7 +12,9 @@ import { zipOf } from './archive-fixtures.ts';
 import { tempDir } from './helpers.ts';
 import { until } from './until.ts';
 import { trustRepo } from './trust-repo.ts';
-import type { AutomationView, SessionSummary } from '../src/shared/api.ts';
+import { addInvoices, writeStateFlow } from './support/flows-state.ts';
+import type { ChatItem } from '../src/shared/chat.ts';
+import type { AutomationView, RoutinesView, SessionSummary } from '../src/shared/api.ts';
 
 /** OpenCode turned on by a fake program, for the session that creates a recipe with it. */
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -101,6 +103,75 @@ test('a session for a recipe, a routine or a skill: the phrase of its kind, its 
       assert.equal(await draftOf(c, plain.id), null);
       // An unknown value is a bad request, never a session that does not know what it is.
       assert.equal((await c.post('/api/sessions', { cwd, text: 'hola', permissionMode: 'default', automate: 'algo' })).status, 400);
+    } finally { await c.app.close(); }
+  } finally { await t.cleanup(); }
+});
+
+test('«any», from the box of Automatizar: no draft, and each proposal reaches the person the usual way', async () => {
+  const t = await tempDir();
+  try {
+    const cwd = join(t.dir, 'shop');
+    await mkdir(cwd);
+    await writeStateFlow(cwd);
+    await addInvoices(cwd, [1]);
+    const c = await open(t.dir);
+    try {
+      const start = async (text: string) => {
+        const made = await c.post('/api/sessions', { cwd, text, permissionMode: 'default', automate: 'any' });
+        assert.equal(made.status, 201, await made.clone().text());
+        const { id } = (await made.json()) as { id: string };
+        assert.equal(await draftOf(c, id), null, 'no draft');
+        await until(() => received(c, id).length > 0, 'the turn');
+        const summary = (await c.get<SessionSummary[]>('/api/sessions')).find((s) => s.id === id)!;
+        assert.deepEqual([summary.name, summary.flowsAtStart, summary.permissionMode], [text, undefined, 'default'], 'the person\'s name, no flow being drawn, no other permission');
+        const run = async (tool: string, args: Record<string, unknown>) => {
+          const r = await c.engine.sessions.find((s) => s.opts.sessionId === id)!.opts.tools!.find((x) => x.name === tool)!.run(args);
+          assert.equal(typeof r, 'string', JSON.stringify(r));
+          return c.get<{ items: ChatItem[] }>(`/api/sessions/${id}`).then((v) => v.items.map((i) => i.kind));
+        };
+        return { id, run };
+      };
+      // A routine and a recipe: their card in the chat, and the tab's form with them.
+      const r = await start('cada lunes, un resumen');
+      assert.ok((await r.run('propose_routine', { name: 'Resumen', kind: 'ai', schedule: '0 9 * * 1', prompt: 'Resume' })).includes('proposal'));
+      assert.equal((await draftOf(c, r.id))?.proposal?.draft.name, 'Resumen');
+      const p = await start('revisar un contrato');
+      assert.ok((await p.run('propose_recipe', { name: 'contrato', description: 'Revisa un contrato', instructions: '# C', title: 'Revisar un contrato' })).includes('skill-proposal'));
+      assert.equal((await draftOf(c, p.id))?.pieceProposal?.kind, 'recipe');
+      // A flow: its own card, with its «Crear»; the tab has no flows.
+      const f = await start('facturas contra pedidos');
+      assert.ok((await f.run('propose_routine', { name: 'Facturas', kind: 'flow', flujo: 'facturas', schedule: '0 8 * * *', model: 'fake/flash' })).includes('proposal'));
+      assert.equal(await draftOf(c, f.id), null);
+      assert.deepEqual((await c.get<RoutinesView>('/api/routines')).proposals.map((x) => [x.sessionId, x.draft.kind]), [[f.id, 'flow']]);
+    } finally { await c.app.close(); }
+  } finally { await t.cleanup(); }
+});
+
+test('«any» does not name recipes with Recetas off, and with Rutinas off it is refused', async () => {
+  const t = await tempDir();
+  try {
+    const cwd = join(t.dir, 'shop');
+    await mkdir(cwd);
+    const c = await open(t.dir);
+    try {
+      const said = async () => {
+        const made = await c.post('/api/sessions', { cwd, text: 'un informe', permissionMode: 'default', automate: 'any' });
+        assert.equal(made.status, 201, await made.clone().text());
+        const { id } = (await made.json()) as { id: string };
+        await until(() => received(c, id).length > 0, 'the turn');
+        const text = received(c, id)[0]!;
+        assert.match(text, /un informe/);
+        return [/propose_routine/.test(text), /propose_recipe/.test(text)];
+      };
+      assert.deepEqual(await said(), [true, true]);
+      await c.post('/api/modules', { id: 'recipes', on: false });
+      assert.deepEqual(await said(), [true, false], 'Recetas off');
+      await c.post('/api/modules', { id: 'recipes', on: true });
+      await c.post('/api/modules', { id: 'routines', on: false });
+      const before = c.engine.sessions.length;
+      const refused = await c.post('/api/sessions', { cwd, text: 'un informe', permissionMode: 'default', automate: 'any' });
+      assert.deepEqual([refused.status, ((await refused.json()) as { error: string }).error], [409, 'module_disabled']);
+      assert.equal(c.engine.sessions.length, before, 'nothing started');
     } finally { await c.app.close(); }
   } finally { await t.cleanup(); }
 });

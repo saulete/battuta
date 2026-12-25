@@ -24,6 +24,3 @@ export function appsLines(v: AppsView | undefined, lang: 'es' | 'en', tr: Tr): A
   if (v.record) out.push({ key: 'apps-record', name: tr('status.apps'), detail: tr('status.appsRecord'), tone: 'warn', fix: tr('status.appsRecordFix'), tech: v.record });
   return out;
 }
-
-/** How many of those ask for something: Estado's number and the bell's. */
-export const appsWarnings = (v: AppsView | undefined): number => (v ? v.installed.filter((a) => a.state === 'failed').length + v.refused.length + v.missing.length + (v.record ? 1 : 0) : 0);

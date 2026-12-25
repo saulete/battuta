@@ -58,3 +58,15 @@ test('the no-identity notice: in words, with «Usar mi cuenta de GitHub» when g
   notifyGitFailed(new ApiError(409, 'repo-untrusted'));
   assert.equal(toast.value?.text, tr()('git.trust.refused'));
 });
+
+test('Office: with no author, Estado has no line for it: the notice gives the command, in plain words', async () => {
+  appState.value = stateOf({ lang: 'es', checks: [gh(false)] as never, modules: { profile: 'office', start: 'office', on: ['sessions', 'files', 'settings'], ask: false } as never });
+  notifyGitFailed(new ApiError(409, 'no-identity'));
+  assert.equal(toast.value?.text, tr()('git.noIdentityOffice'));
+  assert.doesNotMatch(toast.value!.text, /\bgit\b|commit/i);
+  let copied = '';
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x: string) => { copied = x; } } });
+  assert.deepEqual(toast.value?.actions?.map((a) => a.label), [tr()('status.actCopyCommand')]);
+  await act(async () => { await toast.value!.actions![0]!.run(); });
+  assert.equal(copied, tr()('status.gitAuthorCommand'));
+});

@@ -171,6 +171,47 @@ test('the detail: the mode is the only editor of the table in «Elegir»', async
   assert.deepEqual([...box.querySelectorAll('.cn-tool-fixed')].map((x) => text(x)), [tr('connectors.toolYes'), tr('connectors.toolYes')]);
 });
 
+const MANUAL = `Search for **Hugging Face** repositories by free text. Use this tool when the user asks to find one.
+
+## Parameters
+- \`query\` (string): the free text.`;
+
+test('the detail says one line of what each tool does; its whole description is one click away, as the connector wrote it', async () => {
+  current = viewOf([connector({ name: 'hub', tools: [
+    { name: 'search', description: MANUAL, parameters: '{}', readOnly: true, decision: 'yes', approved: false },
+    { name: 'whoami', description: 'Who is signed in.', parameters: '{}', readOnly: true, decision: 'yes', approved: false },
+    { name: 'silent', description: '', parameters: '{}', readOnly: false, decision: 'ask', approved: false },
+  ] })]);
+  await show({ name: 'hub' });
+  const what = (name: string) => [...box.querySelectorAll<HTMLElement>('.cn-tools tbody tr')].find((r) => text(r.querySelector('th')!).includes(name))!.querySelector<HTMLElement>('.cn-tool-what')!;
+  assert.ok(text(what('search')).startsWith('Search for Hugging Face repositories by free text.'), text(what('search')));
+  assert.equal(text(what('search')).includes('Parameters'), false, 'the manual is folded');
+  assert.equal(text(what('whoami')), 'Who is signed in.', 'a short one is whole: nothing to unfold');
+  assert.equal(what('whoami').querySelector('button'), null);
+  assert.equal(text(what('silent')), tr('connectors.toolNoWhat'));
+  assert.equal(box.querySelectorAll('.cn-tools tbody tr').length, 3, 'every tool is in the list');
+  assert.ok(text(box).includes(tr('connectors.toolsWritten')), 'it says who writes the descriptions');
+  const more = what('search').querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+  assert.equal(more.getAttribute('aria-expanded'), 'false');
+  assert.ok(more.getAttribute('aria-label')!.includes('search'), 'it says which tool it unfolds');
+  await act(async () => { more.click(); });
+  assert.equal(what('search').querySelector('.cn-tool-full')!.textContent, MANUAL, 'word for word');
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+  await act(async () => { more.click(); });
+  assert.equal(what('search').querySelector('.cn-tool-full'), null);
+});
+
+test('the line of a tool: its first sentence, without Markdown, cut at a word when it is long', async () => {
+  const { toolLine } = await import('../web/src/screens/connector-tool-line.ts');
+  assert.deepEqual(toolLine('Lee un archivo.'), { line: 'Lee un archivo.', more: false });
+  assert.deepEqual(toolLine('Works with v2.1 files, e.g. notes. Second sentence.'), { line: 'Works with v2.1 files, e.g. notes.', more: true });
+  assert.deepEqual(toolLine('# Title\n\nBody.'), { line: 'Title', more: true });
+  const long = toolLine('word '.repeat(80).trim());
+  assert.ok(long.line.endsWith('word…') && long.line.length <= 121 && long.more, long.line);
+  assert.deepEqual(toolLine('Busca en [la guía](https://ejemplo.org/guia).'), { line: 'Busca en la guía.', more: true }, 'the address of its link is only in the whole description');
+  assert.deepEqual(toolLine('  \n '), { line: '', more: false });
+});
+
 test('without enclosure coverage the switch is off and disabled, and the list says why', async () => {
   current = viewOf([archivos], { enclosure: { available: false, reason: 'not-covered' } });
   await show();

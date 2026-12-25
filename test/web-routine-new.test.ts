@@ -1,6 +1,7 @@
 import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeServer, failure, settle, stateOf, text, EMPTY_STATE_ROUTES } from './web-dom.ts';
+import { makeT } from '../src/shared/i18n/t.ts';
 import type { ProjectView, RecipeView, RoutinesView } from '../src/shared/api.ts';
 
 /**
@@ -78,6 +79,17 @@ test('the screen at its address: the project of the address, the steps and how i
   assert.equal(box.querySelectorAll('section.rn-step h2').length, 3);
   assert.match(text(box.querySelector('.rn-side')), /De lunes a viernes a las 09:00/);
   assert.equal(box.querySelectorAll('.rn-next li').length, 3, 'the next runs the server worked out');
+  const side = text(box.querySelector('.rn-side'));
+  for (const key of ['routines.facts.aiYes', 'routines.facts.onlyRunning', 'routines.facts.offOnce', 'routines.facts.tryAfter'] as const) assert.ok(side.includes(tr()(key)), `before creating: ${key}`);
+});
+
+test('what happens to a run missed while it was off has one name, in both languages: the field and «Así queda» say the same', async () => {
+  await show();
+  const named = [...box.querySelectorAll('dt, legend, label, .rc-label')].filter((x) => text(x).startsWith(tr()('routines.missed')));
+  assert.equal(tr()('routines.missed'), 'Si está apagado');
+  assert.ok(named.some((x) => x.tagName === 'DT') && named.some((x) => x.tagName !== 'DT'), 'in both places');
+  assert.doesNotMatch(text(box), /Si se pierde/);
+  assert.equal(makeT('en')('routines.missed'), 'If it is off');
 });
 
 

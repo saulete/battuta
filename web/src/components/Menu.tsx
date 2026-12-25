@@ -30,7 +30,7 @@ export function Menu({ open, onClose, class: cls, children, label, role = 'menu'
 
 /**
  * One entry of a «···» menu: an action, with a line before it (`sep`), off (`off`), destructive
- * (`danger`). The rule of menus (design system): one line each, no words of explanation beside it;
+ * (`danger`). The rule of menus (design system): one line each, no words of explanation beside it (but `note`);
  * what needs saying (why it is off, what it costs) is its `tip`, shown as its tooltip and read out
  * as its description.
  */
@@ -44,7 +44,7 @@ export interface MenuEntry {
   state?: string;
   /** The caption of the group it opens («Esta sesión»): the group's name, never an option. */
   heading?: string;
-  /** Its `tip` is also written under it on a touch screen, where no tooltip opens (what Cerrar, Archivar and Borrar do). */
+  /** Its `tip` is written under it instead of in a tooltip (what Cerrar, Archivar and Borrar really do). */
   note?: boolean;
   /** At the menu's foot, always in sight: in a low window or on a phone only the entries above it scroll. */
   foot?: boolean;
@@ -69,14 +69,14 @@ function MenuRuns({ items, close }: { items: MenuEntry[]; close: () => void }) {
             // Off, it keeps the focus (aria-disabled, not disabled), so its reason can be reached and heard.
             <button key={i} type="button" role={m.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={m.checked}
               class={`menu-item${m.danger ? ' danger' : ''}`} aria-disabled={m.off ? 'true' : undefined}
-              data-tip={m.tip} aria-describedby={m.tip ? `${base}-${i}` : undefined}
+              data-tip={m.note ? undefined : m.tip} aria-describedby={m.tip ? `${base}-${i}` : undefined}
               // Pressed while off, it says why (a phone has no tooltips to the touch).
               onClick={() => { if (m.off) { if (m.tip) showToast(m.tip); return; } close(); m.run?.(); }}>
               {m.icon ? <DesignIcon name={m.icon} size={14} /> : null}
               {m.label}
               {m.state ? <span class="menu-state">{m.state}</span> : null}
               {m.checked ? <DesignIcon name="check" size={14} class="menu-check" /> : null}
-              {/* On a touch screen, where no tooltip opens, its phrase is written under it (heard once, as its description). */}
+              {/* Written under it, and heard once, as its description. */}
               {m.note && m.tip ? <span class="menu-note" aria-hidden="true">{m.tip}</span> : null}
             </button>,
             ...(m.tip ? [<span key={`t${i}`} id={`${base}-${i}`} hidden>{m.tip}</span>] : []),

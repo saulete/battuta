@@ -169,16 +169,18 @@ export function coreRoutes(s: AppServices): Route[] {
     // «✦ Nueva …»: the phrase of the kind, in the request's language, and its draft before the first turn.
     {
       // The person's words in their block, the only part the chat paints; Battuta's context after it.
-      prompt: (kind, what, req) => withBattutaContext(what, makeT(langFor(req))(`automate.newPrompt.${kind}`)),
+      prompt: (kind, what, req) => withBattutaContext(what, makeT(langFor(req))(`automate.newPrompt.${kind !== 'any' ? kind : kindOn('recipe') ? 'any' : 'anyNoRecipes'}`)),
       // A flow is written in the project's folder and proposed with its card: no draft of the tab.
       // Its drawing takes only a flow it creates or changes: the ones its folder (a new worktree's
       // too) already had are listed now, before its first turn.
       start: async (id, kind) => {
+        // Not chosen yet: the draft is made by the proposal, as in any session.
+        if (kind === 'any') return;
         if (kind !== 'flow') { await automationDraft(id, kind); return; }
         const cwd = sessions.view(id)?.summary.cwd;
         return cwd ? { flowsAtStart: await flowRoutines.flowsNow(cwd), flowDraft: {} } : undefined;
       },
-      on: (kind) => kindOn(kind === 'flow' ? 'routine' : kind),
+      on: (kind) => kindOn(kind === 'flow' || kind === 'any' ? 'routine' : kind),
     }, paths.battutaHome, (p) => worktrees.forProject(p)),
     ...folderTrustRoutes(trustRouteDeps),
     // A page error, scrubbed, into the server's log (spec 4).

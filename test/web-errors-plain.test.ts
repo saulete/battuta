@@ -15,7 +15,7 @@ import type { TracingView } from '../src/shared/tracing.ts';
  */
 
 const { appState, t } = await import('../web/src/store.ts');
-const { secretsLine } = await import('../web/src/screens/Status.tsx');
+const { secretsLine } = await import('../web/src/status-lines.ts');
 const { StartupNotice } = await import('../web/src/components/StartupNotice.tsx');
 const { MailSettingsSection } = await import('../web/src/screens/SettingsMail.tsx');
 const { render, h } = await import('preact');

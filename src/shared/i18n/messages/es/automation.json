@@ -179,6 +179,23 @@
     "convertPrompt": "Quiero convertir en rutina algo de lo que hemos hecho en esta sesión.\n\nRevisa lo hecho y pregúntame con opciones qué rutina quiero: hasta tres posibles, cada una con qué hace y cuándo correría. Si no ves ninguna que tenga sentido repetir, dímelo en una línea y no preguntes. Prepara solo la que elija: pruébala según lo que hace y propónmela con la herramienta propose_routine de Battuta. No la crees de otra forma."
   },
   "routines": {
+    "facts": {
+      "ai": "Gasta IA",
+      "aiYes": "Sí, cada vez que corre.",
+      "aiNo": "No: es una orden, sin IA.",
+      "aiFlow": "Sí, en los pasos que hace la IA.",
+      "aiFlowNo": "No: ninguno de sus pasos usa IA.",
+      "onlyRunning": "Solo corre con Battuta en marcha.",
+      "offOnce": "Si a esa hora está apagado o dormido, corre una vez al volver, marcada «recuperada».",
+      "offSkip": "Si a esa hora está apagado o dormido, esa vez se salta.",
+      "try": "Probarla una vez",
+      "tryAfter": "Cuando la crees, «Lanzar ahora» en su ficha la corre una vez.",
+      "tryTemplate": "Lanza ahora la receta que usa y mira qué deja; gasta como una ejecución.",
+      "tryTemplateGo": "Probar antes de crearla",
+      "tryFlow": "Míralo antes con datos inventados, sin tocar tus ficheros.",
+      "lineAi": "Gasta IA cada vez que corre. Solo corre con Battuta en marcha.",
+      "lineScript": "No gasta IA al correr. Solo corre con Battuta en marcha."
+    },
     "folderOut": {
       "title": "La carpeta de esta rutina no está a mano",
       "gone": "La rutina trabaja en {path}, y esa carpeta ya no existe: no se puede abrir ahí una sesión para cambiarla, y la rutina tampoco puede ejecutarse.",
@@ -224,7 +241,7 @@
         "title": "Documentos nuevos de una carpeta",
         "line": "Un resumen de cada documento que llegó o cambió desde la vez anterior."
       },
-      "noModel": "Esta rutina correría con OpenCode, que necesita sus modelos gratuitos para elegir modelo solo. Enciéndelos en Ajustes › Asistentes y proveedores, o configura Claude Code."
+      "noModel": "Esta rutina correría con OpenCode, que necesita sus modelos gratuitos para elegir modelo solo. Enciéndelos en Ajustes › Asistente, o configura Claude Code."
     },
     "title": "Rutinas",
     "onlyRunning": "Las rutinas de este equipo solo corren con Battuta en marcha; si el equipo duerme, la que se pierde corre al volver o se salta, según la rutina.",
@@ -262,7 +279,7 @@
     "when": "Cuándo",
     "what": "Qué hace",
     "perms": "Permisos",
-    "missed": "Si se pierde",
+    "missed": "Si está apagado",
     "notify": "Aviso en Te toca",
     "to": "A",
     "nextAt": "{when} · la próxima, {next}",
@@ -351,10 +368,10 @@
       "aiUntested": "Sin ensayar, porque gastaría: «Probar ahora una vez» la lanza tal como correrá.",
       "tryInRoutines": "Sin ensayar. Desde esta sesión no se puede probar: créala y pruébala con «Lanzar ahora» en Rutinas.",
       "notifyUnusual": "La sesión propone «{proposed}» en lugar de «{usual}», el aviso de costumbre. Cámbialo aquí si no lo pediste.",
-      "bypassOff": "«Saltarse los permisos» está apagado en Ajustes › Permisos: elige otro modo.",
+      "bypassOff": "«Saltarse los permisos» está apagado en Ajustes › Avanzado › Permisos con menos preguntas: elige otro modo.",
       "assistantModel": "Ese modelo no sirve para ese asistente: elige uno de su lista (OpenCode necesita uno de un proveedor que lo use).",
       "notRepo": "No es un repositorio git: corre en la carpeta del proyecto.",
-      "assistantOff": "Su asistente está apagado ahora: enciéndelo en Ajustes › Asistentes y proveedores, o elige otro en la tarjeta.",
+      "assistantOff": "Su asistente está apagado ahora: enciéndelo en Ajustes › Asistente, o elige otro en la tarjeta.",
       "existsShortName": "Ya tienes una con ese nombre",
       "existsShortWork": "Ya tienes una que hace lo mismo",
       "existsName": "Ya tienes una rutina con ese nombre: ábrela para compararla",
@@ -409,14 +426,14 @@
       "createdRunOnce": "Rutina creada: {name}. Para probarla una vez, «Lanzar ahora» en su ficha.",
       "errNotProject": "Esa carpeta no es uno de tus proyectos: elige uno de la lista.",
       "errRecipeLayer": "Esa receta no se puede usar en una rutina: elige una tuya o de las incluidas.",
-      "errNoAssistant": "No hay ningún asistente listo para correrla: prepara uno en Ajustes › Asistentes y proveedores.",
+      "errNoAssistant": "No hay ningún asistente listo para correrla: prepara uno en Ajustes › Asistente.",
       "errPrompt": "Escribe qué tiene que hacer la rutina.",
       "errRecipeMissing": "Faltan datos de la receta: {detail}",
       "asksHelp": "Si pide permiso, esperará a que contestes."
     },
     "editForm": {
       "name": "Nombre",
-      "worktreesOff": "Worktrees está apagado (Ajustes › Módulos): corre en la carpeta del proyecto.",
+      "worktreesOff": "Worktrees está apagado (Ajustes › Avanzado › Módulos y aplicaciones): corre en la carpeta del proyecto.",
       "undoFailed": "No se pudo deshacer: {detail}",
       "cancel": "Cancelar",
       "saved": "Rutina cambiada",
@@ -498,7 +515,7 @@
     "assistant": "Asistente",
     "errModelGone": "no empezó: OpenCode ya no ofrece su modelo; elige otro en la rutina",
     "errAssistantOff": "no empezó: su asistente no está activo en este Battuta",
-    "errAssistantNotReady": "no empezó: su asistente no está listo; prepáralo en Estado o en Ajustes › Asistentes y proveedores",
+    "errAssistantNotReady": "no empezó: su asistente no está listo; prepáralo en Estado o en Ajustes › Asistente",
     "errModelUnfit": "no empezó: el modelo ya no sirve para su asistente; elige otro en la rutina",
     "assistantOff": "Corre con {assistant}, que no está activo en este Battuta: no arrancará hasta que lo esté o elijas otro.",
     "wontStart": "No arrancará",
@@ -508,9 +525,9 @@
     "blockedNoModel": "{assistant} no tiene modelos gratuitos ni un proveedor que le sirva",
     "blockedChooseModel": "{assistant} puede usar un proveedor, pero la rutina no tiene modelo",
     "blockedModel": "el modelo {model} ya no sirve para {assistant}",
-    "blockedFixOff": "Enciéndelo en Ajustes › Asistentes y proveedores.",
-    "blockedFixNotReady": "Termina de prepararlo en Estado o en Ajustes › Asistentes y proveedores.",
-    "blockedFixNoModel": "Enciende sus modelos gratuitos o añade un proveedor que le sirva, en Ajustes › Asistentes y proveedores.",
+    "blockedFixOff": "Enciéndelo en Ajustes › Asistente.",
+    "blockedFixNotReady": "Termina de prepararlo en Estado o en Ajustes › Asistente.",
+    "blockedFixNoModel": "Enciende sus modelos gratuitos o añade un proveedor que le sirva, en Ajustes › Asistente.",
     "blockedFixChooseModel": "Elige un modelo en la rutina.",
     "blockedFixModel": "Elige otro modelo en la rutina.",
     "reason": {
@@ -521,7 +538,8 @@
       "modelUnfit": "Su modelo ya no sirve"
     },
     "errOther": "no pudo empezar ({detail})",
-    "errWorktreesOff": "no pudo empezar: los worktrees están apagados en Ajustes › Módulos (enciéndelos o cambia «Dónde» a la carpeta del proyecto)",
+    "errWorktreesOff": "no pudo empezar: los worktrees están apagados en Ajustes › Avanzado › Módulos y aplicaciones (enciéndelos o cambia «Dónde» a la carpeta del proyecto)",
+    "errWorktreesOffOffice": "no pudo empezar: está puesta para trabajar en una copia aparte del proyecto, y eso está apagado. En los Ajustes de la rutina, cambia «Dónde» a la carpeta del proyecto",
     "errRepoUntrusted": "no pudo empezar: este repositorio necesita tu confianza para crear el worktree de la rutina (en Te toca o en el panel Git, «Confiar en este repositorio»)",
     "errCodeChanged": "no se ejecutó: su código cambió desde que lo aprobaste. Míralo y permítelo en Te toca",
     "errCodeUnapproved": "no se ejecutó: Battuta ahora ata cada rutina de script a su código, y el de esta aún no lo has aprobado. Míralo y permítelo en Te toca",
@@ -738,6 +756,29 @@
     "readFailed": "No se pudo abrir esta ejecución."
   },
   "automate": {
+    "home": {
+      "ask": "¿Qué quieres que se haga solo?",
+      "askLead": "Cuéntalo con tus palabras: el asistente te propone una rutina, un flujo o una receta y te dice por qué. No se crea nada hasta que lo aceptas.",
+      "askLeadNoRecipes": "Cuéntalo con tus palabras: el asistente te propone una rutina o un flujo y te dice por qué. No se crea nada hasta que lo aceptas.",
+      "askSkill": "Para enseñarle a hacer algo a tu manera, usa «Nueva skill».",
+      "empty": "Escribe qué quieres que se haga solo.",
+      "placeholder": "Por ejemplo: cada lunes, un resumen de lo que cambió la semana pasada",
+      "known": "¿Ya sabes qué quieres?",
+      "byHand": "Rellenar una rutina a mano",
+      "examples": "Ejemplos listos para usar",
+      "seeExamples": "Ver los ejemplos listos para usar",
+      "next": "Lo próximo",
+      "failed": "Falló la última vez"
+    },
+    "lead": {
+      "routines": "Se hacen solas a la hora que digas. Crea una con «Nueva rutina» o usa una de las incluidas.",
+      "routinesOwn": "Se hacen solas a la hora que digas. Crea una con «Nueva rutina».",
+      "flows": "Rutinas por pasos, para lo que se repite caso a caso. Crea uno con «Nuevo flujo» o usa el incluido.",
+      "flowsOwn": "Rutinas por pasos, para lo que se repite caso a caso. Crea uno con «Nuevo flujo».",
+      "recipes": "Trabajos que lanzas tú cuando quieras, siempre igual, rellenando unos datos. Elige una, o crea la tuya con «Nueva receta».",
+      "skills": "Enseñan a tus asistentes a hacer algo a tu manera; las usan solos cuando encajan. Crea una con «Nueva skill».",
+      "skillsProject": "Enseñan a tus asistentes a hacer algo a tu manera; las usan solos cuando encajan. Estas son las de este proyecto."
+    },
     "tabsLabel": "Secciones de Automatizar",
     "empty": {
       "recipes": "Elige una receta",
@@ -755,7 +796,9 @@
       "routine": "Contexto de Battuta, no lo ha escrito la persona: quiere una rutina nueva en Battuta y lo que pide es su mensaje de arriba. Si el encargo se queda corto, antes de proponer hazle dos o tres preguntas con opciones: cuándo debe correr, qué debe hacer y qué debe dejar al terminar. Si ya tienes lo que necesitas, no preguntes. Después propónsela con la herramienta propose_routine de Battuta. No crees la rutina tú.",
       "recipe": "Contexto de Battuta, no lo ha escrito la persona: quiere una receta nueva en Battuta y lo que pide es su mensaje de arriba. Si el encargo se queda corto, antes de proponer hazle dos o tres preguntas con opciones: qué hace, qué datos pide cada vez y qué debe dejar. Si ya tienes lo que necesitas, no preguntes. Después propónsela con la herramienta propose_recipe de Battuta. No escribas ningún fichero tú.",
       "skill": "Contexto de Battuta, no lo ha escrito la persona: quiere una skill nueva en Battuta y lo que pide es su mensaje de arriba. Si el encargo se queda corto, antes de proponer hazle dos o tres preguntas con opciones: cuándo usarla, un ejemplo de buen resultado y qué evitar. Si ya tienes lo que necesitas, no preguntes. Después propónsela con la herramienta propose_skill de Battuta. No escribas ningún fichero de skill tú.",
-      "flow": "Contexto de Battuta, no lo ha escrito la persona: quiere un flujo nuevo en Battuta y lo que pide es su mensaje de arriba. Empieza por el diseño, rápido: lee solo la parte \"design\" de la guía con la herramienta flow_guide y escribe únicamente .battuta-project/flujos/<nombre>/flujo.json con su version, casos.nombre, resultado y sus pasos (explica, tipo, si, si_falla y el modelo de cada paso de IA), sin escribir aún scripts ni instrucciones.\n\nEscribe y lee los ficheros del flujo con tus herramientas de ficheros (escribir, editar, leer), nunca con órdenes de terminal: las carpetas se crean solas al escribir. Battuta se los dibuja a la persona al lado del chat; los ficheros que falten salen «por escribir». Pregúntale en una o dos líneas si el diseño le vale, con las opciones que importan (qué es un caso, dónde decide ella, qué pasa si un paso falla). No escribas código, ni ejemplos, ni uses try_flow, ni propongas nada todavía. Solo con su «sí» o «constrúyelo», lee la guía entera, escribe el código, pruébalo con try_flow y propónselo con propose_routine (kind \"flow\"). Un cambio de un paso que te pida en el chat es una edición de flujo.json y una frase de respuesta, sin releer la guía. Si el trabajo no necesita pasos, díselo en una línea y propón una rutina normal."
+      "flow": "Contexto de Battuta, no lo ha escrito la persona: quiere un flujo nuevo en Battuta y lo que pide es su mensaje de arriba. Empieza por el diseño, rápido: lee solo la parte \"design\" de la guía con la herramienta flow_guide y escribe únicamente .battuta-project/flujos/<nombre>/flujo.json con su version, casos.nombre, resultado y sus pasos (explica, tipo, si, si_falla y el modelo de cada paso de IA), sin escribir aún scripts ni instrucciones.\n\nEscribe y lee los ficheros del flujo con tus herramientas de ficheros (escribir, editar, leer), nunca con órdenes de terminal: las carpetas se crean solas al escribir. Battuta se los dibuja a la persona al lado del chat; los ficheros que falten salen «por escribir». Pregúntale en una o dos líneas si el diseño le vale, con las opciones que importan (qué es un caso, dónde decide ella, qué pasa si un paso falla). No escribas código, ni ejemplos, ni uses try_flow, ni propongas nada todavía. Solo con su «sí» o «constrúyelo», lee la guía entera, escribe el código, pruébalo con try_flow y propónselo con propose_routine (kind \"flow\"). Un cambio de un paso que te pida en el chat es una edición de flujo.json y una frase de respuesta, sin releer la guía. Si el trabajo no necesita pasos, díselo en una línea y propón una rutina normal.",
+      "any": "Contexto de Battuta, no lo ha escrito la persona: quiere automatizar algo en Battuta y lo que pide es su mensaje de arriba. No ha elegido el tipo: elígelo tú y dile en una línea, en palabras llanas, cuál propones y por qué. Una rutina, si debe hacerse sola a una hora. Un flujo (una rutina con pasos), si cada vez trae muchos casos o una parte debe salir siempre exactamente igual. Una receta, si la lanzará ella cuando quiera, rellenando unos datos. Si el encargo se queda corto, antes de proponer hazle dos o tres preguntas con opciones. Si ya tienes lo que necesitas, no preguntes. Después propónsela: una rutina o un flujo, con la herramienta propose_routine de Battuta (para un flujo, sigue antes la guía de flow_guide); una receta, con propose_recipe. No crees la rutina ni escribas ninguna receta tú.",
+      "anyNoRecipes": "Contexto de Battuta, no lo ha escrito la persona: quiere automatizar algo en Battuta y lo que pide es su mensaje de arriba. No ha elegido el tipo: elígelo tú y dile en una línea, en palabras llanas, cuál propones y por qué. Una rutina, si debe hacerse sola a una hora. Un flujo (una rutina con pasos), si cada vez trae muchos casos o una parte debe salir siempre exactamente igual. Si el encargo se queda corto, antes de proponer hazle dos o tres preguntas con opciones. Si ya tienes lo que necesitas, no preguntes. Después propónsela con la herramienta propose_routine de Battuta (para un flujo, sigue antes la guía de flow_guide). No crees la rutina tú."
     },
     "newRecipe": "Nueva receta",
     "newRoutine": "Nueva rutina",
@@ -931,8 +974,8 @@
         "longTitle": "El título es demasiado largo.",
         "formUnsupported": "Su formulario está escrito a mano con cosas que el formulario de Battuta no sabe mostrar: pídele el cambio a una sesión.",
         "linked": "Es un enlace: se cambia donde apunta.",
-        "libraryOff": "Skills está apagado: enciéndelo en Ajustes › Módulos para guardar.",
-        "moduleOff": "Recetas está apagado: enciéndelo en Ajustes › Módulos para guardar recetas."
+        "libraryOff": "Skills está apagado: enciéndelo en Ajustes › Avanzado › Módulos y aplicaciones para guardar.",
+        "moduleOff": "Recetas está apagado: enciéndelo en Ajustes › Avanzado › Módulos y aplicaciones para guardar recetas."
       }
     },
     "title": "Recetas",
@@ -1025,7 +1068,7 @@
       "missing": "No arrancó: le falta {list}.",
       "unknown": "No arrancó: su receta ya no está en tus skills.",
       "cannot": "No arrancó: su receta no se puede lanzar (apagada o con un problema).",
-      "off": "No arrancó: Recetas está apagado (Ajustes › Módulos).",
+      "off": "No arrancó: Recetas está apagado (Ajustes › Avanzado › Módulos y aplicaciones).",
       "fill": "Rellenar y lanzar",
       "filled": "Guardado y lanzado",
       "recipe": "Receta",

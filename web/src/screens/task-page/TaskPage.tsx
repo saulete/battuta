@@ -21,7 +21,7 @@ import { TaskDelivery } from './TaskDelivery.tsx';
 import { TaskReview } from './TaskReview.tsx';
 import { TaskSlices } from './TaskSlices.tsx';
 import { useTaskWorktree } from './use-task-worktree.ts';
-import { isOn } from '../../modules.ts';
+import { isOn, officeKey } from '../../modules.ts';
 import { TaskForm, type TaskFields } from './TaskForm.tsx';
 import { beforeOf, editOf, fieldsOf, moveFields, STALE_LABEL } from './task-edit.ts';
 import { TaskHistory } from './TaskHistory.tsx';
@@ -66,7 +66,7 @@ const detailOf = (e: unknown, tr: Tr): string => {
       case 'start-failed':
         if (b.detail === 'not-a-repo') return tr('tasks.startNeedsGit');
         if (b.detail === 'worktrees-off') return tr('tasks.startWorktreesOff');
-        if (b.detail === 'repo-untrusted') return tr('tasks.startRepoUntrusted');
+        if (b.detail === 'repo-untrusted') return tr(officeKey('tasks.startRepoUntrusted', 'tasks.startRepoUntrustedOffice'));
         break;
     }
     return b?.detail ?? b?.error ?? e.message;
@@ -84,7 +84,7 @@ function projectLabel(path: string | null): string {
 function startErrorText(task: TaskView, tr: Tr): string | null {
   return task.startError === 'not-a-repo' ? tr('tasks.startNeedsGit')
     : task.startError === 'worktrees-off' ? tr('tasks.startWorktreesOff')
-      : task.startError === 'repo-untrusted' ? tr('tasks.startRepoUntrusted')
+      : task.startError === 'repo-untrusted' ? tr(officeKey('tasks.startRepoUntrusted', 'tasks.startRepoUntrustedOffice'))
         : task.startError ? tr('tasks.startFailed', { detail: task.startError }) : null;
 }
 

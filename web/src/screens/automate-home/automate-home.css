@@ -1,0 +1,119 @@
+/*
+ * Automatizar's home: the box, the examples, what runs next and what failed, in one column on the
+ * desk; and the line at the top of each tab's list.
+ */
+.ah-home {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--s-desk-pad);
+}
+
+.ah-page {
+  max-width: var(--s-page-narrow);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--s-sheet-gap));
+}
+
+.ah-page p,
+.ah-ask p {
+  margin: 0;
+}
+
+.ah-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-col-gap);
+}
+
+.ah-title {
+  margin: 0;
+  font-size: var(--s-text-page-title);
+  font-weight: 600;
+  line-height: var(--s-lh-title);
+  color: var(--brand-ink);
+}
+
+.ah-known {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--s-sheet-gap);
+}
+
+.ah-group {
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--brand-surface);
+  overflow: hidden;
+}
+
+/* What runs next and what failed, side by side while both fit. */
+.ah-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: calc(2 * var(--s-sheet-gap));
+  align-items: start;
+}
+
+.ah-pair:empty {
+  display: none;
+}
+
+.ah-group .ah-row:last-child {
+  border-bottom: 0;
+}
+
+.ah-row-icon {
+  display: inline-flex;
+  color: var(--brand-accent);
+}
+
+.ah-lead {
+  margin: 0;
+  padding: var(--s-col-pad);
+  line-height: var(--s-lh-ui);
+}
+
+/* On a phone the box is the first thing of the list. */
+.ah-phone {
+  padding: var(--s-col-pad);
+  border-bottom: 1px solid var(--s-border);
+}
+
+.ah-phone .ah-title {
+  font-size: var(--s-text-col-title);
+}
+
+/* What starts it goes below the words, across: beside them it left room for three. */
+.ah-phone .bt-composer-wrap.is-compact .bt-composer-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 8px 8px;
+}
+
+.ah-phone .bt-composer-wrap.is-compact .bt-composer-textarea {
+  /* Two lines: the whole example is read. */
+  min-height: calc(2lh + 20px);
+  padding-inline: 4px;
+  white-space: normal;
+}
+
+.ah-phone .bt-composer-bar {
+  flex-wrap: wrap;
+}
+
+.ah-phone .bt-composer-right {
+  flex: 1 0 100%;
+}
+
+.ah-phone .bt-create-btn {
+  width: 100%;
+}
+
+.ah-phone .bt-create-where {
+  max-width: none;
+}

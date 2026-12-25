@@ -245,13 +245,12 @@ test('#/routines/n-<id>/runs/<runId> renders CloudRun cleanly', async () => {
   assert.equal(location.hash, '#/routines/n-trig_1');
 });
 
-test('no «Crear con el asistente» in any tab nor in the empty pane: each tab has its own «✦ Nueva …»', async () => {
+test('no «Crear con el asistente» in any tab nor in the home: each tab has its own «✦ Nueva …»', async () => {
   for (const hash of ['#/recipes', '#/routines', '#/library'] as const) {
     await mountScreen('recipes', ALL_MODULES, hash);
     const words = [...box.querySelectorAll('button')].map((b) => text(b));
     assert.ok(!words.some((w) => /Crear con el asistente|Abrir Asistente/.test(w)), `${hash}: ${words.join(' | ')}`);
-    assert.ok(box.querySelector('.ds-empty-pane'), `${hash}: nothing chosen, the empty pane`);
-    assert.equal(box.querySelector('.ds-empty-pane button'), null, `${hash}: the empty pane has no button`);
+    assert.ok(box.querySelector('.ds-md-detail .ah-home'), `${hash}: nothing chosen, Automatizar's home`);
   }
 });
 
@@ -982,12 +981,13 @@ test('Flujos\' head: the search and «✦ Nuevo flujo», which opens the flow\'s
   assert.equal(location.hash, '#/flows/new?project=p1');
 });
 
-test('Flujos\' empty state: what a flow is and the create button, with no list', async () => {
+test('Flujos\' empty state: what a flow is and the create button in the column, with the home beside it', async () => {
   await mountFlows([]);
   assert.match(text(box), new RegExp(t.value('flows.emptyTitle')));
   assert.match(text(box), new RegExp(t.value('flows.whatIs')));
   assert.ok(button(box.querySelector('.ds-col-head .ds-col-tools') as HTMLElement, t.value('flows.new')), 'the create button');
-  assert.equal(box.querySelector('.ds-md-list'), null, 'no list to choose from');
+  assert.ok(text(box.querySelector('.ds-md-list')).includes(t.value('flows.emptyTitle')), 'said in the column');
+  assert.ok(box.querySelector('.ds-md-detail .ah-home'), 'and the big pane is the box');
 });
 
 test('Rutinas\' head: Filtros and «···» beside the title; under the tabs, the search and «✦ Nueva rutina»; no «Lista | Calendario»', async () => {

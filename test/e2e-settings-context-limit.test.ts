@@ -7,7 +7,7 @@ import { browserApp, goTo, openBrowser, signIn } from './browser.ts';
 import { until } from './until.ts';
 
 /**
- * «Resumir la conversación al llegar a…» in Ajustes › Modelos (spec 6), in a real browser: found by its
+ * «Resumir la conversación al llegar a…» in Ajustes › Avanzado › Favoritos y conversaciones largas (spec 6), in a real browser: found by its
  * accessible name, in the keyboard order, saved on the server when it changes, and still there
  * when the phone lays the screen out.
  */
@@ -16,13 +16,13 @@ const skip = !chrome && 'no Chrome here';
 /** The list, by the name its label gives it: never «the first select of the screen». */
 const LIST = `[...document.querySelectorAll('select')].find((s) => s.labels?.[0]?.textContent === 'Resumir la conversación al llegar a…')`;
 
-test('Ajustes › Modelos: the conversation size is named, saves, and stays on the phone', { skip, timeout: 180_000 }, async () => {
+test('Ajustes › Avanzado › Favoritos y conversaciones largas: the conversation size is named, saves, and stays on the phone', { skip, timeout: 180_000 }, async () => {
   const s = await browserApp({});
   const b = await openBrowser(chrome!, s.dir, 1280, 860);
   const page = b.page;
   try {
     await signIn(page, s);
-    await goTo(page, '#/settings/models');
+    await goTo(page, '#/settings/modelsMore');
     const before = await page.waitFor<{ value: string; label: string; options: string[]; tabIndex: number } | null>(`(() => {
       const x = ${LIST};
       if (!x) return null;

@@ -1,29 +1,27 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appState, t, go, routeId } from '../store.ts';
-import { Button, Checkbox, Page, Sheet } from '../design/primitives.tsx';
+import { Button, Page, Sheet } from '../design/primitives.tsx';
 import { api } from '../api.ts';
 import { catalog } from '../catalog.ts';
-import { projects } from '../sessions.ts';
 import { showToast } from '../toast.ts';
 import { TerminalPanel } from '../panels/TerminalPanel.tsx';
 import { StartupNotice } from '../components/StartupNotice.tsx';
 import { GithubAuthorButton, askGithubAuthor, authorCommand, type Author } from '../components/GithubAuthor.tsx';
-import { loginCommand, providerReady } from '../startup.ts';
+import { failingProviders, loginCommand, providerFails, providerReady, usedProviders } from '../startup.ts';
 import { warningCount } from '../warnings.ts';
 import { allProviders, setProviders, loadModelSettings } from '../models.ts';
-import { otherInstallsLine } from '../../../src/shared/claude-installs.ts';
-import { checkAction, autostartAction, notifyAction, isRequired, type StatusAction } from '../status-actions.ts';
-import { GIT_MAC_TOOLS, type CheckView, type ProviderHealth, type ProviderView } from '../../../src/shared/api.ts';
+import { checkAction, autostartAction, notifyAction, type StatusAction } from '../status-actions.ts';
+import type { ProviderHealth, ProviderView } from '../../../src/shared/api.ts';
 import type { Key } from '../../../src/shared/i18n/t.ts';
 import { ASSISTANT_NAMES } from '../../../src/shared/assistants.ts';
-import { isOn, visibleChecks, withoutTerminal } from '../modules.ts';
-import { routinesView, routineReadiness, readinessGroupText, readinessFixText, type RoutineReadinessReason } from '../routines.ts';
+import { isOn, withoutTerminal } from '../modules.ts';
 import { historyStatus, useHistoryUsage } from '../panels/HistoryPanel.tsx';
 import { sizeLabel } from '../panels/FileViews.tsx';
 import { ago } from '../format.ts';
 import { PythonStatus } from './StatusPython.tsx';
-import { appsLines } from './status-apps.ts';
-import type { AppState, AssistantProgramView, DocsStatusView, OtherInstancesView, RoutineView, SaveFailure } from '../../../src/shared/api.ts';
+import { groupLines, stateLines, techLine, whereOf, type Line } from '../status-lines.ts';
+import { StatusGroup, StatusProjects, StatusRow } from './status-rows.tsx';
+import type { AppState, AssistantProgramView, DocsStatusView, OtherInstancesView } from '../../../src/shared/api.ts';
 
 /** Documental's line: what its index takes and when its last pass ended. Null while it is off. */
 function useDocsStatus(): DocsStatusView | null {
@@ -63,72 +61,6 @@ function useOtherInstances(): OtherInstancesView | null {
  * account's, where it is (the app, a version it downloaded, a copy of the code); another person's only
  * that it runs. Null: not looked for here (the container, several people) or not known yet.
  */
-/** Estado's line while sessions.json cannot be written: since when, and what to do by its reason. */
-/** The data folder's lock was taken from another machine: from which one and when, and what to do. */
-export function lockTakenLine(l: NonNullable<AppState['lockTakenFrom']>, lang: string): { detail: string; fix: string } {
-  const tr = t.value;
-  const when = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(l.at);
-  return { detail: tr('status.lockOtherHost', { host: l.host, when }), fix: tr('status.lockOtherHostFix') };
-}
-
-/**
- * The worktree cleanup in a test mode nobody chose (an installation from before): offered the
- * real mode, with Ajustes › Limpieza; null when there is nothing to offer.
- */
-export function cleanupOfferLine(offer: boolean | undefined): Line | null {
-  if (!offer) return null;
-  const tr = t.value;
-  return { key: 'cleanup', name: tr('status.cleanupOffer'), detail: tr('status.cleanupOfferTest'), tone: 'off', fix: tr('status.cleanupOfferFix'), action: { kind: 'settings', label: 'rail.settings', section: 'cleanup' } };
-}
-
-export function sessionsNotSavedLine(f: SaveFailure, lang: string): { detail: string; fix: string } {
-  const tr = t.value;
-  const reason = f.code === 'ENOSPC' ? 'status.sessionsNotSavedFull' : ['EACCES', 'EPERM', 'EROFS'].includes(f.code) ? 'status.sessionsNotSavedDenied' : 'status.sessionsNotSavedOther';
-  return {
-    detail: tr('status.sessionsNotSaved', { when: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(f.at) }),
-    fix: tr(reason),
-  };
-}
-
-/** Estado's line for the records kept aside in sessions.json and routines.json: how many of each. */
-export function dataAsideLine(a: NonNullable<AppState['dataAside']>): { detail: string; fix: string } {
-  const tr = t.value;
-  const parts = [a.sessions ? tr('status.dataAsideSessions', { n: a.sessions }) : '', a.routines ? tr('status.dataAsideRoutines', { n: a.routines }) : ''];
-  return { detail: parts.filter(Boolean).join(' · '), fix: tr('status.dataAsideFix') };
-}
-
-const REASON_ORDER: RoutineReadinessReason[] = ['assistant-off', 'assistant-not-ready', 'no-model', 'choose-model', 'model-unfit'];
-
-/**
- * Estado's lines for the routines that will not start: one per reason, with how many and their
- * names (the first five, then «y N más»). They are information, not a warning of Estado.
- */
-export function blockedRoutinesLines(list: RoutineView[]): Line[] {
-  const tr = t.value;
-  const lang = appState.value?.lang ?? 'es';
-  const groups = new Map<RoutineReadinessReason, RoutineView[]>();
-  for (const r of list) {
-    const ready = routineReadiness(r);
-    if (!ready) continue;
-    const group = groups.get(ready.reason);
-    if (group) group.push(r); else groups.set(ready.reason, [r]);
-  }
-  return REASON_ORDER.filter((reason) => groups.has(reason)).map((reason) => {
-    const routines = groups.get(reason)!;
-    const shown = routines.slice(0, 5).map((r) => `«${r.name}»`);
-    const names = routines.length > 5 ? `${shown.join(', ')} ${tr('status.routinesMore', { n: routines.length - 5 })}` : new Intl.ListFormat(lang, { type: 'conjunction' }).format(shown);
-    const settings = reason === 'assistant-off' || reason === 'assistant-not-ready' || reason === 'no-model';
-    return {
-      key: `routines-${reason}`,
-      name: readinessGroupText(reason),
-      detail: tr(routines.length === 1 ? 'status.routinesOne' : 'status.routinesMany', { n: routines.length, names }),
-      fix: readinessFixText(reason),
-      tone: 'warn' as const,
-      action: settings ? { kind: 'settings' as const, label: 'startup.act.providers' as const, section: 'providers' } : { kind: 'routines' as const, label: 'status.actRoutines' as const },
-    };
-  });
-}
-
 /**
  * Estado's title: ready with no warning; «casi lista» only while no session can start (`blocked`);
  * with warnings that leave it working, it says it works (the line under it counts them).
@@ -138,7 +70,7 @@ export function statusTitle(s: AppState, warnings: number): Key {
   return s.blocked ? 'status.almostReady' : 'status.working';
 }
 
-export function otherInstancesLine(v: OtherInstancesView | null, lang: string, now = Date.now()): { detail: string; tone: 'ok' | 'warn' | 'off'; fix?: string } | null {
+export function otherInstancesLine(v: OtherInstancesView | null, lang: string, now = Date.now()): { detail: string; tone: 'ok' | 'warn' | 'off'; fix?: string; each?: string[] } | null {
   const tr = t.value;
   if (!v || v.state === 'hidden') return null;
   if (v.state === 'none') return { detail: tr('status.othersNone'), tone: 'ok' };
@@ -154,7 +86,7 @@ export function otherInstancesLine(v: OtherInstancesView | null, lang: string, n
     : i.version ? tr('status.othersVersion', { version: i.version, since: since(i.since) })
       : i.folder ? tr('status.othersFolder', { folder: i.folder, since: since(i.since) })
         : tr('status.othersUnknownFolder', { since: since(i.since) })));
-  return { detail: each.join(' · '), tone: 'warn', fix: tr(v.items.length === 1 ? 'status.othersFixOne' : 'status.othersFix', { n: v.items.length }) };
+  return { detail: each.join(' · '), each, tone: 'warn', fix: tr(v.items.length === 1 ? 'status.othersFixOne' : 'status.othersFix', { n: v.items.length }) };
 }
 
 /** Entregables' line: the size of the kept copies, «at least» when the disk was too slow to count it all. */
@@ -242,28 +174,34 @@ export function OpenCodeStatus() {
 
 export function ProvidersStatus() {
   const tr = t.value;
+  const [unfolded, setUnfolded] = useState(false);
   const [checking, setChecking] = useState(false);
   const check = (force: boolean) => {
     if (checking) return;
     setChecking(true);
     void api.checkProviders(force).then((r) => { setProviders(r.providers); }, () => {}).finally(() => setChecking(false));
   };
-  const any = allProviders.value.length > 0;
+  const list = allProviders.value;
+  const any = list.length > 0;
+  const used = usedProviders();
+  const counted = new Set(failingProviders().map((p) => p.id));
+  // One that fails, or with no key yet, stays in sight with its button; all of them fine, folded under their names.
+  const asks = list.some((p) => providerFails(p) || (!p.health && !providerReady(p)));
   useEffect(() => { if (any) check(false); }, [any]);
   if (!any) return null;
   return (
-    <section class="st-section">
-      <span class="lbl">{tr('settings.providersList')}</span>
+    <Sheet class="st-providers" elevated={false} title={tr('settings.providersList')} subtitle={asks ? undefined : list.map((p) => p.name).join(' · ')} fold={asks ? undefined : { open: unfolded, onToggle: () => setUnfolded((o) => !o) }}>
       <span class="meta ds-meta">{tr('status.providersHint')}</span>
       <div class="panel ds-sheet ds-sheet--flat ds-sheet--unpadded st-list" role="status" aria-live="polite" aria-busy={checking}>
-        {allProviders.value.map((p) => {
+        {list.map((p) => {
           const why = healthReason(p);
-          const bad = !!p.health && p.health.state !== 'ok' && p.health.state !== 'reachable';
+          // Failing in sight without counting: it says so, or the number and the page would not agree.
+          const spared = providerFails(p) && !counted.has(p.id) ? tr(used.has(p.id) ? 'status.provider.notYet' : 'status.provider.notUsed') : null;
           return (
             <div key={p.id} class="st-row">
-              <span class="st-grow">{p.name}{why && <span class="meta ds-meta st-fix">{tr(why.key, why.vars)}</span>}</span>
+              <span class="st-grow">{p.name}{why && <span class="meta ds-meta st-fix">{tr(why.key, why.vars)}</span>}{spared && <span class="meta ds-meta st-fix">{spared}</span>}</span>
               <span class="meta ds-meta">{p.health ? tr(HEALTH_STATE[p.health.state]) : tr(providerReady(p) ? 'status.providerReady' : 'status.providerNoKey')}</span>
-              {bad && <Button size="sm" class="st-act" type="button" ariaLabel={tr('status.provider.openFor', { name: p.name })} onClick={() => go('settings', 'providers')}>{tr('status.provider.open')}</Button>}
+              {providerFails(p) && <Button variant="primary" size="sm" class="st-act" type="button" ariaLabel={tr('status.provider.openFor', { name: p.name })} onClick={() => go('settings', p.health?.state === 'unreachable' ? 'providersMore' : 'providers')}>{tr('status.provider.open')}</Button>}
             </div>
           );
         })}
@@ -272,31 +210,9 @@ export function ProvidersStatus() {
         <Button size="sm" type="button" ariaBusy={checking} onClick={() => check(true)}>{tr(checking ? 'startup.checking' : 'status.provider.checkNow')}</Button>
         <Button size="sm" type="button" onClick={() => go('settings', 'providers')}>{tr('startup.act.providers')}</Button>
       </div>
-    </section>
+    </Sheet>
   );
 }
-
-/**
- * Estado › Almacén de claves for Battuta's encrypted file and a Linux keychain: where the master
- * key comes from, what is left of a rotation, or why nothing can be saved. Null: the general line.
- */
-export function secretsLine(c: CheckView): { detail: string; tone: 'ok' | 'warn' | 'off'; tech?: string } | null {
-  const tr = t.value;
-  const n = Number(c.version ?? 0);
-  switch (c.detail) {
-    case 'file': return { detail: tr('status.secretsFile'), tone: 'ok' };
-    case 'file-variable': return { detail: tr('status.secretsFileVariable'), tone: 'ok' };
-    case 'file-no-service': return { detail: tr('status.secretsFileNoService'), tone: 'ok' };
-    case 'file-old-done': return { detail: tr('status.secretsOldDone'), tone: 'warn', tech: tr('status.secretsOldDoneTech') };
-    case 'file-unreadable': return { detail: tr('status.secretsUnreadable', { n: String(n) }), tone: 'warn', tech: tr('status.secretsUnreadableTech') };
-    case 'bad-master-key': return { detail: tr('status.secretsBadMasterKey'), tone: 'warn', tech: tr('status.secretsBadMasterKeyTech') };
-    case 'bad-key-file': return { detail: tr('status.secretsBadKeyFile'), tone: 'warn', tech: tr('status.secretsBadKeyFileTech') };
-    case 'locked': return { detail: tr('status.secretsLocked'), tone: 'warn' };
-    default: return null;
-  }
-}
-
-const fixKey: Record<CheckView['id'], Key> = { node: 'status.fixNode', claude: 'status.fixClaude', git: 'status.fixGit', gitAuthor: 'status.fixGitAuthor', gh: 'status.fixGh', terminal: 'status.fixTerminal', rclone: 'status.fixRclone', secrets: 'status.fixSecrets' };
 
 export type General = { /** This person changes the server's own settings (the private networks). */ administers?: boolean; allowPrivateNetworks?: boolean; flowsPrivateNetworks?: boolean; language: 'es' | 'en'; theme: 'system' | 'light' | 'dark'; cloneDir: string; /** The coordinator's cap (spec 6). */ coordinatorCap?: number; dataDir: string; autostart: boolean; /** What «Instalar» types in the terminal; null on a server. */ autostartCommand?: string | null; /** The app run from the disk image or a temporary copy: it cannot start with the session from there. */ autostartBlocked?: 'move-app' | 'open-from-icon' | null };
 
@@ -323,16 +239,6 @@ export function ClaudeCodeOffLine() {
   );
 }
 
-/**
- * Lines that are for whoever helps, not for knowing whether it works: folded, unless they warn. The
- * keys line folds only when it is fine: «solo las de las variables de entorno» asks to act.
- */
-const TECH = new Set(['node', 'claude', 'git', 'secrets', 'data']);
-export const techLine = (l: { key: string; tone: string }): boolean => TECH.has(l.key) && l.tone !== 'warn' && (l.key !== 'secrets' || l.tone === 'ok');
-
-/** `tech`: the variable or file behind a plain line, said again in «Detalles técnicos». */
-interface Line { key: string; name: string; detail: string; tone: 'ok' | 'warn' | 'off'; fix?: string; action?: StatusAction | null; tech?: string }
-
 /** Estado (spec 6): the first start and the usual check, each line with how to fix it. */
 export function Status() {
   const s = appState.value;
@@ -349,8 +255,6 @@ export function Status() {
   useEffect(loadGeneral, []);
   // Providers with their status, from the config alone; the connection is tested in Ajustes.
   useEffect(() => { void loadModelSettings().catch(() => {}); }, []);
-  const server = !!s?.capabilities?.server;
-  const where = { server, gitAuthorCommand: tr('status.gitAuthorCommand') };
   // «Iniciar sesión en gh» elsewhere (Añadir › Clonar) comes here as #/status/gh and opens it.
   // The checks may come after the page: the link waits for them, and opens its terminal once (a
   // recheck after closing it does not open it again).
@@ -377,67 +281,18 @@ export function Status() {
     const c = s?.checks.find((x) => x.id === r);
     if (!c || handled.current === r) return;
     handled.current = r;
-    const a = withoutTerminal(checkAction(c, where));
+    const a = withoutTerminal(checkAction(c, whereOf(s!)));
     if (a?.kind === 'terminal') setTerm({ key: c.id, command: a.command });
   }, [routeId.value, s?.checks]);
   if (!s) return null;
   const acc = catalog.value.account;
-  // Claude Code turned off: its rows go (the program, the Library in it, the account); the
-  // line above says it is off and turns it on again.
+  // Claude Code turned off: its rows go (here, the account's); the line above says it is off and turns it on again.
   const claudeOff = s.claudeCode?.on === false;
+  // Entering with an API key: each message is billed, and that is said in sight, wherever it is known from.
+  const costNote = acc?.apiKeySource ? tr('status.apiKey', { source: acc.apiKeySource })
+    : (s.startup?.claudeAuth === 'key' ? s.startup.claudeKey : s.startup?.auth.kind === 'key') ? tr('status.apiKeyPlain') : null;
   const lines: Line[] = [
-    ...blockedRoutinesLines(isOn('routines') ? routinesView.value.routines : []),
-    // A check of a module that is off is not shown; Terminal off, a command is copied instead of typed.
-    ...visibleChecks(s.checks).filter((c) => !(claudeOff && c.id === 'claude')).map((c): Line => {
-      // The variables-only store (BATTUTA_SECRETS=env): nothing to install, it is so on purpose.
-      if (c.id === 'secrets' && !c.ok && c.detail === 'env') return { key: c.id, name: tr('status.secrets'), detail: tr('status.secretsEnvOnly'), tone: 'off', tech: tr('status.secretsEnvOnlyTech') };
-      // Battuta's encrypted file (a container): what it is, or why its master key cannot be used.
-      if (c.id === 'secrets') { const line = secretsLine(c); if (line) return { key: c.id, name: tr('status.secrets'), ...line }; }
-      const required = isRequired(c, isOn('vcs'));
-      // git on a Mac with only the system's stand-in: Apple's tools bring it.
-      const fix = c.id === 'git' && c.detail === GIT_MAC_TOOLS ? tr('status.fixGitMac') : tr(fixKey[c.id], { need: c.detail ?? '' });
-      // Claude Code installed more than once: the others, each with its version.
-      const others = c.ok && c.others ? otherInstallsLine(c.others, tr) : null;
-      return {
-        key: c.id, name: tr(`status.${c.id}`),
-        detail: c.ok ? (c.version ?? tr('status.ok')) : c.id === 'gh' && c.detail === 'signed-out' ? tr('status.ghSignedOut') : required ? tr('status.missing') : tr('status.optionalMissing'),
-        tone: c.ok ? 'ok' : required ? 'warn' : 'off', ...(c.ok ? (others ? { fix: others } : {}) : { fix }),
-        action: withoutTerminal(checkAction(c, where)),
-      };
-    }),
-    // The Library's bridge: loaded, blocked by the company, or with the SDK's own claude.
-    ...(s.library && isOn('library') && !claudeOff ? [((b): Line => {
-      const fix = b.state === 'blocked' ? tr('library.bridge.blocked') : b.state === 'broken' ? tr('library.bridge.broken')
-        : b.claude.tooOld ? tr(b.claude.usingBundled ? 'library.bridge.oldClaude' : 'library.bridge.oldForced', { version: b.claude.version ?? '', min: b.claude.min }) : undefined;
-      const detail = b.state === 'blocked' ? tr('status.libraryBlocked') : b.state === 'broken' ? tr('status.libraryBroken')
-        : b.claude.usingBundled ? tr('status.libraryBundled') : b.state === 'ok' ? tr('status.libraryOk') : tr('status.libraryUnknown');
-      const tone = b.state === 'blocked' || b.state === 'broken' || (b.claude.tooOld && !b.claude.usingBundled) ? 'warn' : b.state === 'ok' ? 'ok' : 'off';
-      return { key: 'library', name: tr('status.library'), detail, tone, ...(fix ? { fix } : {}) };
-    })(s.library)] : []),
-    // sessions.json not readable on a recent start: where its copy is, to copy the path.
-    ...(s.sessionsDamage ? [((d): Line => ({
-      key: 'sessions', name: tr('status.sessionsIndex'), tone: 'warn',
-      detail: tr('status.sessionsDamaged', { when: new Intl.DateTimeFormat(s.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d.at) }),
-      fix: tr('status.sessionsDamagedFix', { copy: d.copy }),
-    }))(s.sessionsDamage)] : []),
-    // Records that do not validate, kept aside in their file as they were: how many, never lost.
-    ...(s.dataAside ? [{ key: 'data-aside', name: tr('status.dataAside'), tone: 'warn' as const, ...dataAsideLine(s.dataAside) }] : []),
-    // builders.json of a version this Battuta does not read: it stays as it is.
-    ...(s.buildersUnread ? [{ key: 'builders', name: tr('status.builders'), tone: 'warn' as const, detail: tr('status.buildersUnread'), fix: tr('status.buildersUnreadFix') }] : []),
-    // The worktree cleanup in test mode nobody chose: the real mode offered once.
-    ...((l) => (l ? [l] : []))(cleanupOfferLine(s.cleanupOffer)),
-    // sessions.json not written: since when and why; Battuta tries again on its own.
-    ...(s.sessionsNotSaved ? [{ key: 'sessions-save', name: tr('status.sessionsIndex'), tone: 'warn' as const, ...sessionsNotSavedLine(s.sessionsNotSaved, s.lang) }] : []),
-    // The data folder's lock taken from another machine or container.
-    ...(s.lockTakenFrom ? [{ key: 'data-lock', name: tr('status.dataFolder'), tone: 'warn' as const, ...lockTakenLine(s.lockTakenFrom, s.lang) }] : []),
-    // Copia de seguridad: the last one, or that it failed, with Ajustes › Copia de seguridad.
-    ...(s.backup ? [((b): Line => {
-      const when = (at: number) => new Intl.DateTimeFormat(s.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
-      const action = { kind: 'settings', label: 'rail.settings', section: 'backup' } as StatusAction;
-      if (!b.last) return { key: 'backup', name: tr('status.backup'), detail: tr('status.backupNone'), tone: 'off', action };
-      if (!b.last.ok) return { key: 'backup', name: tr('status.backup'), detail: tr('status.backupFailed', { when: when(b.last.at) }), tone: 'warn', fix: tr('status.backupFailedFix'), action };
-      return { key: 'backup', name: tr('status.backup'), detail: tr('status.backupLast', { when: when(b.last.at), size: sizeLabel(b.last.size ?? 0) }), tone: 'ok', action };
-    })(s.backup)] : []),
+    ...stateLines(s),
     // Historial: what it takes, the biggest folders, and Ajustes › Historial.
     ...(hist ? [{ key: 'history', name: tr('status.history'), ...historyStatus(hist), tone: 'ok', action: { kind: 'settings', label: 'rail.settings', section: 'history' } } as Line] : []),
     // Documental: the size of its index and the time of its last pass.
@@ -446,10 +301,6 @@ export function Status() {
     ...(kept ? [{ key: 'deliverables', name: tr('status.deliverables'), ...deliverablesStatus(kept), tone: 'ok' } as Line] : []),
     // Other Battutas on this computer: only said here; closing them is another change.
     ...((o) => (o ? [{ key: 'others', name: tr('status.others'), ...o } as Line] : []))(otherInstancesLine(others, s.lang)),
-    // Project folders the system does not let Battuta read: which, and how to allow it.
-    ...(s.unreadable?.folders.length ? [{ key: 'unreadable', name: tr('status.unreadable'), detail: s.unreadable.folders.map((f) => f.path).join(' · '), tone: 'warn', fix: tr(s.unreadable.mac ? 'status.unreadableFixMac' : 'status.unreadableFix') } as Line] : []),
-    // The apps of this installation, and each one that asks for whoever administers it.
-    ...appsLines(s.apps, s.lang === 'en' ? 'en' : 'es', tr),
     ...(claudeOff ? [] : [{
       key: 'account', name: tr('status.account'),
       // How this machine enters: the last session's catalog, or else `auth status` (a company account
@@ -465,7 +316,7 @@ export function Status() {
               : s.startup?.auth.known && s.startup.auth.kind !== 'none' ? tr('status.signedAccount') : tr('status.notSigned'),
       tone: s.startup?.claudeAuth === 'key'
         ? (s.startup.claudeKey ? 'ok' : 'off')
-        : acc || (s.startup?.auth.known && s.startup.auth.kind !== 'none') ? 'ok' : 'off', ...(acc?.apiKeySource ? { fix: tr('status.apiKey', { source: acc.apiKeySource }) } : {}),
+        : acc || (s.startup?.auth.known && s.startup.auth.kind !== 'none') ? 'ok' : 'off', ...(costNote ? { fix: costNote } : {}),
     } as Line]),
     // The app: no «battuta autostart print» to point at; off its place (the disk image), what to do first.
     ...(g ? [{
@@ -478,8 +329,6 @@ export function Status() {
     ...(g ? [{ key: 'data', name: tr('status.dataDir'), detail: g.dataDir, tone: 'ok' } as Line] : []),
   ];
   const warnings = warningCount();
-  const list = [...projects.value].sort((a, b) => Number(a.hidden) - Number(b.hidden) || b.lastActivity - a.lastActivity);
-  const toggle = async (id: string, hidden: boolean) => { try { await api.updateProject(id, { hidden }); } catch { showToast(tr('files.failed', { detail: '' })); } };
   /** After the terminal: the checks and the autostart line are read again. */
   const recheck = () => { void api.recheck().catch(() => {}); loadGeneral(); };
   const closeTerm = () => { setTerm(null); recheck(); };
@@ -503,20 +352,19 @@ export function Status() {
       try { await api.setNotifications('on'); appState.value = { ...s, notifications: 'on' }; } catch { showToast(tr('files.failed', { detail: '' })); }
     }
   };
-  const row = (l: Line) => (
-    <div key={l.key} class="st-row">
-      <span class={`dot ${l.tone === 'ok' ? 'dot-ok' : l.tone === 'warn' ? 'dot-yours' : 'dot-idle'}`} aria-hidden="true" />
-      <span class="st-grow">{l.name}{l.fix && <span class="meta ds-meta st-fix">{l.fix}</span>}</span>
-      <span class={`meta ds-meta${l.key === 'data' ? ' mono ds-mono' : ''}`}>{l.detail}</span>
-      {l.action && (l.action.kind === 'link'
-        ? <a class="ds-btn ds-btn--primary ds-btn--sm st-act" href={l.action.href} target="_blank" rel="noopener noreferrer">{tr(l.action.label)}</a>
-        : <Button variant="primary" size="sm" class="st-act" type="button" ariaExpanded={l.action.kind === 'terminal' ? term?.key === l.key : undefined} onClick={() => void run(l, l.action!)}>{tr(l.action.label)}</Button>)}
+  const row = (l: Line, marked = false) => (
+    <StatusRow key={l.key} line={l} marked={marked} open={term?.key === l.key} onAct={(x, a) => void run(x, a)}>
       {/* No author on this computer: the same command, with the GitHub user and its private address. */}
       {l.key === 'gitAuthor' && (l.action?.kind === 'terminal' || l.action?.kind === 'copy') && <GithubAuthorButton onAuthor={(a) => void useAuthor(a)} />}
-    </div>
+    </StatusRow>
   );
   // The technical lines, and the variable or file behind a plain line above (the key store's).
   const techRows: Line[] = [...lines.filter(techLine), ...lines.filter((l) => l.tech && !techLine(l)).map((l): Line => ({ key: `${l.key}-tech`, name: l.name, detail: l.tech!, tone: 'off' }))];
+  const groups = groupLines(lines.filter((l) => !techLine(l)));
+  // A provider in use that fails goes up with what fails, and counts; one that does not count stays in sight below, and
+  // all of them fine are one more thing at the end.
+  const providersAt = failingProviders().length ? 'first' : allProviders.value.some(providerFails) ? 'middle' : 'last';
+  const providersBlock = <ProvidersStatus key="providers" />;
   return (
     <Page
       class="st-status-page ds-ui"
@@ -528,18 +376,12 @@ export function Status() {
         <StartupNotice view={s.startup} code={s.startup.code} vars={s.startup.vars} where="status"
           onTerminal={(command) => setTerm({ key: 'startup', command })} />
       )}
-      <div class="panel ds-sheet ds-sheet--flat ds-sheet--unpadded st-list">
-        {lines.filter((l) => !techLine(l)).map(row)}
-      </div>
-      {/* The versions and the start-up command, folded: Estado answers «does it work?»; these are for whoever helps. */}
-      {techRows.length > 0 && (
-        <Sheet class="st-tech" elevated={false} title={tr('status.techDetails')} fold={{ open: techOpen, onToggle: () => setTechOpen((o) => !o) }}>
-          <div class="st-list">{techRows.map(row)}</div>
-        </Sheet>
-      )}
-      <ProvidersStatus />
-      <OpenCodeStatus />
-      <PythonStatus />
+      <StatusGroup key="attention" cls="st-attention" title={tr('status.groupAttention')} lines={groups.attention} row={(l) => row(l, true)} />
+      {providersAt === 'first' && providersBlock}
+      <StatusGroup key="recommended" cls="st-recommended" title={tr('status.groupRecommended')} lines={groups.recommended} row={(l) => row(l, true)} />
+      <StatusGroup key="noted" cls="st-noted" title={tr('status.groupNoted')} lines={groups.noted} row={(l) => row(l)} />
+      {providersAt === 'middle' && providersBlock}
+      <StatusGroup key="optional" cls="st-optional" title={tr('status.groupOptional')} lines={groups.optional} row={(l) => row(l)} />
       {term && (
         <section class="panel ds-sheet ds-sheet--flat st-term" aria-label={tr('status.terminalTitle')}>
           <div class="st-term-head">
@@ -549,21 +391,18 @@ export function Status() {
           <TerminalPanel key={`${term.key}:${term.command}`} kind="home" id="me" place="~" prefill={term.command} onExit={recheck} />
         </section>
       )}
-      <p class="meta ds-meta">{tr(s.capabilities?.install === 'app' ? 'status.onlyRunningApp' : 'status.onlyRunning')}</p>
-      {list.length > 0 && (
-        <section class="st-section">
-          <span class="lbl">{tr('status.yourProjects')}</span>
-          <span class="meta ds-meta">{tr('status.yourProjectsHint')}</span>
-          <div class="panel ds-sheet ds-sheet--flat ds-sheet--unpadded st-list">
-            {list.map((p) => (
-              <label key={p.id} class="st-row st-check">
-                <Checkbox checked={!p.hidden} onChange={(e) => void toggle(p.id, !(e.target as HTMLInputElement).checked)} />
-                <span class="st-grow st-proj"><span class="mono ds-mono">{p.path}</span><span class="meta ds-meta ds-num">{tr(p.transcripts === 1 ? 'status.projectOne' : 'status.projectN', { name: p.name, n: p.transcripts })}</span></span>
-              </label>
-            ))}
-          </div>
-        </section>
+      <StatusGroup key="fine" cls="st-fine" title={tr('status.groupFine', { n: groups.fine.length })} lines={groups.fine} fold row={(l) => row(l)} />
+      {providersAt === 'last' && providersBlock}
+      <OpenCodeStatus />
+      <PythonStatus />
+      {/* The versions and the start-up command, folded: Estado answers «does it work?»; these are for whoever helps. */}
+      {techRows.length > 0 && (
+        <Sheet class="st-tech" elevated={false} title={tr('status.techDetails')} fold={{ open: techOpen, onToggle: () => setTechOpen((o) => !o) }}>
+          <div class="st-list">{techRows.map((l) => row(l))}</div>
+        </Sheet>
       )}
+      <p class="meta ds-meta">{tr(s.capabilities?.install === 'app' ? 'status.onlyRunningApp' : 'status.onlyRunning')}</p>
+      <StatusProjects />
       <div class="actions">
         <Button variant="primary" type="button" onClick={() => go('your-turn')}>{tr('status.start')}</Button>
         <Button type="button" onClick={() => go('projects', 'add')}>{tr('status.addFolder')}</Button>

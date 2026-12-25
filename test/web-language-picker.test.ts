@@ -73,7 +73,7 @@ test('a failed save says so and leaves the language as it was', async () => {
 
 test('in Ajustes, the notice after a change speaks the language just chosen, not the one left', async () => {
   const { LanguagePicker } = await import('../web/src/components/LanguagePicker.tsx');
-  const { sayLangRestart } = await import('../web/src/screens/Settings.tsx');
+  const { sayLangRestart } = await import('../web/src/screens/settings-look.tsx');
   const { toast } = await import('../web/src/toast.ts');
   server.routes['POST /api/settings/general'] = null;
   appState.value = stateOf({ lang: 'es' });

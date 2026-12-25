@@ -43,8 +43,8 @@ const ERRORS: Record<TeamErrorCode, string> = {
   'routine-run': 'A routine\'s run cannot have a team.',
   'outside': 'Your session is open outside Battuta: it cannot have a team.',
   'depth': 'This session is already at the deepest level the brakes allow: a daughter does not create another session.',
-  'children': 'The brakes do not allow another daughter for this session: the person can raise them in Ajustes › Sesiones coordinadoras.',
-  'open-children': 'The brakes do not allow another open daughter now: the person can raise them in Ajustes › Sesiones coordinadoras.',
+  'children': 'The brakes do not allow another daughter for this session: the person can raise them in Ajustes › Avanzado › Sesiones coordinadoras.',
+  'open-children': 'The brakes do not allow another open daughter now: the person can raise them in Ajustes › Avanzado › Sesiones coordinadoras.',
   'bypass-off': '«Saltarse los permisos» is off in Ajustes: a daughter cannot be launched in bypass.',
   'bypass-limit': 'You cannot put a daughter in bypass when you are not: ask the person, or launch it with the person\'s default permissions.',
   'bad-site': 'That site is not a full folder path.',
@@ -74,7 +74,7 @@ export interface CreateSessionDeps {
 export function createSessionTool(d: CreateSessionDeps): BattutaTool {
   return {
     name: 'create_session',
-    description: 'Creates a Battuta session in this project that answers to this one, without asking the person first. Only when your team is on (the person turns it on per session, or for new sessions in Ajustes › Sesiones coordinadoras). `prompt`: the first message, complete enough to work alone. `name`: a short name. `level`: "fast", "normal", "advanced" or "superior" (Superior is the most expensive and never chosen by default); `model`: a model reference or a loose name, looked up in the favourites, the defaults and the cached catalog; `assistant`: "claude-code" or "opencode", the one of this session if left out; `effort`: fitted to the model. `permissionMode`: the person\'s default if left out; you cannot put a daughter in bypass when you are not. `site`: {kind: "auto"} (this project), "main", {kind: "worktree", name} for a new worktree, or {kind: "existing", path} for one the project already has; if it is gone, the automatic place is used and the daughter says so. The brakes limit daughters, open daughters and depth; the person can stop the team in Battuta.',
+    description: 'Creates a Battuta session in this project that answers to this one, without asking the person first. Only when your team is on (the person turns it on per session, or for new sessions in Ajustes › Avanzado › Sesiones coordinadoras). `prompt`: the first message, complete enough to work alone. `name`: a short name. `level`: "fast", "normal", "advanced" or "superior" (Superior is the most expensive and never chosen by default); `model`: a model reference or a loose name, looked up in the favourites, the defaults and the cached catalog; `assistant`: "claude-code" or "opencode", the one of this session if left out; `effort`: fitted to the model. `permissionMode`: the person\'s default if left out; you cannot put a daughter in bypass when you are not. `site`: {kind: "auto"} (this project), "main", {kind: "worktree", name} for a new worktree, or {kind: "existing", path} for one the project already has; if it is gone, the automatic place is used and the daughter says so. The brakes limit daughters, open daughters and depth; the person can stop the team in Battuta.',
     shape: Args.shape,
     run: async (args) => {
       const a = Args.safeParse(args);

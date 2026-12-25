@@ -4,6 +4,8 @@ import { Button } from '../design/primitives.tsx';
 import { api, ApiError } from '../api.ts';
 import { showToast, showToastActions, type ToastAction } from '../toast.ts';
 import { gitFailed, syncFailureOf } from '../fail-text.ts';
+import { isOn, officeKey } from '../modules.ts';
+import { showUntrusted } from './RepoTrust.tsx';
 
 export type Author = { name: string; email: string };
 
@@ -38,6 +40,11 @@ export function GithubAuthorButton({ onAuthor, small }: { onAuthor: (a: Author) 
   );
 }
 
+async function copyAuthorCommand(): Promise<void> {
+  const command = t.value('status.gitAuthorCommand');
+  try { await navigator.clipboard.writeText(command); showToast(t.value('status.copied')); } catch { showToast(command); }
+}
+
 /**
  * The no-identity notice: said in words, with where to set the author. With gh signed in, «Usar mi
  * cuenta de GitHub» takes the person there with the proposal ready (Estado's terminal with the command
@@ -48,15 +55,18 @@ export function showNoIdentity(): void {
   const server = !!appState.value?.capabilities?.server;
   const actions: ToastAction[] = ghSignedIn()
     ? [{ label: tr('git.github.use'), run: () => (server ? go('settings', 'server') : go('status', 'github-author')) }]
-    : [{ label: tr(server ? 'status.actSetAuthorServer' : 'status.actSetAuthor'), run: () => (server ? go('settings', 'server') : go('status', 'gitAuthor')) }];
-  showToastActions(tr('git.noIdentity'), actions);
+    : server ? [{ label: tr('status.actSetAuthorServer'), run: () => go('settings', 'server') }]
+      // Without the developer tools Estado has neither its line nor a terminal: the command, to take away.
+      : !isOn('vcs') ? [{ label: tr('status.actCopyCommand'), run: () => copyAuthorCommand() }]
+        : [{ label: tr('status.actSetAuthor'), run: () => go('status', 'gitAuthor') }];
+  showToastActions(tr(server ? 'git.noIdentity' : officeKey('git.noIdentity', 'git.noIdentityOffice')), actions);
 }
 
 /**
  * Where a session can take over what the panel cannot do: bring in the remote's commits with a merge.
  * In a session's panel, its own session; elsewhere, a new one on the project.
  */
-export interface SyncWays { askSession?: { name: string; ask: () => void }; newSession?: () => void }
+export interface SyncWays { /** The repository it was in, and what to do again once trusted: the notice offers the trust itself. */ untrusted?: { repo: string; again?: () => void }; askSession?: { name: string; ask: () => void }; newSession?: () => void }
 
 /**
  * A git write that failed: the no-identity notice with its way out; the remote ahead or both sides
@@ -64,6 +74,7 @@ export interface SyncWays { askSession?: { name: string; ask: () => void }; newS
  */
 export function notifyGitFailed(e: unknown, ways: SyncWays = {}): void {
   if (e instanceof ApiError && e.message === 'no-identity') { showNoIdentity(); return; }
+  if (ways.untrusted && e instanceof ApiError && e.message === 'repo-untrusted') { showUntrusted(ways.untrusted.repo, ways.untrusted.again); return; }
   const sync = syncFailureOf(e);
   if (sync === 'remote-ahead' || sync === 'diverged') {
     const tr = t.value;

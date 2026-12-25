@@ -176,10 +176,11 @@
     "closeSession": "Close the session",
     "closeSessionDots": "Close the session…",
     "archiveDots": "Archive…",
-    "onlyClosedHint": "Only closed sessions can be deleted",
-    "closeNote": "Stops what it is doing; it can be resumed",
-    "archiveNote": "Closes it and takes it off the list; it stays in Archived",
-    "deleteNote": "To Battuta's trash for 7 days",
+    "onlyClosedHint": "Close or archive it first.",
+    "closeNote": "You can resume it. After 7 days it moves to Archived.",
+    "archiveNote": "It closes and moves to Archived now; you can resume it.",
+    "archiveClosedNote": "It moves to Archived now; you can resume it.",
+    "deleteNote": "To Battuta's trash for 7 days; then it is lost.",
     "toRoutine": "See the routine {name}",
     "toMother": "Go to {name}",
     "scheduleMessage": "Schedule a message…",
@@ -234,7 +235,8 @@
       "routine-run": "a routine's runs are not coordinated"
     },
     "confirmCloseBodyLongOffice": "It is working: what it is doing stops and the session is no longer alive. The conversation is kept and can be resumed.",
-    "confirmCloseBodyLongOfficeCopy": "It is working: what it is doing stops and the session is no longer alive. The conversation is kept and can be resumed. It works in a separate copy of the folder: if everything in it is already in the project’s folder, the copy goes to the trash for 7 days; otherwise it stays, and you see it in Your turn."
+    "confirmCloseBodyLongOfficeCopy": "It is working: what it is doing stops and the session is no longer alive. The conversation is kept and can be resumed. What it has already changed is still in its working copy: if something is still to be taken to the project, the copy stays and you see it in Your turn; if everything is there already, it goes to the trash for 7 days.",
+    "deleteKeepsCopyOffice": "What it changed in the files is not deleted: if its working copy has something still to be taken to the project, the copy stays."
   },
   "card": {
     "later": "For later",
@@ -278,7 +280,9 @@
       "ideOffice": "Asks permission in your editor"
     },
     "askMerge": "Ask it to merge into main",
+    "askMergeOffice": "Ask to save it to the project",
     "seeChanges": "See changes",
+    "seeChangesOffice": "See the files",
     "ideFoot": "Read only: answer it in the IDE. To bring it here, wait until it stops.",
     "runAgain": "Run again",
     "runAgainToast": "Started again: it shows here when it ends",
@@ -290,7 +294,9 @@
     "summary": "Summary",
     "files": "Files",
     "git": "Source control",
+    "gitOffice": "The session's work",
     "gitTitle": "Source control (Git)",
+    "gitTitleOffice": "Save the session's work",
     "terminal": "Terminal",
     "readOnly": "Read only: {reason}",
     "roOutside": "The assistant runs this session outside Battuta.",
@@ -617,8 +623,8 @@
         "title": "Get notified when a session needs you",
         "titleOffice": "Get notified when a conversation needs you",
         "line": "So you hear about it while you are elsewhere",
-        "brief": "Battuta notifies you when it is your turn: a permission, a question, a plan or a session that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a session needs you, you will see the notice; what you only have to look at does not notify.",
-        "briefOffice": "Battuta notifies you when it is your turn: a permission, a question, a plan or a conversation that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a conversation needs you, you will see the notice; what you only have to look at does not notify.",
+        "brief": "Battuta notifies you when it is your turn: a permission, a question, a plan or a session that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › General › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a session needs you, you will see the notice; what you only have to look at does not notify.",
+        "briefOffice": "Battuta notifies you when it is your turn: a permission, a question, a plan or a conversation that fails. That way you can do something else without missing what matters.\n\n1. Open **Settings › General › Notifications**.\n2. Turn notifications on and let the browser or the system show them.\n3. When a conversation needs you, you will see the notice; what you only have to look at does not notify.",
         "go": "Open Notifications"
       },
       "routine": {
@@ -631,9 +637,9 @@
       "assistant": {
         "title": "Your assistant and its models",
         "line": "Choose your assistant and the model it starts with",
-        "brief": "Your assistant is the AI that works in your sessions. Choose which one you use and with which model.\n\n1. Open **Settings › Assistants and providers** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. In **Settings › Models**, choose the model each session starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
-        "briefOffice": "Your assistant is the AI that works in your conversations. Choose which one you use and with which model.\n\n1. Open **Settings › Assistants and providers** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. In **Settings › Models**, choose the model each conversation starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
-        "go": "Open Assistants and providers"
+        "brief": "Your assistant is the AI that works in your sessions. Choose which one you use and with which model.\n\n1. Open **Settings › Assistant** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. On the same page, choose the model each session starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
+        "briefOffice": "Your assistant is the AI that works in your conversations. Choose which one you use and with which model.\n\n1. Open **Settings › Assistant** and sign in with your Claude account or add a key from Anthropic, OpenRouter, DeepSeek or another provider.\n2. On the same page, choose the model each conversation starts with, and the effort.\n3. OpenCode's free models are for trying things out, not for everyday work: they are slower, have limits and may change or disappear. For anything important, use your account or a key.",
+        "go": "Open Settings › Assistant"
       },
       "recipe": {
         "title": "Try a recipe with something of yours",

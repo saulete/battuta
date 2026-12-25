@@ -20,14 +20,14 @@ const { appState, t } = await import('../web/src/store.ts');
 const tr = t.value;
 const { render, h } = await import('preact');
 const { act } = await import('preact/test-utils');
-const { ProvidersSection } = await import('../web/src/screens/SettingsModels.tsx');
+const { ProvidersSection, ProviderListSection } = await import('../web/src/screens/SettingsModels.tsx');
 const { confirmState, resetConfirms } = await import('../web/src/confirm.ts');
 
 async function show(opencode: boolean, start: 'development' | 'office' = 'development') {
   appState.value = stateOf({ lang: 'es', capabilities: { openLocal: true }, ...(opencode ? { opencode: { on: true, allowed: true, why: 'allowed' as const } } : {}), modules: { profile: start, start, on: [], ask: false } as never });
   const box = document.createElement('div');
   document.body.append(box);
-  await act(async () => { render(h(ProvidersSection, { entry: undefined }), box); });
+  await act(async () => { render(h('div', {}, h(ProvidersSection, { entry: undefined }), h(ProviderListSection, {})), box); });
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
   return box;
 }

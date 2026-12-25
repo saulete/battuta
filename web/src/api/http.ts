@@ -2,6 +2,7 @@ import type { OpenCommand } from '../../../src/shared/api.ts';
 import { OPEN_TO } from '../../../src/shared/open-to.ts';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { forgetRoutineDraft } from '../routine-draft.ts';
+import { forgetAutomateDrafts } from '../automate-kept.ts';
 import { SESSION_KEY } from '../boot.ts';
 import { battutaClosed } from '../closed-flag.ts';
 
@@ -20,6 +21,7 @@ export function forgetSession(): void {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
   // «Nueva rutina»'s draft holds a text and a recipe's values: it goes with the page's session.
   forgetRoutineDraft();
+  forgetAutomateDrafts();
 }
 export class ApiError extends Error {
   readonly status: number;

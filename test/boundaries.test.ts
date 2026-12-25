@@ -450,7 +450,7 @@ const STILL_NAMES: Record<string, { names: number; until: string }> = {
   'web/src/components/ProposalCard.tsx': { names: 4, until: 'Asistentes · later: the proposal\'s assistant' },
   'web/src/components/RoutineForm.tsx': { names: 7, until: 'Asistentes · later: its branches' },
   'web/src/components/SessionProposalCard.tsx': { names: 3, until: 'Asistentes · later: the proposal\'s assistant' },
-  'web/src/components/TryOpencode.tsx': { names: 9, until: 'Asistentes · later: the turn-on card from the table' },
+  'web/src/components/TryOpencode.tsx': { names: 10, until: 'Asistentes · later: the turn-on card from the table' },
   'web/src/events.ts': { names: 3, until: 'Asistentes · later: page on/off from the table' },
   'web/src/inbox/turn-rows.ts': { names: 2, until: 'Asistentes · later: the plan of each assistant' },
   'web/src/model-names.ts': { names: 1, until: 'never: a provider\'s name' },
@@ -480,13 +480,14 @@ const STILL_NAMES: Record<string, { names: number; until: string }> = {
   'web/src/screens/SettingsConnectors.tsx': { names: 3, until: 'Asistentes · later: connector sources from the assistant table' },
   'web/src/screens/SettingsLevels.tsx': { names: 5, until: 'Asistentes · later: levels per assistant' },
   'web/src/screens/SettingsModels.tsx': { names: 59, until: 'Asistentes · later: the page\'s switch and the default model menu' },
-  'web/src/screens/Status.tsx': { names: 18, until: 'Asistentes · later: the status card from the table' },
+  'web/src/screens/Status.tsx': { names: 8, until: 'Asistentes · later: the status card from the table' },
   'web/src/screens/Usage.tsx': { names: 8, until: 'Asistentes · later: usage by assistant' },
   'web/src/sessions.ts': { names: 5, until: 'Asistentes · later: page on/off from the table' },
   'web/src/startup.ts': { names: 8, until: 'Asistentes · later: the page\'s switch' },
   'web/src/status-actions.ts': { names: 2, until: 'Asistentes · later: the status of each assistant' },
+  'web/src/status-lines.ts': { names: 12, until: 'Asistentes · later: the status of each assistant' },
   'web/src/usage.ts': { names: 7, until: 'Asistentes · later: page on/off from the table' },
-  'web/src/warnings.ts': { names: 4, until: 'Asistentes · later: page on/off from the table' },
+  'web/src/warnings.ts': { names: 1, until: 'Asistentes · later: page on/off from the table' },
 };
 
 const nameProblems = (files: { key: string; text: string }[]): string[] => {

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { ProviderView } from '../../../src/shared/api.ts';
 import { api } from '../api.ts';
-import { Button, Input, Sheet } from '../design/primitives.tsx';
+import { Button, Input } from '../design/primitives.tsx';
 import { DesignIcon } from '../design/Icon.tsx';
 import { allProviders, byHandPresets, loadModelSettings, presetList } from '../models.ts';
 import { t } from '../store.ts';
@@ -10,25 +10,13 @@ import { namesOf, providerError, servedSorted } from './settings-provider-card.t
 
 type AddKind = 'claude' | 'openai';
 
-/**
- * Ajustes › Asistentes y proveedores: the services ready to add and, folded under «Avanzado», the two
- * «Otro» forms. A preset is added with one press; one added by hand asks for its name, its address and
- * its key. The name makes its id, so it can be added as many times as wanted with another name.
- */
-export function ProviderAddSection() {
-  const tr = t.value;
-  const [open, setOpen] = useState<AddKind | null>(null);
+/** Adds a provider and reads the list again; one that could not be added says why. */
+function useAdd(): { busy: boolean; add: (b: Parameters<typeof api.addProvider>[0]) => Promise<ProviderView | null> } {
   const [busy, setBusy] = useState(false);
-  const [unfolded, setUnfolded] = useState(false);
-  const added = new Set(allProviders.value.map((p) => p.id));
-  // The server says which «Otro» kinds can be added now: the OpenAI-compatible one only with OpenCode on.
-  const byHand = new Set(byHandPresets.value);
-  const toggle = (kind: AddKind) => setOpen(open === kind ? null : kind);
   const add = async (b: Parameters<typeof api.addProvider>[0]): Promise<ProviderView | null> => {
     setBusy(true);
     try {
       const v = await api.addProvider(b);
-      setOpen(null);
       await loadModelSettings();
       return v;
     } catch (e) {
@@ -36,28 +24,51 @@ export function ProviderAddSection() {
       return null;
     } finally { setBusy(false); }
   };
+  return { busy, add };
+}
+
+/** Ajustes › Asistente › Proveedores: the services ready to add, each with one press. */
+export function ProviderAddSection() {
+  const tr = t.value;
+  const { busy, add } = useAdd();
+  const added = new Set(allProviders.value.map((p) => p.id));
   return (
     <>
-      <h2 class="label st-sub">{tr('settings.addProvider')}</h2>
+      <h3 class="label st-sub">{tr('settings.addProvider')}</h3>
       <div class="prov-add">
         {presetList.value.filter((x) => !added.has(x.id)).map((x) => (
           <Button key={x.id} type="button" disabled={busy} onClick={() => void add({ preset: x.id })}><DesignIcon name="plus" size={13} />{x.name}<span class="meta">{tr('settings.providerFor', { names: namesOf(servedSorted(x)) })}</span></Button>
         ))}
       </div>
-      {byHand.size > 0 && (
-        // Folding only hides: a form half filled is still there when it opens again.
-        <Sheet elevated={false} title={tr('settings.advanced')} fold={{ open: unfolded, onToggle: () => setUnfolded((o) => !o) }}>
-          <div class="prov-add">
-            {byHand.has('custom') && (
-              <Button type="button" disabled={busy} onClick={() => toggle('claude')}><DesignIcon name="plus" size={13} />{tr('settings.otherProvider')}</Button>
-            )}
-            {byHand.has('custom-openai') && (
-              <Button type="button" disabled={busy} onClick={() => toggle('openai')}><DesignIcon name="plus" size={13} />{tr('settings.otherProviderOpenAi')}</Button>
-            )}
-          </div>
-          {open && <CustomProviderForm key={open} kind={open} busy={busy} onAdd={add} />}
-        </Sheet>
-      )}
+    </>
+  );
+}
+
+/**
+ * Ajustes › Avanzado › Más de los proveedores: the two «Otro» forms. One added by hand asks for its name,
+ * its address and its key. The name makes its id, so it can be added as many times as wanted with
+ * another name.
+ */
+export function ProviderByHandSection() {
+  const tr = t.value;
+  const [open, setOpen] = useState<AddKind | null>(null);
+  const { busy, add } = useAdd();
+  // The server says which «Otro» kinds can be added now: the OpenAI-compatible one only with OpenCode on.
+  const byHand = new Set(byHandPresets.value);
+  if (!byHand.size) return null;
+  const toggle = (kind: AddKind) => setOpen(open === kind ? null : kind);
+  return (
+    <>
+      <h2 class="label st-sub">{tr('settings.addByHand')}</h2>
+      <div class="prov-add">
+        {byHand.has('custom') && (
+          <Button type="button" disabled={busy} onClick={() => toggle('claude')}><DesignIcon name="plus" size={13} />{tr('settings.otherProvider')}</Button>
+        )}
+        {byHand.has('custom-openai') && (
+          <Button type="button" disabled={busy} onClick={() => toggle('openai')}><DesignIcon name="plus" size={13} />{tr('settings.otherProviderOpenAi')}</Button>
+        )}
+      </div>
+      {open && <CustomProviderForm key={open} kind={open} busy={busy} onAdd={async (b) => { const v = await add(b); if (v) setOpen(null); return v; }} />}
     </>
   );
 }

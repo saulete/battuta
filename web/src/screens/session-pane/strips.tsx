@@ -93,7 +93,10 @@ export function AutomationMarks({
   );
 }
 
-export function FinishedCard({ s, onOpenGit }: { s: SessionSummary; onOpenGit: () => void }): VNode | null {
+/** «Ver cambios»: the version panel; without it (Office), Ficheros, where that profile sees what changed. */
+export const changesTab = (): 'git' | 'files' => (isOn('vcs') ? 'git' : 'files');
+
+export function FinishedCard({ s, onSeeChanges }: { s: SessionSummary; onSeeChanges: (tab: 'git' | 'files') => void }): VNode | null {
   const tr = t.value;
   const lang = appState.value?.lang ?? 'es';
   const [refresh, setRefresh] = useState(0);
@@ -122,8 +125,8 @@ export function FinishedCard({ s, onOpenGit }: { s: SessionSummary; onOpenGit: (
       <WaitBody>
         <div class="actions">
           <MergeAction w={w} primary onChange={() => setRefresh((n) => n + 1)} />
-          <Button type="button" onClick={onOpenGit}>
-            {tr('card.seeChanges')}
+          <Button type="button" onClick={() => onSeeChanges(changesTab())}>
+            {tr(isOn('vcs') ? 'card.seeChanges' : 'card.seeChangesOffice')}
           </Button>
           {s.unseen ? (
             <Button variant="ghost" type="button" onClick={() => void api.markSeen(s.id).catch(() => {})}

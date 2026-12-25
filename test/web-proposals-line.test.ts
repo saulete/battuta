@@ -94,8 +94,9 @@ test('pressing the line goes to the oldest card, puts the focus on it and lights
 });
 
 test('a card older than the page of the chat shown is loaded and reached', async () => {
-  lists([], [], [child('c1', 5)]);
-  await open([{ kind: 'session-proposal', id: 'c1', draft: child('c1', 5).draft, status: 'waiting' }, ...filler(200)]);
+  // A session of its own: one opened before keeps drawing from its first row while messages come in.
+  lists([], [], [child('c1', 5, 'long')]);
+  await open([{ kind: 'session-proposal', id: 'c1', draft: child('c1', 5).draft, status: 'waiting' }, ...filler(200)], summaryOf({ id: 'long' }));
   assert.equal(box.querySelector('[data-proposal-id="c1"]'), null, 'out of the page at first');
   await act(async () => { button(box, tr()('session.proposalsOne')).click(); });
   await flush();

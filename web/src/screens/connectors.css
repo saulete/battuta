@@ -62,10 +62,12 @@
 .cn-tools th, .cn-tools td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--s-border); }
 .cn-tools thead th { font-size: var(--s-text-label); letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); font-weight: 600; }
 .cn-tool-name { font-family: var(--brand-font-mono); font-size: var(--s-text-meta); overflow-wrap: anywhere; }
-.cn-tools th .ds-badge { margin-left: 6px; }
+.cn-tools th .ds-badge { margin: 0 6px 0 0; }
 .cn-tool-what { color: var(--s-ink2); overflow-wrap: anywhere; }
+/* The description as the connector wrote it, with its own lines. */
+.cn-tool-full { margin-top: 6px; padding: 8px 10px; border-radius: var(--s-radius-md); background: var(--s-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cn-tool-fixed { font-size: var(--s-text-meta); font-weight: 550; }
-.cn-tool-perm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cn-tool-perm-in { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* The «Permitir siempre» rules that answer a tool now, and the way to take each one back. */
 .cn-always { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .cn-key-where { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -106,7 +108,14 @@
   .cn-facts { grid-template-columns: minmax(0, 1fr); }
   .cn-facts dt { padding-bottom: 0; border-bottom: 0; font-size: var(--s-text-meta); }
   .cn-facts dd { padding-top: 2px; }
-  .cn-tools thead th:nth-child(2), .cn-tools tbody td:nth-child(2) { display: none; }
+  /* The line of what each tool does goes under its name and its permission. */
+  .cn-tools thead th:nth-child(2) { display: none; }
+  .cn-tools thead tr, .cn-tools tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--s-border); }
+  .cn-tools :is(th, td) { border-bottom: 0; }
+  .cn-tools tbody th { grid-area: 1 / 1; }
+  .cn-tools .cn-tool-perm { grid-area: 1 / 2; }
+  .cn-tool-perm-in { justify-content: flex-end; }
+  .cn-tools .cn-tool-what { grid-area: 2 / 1 / auto / -1; padding-top: 0; }
   .cn-detail-head { align-items: flex-start; }
   .cn-catalog { grid-template-columns: minmax(0, 1fr); }
   .cn-detail-actions .btn { min-height: 40px; }

@@ -36,10 +36,8 @@ export const FROZEN: Readonly<Record<string, number>> = {
   'src/core/library.ts': 620,
   'src/system/files.ts': 647,
   'src/system/history.ts': 601,
-  'web/src/inbox/YourTurnDetail.tsx': 671,
   'web/src/panels/FilesPanel.tsx': 980,
   'web/src/screens/ProjectHome.tsx': 774,
-  'web/src/screens/SettingsMail.tsx': 653,
 };
 
 /** The lines of code of a file's text: neither blank nor a comment, by the heuristic above. */

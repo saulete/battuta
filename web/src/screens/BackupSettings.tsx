@@ -13,7 +13,7 @@ import type { Key } from '../../../src/shared/i18n/t.ts';
 
 
 /** What the server said no to, as a sentence: a code, never a path. */
-const problemKey = (e: unknown): Key => {
+export const problemKey = (e: unknown): Key => {
   const m = e instanceof ApiError ? e.message : '';
   const known: Record<string, Key> = {
     'folder-missing': 'backup.folderMissing', 'folder-not-a-folder': 'backup.folderMissing', 'folder-not-writable': 'backup.folderNotWritable',
@@ -31,8 +31,6 @@ const lastErrorKey = (code: string): Key => {
   return 'backup.errorOther';
 };
 
-const two = (n: number) => String(n).padStart(2, '0');
-
 /** A call that answers with the new state. */
 interface BackupCall { (): Promise<BackupView> }
 
@@ -42,6 +40,7 @@ const PART_KEYS: Record<string, Key> = {
   library: 'backup.part.library', routines: 'backup.part.routines', attachments: 'backup.part.attachments',
 };
 
+/** Ajustes › Datos: where the copies go, their password, a copy a day or now, and bringing one back. */
 export function BackupSection() {
   const tr = t.value;
   const v = backupView.value;
@@ -71,7 +70,6 @@ export function BackupSection() {
     if (pw !== pw2) { setPwErr('backup.passwordDifferent'); return; }
     if (await act(() => api.backup.setPassword(pw), 'backup.passwordSaved')) { setPw(''); setPw2(''); }
   };
-  const time = `${two(v.hour)}:${two(v.minute)}`;
   const last = v.last;
   const canCopy = !!v.folder && v.passwordSaved;
 
@@ -140,27 +138,12 @@ export function BackupSection() {
         </>
       )}
 
-      <span class="lbl st-sub">{tr('backup.when')}</span>
+      <span class="lbl st-sub">{tr('backup.every')}</span>
       <label class="st-line">
         <Checkbox checked={v.daily} disabled={!canCopy} onChange={(e) => void act(() => api.backup.setSchedule({ daily: (e.target as HTMLInputElement).checked }))} />
         <span>{tr('backup.daily')}</span>
       </label>
       {!canCopy && <span class="meta">{tr(!v.folder ? 'backup.needFolder' : 'backup.needPassword')}</span>}
-      <div class="st-line">
-        <label class="st-label" for="backup-time">{tr('backup.time')}</label>
-        <Input id="backup-time" type="time" value={time} onChange={(e) => {
-          const [h, m] = (e.target as HTMLInputElement).value.split(':').map(Number);
-          if (Number.isInteger(h) && Number.isInteger(m)) void act(() => api.backup.setSchedule({ hour: h, minute: m }));
-        }} />
-      </div>
-      <div class="st-line">
-        <label class="st-label" for="backup-days">{tr('backup.keepDaily')}</label>
-        <Input id="backup-days" class="hist-days-input" type="number" min={1} max={60} value={v.keepDaily} onChange={(e) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 1 && n <= 60) void act(() => api.backup.setSchedule({ keepDaily: n })); }} />
-        <label class="st-label" for="backup-weeks">{tr('backup.keepWeekly')}</label>
-        <Input id="backup-weeks" class="hist-days-input" type="number" min={0} max={52} value={v.keepWeekly} onChange={(e) => { const n = Math.round(Number((e.target as HTMLInputElement).value)); if (n >= 0 && n <= 52) void act(() => api.backup.setSchedule({ keepWeekly: n })); }} />
-      </div>
-      <span class="meta">{tr('backup.keepNote')}</span>
-
       <div class="st-line">
         <Button variant="primary" type="button" disabled={!canCopy || v.running} onClick={() => void act(() => api.backup.run(), 'backup.started')}>{tr(v.running ? 'backup.running' : 'backup.runNow')}</Button>
       </div>
@@ -201,12 +184,6 @@ export function BackupSection() {
       )}
 
       <RestoreBlock copies={v.copies ?? []} onServer={v.onServer} folder={v.folder} />
-
-      <span class="lbl st-sub">{tr('backup.reviewTitle')}</span>
-      <span class="meta">{tr('backup.reviewHint')}</span>
-      <div class="st-line">
-        <Button type="button" onClick={() => void api.backup.rebuildDeliverables().then((r) => showToast(tr(r.added === 1 ? 'backup.reviewDoneOne' : 'backup.reviewDone', { n: r.added })), () => showToast(tr('backup.failed')))}>{tr('backup.review')}</Button>
-      </div>
 
       {picking && (
         <div onClick={(e) => e.stopPropagation()}>

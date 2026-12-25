@@ -31,7 +31,7 @@ async function world() {
 test('create_session names the settings section as the page does', async () => {
   const w = await world();
   try {
-    assert.match(w.tool.description!, /Ajustes › Sesiones coordinadoras/);
+    assert.match(w.tool.description!, /Ajustes › Avanzado › Sesiones coordinadoras/);
     assert.doesNotMatch(w.tool.description!, /Ajustes › Coordinación/);
   } finally { await w.cleanup(); }
 });

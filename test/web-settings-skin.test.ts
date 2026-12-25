@@ -5,7 +5,7 @@ import { button, fakeServer, settle, stateOf, text, EMPTY_STATE_ROUTES } from '.
 import { MODULES } from '../src/shared/modules.ts';
 
 /**
- * Settings › Appearance skin selector (lockable via brand.lockedSkin) and the 22 sections + AGPL §13 SourceLink.
+ * Settings › Appearance skin selector (lockable via brand.lockedSkin) and its menu + AGPL §13 SourceLink.
  */
 const server = fakeServer({
   ...EMPTY_STATE_ROUTES,
@@ -84,21 +84,21 @@ test('Settings › Appearance does NOT render skin selector when brand.lockedSki
   assert.doesNotMatch(content, new RegExp(tr()('design.skins.terra')));
 });
 
-test('Settings › Appearance links to the design scheme with its existing name and no new copy', async () => {
+test('Settings › Avanzado links to the design scheme with its existing name and no new copy', async () => {
   appState.value = stateOf({
     lang: 'es',
     ui: { sidebar: { collapsed: false, width: 250 }, context: { width: 280 }, skin: { id: 'warm' } },
   });
-  await showSettings('appearance');
+  await showSettings('appearanceMore');
   const link = box.querySelector<HTMLAnchorElement>('a[href="#/design"]');
-  assert.ok(link, 'the design scheme opens from Apariencia');
+  assert.ok(link, 'the design scheme opens from Recientes y diseño');
   assert.equal(text(link), tr()('design.menu'));
   assert.equal(text(link), 'Diseño', 'the row says «Diseño»');
   assert.equal(tr()('design.title'), 'Esquema de diseño', 'the page keeps its title');
   assert.doesNotMatch(text(box), /Abrir el esquema/);
 });
 
-test('Settings › About keeps SourceLink (AGPL §13) and the 22 sections sit in nine menu groups', async () => {
+test('Settings › About keeps SourceLink (AGPL §13) and the menu has nine entries with everything on', async () => {
   appState.value = stateOf({
     lang: 'es',
     version: '0.3.0',
@@ -109,29 +109,23 @@ test('Settings › About keeps SourceLink (AGPL §13) and the 22 sections sit in
   await showSettings('about');
 
   const navButtons = [...box.querySelectorAll('.st-nav .nav-item:not(.st-status)')];
-  assert.equal(navButtons.length, 9, 'the nine groups appear when modules and server capability are enabled');
+  assert.equal(navButtons.length, 9, 'the nine entries appear when modules and server capability are enabled');
   assert.deepEqual(navButtons.map((b) => text(b)), [
-    tr()('settings.groups.ai'), tr()('settings.groups.general'), tr()('settings.groups.security'),
-    tr()('settings.groups.folders'), tr()('settings.groups.data'), tr()('settingsMail.section'),
-    tr()('settings.connectors'), tr()('settings.server'), tr()('settings.about'),
+    'Asistente', 'Correo', 'Conectores', 'General', 'Permisos', 'Datos', 'Servidor', 'Avanzado', 'Acerca de',
   ]);
-  assert.equal(navButtons[8]!.getAttribute('aria-current'), 'page', 'Acerca de is the chosen group');
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.about'), 'the title is the group\'s name');
+  assert.equal(navButtons[8]!.getAttribute('aria-current'), 'page', 'Acerca de is the chosen entry');
+  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.about'), 'the title is the entry\'s name');
 
   const sourceLink = box.querySelector(`a[href="https://github.com/saulete/battuta"]`);
   assert.ok(sourceLink, 'SourceLink (AGPL §13) is rendered in Settings › About');
   assert.equal(text(sourceLink), tr()('settings.sourceCode'));
 
-  // Alias #/settings/general still lands on appearance, inside the General group.
+  // The old address #/settings/general still opens Apariencia, first on the General page.
   await showSettings('general');
-  assert.equal(text(box.querySelector('.ds-page-title')), tr()('settings.groups.general'));
-  const tabs = [...box.querySelectorAll('.ds-page-tabs [role="tab"]')];
-  assert.deepEqual(tabs.map((t) => text(t)), [
-    tr()('settings.appearance'), tr()('settings.notifications'), tr()('shortcuts.title'), tr()('modules.title'), tr()('settings.network'),
-  ]);
-  assert.equal(tabs[0]!.getAttribute('aria-selected'), 'true', 'the old link opens Apariencia');
+  assert.equal(text(box.querySelector('.ds-page-title')), 'General');
+  assert.equal(box.querySelector('[data-block]')?.getAttribute('data-block'), 'appearance');
 
-  // Conditional sections hide when their capability/module is off (server, cleanup, history, connectedFolders, connectors, mail -> 15).
+  // An entry with nothing visible hides (server, connectors and mail off).
   appState.value = stateOf({
     lang: 'es',
     capabilities: { openLocal: true, server: false },
@@ -139,7 +133,7 @@ test('Settings › About keeps SourceLink (AGPL §13) and the 22 sections sit in
   });
   await showSettings('models');
   const filteredNav = [...box.querySelectorAll('.st-nav .nav-item:not(.st-status)')];
-  assert.equal(filteredNav.length, 6, 'the groups with nothing visible (server, connectors, mail) hide');
+  assert.equal(filteredNav.length, 6, 'the entries with nothing visible (server, connectors, mail) hide');
 });
 
 test('CSS rules cover [data-offline] for .ds-seg-btn / .ds-btn and preserve overflow: auto on .ft-modal', () => {

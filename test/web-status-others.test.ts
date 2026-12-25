@@ -29,7 +29,7 @@ test('Estado\'s line: none, not known, and each one, another account\'s without 
 test('Estado\'s line while sessions.json cannot be written: since when, and what to do by its reason', async () => {
   const { appState, t } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });
-  const { sessionsNotSavedLine } = await import('../web/src/screens/Status.tsx');
+  const { sessionsNotSavedLine } = await import('../web/src/status-lines.ts');
   const tr = t.value;
   const at = Date.UTC(2026, 10, 16, 12);
   const full = sessionsNotSavedLine({ at, code: 'ENOSPC' }, 'es');
@@ -43,7 +43,7 @@ test('Estado\'s line when the data folder\'s lock was taken from another machine
   const { appState, t } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });
   const tr = t.value;
-  const { lockTakenLine } = await import('../web/src/screens/Status.tsx');
+  const { lockTakenLine } = await import('../web/src/status-lines.ts');
   const line = lockTakenLine({ host: 'contenedor-viejo', at: Date.UTC(2026, 10, 20, 9) }, 'es');
   assert.match(line.detail, /contenedor-viejo/);
   assert.equal(line.fix, tr('status.lockOtherHostFix'));
@@ -54,16 +54,16 @@ test('Estado\'s line for the records kept aside: how many of each', async () => 
   const { appState, t } = await import('../web/src/store.ts');
   appState.value = stateOf({ lang: 'es' });
   const tr = t.value;
-  const { dataAsideLine } = await import('../web/src/screens/Status.tsx');
+  const { dataAsideLine } = await import('../web/src/status-lines.ts');
   assert.equal(dataAsideLine({ sessions: 2, routines: 0 }).detail, 'Sesiones: 2');
   assert.equal(dataAsideLine({ sessions: 1, routines: 3 }).detail, 'Sesiones: 1 · Rutinas: 3');
   assert.equal(dataAsideLine({ sessions: 0, routines: 1 }).fix, tr('status.dataAsideFix'));
   assert.notEqual(tr('status.buildersUnread'), 'status.buildersUnread', 'the line of a builders.json not read has its text');
 });
 
-test('Estado\'s lines for routines that will not start: one per reason, with count and names, and they do not count as warnings', async () => {
+test('Estado\'s lines for routines that will not start: one per reason, with count and names, and each line counts as a warning, as it is shown in «Por resolver»', async () => {
   const { appState, t } = await import('../web/src/store.ts');
-  const { blockedRoutinesLines } = await import('../web/src/screens/Status.tsx');
+  const { blockedRoutinesLines } = await import('../web/src/status-lines.ts');
   const { routinesView } = await import('../web/src/routines.ts');
   const { warningCount } = await import('../web/src/warnings.ts');
   const { setProviders } = await import('../web/src/models.ts');
@@ -88,7 +88,7 @@ test('Estado\'s lines for routines that will not start: one per reason, with cou
     assert.equal(lines[1]!.name, t.value('routines.reason.noModel'));
     assert.match(lines[1]!.detail, /^3 rutinas: «G», «H» y «I»$/);
     assert.equal(lines[1]!.action?.kind, 'settings');
-    assert.equal(warningCount(), 0, 'blocked routines are not warnings of Estado');
+    assert.equal(warningCount(), 2, 'what «Por resolver» shows is what counts');
   } finally {
     appState.value = before;
     routinesView.value = prev;
@@ -110,7 +110,7 @@ test('Estado\'s title: «casi lista» only when no session can start; a warning 
 
 test('Estado\'s line of the worktree cleanup in a test mode nobody chose: offered the real mode, with Ajustes › Limpieza', async () => {
   const { appState, t } = await import('../web/src/store.ts');
-  const { cleanupOfferLine } = await import('../web/src/screens/Status.tsx');
+  const { cleanupOfferLine } = await import('../web/src/status-lines.ts');
   for (const lang of ['es', 'en'] as const) {
     appState.value = stateOf({ lang });
     const tr = t.value;
@@ -118,7 +118,7 @@ test('Estado\'s line of the worktree cleanup in a test mode nobody chose: offere
     const line = cleanupOfferLine(true)!;
     assert.equal(line.detail, tr('status.cleanupOfferTest'));
     assert.equal(line.tone, 'off', 'an offer, not a warning');
-    assert.match(line.fix ?? '', lang === 'es' ? /Ajustes › Limpieza/ : /Settings › Cleanup/);
+    assert.match(line.fix ?? '', lang === 'es' ? /Ajustes › Avanzado › Limpieza/ : /Settings › Advanced › Cleanup/);
     assert.deepEqual(line.action, { kind: 'settings', label: 'rail.settings', section: 'cleanup' });
   }
 });

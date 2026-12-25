@@ -32,25 +32,25 @@ export function ConfirmBox({ text, action, onYes, onNo }: { text: string; action
 }
 
 /**
- * How a routine is made (spec 6): there is no «Nueva rutina»; it is born talking to the
- * session that did the work. The main content when there are none; a line that unfolds otherwise.
+ * How a routine is made from a session (spec 6): born talking to the session that did the work. A
+ * line that unfolds, at the end of the list.
  */
-export function HowTo({ folded }: { folded?: boolean }) {
+export function HowTo() {
   const tr = t.value;
-  const [open, setOpen] = useState(!folded);
-  const body = (
-    <p class="rt-how-text">
-      {tr('routines.howLead')} <span class="rt-how-key" aria-hidden="true"><DesignIcon name="automate" size={13} /></span> <strong>{tr('session.automateMenu')}</strong>{' '}
-      {tr('routines.howOr')} {tr('routines.howEnd')}
-    </p>
-  );
-  if (!folded) return <div class="panel rt-how">{body}</div>;
+  const [open, setOpen] = useState(false);
   return (
     <div class="rt-how-line">
       <Button variant="link" class="rt-how-toggle" type="button" ariaExpanded={open} onClick={() => setOpen(!open)}>
         <DesignIcon name={open ? 'chevron-down' : 'chevron-right'} size={14} />{tr('routines.howTitle')}
       </Button>
-      {open && <div class="panel rt-how">{body}</div>}
+      {open && (
+        <div class="panel rt-how">
+          <p class="rt-how-text">
+            {tr('routines.howLead')} <span class="rt-how-key" aria-hidden="true"><DesignIcon name="automate" size={13} /></span> <strong>{tr('session.automateMenu')}</strong>{' '}
+            {tr('routines.howOr')} {tr('routines.howEnd')}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

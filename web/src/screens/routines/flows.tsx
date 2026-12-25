@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { ComponentChildren, VNode } from 'preact';
+import type { VNode } from 'preact';
 import type { Key } from '../../../../src/shared/i18n/t.ts';
 import { go, routeId, routeQuery, t } from '../../store.ts';
 import { projectName, projectPathOf, projects, sessions } from '../../sessions.ts';
 import { entryProject, entryTitle, entries, loadRoutines, routinesView, type Entry } from '../../routines.ts';
 import { Button, ColumnSearch, GroupHeading, MasterDetail } from '../../design/primitives.tsx';
-import { AutomateEmpty, AutomatePage, groupInfoLabel, projectFilter, useAutomateHead } from '../automate-head.tsx';
+import { projectFilter, useAutomateHead } from '../automate-head.tsx';
+import { AutomateHome, PhoneAsk, TabLead } from '../automate-home/index.ts';
 import { Detail } from './detail.tsx';
 import { IncludedFlows } from './included-flows.tsx';
 import { NewPiece } from '../automate-new.tsx';
@@ -79,30 +80,6 @@ function FlowsList(): VNode {
     ),
     chips: projectsFilter.chip,
   };
-  const page = (body: ComponentChildren) => (
-    <AutomatePage head={head} class="rt-screen">
-      {body}
-    </AutomatePage>
-  );
-  if (all.length === 0) {
-    return page(
-      <>
-        <div class="rt-empty">
-          <h2 class="rt-empty-title">{tr('flows.emptyTitle')}</h2>
-          <p class="meta">{tr('flows.whatIs')}</p>
-        </div>
-        <IncludedFlows />
-      </>,
-    );
-  }
-  if (scoped.length === 0) {
-    return page(
-      <div class="rt-empty">
-        <h2 class="rt-empty-title">{tr('flows.noneInProject', { name: projectName(project!) })}</h2>
-        <Button size="sm" onClick={() => pickProject('')}>{tr('routines.projectAll')}</Button>
-      </div>,
-    );
-  }
   const pane = routeId.value && picked ? 'detail' : 'list';
   return (
     <MasterDetail
@@ -113,23 +90,34 @@ function FlowsList(): VNode {
       onBack={() => go('flows', undefined, undefined, { project: wanted })}
       backLabel={tr('automate.backTo', { name: tr('flows.title') })}
       list={(
-        <div class="rt-list">
-          {/* Words that match nothing (the filter left some): said, never an empty list. */}
-          {listed.length === 0 && (
-            <div class="rt-empty rt-filter-empty" role="status">
-              <p class="meta">{tr('routines.noMatch', { q: q.trim() })}</p>
-            </div>
-          )}
-          {gs.map((g) => (
-            <section key={g.key} class="rt-lgroup" aria-labelledby={`fl-group-${g.key}`}>
-              <GroupHeading id={`fl-group-${g.key}`} label={tr(`routines.groupName.${g.key}`)} count={g.items.length} />
-              {g.items.map((e) => <RoutineRow key={e.key} e={e} now={now} selected={e.key === picked?.key} onPick={() => go('flows', e.key, undefined, { project: wanted })} />)}
-            </section>
-          ))}
-          <IncludedFlows />
-        </div>
+        <>
+          {!q.trim() && <PhoneAsk examples="fl-included-title" />}
+          {!q.trim() && <TabLead tab="flows" />}
+          <div class="rt-list">
+            {/* None yet, or none of the project chosen: said, and the included ones follow. */}
+            {scoped.length === 0 && (
+              <div class="rt-empty rt-filter-empty">
+                <h2 class="rt-empty-title">{tr(all.length === 0 ? 'flows.emptyTitle' : 'flows.noneInProject', { name: project ? projectName(project) : '' })}</h2>
+                {all.length === 0 ? <p class="meta">{tr('flows.whatIs')}</p> : <Button size="sm" onClick={() => pickProject('')}>{tr('routines.projectAll')}</Button>}
+              </div>
+            )}
+            {/* Words that match nothing (the filter left some): said, never an empty list. */}
+            {scoped.length > 0 && listed.length === 0 && (
+              <div class="rt-empty rt-filter-empty" role="status">
+                <p class="meta">{tr('routines.noMatch', { q: q.trim() })}</p>
+              </div>
+            )}
+            {gs.map((g) => (
+              <section key={g.key} class="rt-lgroup" aria-labelledby={`fl-group-${g.key}`}>
+                <GroupHeading id={`fl-group-${g.key}`} label={tr(`routines.groupName.${g.key}`)} count={g.items.length} />
+                {g.items.map((e) => <RoutineRow key={e.key} e={e} now={now} selected={e.key === picked?.key} onPick={() => go('flows', e.key, undefined, { project: wanted })} />)}
+              </section>
+            ))}
+            <IncludedFlows />
+          </div>
+        </>
       )}
-      detail={picked ? <Detail e={picked} /> : <AutomateEmpty tab="flows" />}
+      detail={picked ? <Detail e={picked} /> : <AutomateHome tab="flows" />}
       bareDetail
     />
   );
