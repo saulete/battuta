@@ -1147,7 +1147,8 @@ test('«Hacer mi copia» of a piece that is already yours says so and opens the 
 
 test('a routine row\'s name takes two lines at most, and its small line keeps its own ellipsis', () => {
   const css = readFileSync(new URL('../web/src/screens/automate-screen.css', import.meta.url), 'utf8');
-  const title = /\.rt-item \.ds-row-title \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const rows = readFileSync(new URL('../web/src/design/tokens.css', import.meta.url), 'utf8');
+  const title = /\.ds-row--wrap \.ds-row-title \{([^}]*)\}/.exec(rows)?.[1] ?? '';
   assert.match(title, /-webkit-line-clamp:\s*2/, 'the whole name, in up to two lines');
   assert.match(title, /white-space:\s*normal/, 'it wraps, it does not cut in one line');
   assert.match(title, /overflow-wrap:\s*anywhere/, 'a name with no spaces wraps too');

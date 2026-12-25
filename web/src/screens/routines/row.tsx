@@ -101,6 +101,7 @@ export function RoutineRow({ e, now, selected, onPick }: { e: Entry; now: number
   return (
     <ListRow
       class="rt-item"
+      wrapTitle
       selected={selected}
       onClick={onPick}
       title={entryTitle(e)}
