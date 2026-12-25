@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, readFile, rename, writeFile, realpath } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, rm, symlink, writeFile, realpath } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { Projects, isScratchpad, railKey, REFRESH_MS } from '../src/core/projects.ts';
@@ -584,4 +584,65 @@ test('a change made here is in the next list: the readers wait for the pass that
     p.invalidate();
     assert.equal((await p.list()).find((x) => x.id === shop.id)?.name, 'La tienda', 'invalidated: read again, still there');
   } finally { await f.cleanup(); }
+});
+
+test('a removed project whose folder went away outside Battuta can be forgotten; back, it is in «Quitados» again', async () => {
+  const f = await fixture();
+  try {
+    const p = new Projects({ reader: localConversationReader(f.claude), home: f.home });
+    await p.load();
+    const extra = join(f.dir, 'work', 'solo');
+    await mkdir(extra);
+    await p.add(extra);
+    const at = async (path: string) => (await p.scan()).find((x) => x.path === path);
+    const solo = (await at(extra))!;
+    const blog = (await at(f.blog))!;
+    await rename(extra, join(f.dir, 'solo-moved'));
+    await rename(f.blog, join(f.dir, 'blog-moved'));
+    await assert.rejects(p.update(solo.id, { forgotten: true }), /not-deleted/, 'still in the lists: removed first');
+    for (const id of [solo.id, blog.id]) await p.update(id, { hidden: true });
+    assert.deepEqual([(await at(extra))?.exists, (await at(extra))?.deleted, (await at(extra))?.unreadable], [false, undefined, undefined]);
+    await p.update(solo.id, { forgotten: true });
+    await p.update(blog.id, { forgotten: true });
+    assert.deepEqual([await at(extra), await at(f.blog)], [undefined, undefined], 'one added by hand and one with conversations');
+    // Kept after a restart.
+    await p.flush();
+    const again = new Projects({ reader: localConversationReader(f.claude), home: f.home });
+    await again.load();
+    assert.equal((await again.scan()).some((x) => x.id === solo.id || x.id === blog.id), false);
+    // The disk is connected again: back in «Quitados», not forgettable while there, and «Devolver» works.
+    await rename(join(f.dir, 'blog-moved'), f.blog);
+    assert.deepEqual([(await at(f.blog))?.hidden, (await at(f.blog))?.exists], [true, true]);
+    await assert.rejects(p.update(blog.id, { forgotten: true }), /not-deleted/);
+    await p.update(blog.id, { hidden: false });
+    await rm(f.blog, { recursive: true });
+    assert.equal((await at(f.blog))?.hidden, false, 'brought back, then missing: seen, no longer forgotten');
+  } finally { await f.cleanup(); }
+});
+
+test('a folder that cannot be read is not a missing one: it says so and is never forgotten; a link to a disk that is not there is missing', {
+  skip: process.platform === 'win32' ? 'Windows has no POSIX permission bits: chmod cannot make a folder unreadable there' : process.getuid?.() === 0 ? 'root reads everything' : false,
+}, async () => {
+  const f = await fixture();
+  const cloud = join(f.dir, 'cloud');
+  const closed = join(cloud, 'closed');
+  const linked = join(f.dir, 'linked');
+  try {
+    const p = new Projects({ reader: localConversationReader(f.claude), home: f.home });
+    await p.load();
+    await mkdir(closed, { recursive: true });
+    await mkdir(join(f.dir, 'disk', 'site'), { recursive: true });
+    await symlink(join(f.dir, 'disk'), linked);
+    const a = await p.add(closed);
+    const b = await p.add(join(linked, 'site'));
+    for (const id of [a.id, b.id]) await p.update(id, { hidden: true });
+    await chmod(cloud, 0o000);
+    await rename(join(f.dir, 'disk'), join(f.dir, 'disk-away'));
+    const list = await p.scan();
+    assert.deepEqual([list.find((x) => x.id === a.id)?.exists, list.find((x) => x.id === a.id)?.unreadable], [false, true]);
+    assert.deepEqual([list.find((x) => x.id === b.id)?.exists, list.find((x) => x.id === b.id)?.unreadable], [false, undefined]);
+    await assert.rejects(p.update(a.id, { forgotten: true }), /not-deleted/);
+    await p.update(b.id, { forgotten: true });
+    assert.deepEqual((await p.scan()).filter((x) => x.id === a.id || x.id === b.id).map((x) => x.id), [a.id]);
+  } finally { await chmod(cloud, 0o755).catch(() => {}); await f.cleanup(); }
 });

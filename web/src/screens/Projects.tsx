@@ -5,6 +5,7 @@ import { projects, projectsPending, loadProjects, projectCounts, sessions, shown
 import { routinesView } from '../routines.ts';
 import { SpaceOffer } from './FirstTime.tsx';
 import { AddDialog } from './projects/AddDialog.tsx';
+import { askForget, forgetProject } from './projects/forget.tsx';
 import { FirstProjectCard, firstProjectCardShown } from './projects/FirstProjectCard.tsx';
 import { RenameField } from '../components/RenameField.tsx';
 import { ProjectMore, bringBack } from '../components/ProjectActions.tsx';
@@ -158,7 +159,7 @@ function ProjectCard({ p }: { p: ProjectView }) {
           </button>
         )}
       </span>
-      <span class="ds-meta meta">{p.exists ? projectLine(p) : tr('projects.missing')}</span>
+      <span class="ds-meta meta">{p.exists ? projectLine(p) : tr(p.unreadable ? 'projects.unreadable' : 'projects.missing')}</span>
     </div>
   );
 }
@@ -171,7 +172,7 @@ function QuietRow({ p }: { p: ProjectView }) {
   const folder = splitPath(p.path).name;
   const fresh = p.addedAt !== undefined && now.value - p.addedAt < 24 * 3600e3;
   const when = fresh ? tr('projects.recentlyAdded') : p.lastActivity ? quietFor(lang, p.lastActivity) : '';
-  const meta = p.exists ? [folder, when].filter(Boolean).join(' · ') : tr('projects.missing');
+  const meta = p.exists ? [folder, when].filter(Boolean).join(' · ') : tr(p.unreadable ? 'projects.unreadable' : 'projects.missing');
   return (
     <div class="quiet-row">
       {r.editing ? (
@@ -226,16 +227,12 @@ function RemovedRow({ p, inTrash }: { p: ProjectView; inTrash: Set<string> | nul
     await loadProjects();
     showToast(tr('projects.restoredToast', { name: p.name }));
   };
-  const forget = async () => {
-    await api.updateProject(p.id, { forgotten: true });
-    await loadProjects();
-  };
   return (
     <div class="quiet-row removed-row" role="listitem">
       <span class="quiet-name">
         <span class="name">{p.name}</span>{' '}
         <span class="meta mono" title={p.path}>
-          {where ? tr(where) : p.exists ? p.path : tr('projects.missing')}
+          {where ? tr(where) : p.exists ? p.path : tr(p.unreadable ? 'projects.unreadable' : 'projects.missing')}
         </span>
       </span>
       {restorable && (
@@ -243,8 +240,8 @@ function RemovedRow({ p, inTrash }: { p: ProjectView; inTrash: Set<string> | nul
           {tr('projects.restore')}
         </Button>
       )}
-      {gone && (
-        <Button variant="ghost" size="sm" onClick={() => void forget()}>
+      {(gone || (!p.exists && !p.unreadable)) && (
+        <Button variant="ghost" size="sm" onClick={() => void (gone ? forgetProject(p) : askForget(p))}>
           {tr('projects.forget')}
         </Button>
       )}

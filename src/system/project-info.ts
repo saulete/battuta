@@ -1,4 +1,4 @@
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
+import { lstat, readFile, readdir, realpath, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { isDirectory } from './fsinfo.ts';
 
@@ -12,6 +12,19 @@ export async function defaultProjectName(path: string): Promise<string> {
 }
 
 export const folderExists = isDirectory;
+
+/**
+ * The folder now: there, gone, or `unreadable` when the system would not say (no permission, a
+ * network or cloud disk that fails), which is never taken for gone. A disk that is not connected
+ * reads as gone: nothing at the path tells the two apart.
+ */
+export async function folderState(path: string): Promise<'there' | 'gone' | 'unreadable'> {
+  try {
+    return (await stat(path)).isDirectory() ? 'there' : 'gone';
+  } catch (e) {
+    return ['ENOENT', 'ENOTDIR'].includes((e as NodeJS.ErrnoException).code ?? '') ? 'gone' : 'unreadable';
+  }
+}
 
 /**
  * The folder's real path when it is there and is a real folder; null otherwise. A link at the path
