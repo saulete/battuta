@@ -22,9 +22,22 @@ export type KeyFiles = Record<string, string | null>;
 export interface MovedKeys { scopes: string[]; again: KeyAgainView[] }
 export interface KeyRules { files: readonly string[]; moved(before: KeyFiles, after: KeyFiles): MovedKeys }
 
-/** `to`: every place its key goes. `said`: what the person is told, for a connection that uses a key. */
-interface Destination { to: string[]; said?: Pick<KeyAgainView, 'kind' | 'name'> }
+/**
+ * `to`: every place its key goes. `said`: what the person is told, for a connection that uses a key.
+ * `twice`: more than one connection has its name, so which one takes the key is not known.
+ */
+interface Destination { to: string[]; said?: Pick<KeyAgainView, 'kind' | 'name'>; twice?: true }
 type Destinations = Map<string, Destination>;
+/** Connections by their key's name, never one hidden by another of the same name. */
+function byName(all: [string, Destination][]): Destinations {
+  const out: Destinations = new Map();
+  for (const [name, d] of all) {
+    const other = out.get(name);
+    const said = other?.said ?? d.said;
+    out.set(name, other ? { to: [...other.to, ...d.to], ...(said ? { said } : {}), twice: true } : d);
+  }
+  return out;
+}
 type Obj = Record<string, unknown>;
 
 const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {});
@@ -42,14 +55,14 @@ const server = (v: unknown): unknown => { const s = obj(v); return v === undefin
 const READ: Record<(typeof KEY_FILES)[number], { prefix: string; read(file: Obj): Destinations }> = {
   'providers.json': {
     prefix: 'provider',
-    read: (f) => new Map(list(f.providers).map((p) => [`provider.${text(p.id)}`, {
+    read: (f) => byName(list(f.providers).map((p) => [`provider.${text(p.id)}`, {
       to: [hashOf([p.preset, originOf(text(p.baseUrl))])],
       ...(p.keyHint ? { said: { kind: 'provider', name: text(p.name) } } : {}),
     }])),
   },
   'mail.json': {
     prefix: 'mail',
-    read: (f) => new Map(list(f.accounts).map((a) => {
+    read: (f) => byName(list(f.accounts).map((a) => {
       const o = obj(a.oauth);
       return [`mail.${text(a.id)}`, {
         to: [hashOf([a.user, server(a.imap), server(a.smtp), server(a.pop), a.oauth === undefined ? null : [o.provider, o.clientId, o.tenant]])],
@@ -60,7 +73,7 @@ const READ: Record<(typeof KEY_FILES)[number], { prefix: string; read(file: Obj)
   'connectors-v2.json': {
     prefix: 'connector',
     // Read as the connectors read it: a field a version did not write yet has its default.
-    read: (f) => new Map(ConnectorsFile.parse(f).connectors.map((c) => [`connector.${c.name}`, {
+    read: (f) => byName(ConnectorsFile.parse(f).connectors.map((c) => [`connector.${c.name}`, {
       // An enclosed connector without network takes its key nowhere: letting it out is another destination.
       to: [hashOf([definitionOf(c), c.enclosed, c.enclosedNetwork])],
       ...(c.auth !== 'none' || c.secretFields.length || c.env.length || c.headers.length ? { said: { kind: 'connector', name: c.label ?? c.name } } : {}),
@@ -111,7 +124,7 @@ export function movedKeys(before: KeyFiles, after: KeyFiles): MovedKeys {
     if (!was || !is) scopes.add(READ[file].prefix);
     for (const [scope, d] of is ?? []) {
       const old = was?.get(scope);
-      if (old && d.to.every((x) => old.to.includes(x))) continue;
+      if (old && !old.twice && !d.twice && d.to.every((x) => old.to.includes(x))) continue;
       scopes.add(scope);
       const said = d.said ?? old?.said;
       if (said) again.push({ scope, ...said, why: old ? 'changed' : 'new' });

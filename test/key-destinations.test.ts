@@ -68,3 +68,20 @@ test('told only of what uses a key: a service with none, a connector with none a
   assert.deepEqual(moved('settings.json', null, tracing('https://a.example')).again.map((k) => k.kind), ['tracing']);
   assert.deepEqual(moved('access.json', { grants: [] }, { grants: [grant()] }).again, [{ scope: 'page-source.erp.0123456789ab', kind: 'page', name: 'erp', why: 'new' }]);
 });
+
+test('a name twice: held whichever comes first and wherever it is, and said by whichever uses a key', () => {
+  const twice = (field: string, a: Json, b: Json) => ({ ...a, [field]: [...(a[field] as unknown[]), ...(b[field] as unknown[])] });
+  const cases: [(typeof KEY_FILES)[number], string, Json, Json, string][] = [
+    ['providers.json', 'providers', provider(), provider({ baseUrl: 'https://b.example/v1', keyHint: undefined }), 'provider.p'],
+    ['mail.json', 'accounts', account(), account({ user: 'b' }), 'mail.m'],
+    ['connectors-v2.json', 'connectors', remote(), remote({ url: 'https://b.example/mcp' }), 'connector.c'],
+  ];
+  for (const [file, field, mine, theirs, scope] of cases) {
+    for (const both of [twice(field, theirs, mine), twice(field, mine, theirs), twice(field, mine, mine)]) {
+      for (const [before, after] of [[mine, both], [both, mine]] as const) {
+        const r = moved(file, before, after);
+        assert.deepEqual([r.scopes, r.again.map((k) => [k.scope, k.why])], [[scope], [[scope, 'changed']]], file);
+      }
+    }
+  }
+});

@@ -41,6 +41,8 @@ export type EngineDeps = Pick<Boot, 'env' | 'container' | 'extension' | 'paths' 
   settings: Settings;
   settingsFile: string;
   secrets: Secrets;
+  /** A restore was applied on this start. */
+  restored: boolean;
   /** The checks' box: a recheck writes it, and the start-up reads it. */
   checks: { get(): Check[]; set(next: Check[]): void };
   personGit: PersonGit;
@@ -72,7 +74,7 @@ export async function createEngine(d: EngineDeps) {
   const opencodeAvailable = () => opencodeView({ server: isServer(), env, supported: opencodeSupported, chosen: true }).allowed;
   const opencodeOn = () => opencodeNow().on;
   const providers = new Providers({ home: paths.battutaHome, secrets, online: hasNetwork, opencode: () => opencodeOn(), version: pkg.version, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
-  await providers.load();
+  await providers.load({ restored: d.restored });
   // Each person's own choices about other assistants (OpenCode's free models), in their data folder.
   const assistantSettings = new AssistantSettings(join(paths.battutaHome, 'assistant-settings.json'));
   await assistantSettings.load();

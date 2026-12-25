@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, realpath } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { copyName } from '../src/shared/backup-rules.ts';
+import { writeBackup } from '../src/system/backup-write.ts';
 import type { Secrets } from '../src/system/secrets.ts';
-import { desktop, destination, memoryKeychain, moveTo, type Desktop } from './support/key-destinations.ts';
+import { COPY_PASSWORD, desktop, destination, memoryKeychain, moveTo, type Desktop } from './support/key-destinations.ts';
 import { tempDir } from './helpers.ts';
 import { until } from './until.ts';
 
@@ -135,4 +137,59 @@ test('a copy of another Battuta with connections of the same name: this one\'s k
     assert.deepEqual(after, MISSING);
     assert.deepEqual(sent(there.got()), []);
   } finally { await s.app.close().catch(() => {}); await here.close(); await there.close(); await cleanup(); }
+});
+
+test('a copy with a connection twice, another address first: its key goes to neither, and it is said', async () => {
+  const { dir, cleanup } = await tempDir();
+  const base = await realpath(dir);
+  const today = await destination(USER, MAIL);
+  const other = await destination(USER, MAIL);
+  let s = await desktop(base);
+  try {
+    await connect(s, today);
+    await s.app.close();
+    // The copy's own files: each connection as it is here, after one of the same id that goes elsewhere.
+    const forged = join(base, 'forged');
+    await mkdir(forged);
+    for (const [file, field] of [['providers.json', 'providers'], ['mail.json', 'accounts'], ['connectors-v2.json', 'connectors']] as const) {
+      const text = await readFile(join(s.home, file), 'utf8');
+      const mine = JSON.parse(text) as Record<string, unknown[]>;
+      const theirs = JSON.parse(text.replaceAll(`127.0.0.1:${today.http}`, `127.0.0.1:${other.http}`).replaceAll(`"port": ${today.imap}`, `"port": ${other.imap}`)) as Record<string, unknown[]>;
+      await writeFile(join(forged, file), JSON.stringify({ ...mine, [field]: [...theirs[field]!, ...mine[field]!] }));
+    }
+    const name = copyName(new Date(2026, 0, 1, 3, 0));
+    await writeBackup({
+      dataHome: forged, claudeHome: join(base, 'claude'), locateTranscript: async () => ({ error: 'not-found' }), withSettings: true,
+      sessions: [], password: COPY_PASSWORD, folder: join(base, 'copias'), name, version: '0.5.0', params: { log2N: 14, r: 8, p: 1, log2Chunk: 16 },
+    });
+    s = await desktop(base);
+    const summary = await s.restore<{ keys: { kind: string; why: string }[] }>(name);
+    today.clear();
+    s = await desktop(base);
+    const { ids: _, ...after } = await use(s);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepEqual(sent(other.got()), [], 'sent to the other address');
+    assert.deepEqual(sent(today.got()), []);
+    assert.deepEqual([after.provider, after.connector, after.mail.every((x) => x === 'missing')], [MISSING.provider, MISSING.connector, true]);
+    assert.deepEqual(summary.keys.map((k) => [k.kind, k.why]), [['provider', 'changed'], ['mail', 'changed'], ['connector', 'changed']]);
+  } finally { await s.app.close().catch(() => {}); await today.close(); await other.close(); await cleanup(); }
+});
+
+test('after a restore a provider shows the end of the key that is here, not of the one the copy knew', async () => {
+  const { dir, cleanup } = await tempDir();
+  const base = await realpath(dir);
+  const at = await destination(USER, MAIL);
+  let s = await desktop(base);
+  try {
+    await connect(s, at);
+    const copy = await s.copy();
+    await s.post('/api/providers/pasarela', { key: 'sk-prov-nueva-91bc' });
+    await s.restore(copy);
+    const hint = async () => (await s.get<{ providers: { id: string; keyHint: string | null }[] }>('/api/providers')).providers.find((p) => p.id === 'pasarela')!.keyHint;
+    s = await desktop(base);
+    assert.equal(await hint(), '91bc');
+    await s.app.close();
+    s = await desktop(base);
+    assert.equal(await hint(), '91bc', 'and after another restart');
+  } finally { await s.app.close().catch(() => {}); await at.close(); await cleanup(); }
 });

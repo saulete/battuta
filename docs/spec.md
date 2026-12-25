@@ -1809,9 +1809,9 @@ conversaciones de Claude Code de sus sesiones. Se configura en Ajustes › Datos
        de correo, su usuario, IMAP, SMTP (servidor, puerto y cifrado) y su aplicación de Microsoft; de
        un conector, su definición entera (dirección, u orden con sus argumentos, variables,
        cabeceras, versión y huella) y su encierro; de Trazas, su dirección; de un programa de una
-       página, los programas aprobados con esa clave. Si cambia, si no estaba aquí, si deja de estar o
-       si no se puede saber, la clave se queda en su almacén pero **retenida**: `keys-held.json` apunta
-       su nombre y la única puerta por la que se leen todas (`system/held-keys.ts`, sobre el fichero, el
+       página, los programas aprobados con esa clave. Si cambia, si no estaba aquí, si deja de estar, si
+       su identificador sale dos veces o si no se puede saber, la clave se queda en su almacén pero
+       **retenida**: `keys-held.json` apunta su nombre y la única puerta por la que se leen todas (`system/held-keys.ts`, sobre el fichero, el
        llavero o el que sea) responde que no hay. Así cada pieza dice lo que ya sabía decir, que falta
        la clave, y escribirla otra vez la suelta. La lista se escribe con las partes ya en su sitio y
        antes de que nada las lea; si no se puede escribir, la restauración se deshace, y deshecha no
