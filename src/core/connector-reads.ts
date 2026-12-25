@@ -14,9 +14,13 @@ export interface ReadMark { tool: string; print: string }
 interface Tool { name: string; readOnly: boolean; annotations: Record<string, unknown>; contract: string }
 type Entry = Def & { reads: readonly ReadMark[] };
 
-/** The server says something of it other than «it only reads»: the person's word never goes over that. */
-const saysOtherwise = ({ readOnlyHint, destructiveHint }: Record<string, unknown>): boolean =>
-  readOnlyHint !== undefined || (destructiveHint !== undefined && destructiveHint !== false);
+/**
+ * The server says whether it writes: the person's word never goes over that. In MCP `destructiveHint`
+ * and `idempotentHint` only mean something of a tool that is not read-only, so either one, with any
+ * value (`destructiveHint: false` is «it only adds»), says that it writes.
+ */
+const saysOtherwise = ({ readOnlyHint, destructiveHint, idempotentHint }: Record<string, unknown>): boolean =>
+  readOnlyHint !== undefined || destructiveHint !== undefined || idempotentHint !== undefined;
 
 /** Whether the person may mark it: the connector does not say whether it only reads, and its contract is known. */
 const markable = (t: Tool): boolean => !t.readOnly && !saysOtherwise(t.annotations) && t.contract !== '';
@@ -24,8 +28,12 @@ const markable = (t: Tool): boolean => !t.readOnly && !saysOtherwise(t.annotatio
 const marked = (e: Entry, t: Tool): boolean =>
   markable(t) && e.reads.some((m) => m.tool === t.name && m.print === toolPrint(e, t));
 
-/** The tool as Battuta treats it: one the person marked only reads. Its contract stays the server's. */
-export const asMarked = <T extends Tool>(e: Entry, t: T): T => (marked(e, t) ? { ...t, readOnly: true } : t);
+/**
+ * The tool as Battuta treats it: one the person marked only reads. Its contract stays the server's.
+ * `marked`: that it reads is the person's word, so their «Preguntar» on it asks even with
+ * «Confiar en lo que hago en mi ordenador» on.
+ */
+export const asMarked = <T extends Tool>(e: Entry, t: T): T & { marked?: true } => (marked(e, t) ? { ...t, readOnly: true, marked: true } : t);
 
 /** What the screen says of a tool the connector does not declare: the mark, and the print a click sends back. */
 export function markView(e: Entry, t: Tool): { mark?: { state: 'none' | 'on' | 'changed'; print: string } } {

@@ -11,8 +11,11 @@ import { answered, approvedBy, namedOf, printOf, short, CALL_TIMEOUT_MS, type Ap
 export type ConnectorError = 'no-connectors' | 'no-tool' | 'not-read-only' | 'call-failed' | CalledError;
 
 export interface ConnectorCalls {
-  /** The tool as this project's connectors have it; null when none has it, or the person set it to no. */
-  describe(w: Where, connector: string, tool: string): Promise<{ readOnly: boolean } | null>;
+  /**
+   * The tool as this project's connectors have it; null when none has it, or the person set it to no.
+   * `asks`: it reads only by the person's mark, and they set it to «Preguntar».
+   */
+  describe(w: Where, connector: string, tool: string): Promise<{ readOnly: boolean; asks?: boolean } | null>;
   /** Runs it, the person's yes for this source given (their own «no» for the tool still wins); its answer unmarked. */
   call(w: Where, connector: string, tool: string, input: Record<string, unknown>, signal: AbortSignal): Promise<{ ok: true; text: string } | { ok: false; error: string }>;
 }
@@ -36,6 +39,7 @@ export async function connectorNeed(d: ConnectorCalls | undefined, w: Where, s: 
       shown: async () => ({ ...what, source: namedOf(s), detail: input }),
       // The same tool approved for one call, under the earlier rule: today it is approved for any.
       covers: async (e) => e.tool === call.tool,
+      ...(tool.asks ? { asks: true } : {}),
     },
   };
 }

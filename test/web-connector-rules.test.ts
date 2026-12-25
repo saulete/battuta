@@ -266,6 +266,27 @@ test('a tool the connector says nothing of: marking it asks first, sends what th
   await rounds();
   assert.deepEqual(server.to('POST /api/connectors/crm/reads').at(-1)!.body, { tools: [{ tool: 'usuarios', print: 'p1' }, { tool: 'eventos', print: 'p2' }], on: true });
 
+  // Marked before and changed since, with none in force: the question says which, in both ways of marking.
+  current = viewOf([{ ...quiet, tools: [
+    tool({ name: 'usuarios', mark: { state: 'changed', print: 'p1' } }),
+    tool({ name: 'eventos', mark: { state: 'none', print: 'p2' } }),
+    tool({ name: 'paises', mark: { state: 'changed', print: 'p4' } }),
+  ] }]);
+  await act(async () => { render(null, box); });
+  await show();
+  confirmState.value = null;
+  await act(async () => { button(box, tr('connectors.marks.all', { n: 3 })).click(); });
+  await rounds();
+  assert.ok(confirmState.value!.body.includes(tr('connectors.marks.changedMany', { list: 'usuarios, paises' })), confirmState.value!.body);
+  confirmState.value = null;
+  await act(async () => { inRow('usuarios', 'connectors.marks.mark')!.click(); });
+  await rounds();
+  assert.ok(confirmState.value!.body.includes(tr('connectors.marks.changedOne')), confirmState.value!.body);
+  confirmState.value = null;
+  await act(async () => { inRow('eventos', 'connectors.marks.mark')!.click(); });
+  await rounds();
+  assert.equal(confirmState.value!.body, tr('connectors.marks.bodyOne'), 'nothing to warn of');
+
   // Marked, and one that changed since.
   current = viewOf([{ ...quiet, tools: [
     tool({ name: 'usuarios', readOnly: true, decision: 'yes', mark: { state: 'on', print: 'p1' } }),

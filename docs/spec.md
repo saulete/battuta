@@ -3291,17 +3291,23 @@ neutro: «el asistente», «la sesión».
     cuenta como una de solo lectura en todas partes: sesiones, fuentes de un panel y pasos de un flujo.
     - **Solo la persona.** La única entrada es `POST /api/connectors/:name/reads`, con la sesión de la
       página; ninguna herramienta de una sesión la pone, y la pasarela no llega a ella.
-    - **Solo donde el servidor calla.** Una herramienta con `readOnlyHint` a otra cosa que `true`, o
-      con `destructiveHint`, no se puede marcar, y una marca escrita a mano en el fichero no cuenta.
+    - **Solo donde el servidor calla.** Una herramienta que no es de solo lectura y declara
+      `readOnlyHint`, `destructiveHint` o `idempotentHint`, con cualquier valor, no se puede marcar, ni
+      sola ni con «Marcar las N»: en MCP los dos últimos solo tienen sentido en una que escribe
+      (`destructiveHint: false` es «solo añade»). `title` y `openWorldHint` no dicen nada de eso. Una
+      marca escrita a mano en el fichero no cuenta.
     - **Atada a lo que la persona vio** (`reads` en `connectors-v2.json`): la huella de la definición
       del conector y del contrato de la herramienta (nombre, descripción, esquema y anotaciones). Con
       cualquier cambio la marca deja de valer, la herramienta vuelve a preguntar, sus paneles dejan de
-      leerla y la pantalla dice «Cambió desde que la marcaste». Se compara con la lista que el
-      servidor da en cada llamada, así que un cambio en marcha se nota antes de ejecutar. El clic
+      leerla y la pantalla dice «Cambió desde que la marcaste»; al volver a marcar, sola o con «Marcar
+      las N», la pregunta nombra las que cambiaron. Se compara con la lista que el servidor da en cada llamada, así que un cambio en marcha se nota antes de ejecutar. El clic
       manda la huella que enseñaba la pantalla: si la herramienta ya es otra, `409`. Cambiar la clave
-      de cabecera la conserva; cambiar la dirección, la orden o la forma de entrar las quita todas.
-    - Es un dato de la herramienta, no un permiso: un `no` o un «Preguntar» de la persona ganan, y
-      cambiar de modo no la quita. Los conectores que trae un proyecto no se pueden marcar.
+      de cabecera conserva las que valían, y no revive una caducada; cambiar la dirección, la orden o
+      la forma de entrar las quita todas.
+    - Es un dato de la herramienta, no un permiso: un `no` o un «Preguntar» de la persona ganan
+      siempre, se elijan antes o después de marcar y también con «Confiar en lo que hago en mi
+      ordenador» encendido (en una sesión y en la fuente de un panel), y cambiar de modo no la quita.
+      Los conectores que trae un proyecto no se pueden marcar.
     - **La lectura de un panel** lleva `onlyReads`: si en la propia llamada la herramienta ya no es de
       solo lectura (perdió la marca, o su servidor lo dejó de decir), no se ejecuta.
   - **Apagado en el proyecto, pero de la persona:** `find_tools` nombra al final los conectores que la
@@ -3324,9 +3330,9 @@ neutro: «el asistente», «la sesión».
     entera: ver «Rutinas»); los permisos de una sesión
     que pasan por la tarjeta de Battuta (leer, escribir y ejecutar dentro de su carpeta y la de su
     proyecto, con las comprobaciones de «Aceptar ediciones»; leer de la web), igual con Claude Code que
-    con OpenCode, y las herramientas de lectura de un conector aunque la persona lo dejara en
-    `preguntar`. Es una comodidad, no una caja cerrada: se leen las órdenes, no lo que hace un programa
-    por dentro, así que el código que la sesión escribe o ejecuta (un script, `python -c`, `node -e`)
+    con OpenCode, y las herramientas que su conector declara de lectura aunque la persona las dejara en
+    `preguntar` (una que solo lee por la marca de la persona sí pregunta entonces). Es una comodidad, no
+    una caja cerrada: se leen las órdenes, no lo que hace un programa por dentro, así que el código que la sesión escribe o ejecuta (un script, `python -c`, `node -e`)
     puede leer y enviar todo lo que puede la persona, un programa que la regla no conoce puede leer
     fuera de las carpetas si no nombra un sitio prohibido, y una lectura de la web (`GET`) puede llevar
     datos en su dirección; Ajustes lo dice primero, en la misma línea. Sigue preguntando siempre: leer

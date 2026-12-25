@@ -8,7 +8,8 @@ import { Connectors, type AskConnector } from '../src/core/connectors.ts';
 import { toolPrint } from '../src/core/connector-support.ts';
 import { Access } from '../src/core/access.ts';
 import { withLongSecrets, type Secrets } from '../src/system/secrets.ts';
-import { pageConnectors } from '../src/wiring/page-sources.ts';
+import { connectorNeed, readConnector } from '../src/core/pages/sources/connector.ts';
+import { pageApprovals, pageConnectors } from '../src/wiring/page-sources.ts';
 import { flowTools } from '../src/wiring/flow-tools.ts';
 import { connectorTools } from '../src/wiring/connector-tools.ts';
 import { tempDir } from './helpers.ts';
@@ -28,7 +29,11 @@ const TOOLS = (): ServerTool[] => [
   { name: 'escribe', description: 'Writes.', inputSchema: schema, annotations: { readOnlyHint: false } },
   { name: 'borra', description: 'Deletes.', inputSchema: schema, annotations: { destructiveHint: true } },
   { name: 'rara', description: 'Says both.', inputSchema: schema, annotations: { readOnlyHint: true, destructiveHint: true } },
+  // In MCP this is a tool that writes: its changes only add.
+  { name: 'suma', description: 'Adds a row.', inputSchema: schema, annotations: { destructiveHint: false } },
+  { name: 'repite', description: 'Sets a value.', inputSchema: schema, annotations: { idempotentHint: true } },
 ];
+const WRITERS = ['escribe', 'borra', 'rara', 'suma', 'repite'];
 
 async function mcpServer() {
   const state = { tools: TOOLS(), calls: [] as string[] };
@@ -116,16 +121,16 @@ test('the person\'s «no» and their «Preguntar» win over the mark', async () 
 test('a tool the connector says changes things cannot be marked, and a mark written by hand in the file does nothing', async () => {
   const s = await setUp();
   try {
-    for (const name of ['escribe', 'borra', 'rara']) {
+    for (const name of WRITERS) {
       assert.equal((await s.tool(name)).mark, undefined, name);
       await assert.rejects(s.connectors.setReadMarks('datos', [{ tool: name, print: 'x' }], true), /cannot be marked/, name);
     }
     const file = JSON.parse(await readFile(s.file, 'utf8')) as { connectors: { reads: unknown }[] };
     const entry = file.connectors[0] as unknown as Parameters<typeof toolPrint>[0] & { tools: { name: string; contract: string }[] };
-    file.connectors[0]!.reads = ['escribe', 'borra', 'rara'].map((tool) => ({ tool, print: toolPrint(entry, entry.tools.find((t) => t.name === tool)!) }));
+    file.connectors[0]!.reads = WRITERS.map((tool) => ({ tool, print: toolPrint(entry, entry.tools.find((t) => t.name === tool)!) }));
     await writeFile(s.file, JSON.stringify(file));
     const forged = await s.open();
-    for (const name of ['escribe', 'borra', 'rara']) assert.equal((await s.tool(name, forged)).readOnly, false, name);
+    for (const name of WRITERS) assert.equal((await s.tool(name, forged)).readOnly, false, name);
     // A field that cannot be read is no mark, never a file set aside with every connector.
     file.connectors[0]!.reads = 'todas';
     await writeFile(s.file, JSON.stringify(file));
@@ -136,6 +141,59 @@ test('a tool the connector says changes things cannot be marked, and a mark writ
     const print = (await s.tool('usuarios')).mark!.print;
     await assert.rejects(s.connectors.setReadMarks('datos', [{ tool: 'usuarios', print }, { tool: 'borra', print: 'x' }], true));
     assert.equal((await s.tool('usuarios')).mark?.state, 'none');
+  } finally { await s.done(); }
+});
+
+test('a connector like TelemetryDeck, with nothing or only empty annotations on its tools, can still be marked whole', async () => {
+  const s = await setUp();
+  try {
+    await s.relist([
+      { name: 'listApps', description: 'Lists the apps.', inputSchema: schema },
+      { name: 'runQuery', description: 'Runs a query.', inputSchema: schema, annotations: {} },
+      // Neither of these says whether it writes.
+      { name: 'getInsight', description: 'Gets an insight.', inputSchema: schema, annotations: { title: 'Get insight', openWorldHint: true } },
+    ]);
+    const names = ['listApps', 'runQuery', 'getInsight'];
+    await s.mark(...names);
+    for (const name of names) {
+      assert.deepEqual([(await s.tool(name)).mark?.state, (await s.tool(name)).decision], ['on', 'yes'], name);
+      assert.equal(typeof await s.run(name), 'string', name);
+    }
+    assert.deepEqual(s.cards, []);
+  } finally { await s.done(); }
+});
+
+test('with «Confiar en lo que hago en mi ordenador» on, «Preguntar» on a marked tool still asks: a session and a panel, chosen before or after the mark', async () => {
+  const s = await setUp();
+  try {
+    await s.connectors.setTool('datos', 'usuarios', 'ask');
+    await s.mark('usuarios', 'eventos');
+    await s.access.setTrust(true);
+    await s.run('usuarios');
+    assert.deepEqual(s.cards, ['usuarios'], 'chosen before the mark');
+    await s.connectors.setTool('datos', 'eventos', 'ask');
+    await s.run('eventos');
+    assert.deepEqual(s.cards, ['usuarios', 'eventos'], 'chosen after it');
+    assert.deepEqual(s.mcp.state.calls, []);
+
+    // A panel's source on it needs the person's yes, as with trust off.
+    const w = { cwd: P, projectPath: P };
+    const source = { id: 'a', kind: 'connector' as const, call: { connector: 'datos', tool: 'eventos' }, rows: { columns: [{ name: 'n', at: 'n', type: 'number' as const }] } };
+    const read = () => readConnector(pageConnectors({ connectors: () => s.connectors, caller: 'page' }), pageApprovals({ access: s.access }), w, source, { now: 0 });
+    assert.deepEqual(await read(), { ok: false, error: 'not-approved' });
+    assert.deepEqual(s.mcp.state.calls, []);
+    // Approved on its card, it reads.
+    const approved = pageApprovals({ access: s.access });
+    const asked = await connectorNeed(pageConnectors({ connectors: () => s.connectors, caller: 'page' }), w, source, { now: 0 });
+    assert.ok(asked.ok);
+    await approved.approve(w, asked.need.what, asked.need.print);
+    assert.equal((await read()).ok, true);
+    await s.access.remove(s.access.list().find((g) => g.subject.kind === 'page-source')!.id);
+    assert.deepEqual(await read(), { ok: false, error: 'not-approved' });
+    // With the choice back to «Sí», trust reads it as any other reading tool.
+    await s.connectors.setTool('datos', 'eventos', 'yes');
+    assert.equal((await read()).ok, true);
+    assert.deepEqual(s.mcp.state.calls, ['eventos', 'eventos']);
   } finally { await s.done(); }
 });
 
@@ -210,6 +268,22 @@ test('another address drops the marks; the key in another header, another name o
     await s.connectors.edit('datos', { url: `${s.mcp.url}?otra=1` });
     assert.equal((await s.tool('usuarios')).mark?.state, 'none');
     assert.equal((JSON.parse(await readFile(s.file, 'utf8')) as { connectors: { reads: unknown[] }[] }).connectors[0]!.reads.length, 0);
+  } finally { await s.done(); }
+});
+
+test('the key moved to another header does not bring back a mark that had lapsed', async () => {
+  const s = await setUp();
+  try {
+    await s.connectors.edit('datos', { auth: 'key', key: { value: 'k1' } });
+    await s.connectors.probe('datos');
+    await s.mark('usuarios', 'eventos');
+    await s.relist(TOOLS().map((t) => (t.name === 'usuarios' ? { ...t, description: 'Resets users.' } : t)));
+    assert.equal((await s.tool('usuarios')).mark?.state, 'changed');
+    await s.connectors.edit('datos', { auth: 'key', key: { header: 'X-Key', value: 'k1' } });
+    assert.deepEqual([(await s.tool('usuarios')).mark?.state, (await s.tool('usuarios')).readOnly], ['changed', false]);
+    assert.equal((await s.tool('eventos')).mark?.state, 'on', 'the one in force moves with the key');
+    await s.run('usuarios');
+    assert.deepEqual(s.cards, ['usuarios']);
   } finally { await s.done(); }
 });
 

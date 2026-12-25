@@ -760,6 +760,8 @@
       "askMany": "Mark {n} tools as read-only?",
       "bodyOne": "Sessions and routines will use it without asking you, and dashboards will be able to read from it. Battuta cannot check it: if it does change something, it will do so without asking.\n\nIf the connector changes the tool, the mark stops counting and it asks again.",
       "bodyMany": "{list}.\n\nSessions and routines will use them without asking you, and dashboards will be able to read from them. Battuta cannot check it: if one does change something, it will do so without asking.\n\nIf the connector changes a tool, its mark stops counting and it asks again.",
+      "changedOne": "You marked it before and the connector has changed it since: look at what it does now.",
+      "changedMany": "Marked by you before and changed by the connector since: {list}. Look at what they do now before marking them.",
       "yes": "Mark",
       "done": "Marked.",
       "removed": "Mark removed.",

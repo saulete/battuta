@@ -16,19 +16,25 @@ import type { Act } from './connector-actions.ts';
 
 type Mark = NonNullable<ConnectorToolView['mark']>;
 type Marked = { tool: string; print: string };
+type ToMark = Marked & { changed: boolean };
 
-const unmarked = (c: ConnectorView): Marked[] =>
-  c.tools.flatMap((x) => (x.mark && x.mark.state !== 'on' ? [{ tool: x.name, print: x.mark.print }] : []));
+const unmarked = (c: ConnectorView): ToMark[] =>
+  c.tools.flatMap((x) => (x.mark && x.mark.state !== 'on' ? [{ tool: x.name, print: x.mark.print, changed: x.mark.state === 'changed' }] : []));
 
-function askMark(c: ConnectorView, tools: Marked[], act: Act): void {
+/** Asks before marking, and says first which ones were marked before and are no longer what the person saw. */
+function askMark(c: ConnectorView, tools: ToMark[], act: Act): void {
   const tr = t.value;
   const one = tools.length === 1 ? tools[0]!.tool : null;
+  const names = (list: ToMark[]) => list.map((x) => x.tool).join(', ');
+  const changed = tools.filter((x) => x.changed);
+  const body = one ? tr('connectors.marks.bodyOne') : tr('connectors.marks.bodyMany', { list: names(tools) });
+  const warning = one ? tr('connectors.marks.changedOne') : tr('connectors.marks.changedMany', { list: names(changed) });
   askConfirm({
     title: one ? tr('connectors.marks.askOne', { tool: one }) : tr('connectors.marks.askMany', { n: tools.length }),
-    body: one ? tr('connectors.marks.bodyOne') : tr('connectors.marks.bodyMany', { list: tools.map((x) => x.tool).join(', ') }),
+    body: changed.length ? `${warning}\n\n${body}` : body,
     action: tr('connectors.marks.yes'),
     onYes: async () => {
-      const r = await act('reads', () => api.connectors.reads(c.name, tools, true), 'connectors.marks.done');
+      const r = await act('reads', () => api.connectors.reads(c.name, tools.map(({ tool, print }) => ({ tool, print })), true), 'connectors.marks.done');
       if (r.ok || !(r.error instanceof ApiError) || r.error.status !== 409) return;
       // The tool is no longer the one on screen: the new one is shown, and nothing was marked.
       await act('reads-again', () => api.connectors.view());
@@ -69,7 +75,7 @@ export function MarkButton({ c, tool, busy, act }: { c: ConnectorView; tool: Con
       size="sm"
       disabled={busy !== null}
       ariaLabel={`${label}: ${tool.name}`}
-      onClick={() => { if (on) void act('reads', () => api.connectors.reads(c.name, [at], false), 'connectors.marks.removed'); else askMark(c, [at], act); }}
+      onClick={() => { if (on) void act('reads', () => api.connectors.reads(c.name, [at], false), 'connectors.marks.removed'); else askMark(c, [{ ...at, changed: tool.mark!.state === 'changed' }], act); }}
     >{label}</Button>
   );
 }

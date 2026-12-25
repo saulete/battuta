@@ -2744,7 +2744,8 @@ al borrar la rutina», lo decidido se conserva y «Deshacer» las devuelve a Te 
   OpenCode igual), un panel lee sus fuentes nuevas (programas del proyecto, conectores, webs que solo
   lee), un flujo corre sus pasos de código, una rutina automática corre aunque su código haya
 cambiado (o la hayas movido de proyecto; su registro lo dice en la primera línea) y una herramienta de
-conector que solo lee no pregunta.
+conector que solo lee no pregunta (si lo sabes tú porque la marcaste y la pones en «Preguntar», sí
+  pregunta).
   Antes de encenderlo, lo que no es: no es una caja cerrada. Battuta lee las órdenes, no lo que hace
   un programa por dentro, así que lo que la sesión escribe y ejecuta (un script, `python -c`,
   `node -e`) puede leer y enviar todo lo que puedes tú sin preguntar, y una lectura de la web puede
@@ -2808,7 +2809,9 @@ conector que solo lee no pregunta.
   Battuta pregunta en cada uso; si tú sabes que no cambia nada, **Marcar como solo lectura** en su fila
   (o «Marcar las N…» para todas) hace que deje de preguntar y que tus paneles puedan leer de ella. Solo
   puedes ponerla tú, nunca una sesión. Battuta no puede comprobarlo: una mal marcada escribiría sin
-  preguntar. Si el conector cambia la herramienta, la marca deja de valer y vuelve a preguntar. Lo que
+  preguntar, así que las que su conector dice que escriben no se pueden marcar. Si pones una marcada en
+  «Preguntar» o en «No», eso gana siempre. Si el conector cambia la herramienta, la marca deja de
+  valer y vuelve a preguntar; al marcarla otra vez, Battuta te dice que ha cambiado. Lo que
   necesita algo de ti va primero, dicho en palabras y con su salida: «Necesita que entres» con
   «Entrar», «Falta la clave» con «Poner la clave», «No responde» o «Falta su programa» con
   «Reintentar»; el texto técnico del error queda plegado en «Detalle técnico». Un servicio traído de otro

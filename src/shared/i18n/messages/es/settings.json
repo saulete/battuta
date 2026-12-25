@@ -760,6 +760,8 @@
       "askMany": "¿Marcar {n} herramientas como solo lectura?",
       "bodyOne": "Las sesiones y las rutinas la usarán sin preguntarte, y los paneles podrán leer de ella. Battuta no puede comprobarlo: si en realidad cambia algo, lo hará sin preguntar.\n\nSi el conector cambia la herramienta, la marca deja de valer y vuelve a preguntar.",
       "bodyMany": "{list}.\n\nLas sesiones y las rutinas las usarán sin preguntarte, y los paneles podrán leer de ellas. Battuta no puede comprobarlo: si alguna cambia algo en realidad, lo hará sin preguntar.\n\nSi el conector cambia una herramienta, su marca deja de valer y vuelve a preguntar.",
+      "changedOne": "Ya la marcaste antes y el conector la ha cambiado desde entonces: mira qué hace ahora.",
+      "changedMany": "Marcadas antes por ti y cambiadas desde entonces por el conector: {list}. Mira qué hacen ahora antes de marcarlas.",
       "yes": "Marcar",
       "done": "Marca puesta.",
       "removed": "Marca quitada.",

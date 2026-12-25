@@ -892,7 +892,7 @@ export class Connectors {
   }
 
   /** A tool with the person's mark as it is now. A project's own definition carries none. */
-  private reads(entry: Resolved, t: LocalToolInfo): LocalToolInfo {
+  private reads(entry: Resolved, t: LocalToolInfo): LocalToolInfo & { marked?: true } {
     const e = entry.project ? undefined : this.data.connectors.find((c) => c.name === entry.data.name);
     return e ? asMarked(e, t) : t;
   }
@@ -1030,8 +1030,8 @@ export class Connectors {
         fingerprints,
         base: (tool.readOnly ? 'yes' : 'ask') as Decision,
       };
-      // «Confiar en lo que hago en mi ordenador» lets a read tool the person set to ask through; never one that writes or sends.
-      const verdict = this.access.decideTrusting(q, { kind: 'connector-tool', readOnly: tool.readOnly, said: `${o.name} · ${o.tool}` }, o.sessionId);
+      // «Confiar en lo que hago en mi ordenador» lets a read tool set to ask through; never one that writes, nor one that reads only by the person's mark.
+      const verdict = this.access.decideTrusting(q, { kind: 'connector-tool', readOnly: tool.readOnly && !tool.marked, said: `${o.name} · ${o.tool}` }, o.sessionId);
       if (verdict === 'no') return { text: `connector ${o.name}: the person set ${o.tool} to no`, isError: true };
       if (verdict !== 'ask') {
         // No card: the list just read is the contract, and the call goes.
