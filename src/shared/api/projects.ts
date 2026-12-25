@@ -4,6 +4,8 @@ export interface ProjectView {
   path: string;
   name: string;
   exists: boolean;
+  /** Not known to be gone: the system would not read its folder now (`exists` is false too). */
+  unreadable?: true;
   hidden: boolean;
   starred: boolean;
   /** Worktrees and other folders joined to it. */

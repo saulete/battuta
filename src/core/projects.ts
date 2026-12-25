@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { readJson, writeJsonAtomic } from '../system/store.ts';
 import type { ConversationReader } from './conversation-reader.ts';
 import { mainCheckout } from '../system/git.ts';
-import { anythingThere, defaultProjectName, folderExists, realFolder } from '../system/project-info.ts';
+import { anythingThere, defaultProjectName, folderExists, folderState, realFolder } from '../system/project-info.ts';
 import { ensureProjectsFolder, makeProjectFolder, NewFolderError, projectsFolderState } from '../system/new-folder.ts';
 import { gitKnowsAuthor, initRepo, insideRepo, type InitResult } from '../system/git-init.ts';
 import { foldCase, forbiddenPlace, forbiddenRoots, forbiddenRootsCache, inside, type ForbiddenRoots } from '../system/changed-files.ts';
@@ -24,7 +24,7 @@ const Pref = z.object({
   addedAt: z.number().optional(),
   /** Deleted with «Borrar el proyecto…»: where its folder went. */
   deleted: z.object({ to: z.enum(['system-trash', 'battuta-trash']), trashId: z.string().nullable() }).optional(),
-  /** «Olvidar» on a deleted one: out of «Quitados» while its folder is not back. */
+  /** «Olvidar» on a removed one whose folder is not there: out of «Quitados» while it is not back. */
   forgotten: z.boolean().optional(),
   /** Its description in Markdown: Battuta's, never a file in its folder; '' is «none». */
   description: z.string().max(DESCRIPTION_MAX).optional().catch(undefined),
@@ -448,8 +448,9 @@ export class Projects {
       // Added before forbidden places were checked, or a worktree whose main checkout is in one.
       if (await banned(path)) { left.add(path); continue; }
       const pref = this.prefs.get(path);
-      const exists = await folderExists(path);
-      // Forgotten after «Borrar el proyecto…»: listed again only if its folder comes back.
+      const state = await folderState(path);
+      const exists = state === 'there';
+      // Forgotten: listed again only if its folder comes back.
       if (pref?.forgotten && !exists) continue;
       // Made with «Nuevo» or added by hand, it counts as activity until it has conversations of
       // its own: it shows in «Con actividad esta semana» and in the rail from the
@@ -457,7 +458,7 @@ export class Projects {
       const lastActivity = a.transcripts === 0 && pref?.addedAt ? pref.addedAt : a.last;
       out.push({
         id: projectId(path), path, name: pref?.name ?? (pref?.demo ? this.demoName() : pref?.space ? this.spaceName() : exists ? await defaultProjectName(path) : path.split(/[\\/]/).pop() || path),
-        exists, hidden: !!pref?.hidden, starred: !!pref?.starred, worktrees: [...a.worktrees].sort(), transcripts: a.transcripts, lastActivity,
+        exists, ...(state === 'unreadable' ? { unreadable: true as const } : {}), hidden: !!pref?.hidden, starred: !!pref?.starred, worktrees: [...a.worktrees].sort(), transcripts: a.transcripts, lastActivity,
         ...(pref?.addedAt !== undefined ? { addedAt: pref.addedAt } : {}),
         ...(pref?.deleted ? { deleted: pref.deleted } : {}),
         ...(pref?.space ? { space: true as const } : {}),
@@ -646,9 +647,11 @@ export class Projects {
     if (change.hidden !== undefined) next.hidden = change.hidden;
     // Back in Battuta: an added project again, and no longer the deleted one of «Quitados».
     if (change.hidden === false) { next.added = true; delete next.deleted; delete next.forgotten; }
-    // «Olvidar» is only for a deleted one whose folder is not back.
+    // «Olvidar» is only for one of «Quitados» whose folder is not there. Of one Battuta did not
+    // delete, a folder that cannot be read is not known to be gone.
     if (change.forgotten) {
-      if (!next.deleted || await folderExists(path)) throw new Error('not-deleted');
+      const state = await folderState(path);
+      if (!(next.deleted ? state !== 'there' : next.hidden && state === 'gone')) throw new Error('not-deleted');
       next.forgotten = true;
     }
     if (change.starred !== undefined) next.starred = change.starred;

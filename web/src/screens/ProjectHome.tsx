@@ -463,7 +463,7 @@ export function ProjectHome(): VNode {
           ) : null}
           {!p.exists ? (
             <StatusBadge tone="amber" icon="alert">
-              {tr('projects.missing')}
+              {tr(p.unreadable ? 'projects.unreadable' : 'projects.missing')}
             </StatusBadge>
           ) : null}
         </>
@@ -532,7 +532,7 @@ export function ProjectHome(): VNode {
                 onRoutine={() => go('routines', nextUp?.key, undefined, { project: p.id })}
               />
             ) : null}
-            {!p.exists ? <BannerBar tone="amber">{tr('projects.missing')}</BannerBar> : null}
+            {!p.exists ? <BannerBar tone="amber">{tr(p.unreadable ? 'projects.unreadable' : 'projects.missing')}</BannerBar> : null}
             {p.exists && p.demo ? <DemoTries project={p} /> : null}
 
             <div class="bt-project-grid">

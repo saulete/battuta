@@ -15,7 +15,7 @@ import type { ModulesView } from '../../shared/modules.ts';
 
 const AddSchema = z.object({ path: z.string().min(1).max(4096), origin: z.literal('chat').optional() });
 const BrowsePath = z.string().max(4096);
-/** `forgotten`: «Olvidar» a deleted project of «Quitados». */
+/** `forgotten`: «Olvidar» a project of «Quitados» whose folder is not there. */
 const UpdateSchema = z.object({ name: z.string().max(200).optional(), hidden: z.boolean().optional(), starred: z.boolean().optional(), forgotten: z.literal(true).optional(), description: z.string().max(DESCRIPTION_MAX).optional() });
 /** «Nuevo»: the name as typed; `folder`, the free one the page offered after a 409. */
 const NewSchema = z.object({ name: z.string().min(1).max(200), folder: z.string().min(1).max(FOLDER_MAX).optional(), git: z.boolean().optional() });

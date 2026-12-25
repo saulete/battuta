@@ -4854,6 +4854,13 @@ neutro: «el asistente», «la sesión».
   cuadro de añadir, y «Probar el proyecto de ejemplo» usa la acción del ejemplo, solo mientras está
   disponible. La tarjeta no lleva «no mostrar más» y desaparece sola en cuanto la lista recibe un
   proyecto propio, también desde otra pestaña.
+  **«Olvidar» en «Quitados»** se ofrece cuando la carpeta no está, la borrara Battuta o desapareciera
+  por fuera; el proyecto deja de listarse mientras no vuelva, y si vuelve sale otra vez en «Quitados»,
+  con «Devolver». Una carpeta que el sistema no deja leer (`unreadable`: permisos, un disco de red que
+  falla) no cuenta como desaparecida: la fila lo dice y no lo ofrece. Un disco sin conectar no se
+  distingue de una carpeta borrada; por eso, si no la borró Battuta, pregunta antes: dónde estaba, que
+  puede volver, qué se conserva (no se borra nada) y las tareas abiertas y rutinas activas que tiene.
+  `POST /api/projects/:pid` con `forgotten` responde `409 not-deleted` en los demás casos.
   **El explorador de «Carpeta de este equipo» en un servidor** (contenedor, dirección pública,
   extensión o tenancy) no ofrece las carpetas de `systemFolder` (`src/system/system-folders.ts`): ni
   la raíz, ni las cuentas, ni las casas enteras, ni los árboles del sistema. Es la misma regla pura
