@@ -11,6 +11,7 @@ import { catalogKey, type Key } from '../../../src/shared/i18n/t.ts';
 import { TechDetail } from '../components/TechDetail.tsx';
 import { KeyFields, ChangeHeader } from './connector-key-header.tsx';
 import { ToolRules, alwaysSummary } from './connector-rules.tsx';
+import { MarkAll, MarkButton, MarkChip } from './connector-read-mark.tsx';
 import { toolLine } from './connector-tool-line.ts';
 import { removeConnector } from './connector-remove.tsx';
 
@@ -259,6 +260,7 @@ export function Detail({ c, view, plain, busy, act, onBack, link, onSignIn }: { 
         {c.tools.length > 0 && (
           <p class="meta cn-hint">{tr(c.mode === 'ask' ? 'connectors.tableAskHint' : c.mode === 'all' ? 'connectors.tableAllHint' : 'connectors.tableChooseHint')}</p>
         )}
+        <MarkAll c={c} busy={busy} act={act} />
         {c.tools.some((tool) => toolLine(tool.description).more) && <p class="meta cn-hint">{tr('connectors.toolsWritten')}</p>}
         {c.tools.length === 0 ? <p class="meta">{tr('connectors.toolsEmpty')}</p> : (
           <table class="cn-tools">
@@ -469,7 +471,7 @@ function ToolRow({ c, tool, busy, act }: { c: ConnectorView; tool: ConnectorTool
     <tr>
       <th scope="row">
         <code class="cn-tool-name">{tool.name}</code>{' '}
-        {tool.readOnly && <Chip>{tr('connectors.toolReadOnly')}</Chip>}
+        {tool.mark ? <MarkChip mark={tool.mark} /> : tool.readOnly && <Chip>{tr('connectors.toolReadOnly')}</Chip>}
       </th>
       <ToolWhat tool={tool} />
       <td class="cn-tool-perm">
@@ -489,6 +491,7 @@ function ToolRow({ c, tool, busy, act }: { c: ConnectorView; tool: ConnectorTool
           ) : <span class="cn-tool-fixed">{fixed}{always.length > 0 ? ` · ${alwaysSummary(always, true)}` : ''}</span>}
           {c.mode === 'choose' && tool.approved && <Chip tone="ok">{tr('connectors.toolAlways')}</Chip>}
           <ToolRules tool={tool} busy={busy} act={act} withSummary={c.mode === 'choose'} />
+          <MarkButton c={c} tool={tool} busy={busy} act={act} />
         </div>
       </td>
     </tr>

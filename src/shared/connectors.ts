@@ -10,7 +10,14 @@ export interface ConnectorToolView {
   name: string;
   description: string;
   parameters: string;
+  /** It only reads: its connector says so, or the person marked it. */
   readOnly: boolean;
+  /**
+   * Only on a tool whose connector does not say whether it only reads: whether the person marked it
+   * «Solo lectura» (`changed`: they did, and the tool is no longer the one they marked, so it asks),
+   * and the print their click sends back.
+   */
+  mark?: { state: 'none' | 'on' | 'changed'; print: string };
   decision: 'yes' | 'ask' | 'no';
   approved: boolean;
   /**

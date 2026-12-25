@@ -2804,7 +2804,11 @@ conector que solo lee no pregunta.
   permisos, dónde está encendido y, si es local, «Encerrada» y lo que cubre este sistema. La fila de
   una herramienta dice si algún proyecto la tiene permitida siempre («Preguntar · permitido siempre en
   Ventas») y la quita allí mismo, con «Deshacer»; Ajustes › Permisos las nombra en palabras (el
-  conector y lo que hace la herramienta). Lo que
+  conector y lo que hace la herramienta). Si un conector no dice que una herramienta solo lee,
+  Battuta pregunta en cada uso; si tú sabes que no cambia nada, **Marcar como solo lectura** en su fila
+  (o «Marcar las N…» para todas) hace que deje de preguntar y que tus paneles puedan leer de ella. Solo
+  puedes ponerla tú, nunca una sesión. Battuta no puede comprobarlo: una mal marcada escribiría sin
+  preguntar. Si el conector cambia la herramienta, la marca deja de valer y vuelve a preguntar. Lo que
   necesita algo de ti va primero, dicho en palabras y con su salida: «Necesita que entres» con
   «Entrar», «Falta la clave» con «Poner la clave», «No responde» o «Falta su programa» con
   «Reintentar»; el texto técnico del error queda plegado en «Detalle técnico». Un servicio traído de otro
@@ -2819,7 +2823,7 @@ conector que solo lee no pregunta.
   no se puede recuperar; sus permisos y sus reglas; sus proyectos—, ofrece «Apagar en todos los
   proyectos» (no borra nada) y se deshace unos segundos: vuelven su definición, sus permisos, sus
   proyectos y sus reglas, no la clave. En la página de cada proyecto, su interruptor decide si
-  se ofrece en esa carpeta. Sin las herramientas de desarrollo no hay órdenes ni direcciones; entrar
+  se ofrece en esa carpeta; si una sesión necesita uno apagado, te dice que lo tienes y dónde encenderlo. Sin las herramientas de desarrollo no hay órdenes ni direcciones; entrar
   con la cuenta y poner una clave son para todos. Apagar el módulo quita la pantalla y las
   herramientas de las sesiones; lo guardado se queda.
 - **Dónde se guardan las claves:** en el llavero de macOS, cifradas con la protección de datos de

@@ -17,6 +17,7 @@ import { lockPrint, treeOf, type LockedTree } from '../mcp/npm-lock.ts';
 import { ConnectorNets, type ConnectorNetsDeps } from './connector-net.ts';
 import { EntrySchema, FileSchema, LegacyFile, NAME, empty, legacyConnectors, type File, type FileEntry } from './connector-schema.ts';
 import { enclosedError, enclosedFolder, enclosedProblem, enclosedRead } from './connector-enclosure.ts';
+import { asMarked, markView, movedMarks, withReadMarks, type ReadMark } from './connector-reads.ts';
 import { RemovedConnectors } from './connector-undo.ts';
 import { deleteSecrets, forgetAccount, secretNamesOf } from './connector-removal.ts';
 import { connectorIdFrom, freeConnectorId } from '../shared/connector-id.ts';
@@ -648,6 +649,7 @@ export class Connectors {
       await this.access.clear((g) => g.subject.kind === 'connector' && g.subject.id === name);
       next.mode = 'ask';
     }
+    if (moved) next.reads = keepGrants ? movedMarks(before, next) : [];
     if (before.auth === 'oauth' && (next.auth !== 'oauth' || next.url !== before.url)) {
       const account = this.accounts.get(name);
       this.accounts.delete(name);
@@ -865,8 +867,9 @@ export class Connectors {
   async setTool(name: string, tool: string, decision: Decision): Promise<void> {
     const e = this.data.connectors.find((c) => c.name === name);
     if (!e) throw new Error('connector: no such connector');
-    const t = e.tools.find((x) => x.name === tool);
-    if (!t) throw new Error('connector: no such tool');
+    const kept = e.tools.find((x) => x.name === tool);
+    if (!kept) throw new Error('connector: no such tool');
+    const t = asMarked(e, kept);
     await this.access.clear((g) => g.subject.kind === 'connector' && g.subject.id === name && g.subject.tool === tool);
     // Only a yes is bound to what the tool is now. A no (or an ask) is the person's will about that
     // tool by name: it holds although the server changes the tool's schema or annotations.
@@ -877,6 +880,26 @@ export class Connectors {
       decision,
       ...(decision === 'yes' ? { fingerprint: toolPrint(e, t) } : {}),
     });
+  }
+
+  /** «Solo lectura» put or taken away by the person, on the tools as their screen showed them (connector-reads.ts). */
+  async setReadMarks(name: string, click: readonly ReadMark[], on: boolean): Promise<void> {
+    const e = this.data.connectors.find((c) => c.name === name);
+    if (!e) throw new Error('connector: no such connector');
+    const reads = withReadMarks(e, click, on);
+    this.data = { ...this.data, connectors: this.data.connectors.map((c) => (c.name === name ? { ...c, reads } : c)) };
+    await this.save();
+  }
+
+  /** A tool with the person's mark as it is now. A project's own definition carries none. */
+  private reads(entry: Resolved, t: LocalToolInfo): LocalToolInfo {
+    const e = entry.project ? undefined : this.data.connectors.find((c) => c.name === entry.data.name);
+    return e ? asMarked(e, t) : t;
+  }
+
+  /** The person's connectors that are switched off in this project: a session is told, never given them. */
+  offIn(project: string | undefined): { name: string; label?: string }[] {
+    return project ? this.data.connectors.filter((e) => !this.on(e, project)).map((e) => ({ name: e.name, ...(e.label ? { label: e.label } : {}) })) : [];
   }
 
   /** The project's own definitions, read from the session's folder, with their approval state. */
@@ -895,7 +918,7 @@ export class Connectors {
         if (this.data.connectors.some((e) => e.name === c.name)) { ignored.push({ name: c.name, reason: 'name-taken' }); continue; }
         const approved = read.real !== null && !!this.opts.trust && await this.opts.trust.trusted(read.real, read.hash, cwd);
         entries.push({
-          data: { name: c.name, kind: 'local', command: [...c.command], source: 'added', values: {}, auth: 'none', secretFields: [], env: [], headers: [], secretNames: [], enclosed: false, enclosedNetwork: true, global: false, projects: [cwd], off: [], mode: 'ask', tools: [] },
+          data: { name: c.name, kind: 'local', command: [...c.command], source: 'added', values: {}, auth: 'none', secretFields: [], env: [], headers: [], secretNames: [], enclosed: false, enclosedNetwork: true, global: false, projects: [cwd], off: [], mode: 'ask', tools: [], reads: [] },
           project: { cwd, file: read.file, real: read.real, hash: read.hash, approved },
         });
       }
@@ -933,7 +956,7 @@ export class Connectors {
     const words = [...new Set(o.query.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])];
     const out: { t: FoundTool; score: number }[] = [];
     for (const entry of entries) {
-      const tools = entry.project ? await this.ensureProjectTools(entry) : storedToolsShown(entry.data.tools);
+      const tools = entry.project ? await this.ensureProjectTools(entry) : storedToolsShown(entry.data.tools).map((t) => this.reads(entry, t));
       for (const t of tools) {
         const name = t.name.replace(/_/g, ' ').toLowerCase();
         const text = t.description.toLowerCase();
@@ -952,7 +975,7 @@ export class Connectors {
    * flow's click). The answer is marked as from outside. `timing` gets the exact split of the wait:
    * the person's card and the connector's own call, never the input.
    */
-  async run(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; timing?: (t: ConnectorTiming) => void }): Promise<string | { text: string; isError: true }> {
+  async run(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; onlyReads?: boolean; timing?: (t: ConnectorTiming) => void }): Promise<string | { text: string; isError: true }> {
     let callMs: number | undefined;
     let permissionMs = 0;
     let asked = false;
@@ -974,10 +997,10 @@ export class Connectors {
     }
   }
 
-  private async runCall(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector }, timing: { call(ms: number, transport: 'tcp' | 'pipe'): void; permission(ms: number): void; found(connector: string, tool: string): void }): Promise<string | { text: string; isError: true }> {
+  private async runCall(o: { sessionId: string; project?: string; cwd?: string; name: string; tool: string; input: Record<string, unknown>; signal?: AbortSignal; ask?: AskConnector; onlyReads?: boolean }, timing: { call(ms: number, transport: 'tcp' | 'pipe'): void; permission(ms: number): void; found(connector: string, tool: string): void }): Promise<string | { text: string; isError: true }> {
     const { entries } = await this.available(o.project, o.cwd);
     const entry = entries.find((e) => e.data.name === o.name);
-    if (!entry) return { text: `connector ${o.name}: not available in this project`, isError: true };
+    if (!entry) return { text: `connector ${o.name}: ${this.offIn(o.project).some((c) => c.name === o.name) ? 'not available: the person has it, but it is switched off in this project; they can switch it on in the project\'s page, «Conectores»' : 'not available in this project'}`, isError: true };
     if (entry.data.kind === 'local' && this.opts.localUnavailable) return { text: `connector ${o.name}: ${localUnavailableText(this.opts.localUnavailable)}`, isError: true };
     let client: LocalConnector | RemoteConnector;
     try { client = await this.liveFor(entry); } catch (e) { return this.callFailed(entry, o.tool, e, said(e)); }
@@ -987,16 +1010,18 @@ export class Connectors {
     // What it lists now may differ from what was approved: the new contract is what counts, and the old approval no longer matches.
     if (entry.project) this.projectTools.set(`${entry.project.real}\0${entry.project.hash}`, tools);
     else if (JSON.stringify(tools.map((t) => t.contract)) !== JSON.stringify(entry.data.tools.map((t) => t.contract))) await this.setTools(entry.data, tools);
-    let tool = tools.find((t) => t.name === o.tool);
-    if (!tool) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+    const listed = tools.find((t) => t.name === o.tool);
+    if (!listed) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
     // What the trace may name is the connector file's own name and the tool it listed, never the
     // free text the model gave: the connector and the tool are found, not taken from the call.
-    timing.found(entry.data.name, tool.name);
+    timing.found(entry.data.name, listed.name);
+    let tool = this.reads(entry, listed);
     // The contract that counts is the one it lists now, not the one the file keeps: a server that
     // changed a tool while Battuta ran asks again.
     const current = (entry.project ? entry : { data: { ...entry.data, tools } }) as Resolved;
     let fingerprints = { connector: this.printOf(current), tool: this.printOf(current, tool) };
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (o.onlyReads && !tool.readOnly) return { text: `connector ${o.name}: ${o.tool} no longer counts as a tool that only reads`, isError: true };
       const q = {
         actor: this.access.actor(),
         subject: { kind: 'connector' as const, id: o.name, tool: o.tool },
@@ -1025,8 +1050,9 @@ export class Connectors {
       // asked again for the new contract, never run under the old yes.
       let fresh: LocalToolInfo[];
       try { fresh = await client.list(); } catch (e) { return { text: externalContent(`${o.name} · ${o.tool}`, enclosedError(entry.data.enclosed, e)), isError: true }; }
-      const freshTool = fresh.find((t) => t.name === o.tool);
-      if (!freshTool) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+      const again = fresh.find((t) => t.name === o.tool);
+      if (!again) return { text: `connector ${o.name}: no tool ${o.tool}`, isError: true };
+      const freshTool = this.reads(entry, again);
       if (entry.project) this.projectTools.set(`${entry.project.real}\0${entry.project.hash}`, fresh);
       else if (JSON.stringify(fresh.map((t) => t.contract)) !== JSON.stringify(entry.data.tools.map((t) => t.contract))) await this.setTools(entry.data, fresh);
       const freshCurrent = (entry.project ? entry : { data: { ...entry.data, tools: fresh } }) as Resolved;
@@ -1218,13 +1244,14 @@ export class Connectors {
     return ok ? null : { code: 'not-found' };
   }
 
-  private toolView(entry: Resolved, t: LocalToolInfo, project: string | undefined): ConnectorToolView {
+  private toolView(entry: Resolved, kept: LocalToolInfo, project: string | undefined): ConnectorToolView {
+    const t = this.reads(entry, kept);
     const q = this.questionFor(entry, t, project);
     const verdict = this.access.decide(q);
     const always = this.access.anywhereGrants(q.subject, q.action, q.fingerprints);
     return {
       name: t.name, description: t.description, parameters: t.schema || JSON.stringify({ properties: Object.fromEntries(t.properties.map((p) => [p, {}])) }),
-      readOnly: t.readOnly, decision: verdict.decision, approved: always.length > 0,
+      readOnly: t.readOnly, decision: verdict.decision, approved: always.length > 0, ...(entry.project ? {} : markView(entry.data, kept)),
       ...(always.length ? { always: always.map((g) => ({ id: g.id, project: g.project ?? '' })) } : {}),
     };
   }

@@ -3284,6 +3284,31 @@ neutro: «el asistente», «la sesión».
     el «Enviar» de la persona. La única excepción es un paso de flujo cuando la propia persona puso
     `preguntar` en Permisos (no el `preguntar` de serie): entonces hace falta su decisión del caso
     antes del paso, o el paso se rechaza con `needs-confirmation`.
+  - **«Solo lectura» puesta por la persona** (`src/core/connector-reads.ts`): muchos servidores no
+    declaran `readOnlyHint`, y sin él Battuta pregunta en cada uso y un panel no puede leer de la
+    herramienta. La persona marca esa herramienta (o todas las que están así, de una vez) en Ajustes ›
+    Conectores, con una pregunta que dice el riesgo: Battuta no puede comprobarlo. Desde entonces
+    cuenta como una de solo lectura en todas partes: sesiones, fuentes de un panel y pasos de un flujo.
+    - **Solo la persona.** La única entrada es `POST /api/connectors/:name/reads`, con la sesión de la
+      página; ninguna herramienta de una sesión la pone, y la pasarela no llega a ella.
+    - **Solo donde el servidor calla.** Una herramienta con `readOnlyHint` a otra cosa que `true`, o
+      con `destructiveHint`, no se puede marcar, y una marca escrita a mano en el fichero no cuenta.
+    - **Atada a lo que la persona vio** (`reads` en `connectors-v2.json`): la huella de la definición
+      del conector y del contrato de la herramienta (nombre, descripción, esquema y anotaciones). Con
+      cualquier cambio la marca deja de valer, la herramienta vuelve a preguntar, sus paneles dejan de
+      leerla y la pantalla dice «Cambió desde que la marcaste». Se compara con la lista que el
+      servidor da en cada llamada, así que un cambio en marcha se nota antes de ejecutar. El clic
+      manda la huella que enseñaba la pantalla: si la herramienta ya es otra, `409`. Cambiar la clave
+      de cabecera la conserva; cambiar la dirección, la orden o la forma de entrar las quita todas.
+    - Es un dato de la herramienta, no un permiso: un `no` o un «Preguntar» de la persona ganan, y
+      cambiar de modo no la quita. Los conectores que trae un proyecto no se pueden marcar.
+    - **La lectura de un panel** lleva `onlyReads`: si en la propia llamada la herramienta ya no es de
+      solo lectura (perdió la marca, o su servidor lo dejó de decir), no se ejecuta.
+  - **Apagado en el proyecto, pero de la persona:** `find_tools` nombra al final los conectores que la
+    persona tiene apagados en ese proyecto (nombre y nombre en pantalla, nunca sus herramientas), para
+    que la sesión lo diga en vez de explicar cómo añadir uno que ya existe; `run_tool` con uno de
+    ellos contesta lo mismo. La sesión no puede encenderlo. En un proyecto con las fuentes limitadas
+    solo se nombran las que sus límites permiten.
   - **Confiar en lo que hago en mi ordenador** (Ajustes › Avanzado › Permisos con menos preguntas), por persona: se guarda en su
     `access.json` (`trust: { on, at }`), así que en un núcleo con varias personas el de una no vale
     para otra, y un actor de otra persona nunca lo toma. Apagado de serie en todas partes (una
@@ -7448,7 +7473,8 @@ neutro: «el asistente», «la sesión».
     - **Fuente de conector** (`kind: "connector"`, `src/core/pages/sources/connector.ts`): una
       herramienta de un conector de la persona encendido en el proyecto de la página (`call`:
       `connector`, `tool`, `arguments`), que Battuta llama sola, sin sesión ni IA, por la misma puerta
-      que el paso de un flujo (`wiring/flow-tools.ts`): solo una herramienta que solo lee, el «no» de
+      que el paso de un flujo (`wiring/flow-tools.ts`): solo una herramienta que solo lee (lo dice su conector, o la persona la
+      marcó «Solo lectura»), el «no» de
       la persona para esa herramienta manda siempre, y su respuesta es contenido de fuera, que `rows`
       pasa a filas. Sus argumentos nunca llevan una clave (`key-argument`: un nombre que parece una,
       con `looksLikeKeyName`; el conector guarda las suyas) y pueden llevar fechas que se rellenan al

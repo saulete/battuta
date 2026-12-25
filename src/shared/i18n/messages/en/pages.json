@@ -199,7 +199,7 @@
       "bad-column": "a column can no longer be read",
       "no-connectors": "connectors are not available here",
       "no-tool": "the connector no longer has that tool, or it is off in this project",
-      "not-read-only": "that tool can change things, and a source only reads",
+      "not-read-only": "its connector does not say that tool only reads, and a source only reads; if you know it changes nothing, mark it in Settings › Connectors",
       "not-approved": "it lacks your approval to be read (it was taken away, or what it reads changed)",
       "denied": "you said no to this source or to its tool",
       "call-failed": "the connector answered with an error",

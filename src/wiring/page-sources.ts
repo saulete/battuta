@@ -31,7 +31,7 @@ export const SCRIPT_KEYS = 'script';
 
 /** The person's connectors for a page, called as `caller` in their audit. */
 export function pageConnectors(d: { connectors: () => Connectors | null; caller: string }): ConnectorCalls {
-  const tools = (w: Where) => flowTools({ connectors: d.connectors, project: w.projectPath, cwd: w.cwd, caller: d.caller });
+  const tools = (w: Where) => flowTools({ connectors: d.connectors, project: w.projectPath, cwd: w.cwd, caller: d.caller, onlyReads: true });
   return {
     describe: async (w, connector, tool) => {
       const t = await tools(w).describe(connector, tool);

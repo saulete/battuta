@@ -57,7 +57,7 @@ export const keyHeaderAllowed = (name: string): boolean => {
 };
 
 /** A copy of a connector's definition: changing it never changes the one kept. */
-export const publicEntry = (e: FileEntry): FileEntry => ({ ...e, ...(e.command ? { command: [...e.command] } : {}), values: { ...e.values }, secretFields: [...e.secretFields], env: [...e.env], headers: e.headers.map((h) => ({ ...h })), secretNames: [...e.secretNames], projects: [...e.projects], off: [...e.off], tools: e.tools.map((t) => ({ ...t, properties: [...t.properties], annotations: { ...t.annotations } })) });
+export const publicEntry = (e: FileEntry): FileEntry => ({ ...e, ...(e.command ? { command: [...e.command] } : {}), values: { ...e.values }, secretFields: [...e.secretFields], env: [...e.env], headers: e.headers.map((h) => ({ ...h })), secretNames: [...e.secretNames], projects: [...e.projects], off: [...e.off], reads: e.reads.map((m) => ({ ...m })), tools: e.tools.map((t) => ({ ...t, properties: [...t.properties], annotations: { ...t.annotations } })) });
 
 /** Where an «Encerrada» connector writes: its catalogue's folder or the project's. */
 export const targetOf = (entry: { data: FileEntry; project?: { cwd: string } }): EncloseTarget => ({

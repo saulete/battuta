@@ -96,6 +96,18 @@ test('a page reads Google Analytics through the person\'s connector, once approv
     // A tool that changes things is never a source; a tool the person set to no is not there.
     const writes = await readSources({ forbidden: [], trashDir: join(dir, 'trash'), now: () => now, ...d }, w, { ...recipe, sources: [{ ...recipe.sources[0]!, call: { connector: 'analytics', tool: 'create_property' } }] });
     assert.equal(writes.problems.web?.error, 'not-read-only');
+    // Its connector says nothing of it: once the person marks it «Solo lectura» it is a source (after
+    // its card), and without the mark it stops being one, although the source was approved.
+    const unsaid = { ...recipe, sources: [{ ...recipe.sources[0]!, call: { connector: 'analytics', tool: 'create_property' } }] };
+    const open = (deps: typeof noCard) => readSources({ forbidden: [], trashDir: join(dir, 'trash'), now: () => now, ...deps }, w, unsaid, {}, { force: true });
+    const mark = [{ tool: 'create_property', print: (await c.view({ project })).connectors[0]!.tools.find((x) => x.name === 'create_property')!.mark!.print }];
+    await c.setReadMarks('analytics', mark, true);
+    assert.equal((await open(noCard)).problems.web?.error, 'not-approved', 'the mark is not the source\'s approval');
+    assert.deepEqual((await open(d)).problems, {});
+    assert.deepEqual((await open(noCard)).data.sources!.web!.rows, [['2026-12-01', 120], ['2026-12-15', 95]]);
+    await c.setReadMarks('analytics', mark, false);
+    assert.equal((await open(noCard)).problems.web?.error, 'not-read-only');
+    srv.asked.length = 2;
     await c.setTool('analytics', 'run_report', 'no');
     const refused = await readSources({ forbidden: [], trashDir: join(dir, 'trash'), now: () => now, ...noCard }, w, recipe, {}, { force: true });
     assert.equal(refused.problems.web?.error, 'no-tool');

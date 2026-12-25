@@ -748,6 +748,23 @@
         "body": "It did not start. Try again; if it stays the same, look at the details."
       }
     },
+    "marks": {
+      "one": "This connector does not say whether “{tool}” only reads, so Battuta asks every time. If you know it changes nothing, mark it in the table: it will stop asking and dashboards will be able to read from it.",
+      "many": "This connector does not say whether {n} of its tools only read, so Battuta asks every time. If you know they change nothing, mark them: they will stop asking and dashboards will be able to read from them.",
+      "all": "Mark the {n} as read-only",
+      "mark": "Mark as read-only",
+      "unmark": "Remove mark",
+      "yours": "Read-only · marked by you",
+      "changed": "Changed since you marked it",
+      "askOne": "Mark “{tool}” as read-only?",
+      "askMany": "Mark {n} tools as read-only?",
+      "bodyOne": "Sessions and routines will use it without asking you, and dashboards will be able to read from it. Battuta cannot check it: if it does change something, it will do so without asking.\n\nIf the connector changes the tool, the mark stops counting and it asks again.",
+      "bodyMany": "{list}.\n\nSessions and routines will use them without asking you, and dashboards will be able to read from them. Battuta cannot check it: if one does change something, it will do so without asking.\n\nIf the connector changes a tool, its mark stops counting and it asks again.",
+      "yes": "Mark",
+      "done": "Marked.",
+      "removed": "Mark removed.",
+      "stale": "The connector has changed that tool. Look at what it does now before marking it."
+    },
     "toolReadOnly": "Read-only",
     "toolMore": "See all",
     "toolLess": "See less",

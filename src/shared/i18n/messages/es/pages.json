@@ -199,7 +199,7 @@
       "bad-column": "una columna ya no se puede leer",
       "no-connectors": "los conectores no están disponibles aquí",
       "no-tool": "el conector ya no tiene esa herramienta, o está apagado en este proyecto",
-      "not-read-only": "esa herramienta puede cambiar cosas, y una fuente solo lee",
+      "not-read-only": "su conector no dice que esa herramienta solo lea, y una fuente solo lee; si sabes que no cambia nada, márcala en Ajustes › Conectores",
       "not-approved": "falta tu aprobación para leerla (se quitó, o cambió lo que lee)",
       "denied": "dijiste que no a esta fuente o a su herramienta",
       "call-failed": "el conector respondió con un error",
