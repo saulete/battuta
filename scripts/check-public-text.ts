@@ -29,12 +29,12 @@ const BUILT_IN: [string, RegExp][] = [
 ];
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
-// Addresses that say nothing about a person: no-reply addresses, the project's own address and the reserved
-// example domains.
+// Addresses that say nothing about a person: no-reply addresses, GitHub's support address (Dependabot signs its
+// commits off with it), the project's own address and the reserved example domains.
 // A package pinned to a version (`name@1.2.3`, `name@1.0.0-rc1`, `name@1.2.x`): everything after the at sign is
 // version-shaped, and a prerelease suffix only follows three numbers, as in semver. An address at an IP looks the
 // same and passes too: rare in a public text, and the part before the at sign is not checked.
-const NEUTRAL_EMAIL = /(?:^noreply@anthropic\.com$|^battuta@battuta\.dev$|@users\.noreply\.github\.com$|^noreply@github\.com$|@(?:[\w-]+\.)*example(?:\.(?:com|org|net))?$|\.(?:example|invalid|test)$|@v?\d+(?:\.(?:\d+|x))+$|@v?\d+\.\d+\.\d+-[a-z0-9.-]*$)/i;
+const NEUTRAL_EMAIL = /(?:^noreply@anthropic\.com$|^battuta@battuta\.dev$|@users\.noreply\.github\.com$|^(?:noreply|support)@github\.com$|@(?:[\w-]+\.)*example(?:\.(?:com|org|net))?$|\.(?:example|invalid|test)$|@v?\d+(?:\.(?:\d+|x))+$|@v?\d+\.\d+\.\d+-[a-z0-9.-]*$)/i;
 const DOC_LINK = /(?<![\w/-])docs\/[\w./-]+\.md\b/g;
 
 /** The rules of `.public-text-deny`, if the maintainer keeps one. A bad line is reported, not skipped silently. */

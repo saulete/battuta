@@ -19,6 +19,8 @@ test('built-in rules: a machine path, a personal email, a token and a missing do
   assert.deepEqual(findIssues('Escribe a ana@example.com o a 1+ana@users.noreply.github.com', { files }), []);
   // The project's own address (CODE_OF_CONDUCT, SECURITY, the CLA) is not a person's.
   assert.deepEqual(findIssues('Avisos a battuta@battuta.dev', { files }), []);
+  // Dependabot signs its commits off with GitHub's support address: nobody's own, and the quick check reads it.
+  assert.deepEqual(findIssues('deps: bump x from 1 to 2\n\nSigned-off-by: dependabot[bot] <support@github.com>', { files }), []);
   assert.deepEqual(rules(findIssues('Escríbeme a ana@battuta.dev', { files })), ['personal email']);
   assert.deepEqual(rules(findIssues(`Está en ${HOME}`, { files })), ['path of a person’s machine']);
   assert.deepEqual(rules(findIssues('Escríbeme a persona@correo-real.es', { files })), ['personal email']);
