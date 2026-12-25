@@ -45,8 +45,14 @@ export async function askOnce(d: SourceDeps, w: Where, recipe: unknown, zoneOf: 
     if (!callsOut(s)) continue;
     const zone = zoneOf(s);
     const need = await needOf(d, w, s, { now, ...(zone ? { zone } : {}) }).catch(() => null);
-    if (!need || approvalOf(a, w, need) !== 'ask' || await carriedOver(a, w, need)) continue;
+    if (!need) continue;
+    const said = approvalOf(a, w, need);
+    if (said === 'no') continue;
+    const approved = said === 'yes' || await carriedOver(a, w, need);
+    // Approved, but a key it names is not here (after a restore): the card is where it is typed.
+    if (approved && !need.what.keys?.length) continue;
     const { source, ...shown } = await need.shown();
+    if (approved && shown.secrets?.every((k) => k.kept)) continue;
     const exact = need.exact;
     if (a.session && exact && need.command && !exact.what.keys?.length && await a.session.canRun(need.command)) {
       await a.approve(w, exact.what, exact.print);

@@ -120,6 +120,16 @@ test('a changed program asks again; a key taken away is said; a no stops it befo
   assert.equal((await readSources(no.deps, W(), recipe(erp()))).problems.facturas?.error, 'denied');
 });
 
+test('an approved program whose key is not here is asked again on the card, where it is typed; with its key, never', async () => {
+  const p = person({ type: { erp: 'erp-key' } });
+  await readSources(p.deps, W(), recipe(erp()));
+  p.m.clear();
+  const r = await readSources(p.deps, W(), recipe(erp()), {}, { force: true });
+  assert.deepEqual([p.cards.length, p.cards[1]?.secrets, r.problems], [2, [{ name: 'erp', kept: false }], {}]);
+  await readSources(p.deps, W(), recipe(erp()), {}, { force: true });
+  assert.equal(p.cards.length, 2);
+});
+
 test('a program that fails says why; one that is not there is named; one in a forbidden place never runs', async () => {
   const p = person();
   const run = (command: string[]) => readSources(p.deps, W(), recipe(erp({ run: { command } })));
