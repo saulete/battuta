@@ -1,11 +1,11 @@
 import { join, relative } from 'node:path';
 import { Files } from '../../system/files.ts';
-import { isObj } from '../../shared/pages/check.ts';
+import { isObj, knownTimeZone } from '../../shared/pages/check.ts';
 import { keepUsedColumns } from '../../shared/pages/keep-used.ts';
 import { templateOf } from '../../shared/pages/templates/index.ts';
 import type { PageFile } from '../../shared/pages/types.ts';
 import { sha256, type ExportedFiles } from '../exported-files.ts';
-import { hasSources } from '../../shared/pages/sources/index.ts';
+import { hasSources, sameDay } from '../../shared/pages/sources/index.ts';
 import { readSource, readSources, type SourceDeps, type SourceProblem } from './sources/index.ts';
 
 /**
@@ -48,7 +48,10 @@ async function readAgain(d: RefreshDeps, row: PageRow, page: PageFile, force: bo
   const src = page?.recipe?.source;
   const known = page?.data?.sheet?.source;
   if (!isObj(src) || typeof src.file !== 'string' || !known) return { next: null };
-  const read = await readSource(d, w, { file: src.file, ...(typeof src.sheet === 'string' ? { sheet: src.sheet } : {}) }, known);
+  const zone = page.recipe.time_zone;
+  // On another day the same sheet comes in as new, once, so the day it was read moves (as readSources does).
+  const today = sameDay(Date.parse(known.readAt), d.now(), typeof zone === 'string' && knownTimeZone(zone) ? zone : undefined);
+  const read = await readSource(d, w, { file: src.file, ...(typeof src.sheet === 'string' ? { sheet: src.sheet } : {}) }, today ? known : undefined);
   if (!read.ok) return { next: null, gone: true };
   return { next: read.changed ? { ...page, data: { ...page.data, sheet: read.sheet } } : null };
 }
