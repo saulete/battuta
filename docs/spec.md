@@ -7658,7 +7658,9 @@ neutro: «el asistente», «la sesión».
     programa) que tenga más de su
     `max_age` (en minutos: una hora si no lo dice, nunca menos de 5 ni más de una semana); una
     respuesta igual a la anterior no hace versión, y no se vuelve a preguntar antes de su `max_age`
-    (Battuta lo recuerda mientras corre). «Poner al día ahora», en la barra de una página con una
+    (Battuta lo recuerda mientras corre). Al abrirlo otro día (en la zona de la fuente) se lee otra vez
+    aunque no haya pasado su `max_age`, y la misma respuesta entra como nueva una vez: así se mueve el
+    día en que se leyó, desde el que se cuentan «hoy», «ayer» y «este mes». «Poner al día ahora», en la barra de una página con una
     fuente que llama fuera, pregunta a todas ya (`force`). Una página se pone al día de una en una:
     otra pestaña, o una rutina a la vez, espera a la primera. Antes, si el fichero de la página cambió
     fuera de una sesión (a mano, otro programa), lo guarda como versión nueva con las comprobaciones

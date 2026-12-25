@@ -126,6 +126,43 @@ test('opened again, a source is read only after its max_age; asked now, always; 
   assert.equal(f.calls.length, 3, '«Poner al día ahora» asks whatever its age');
 });
 
+test('on another day a source is read again and its day moves, even with the same answer: «today» is never the day before', async () => {
+  const f = fake();
+  const first = await readSources({ ...base, ...f.d }, w(), recipe());
+  const asked = new Map<string, number>();
+  const at = (iso: string) => ({ ...base, now: () => Date.parse(iso), ...f.d });
+  // 23:30 in Madrid: still its day, and the same answer changes nothing.
+  const night = await readSources(at('2026-12-15T22:30:00Z'), w(), recipe(), first.data, { asked, page: 'p' });
+  assert.equal(night.changed, false);
+  assert.equal(f.calls.length, 2);
+  // 00:10 in Madrid, 40 minutes after it was asked: another day.
+  const next = await readSources(at('2026-12-15T23:10:00Z'), w(), recipe(), night.data, { asked, page: 'p' });
+  assert.equal(f.calls.length, 3, 'asked, though its max_age has not passed');
+  assert.equal(next.changed, true);
+  assert.equal(next.data.sources!.web!.origin.readAt, '2026-12-15T23:10:00.000Z');
+  assert.deepEqual(next.data.sources!.web!.rows, first.data.sources!.web!.rows);
+  // Once a day: the rest of it goes by its max_age and its answer, as always.
+  assert.equal((await readSources(at('2026-12-15T23:40:00Z'), w(), recipe(), next.data, { asked, page: 'p' })).changed, false);
+  assert.equal(f.calls.length, 3);
+  assert.equal((await readSources(at('2026-12-16T10:00:00Z'), w(), recipe(), next.data, { asked, page: 'p' })).changed, false);
+  assert.equal(f.calls.length, 4);
+  // One that fails on the new day keeps the day it has: its rows are of then.
+  const bad = fake({ answer: () => 'Internal error' });
+  bad.grants.add(ANY);
+  const failed = await readSources({ ...at('2026-12-17T10:00:00Z'), ...bad.d }, w(), recipe(), next.data, { asked, page: 'p' });
+  assert.equal(failed.problems.web?.error, 'not-json');
+  assert.equal(failed.data.sources!.web!.origin.readAt, '2026-12-15T23:10:00.000Z');
+});
+
+test('the day is the source\'s own: midnight in Madrid is not another day for one counted in Los Angeles', async () => {
+  const f = fake();
+  const la = recipe({ ...SOURCE, time_zone: 'America/Los_Angeles' });
+  const first = await readSources({ ...base, ...f.d }, w(), la);
+  assert.equal((await readSources({ ...base, now: () => Date.parse('2026-12-16T01:00:00Z'), ...f.d }, w(), la, first.data)).changed, true, 'read on the 14th there, now the 15th');
+  const again = await readSources({ ...base, now: () => Date.parse('2026-12-15T18:00:00Z'), ...f.d }, w(), la);
+  assert.equal((await readSources({ ...base, now: () => Date.parse('2026-12-15T23:30:00Z'), ...f.d }, w(), la, again.data)).changed, false);
+});
+
 test('a connector that fails, answers wrong or does not answer keeps the source\'s last rows and says why', async () => {
   const ok = fake();
   const first = await readSources({ ...base, ...ok.d }, w(), recipe());

@@ -105,6 +105,17 @@ test('opened again, a source that changed comes in, one that is gone keeps its l
   assert.deepEqual(Object.keys(again.problems ?? {}), ['facturas']);
 });
 
+test('a file that has not changed moves its day once when the page is opened on another one', async () => {
+  const path = join(cwd, 'negocio.page.json');
+  await writeFile(join(cwd, 'datos', 'facturas.json'), FACTURAS);
+  const d = { ...deps(), now: () => Date.UTC(2026, 11, 16, 7), keep: async () => {} };
+  const row = async () => ({ id: 'd1', path, cwd, projectPath: cwd, copy: await readFile(path) });
+  assert.deepEqual(await refreshPage(d, await row()), { state: 'refreshed' });
+  const page = JSON.parse(await readFile(path, 'utf8')) as PageFile;
+  assert.deepEqual(Object.values(page.data.sources!).map((s) => s.origin.readAt.slice(0, 10)), ['2026-12-16', '2026-12-16']);
+  assert.deepEqual(await refreshPage(d, await row()), { state: 'fresh' });
+});
+
 test('the downloaded file carries the rows and the names of its sources, not how each one is read', () => {
   const page: PageFile = {
     battuta_page: 2,
