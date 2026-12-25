@@ -36,6 +36,10 @@ function dayIn(now: number, zone?: string): [number, number, number] {
   return [y, m, d];
 }
 
+/** Whether two instants are the same calendar day in `zone` (UTC without one); an instant that is none is no day. */
+export const sameDay = (a: number, b: number, zone?: string): boolean =>
+  Number.isFinite(a) && Number.isFinite(b) && dayIn(a, zone).join() === dayIn(b, zone).join();
+
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 function moved([y, m, d]: [number, number, number], sign: string | undefined, n: number, unit: string | undefined): [number, number, number] {
