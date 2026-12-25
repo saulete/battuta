@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { writeJsonAtomic } from './store.ts';
 import type { Manifest } from './backup-write.ts';
-import { appFolderName, decideOpencode, decideTop } from '../shared/backup-rules.ts';
+import { appFolderName, decideOpencode, decideTop, isKeysFile } from '../shared/backup-rules.ts';
 import { claudeSlug } from './backup-read.ts';
 
 /**
@@ -167,6 +167,16 @@ async function applyParts(dataHome: string, j: Journal, staged: string, save: ()
   for (const dir of ['trash', STAGING_DIR, 'assistants', 'assistants/opencode', j.aside]) {
     const st = await lstat(join(dataHome, ...dir.split('/'))).catch(() => null);
     if (st && !st.isDirectory()) throw new Error(`${dir} is not a folder`);
+  }
+  // A journal begun by a version that still swapped the keys file: this Battuta's own goes back, and
+  // the part leaves the journal, so that an undo does not take it away again.
+  if (j.parts.some(isKeysFile)) {
+    for (const part of j.parts.filter(isKeysFile)) {
+      const away = join(dataHome, ...j.aside.split('/'), part);
+      if (await exists(away)) await rename(away, join(dataHome, part));
+    }
+    j.parts = j.parts.filter((p) => !isKeysFile(p));
+    await save();
   }
   for (const part of j.parts) {
     const here = join(dataHome, ...part.split('/'));

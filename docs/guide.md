@@ -588,8 +588,9 @@ Lo que crece con el uso: las conversaciones, los clones, los entregables y el hi
 vacía sola a los 7 días.
 
 Cada persona puede hacer además su propia copia cifrada desde Ajustes › Datos › Copia de seguridad: va a su
-carpeta del volumen y se descarga desde ahí. No lleva credenciales, el `token`, las passkeys ni el
-hash de la contraseña.
+carpeta del volumen y se descarga desde ahí. No lleva credenciales, las claves guardadas, el `token`,
+las passkeys ni el hash de la contraseña. Para conservar también las claves guardadas hace falta la
+copia del volumen entero, y la misma `BATTUTA_SECRETS_KEY` si la usas.
 
 ### Actualizar sin cortar trabajo
 
@@ -2949,8 +2950,15 @@ conector que solo lee no pregunta.
     escribe su contraseña y pulsa «Comprobar copia». Battuta la comprueba entera y te dice qué trae
     y qué hay ahora, sin cambiar nada. Con «Restaurar y reiniciar», Battuta se reinicia y la
     aplica: lo que había queda 7 días en la papelera, y las claves de acceso y los programas no se
-    tocan. Las conversaciones de Claude Code se recuperan solo si no están ya y su proyecto sigue
-    en el mismo sitio. Una copia de una versión más nueva de Battuta no se puede restaurar hasta
+    tocan.
+  - **Las claves guardadas no van en la copia:** las de los proveedores, el correo y los conectores, y
+    la contraseña de las copias. Si restauras en la misma Battuta, se quedan como están. En una Battuta
+    nueva hay que escribirlas otra vez y volver a entrar en las cuentas de correo y de conectores que
+    lo pidan: Estado dice a qué proveedores les falta la clave, y Correo y Ajustes › Conectores, los
+    suyos. En un Mac están en el llavero del sistema. En un servidor, la copia del volumen entero sí
+    las conserva ([qué copiar](#qué-hay-en-el-volumen-y-qué-copiar)).
+  - **Las conversaciones de Claude Code** se recuperan solo si no están ya y su proyecto sigue en el
+    mismo sitio. Una copia de una versión más nueva de Battuta no se puede restaurar hasta
     actualizar.
 - **Trazas** (Ajustes › Avanzado › Trazas): Battuta puede enviar cada turno de sus sesiones como una traza de
   OpenTelemetry, con los nombres de las convenciones GenAI, a una herramienta para mirarlas, como

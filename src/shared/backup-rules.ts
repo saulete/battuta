@@ -14,8 +14,16 @@ export type TopDecision =
   | { take: true; part: BackupPart; walk?: 'attachments' | 'opencode'; store?: boolean }
   | { take: false; reason: ExcludedReason };
 
-/** Keys and credentials: never in a copy, whoever asks. `secrets.enc.json` does go (sealed entry by entry). */
-const SECRET = [/^secrets\.key$/, /^\.secrets\.key\./, /^secrets\.enc\.json\.lock/, /^secrets\.dpapi$/, /^token$/, /^passkeys\.json$/, /^calendar-token\.json$/, /^password\.json$/, /^password\.json\.broken-/];
+/**
+ * The encrypted file of the saved keys, and one set aside for being damaged (system/secrets-file.ts).
+ * They stay in the Battuta that made them: with another master key nobody can open them, and in the
+ * place of this one's they would leave it without its own.
+ */
+const KEYS_FILE = /^secrets\.enc\.(json|corrupt-.*\.json)$/;
+export const isKeysFile = (name: string): boolean => KEYS_FILE.test(name.normalize('NFC').toLowerCase());
+
+/** Keys and credentials: never in a copy, whoever asks. */
+const SECRET = [KEYS_FILE, /^secrets\.key$/, /^\.secrets\.key\./, /^secrets\.enc\.json\.lock/, /^secrets\.dpapi$/, /^token$/, /^passkeys\.json$/, /^calendar-token\.json$/, /^password\.json$/, /^password\.json\.broken-/];
 /** What Battuta makes again by itself. */
 const REBUILT_FILES = [/^index\.sqlite/, /^docs\.sqlite/, /^store\.sqlite-(wal|shm|journal)$/, /^battuta\.lock$/, /^update-result\.json$/, /^restore-(pending|journal|result)\.json$/];
 const REBUILT_DIRS = new Set(['run', 'tmp', 'generated', 'docs-git', 'macos-git-stand-in', 'connected', 'restore-tmp']);

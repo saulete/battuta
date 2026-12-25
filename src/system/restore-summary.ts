@@ -38,6 +38,5 @@ export async function summarizeStaged(s: StagedCopy, o: { dataHome: string; clau
     now: await storesOf(o.dataHome),
     conversations,
     notIncluded: Array.isArray(s.manifest.notIncluded) ? s.manifest.notIncluded.filter((x) => typeof x === 'string').slice(0, 10) : [],
-    keys: names.includes('data/secrets.enc.json'),
   };
 }

@@ -34,7 +34,7 @@ test('a copy without the data store says it in Copia de seguridad and in Restaur
       copyAt: 1, battutaVersion: '0.3.0', bytes: 10,
       brings: { projects: 0, sessions: 0, routines: 0, deliverables: 0, libraryFiles: 0, historyFiles: 0 },
       now: { projects: 0, sessions: 0, routines: 0, deliverables: 0 },
-      conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: ['store'], keys: false,
+      conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: ['store'],
     },
     done: null,
   };
@@ -42,4 +42,24 @@ test('a copy without the data store says it in Copia de seguridad and in Restaur
   await settle();
   assert.match(text(document.body), /No incluido: el almacén de datos/);
   document.body.innerHTML = '';
+});
+
+test('Restaurar says what happens to the saved keys, before confirming and once done; on a server, what does keep them', async () => {
+  const none = { projects: 0, sessions: 0, routines: 0, deliverables: 0 };
+  const summary = { copyAt: 1, battutaVersion: '0.5.0', bytes: 10, brings: { ...none, libraryFiles: 0, historyFiles: 0 }, now: none, conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: [] };
+  const views = [
+    { phase: 'ready' as const, name: 'battuta-20260101-0300.battuta-copia', summary, done: null },
+    { phase: 'idle' as const, done: { at: 1, copyAt: 1, conversations: { written: 0, existing: 0, noProject: 0 } } },
+  ];
+  const says = { es: [/claves guardadas no van en la copia.*se quedan como están.*escribirlas otra vez/, /volumen entero/], en: [/Saved keys are not in the copy.*stay as they are.*typed again/, /whole volume/] } as const;
+  const root = document.body.appendChild(document.createElement('div'));
+  for (const lang of ['es', 'en'] as const) for (const view of views) for (const onServer of [false, true]) {
+    appState.value = stateOf({ lang });
+    restoreView.value = view;
+    render(h(RestoreBlock, { copies: [], onServer, folder: '/copias' }), root);
+    await settle();
+    assert.match(text(root), says[lang][0], `${lang} ${view.phase}`);
+    assert.equal(says[lang][1].test(text(root)), onServer, `${lang} ${view.phase}`);
+    render(null, root);
+  }
 });

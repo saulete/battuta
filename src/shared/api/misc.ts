@@ -167,7 +167,6 @@ export interface RestoreSummaryView {
   now: { projects: number; sessions: number; routines: number; deliverables: number };
   conversations: { total: number; toWrite: number; existing: number; noProject: number };
   notIncluded: string[];
-  keys: boolean;
 }
 export interface RestoreDoneView { at: number; copyAt: number; conversations: { written: number; existing: number; noProject: number; failed?: number } }
 

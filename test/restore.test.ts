@@ -127,6 +127,16 @@ test('a forged copy is refused whole: a key, a program, a name twice, a name out
       ['a file not in the manifest', async (w) => { await w.buffer('data/a.json', Buffer.from('1')); }, damaged, () => ({ format: 1, battutaVersion: '1.0.0', createdAt: 1, files: [], claude: [], excluded: [], notIncluded: [] })],
       ['a size not the manifest\'s', async (w) => { await w.buffer('data/a.json', Buffer.from('1')); }, damaged, (f) => ({ format: 1, battutaVersion: '1.0.0', createdAt: 1, files: f.map((y) => ({ ...y, size: 2 })), claude: [], excluded: [], notIncluded: [] })],
     ];
+    // The keys file an earlier version put in a copy is left out, but checked like any other.
+    const keys = 'data/secrets.enc.json';
+    cases.push(
+      ['the keys file twice', async (w) => { await w.buffer(keys, Buffer.from('1')); await w.buffer(keys, Buffer.from('1')); }, unsafe],
+      ['the keys file as a folder', async (w) => { await w.buffer(`${keys}/x`, Buffer.from('1')); }, unsafe],
+      ['the keys file\'s lock', async (w) => { await w.buffer(`${keys}.lock`, Buffer.from('1')); }, unsafe],
+      ['the keys file outside its place', async (w) => { await w.buffer('claude/secrets.enc.json', Buffer.from('1')); }, unsafe],
+      ['a keys file not in the manifest', async (w) => { await w.buffer(keys, Buffer.from('1')); }, damaged, () => ({ format: 1, battutaVersion: '1.0.0', createdAt: 1, files: [], claude: [], excluded: [], notIncluded: [] })],
+      ['a keys file not as the manifest says', async (w) => { await w.buffer(keys, Buffer.from('1')); }, damaged, (f) => ({ format: 1, battutaVersion: '1.0.0', createdAt: 1, files: f.map((y) => ({ ...y, sha256: '0'.repeat(64) })), claude: [], excluded: [], notIncluded: [] })],
+    );
     for (const [what, fill, check, manifest] of cases) {
       const file = await forged(x.dir, fill, manifest);
       await assert.rejects(stage(file, join(x.dir, `st-${Math.random().toString(36).slice(2)}`)), check, what);
@@ -242,7 +252,7 @@ function service(o: Partial<RestoreDeps> = {}) {
   let pending: string | null = null;
   let release!: () => void;
   const gate = new Promise<void>((ok) => { release = ok; });
-  const summary = { copyAt: 1, battutaVersion: '1', bytes: 1, brings: { projects: 1, sessions: 1, routines: 0, deliverables: 0, libraryFiles: 0, historyFiles: 0 }, now: { projects: 2, sessions: 3, routines: 0, deliverables: 0 }, conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: [], keys: false };
+  const summary = { copyAt: 1, battutaVersion: '1', bytes: 1, brings: { projects: 1, sessions: 1, routines: 0, deliverables: 0, libraryFiles: 0, historyFiles: 0 }, now: { projects: 2, sessions: 3, routines: 0, deliverables: 0 }, conversations: { total: 0, toWrite: 0, existing: 0, noProject: 0 }, notIncluded: [] };
   const r = new Restore({
     locate: async (name) => (name.startsWith('battuta-') ? `/c/${name}` : null),
     stage: async (_f, pw) => { await gate; if (pw !== 'bien') throw Object.assign(new Error('x'), { code: 'wrong-password' }); return summary; },
