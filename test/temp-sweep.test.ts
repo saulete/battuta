@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chmod, lstat, lutimes, mkdir, readdir, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sweepOldEntries, TEMP_DAYS } from '../src/system/temp-sweep.ts';
+import { removeTree } from '../src/system/python/extract-tree.ts';
 import { opencodeTmpDir } from '../src/core/opencode-launch.ts';
 import { tempDir } from './helpers.ts';
 
@@ -80,6 +81,42 @@ test('a temporary folder that is a link is not swept at all', async (ctx) => {
   } finally { await t.cleanup(); }
 });
 
+test('an old tree with read-only folders, as the Python of the tests leaves it, goes whole; one of today keeps its permissions', async (ctx) => {
+  if (process.platform === 'win32') { ctx.skip('no POSIX bits here'); return; }
+  const t = await tempDir();
+  const out = await tempDir();
+  const tree = async (name: string, days: number): Promise<string> => {
+    const top = join(t.dir, name);
+    const inner = join(top, 'tree', 'python');
+    await mkdir(inner, { recursive: true });
+    await writeFile(join(inner, 'f'), 'x', { mode: 0o400 });
+    await symlink(out.dir, join(inner, 'link'));
+    await lutimes(join(inner, 'link'), new Date(NOW - days * DAY), new Date(NOW - days * DAY));
+    for (const p of [join(inner, 'f'), inner, join(top, 'tree'), top]) await age(p, days);
+    await chmod(inner, 0o500);
+    await chmod(join(top, 'tree'), 0o500);
+    return top;
+  };
+  try {
+    await writeFile(join(out.dir, 'mine'), 'x');
+    await chmod(out.dir, 0o500);
+    await tree('old', 10);
+    const today = await tree('today', 0);
+
+    assert.equal(await sweepOldEntries(t.dir, { now: NOW }), 1);
+
+    assert.deepEqual(await readdir(t.dir), ['today']);
+    assert.equal((await stat(join(today, 'tree'))).mode & 0o777, 0o500, 'what stays is not touched');
+    assert.equal((await stat(out.dir)).mode & 0o777, 0o500, 'nor what a link inside points to');
+    assert.ok(await exists(join(out.dir, 'mine')));
+  } finally {
+    await chmod(out.dir, 0o700);
+    await removeTree(t.dir);
+    await t.cleanup();
+    await out.cleanup();
+  }
+});
+
 test('an entry that cannot be removed does not stop the others, and nothing throws', async (ctx) => {
   // Windows has no POSIX bits, and root removes anything: chmod cannot hold a folder there.
   if (process.platform === 'win32' || process.getuid?.() === 0) { ctx.skip('chmod cannot hold a folder here'); return; }
@@ -90,7 +127,7 @@ test('an entry that cannot be removed does not stop the others, and nothing thro
     await writeFile(join(locked, 'inner', 'f'), 'x');
     await age(join(locked, 'inner', 'f'), 10);
     await age(join(locked, 'inner'), 10);
-    await chmod(join(locked, 'inner'), 0o500);
+    await chmod(join(locked, 'inner'), 0o000);
     await age(locked, 10);
     for (const n of ['a', 'b', 'z']) { await writeFile(join(t.dir, n), 'x'); await age(join(t.dir, n), 10); }
 
