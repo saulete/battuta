@@ -168,7 +168,7 @@ test('a server change waits while a session works, names it, and restarts once i
     // The session stops: the update goes on by itself (once its process is there: it counts as working from the start).
     await until(async () => (s.engine.sessions.length > 0 ? true : null));
     s.engine.sessions[0]!.release();
-    v = await until(async () => { const x = await s.view(); return x.phase === 'restarting' ? x : null; });
+    v = await until(async () => { const x = await s.view(); return x.phase === 'restarting' && s.handed.length ? x : null; });
     assert.equal(f.head(), sha);
     assert.match(await readFile(join(f.checkout, 'node_modules', 'installed.txt'), 'utf8'), /"v": 2/);
     assert.equal(s.handed.length, 1);
@@ -197,7 +197,7 @@ test('«Reiniciar ya» while a session works; «Cancelar» first leaves the chec
     assert.equal(f.head(), before);
     await s.post('/api/self-update/apply', { sha });
     assert.equal((await s.post('/api/self-update/restart-now')).status, 202);
-    await until(async () => (await s.view()).phase === 'restarting');
+    await until(async () => (await s.view()).phase === 'restarting' && s.handed.length > 0);
     assert.equal(f.head(), sha);
     assert.equal(s.handed.length, 1);
   } finally { await s.close(); await f.cleanup(); }
@@ -256,7 +256,7 @@ test('pulled by hand: the page says «sin aplicar» at once, and «Actualizar» 
       { running: started, head: sha, sha, behind: 0, unapplied: 2, restart: true },
     );
     assert.equal((await s.post('/api/self-update/apply', { sha })).status, 202);
-    await until(async () => (await s.view()).phase === 'restarting');
+    await until(async () => (await s.view()).phase === 'restarting' && s.handed.length > 0);
     assert.equal(f.head(), sha);
     assert.equal(JSON.parse(await readFile(join(f.checkout, 'web', 'dist', 'build.stamp'), 'utf8')).commit, sha, 'the page was rebuilt from the checkout');
     const p = s.handed[0]!;
@@ -275,7 +275,7 @@ test('pulled by hand and main moved on: one «Actualizar» brings and applies bo
     const v = (await (await s.post('/api/self-update/check')).json()) as SelfUpdateView;
     assert.deepEqual({ sha: v.target?.sha, behind: v.target?.behind, unapplied: v.target?.unapplied, restart: v.target?.restart }, { sha: tip, behind: 1, unapplied: 1, restart: true });
     assert.equal((await s.post('/api/self-update/apply', { sha: tip })).status, 202);
-    await until(async () => (await s.view()).phase === 'restarting');
+    await until(async () => (await s.view()).phase === 'restarting' && s.handed.length > 0);
     assert.equal(f.head(), tip);
     assert.deepEqual({ from: s.handed[0]!.from, to: s.handed[0]!.to }, { from: started, to: tip });
   } finally { await s.close(); await f.cleanup(); }
@@ -319,7 +319,7 @@ test('started from a commit main dropped: the update goes on, with that commit k
     assert.equal(f.git('rev-parse', await previousRef(f.checkout)), started, 'the running commit is kept');
     const r = await s.post('/api/self-update/apply', { sha });
     assert.equal(r.status, 202);
-    await until(async () => (await s.view()).phase === 'restarting');
+    await until(async () => (await s.view()).phase === 'restarting' && s.handed.length > 0);
     assert.equal(f.head(), sha);
     assert.deepEqual({ from: s.handed[0]!.from, to: s.handed[0]!.to }, { from: started, to: sha });
   } finally { await s.close(); await f.cleanup(); }
