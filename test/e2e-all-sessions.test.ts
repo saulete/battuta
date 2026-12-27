@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findChrome } from './chrome.ts';
 import { browserApp, goTo, openBrowser, signIn } from './browser.ts';
+import { until } from './until.ts';
 
 /**
  * End to end in a real browser, with the real server and the fake engine: «Todas las sesiones» from
@@ -56,8 +57,10 @@ test('all the sessions: open one and come back to the same place, delete one tha
     await page.waitFor(`${row('ocupada')}.textContent.includes('trabajando')`, 'it works');
     await press('ocupada', 'Borrar');
     await yes('¿Borrar ocupada?');
+    // The row leaves the filtered list as soon as the server closes it, while its process may still
+    // be ending before the delete finishes: wait for it to be gone from the server too.
+    await until(async () => (await status('ocupada')) === undefined, 'the working one deleted on the server');
     await page.waitFor(`document.querySelectorAll('.bt-sl-row').length === 2 && location.hash === '#/sessions/all?only=open'`, 'out of the list, which stays');
-    assert.equal(await status('ocupada'), undefined);
     assert.equal((await s.get<{ id: string }[]>('/api/sessions')).some((x) => x.id === busy), false);
     assert.equal(await page.eval<boolean>(`document.activeElement.classList.contains('bt-sl-open')`), true, 'the focus on the row in its place');
 
