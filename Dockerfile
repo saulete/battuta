@@ -1,7 +1,7 @@
 # Battuta on a server (a container with a persistent volume at /data).
 # The base image by its digest (its tag beside it): a rebuild takes the same bytes, and Dependabot
 # proposes the next digest (.github/dependabot.yml).
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 # git and gh for projects; python3, make and g++ to build the terminal (node-pty); ripgrep, procps
 # and lsof for the agents and the worktree sweep; util-linux for setpriv (drop root after preparing
