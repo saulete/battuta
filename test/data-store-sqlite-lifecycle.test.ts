@@ -101,6 +101,20 @@ test('a child that dies before ready fails at once', async () => {
   });
 });
 
+test('a slow starting child is waited for, and a start past its deadline fails', async () => {
+  await withDir(async (dir) => {
+    const childUrl = new URL('./support/store-child-slow.ts', import.meta.url);
+    const slow = new SqliteDataStore({ file: join(dir, 'store.sqlite'), childUrl });
+    try {
+      await slow.open(SPEC);
+    } finally { await slow.close(); }
+    const late = new SqliteDataStore({ file: join(dir, 'store.sqlite'), childUrl, startTimeoutMs: 20 });
+    try {
+      await assert.rejects(late.open(SPEC), (e: unknown) => e instanceof DataStoreError && e.code === 'engine');
+    } finally { await late.close(); }
+  });
+});
+
 test('600 writes with a very short idle do not fail', async () => {
   await withDir(async (dir) => {
     const store = new GuardedDataStore(new SqliteDataStore({ file: join(dir, 'store.sqlite'), idleMs: 20 }));

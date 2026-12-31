@@ -25,11 +25,16 @@ export interface SqliteDataStoreOptions {
   idleMs?: number;
   /** A child that died on its own waits this before the next start; a timeout waits nothing. */
   restartDelayMs?: number;
+  /** How long a child may take to say it is ready (default 30 s). */
+  startTimeoutMs?: number;
   /** Tests: a child module that fails on purpose, and the slow native hooks. */
   childUrl?: URL;
   allowSlowForTests?: boolean;
   now?: () => number;
 }
+
+/** How long a child may take to say it is ready: starting Node on a busy machine can take seconds. */
+const START_TIMEOUT_MS = 30_000;
 
 type Task =
   | { type: 'open'; spec: StoreSpaceSpec }
@@ -43,7 +48,7 @@ type Task =
 type Reply = { type: 'ready' } | { type: 'init-failed'; code: string } | { id: number; ok: boolean; result?: unknown; code?: string; message?: string };
 
 class ChildHost {
-  private readonly o: { url: URL; file: string; readOnly: boolean; timeoutMs: number; idleMs: number; restartDelayMs: number; allowSlow: boolean; now: () => number };
+  private readonly o: { url: URL; file: string; readOnly: boolean; timeoutMs: number; idleMs: number; restartDelayMs: number; startTimeoutMs: number; allowSlow: boolean; now: () => number };
   private child: ChildProcess | null = null;
   private starting: Promise<ChildProcess> | null = null;
   private closing: Promise<void> | null = null;
@@ -58,7 +63,7 @@ class ChildHost {
   private waiting = 0;
   starts = 0;
 
-  constructor(o: { url: URL; file: string; readOnly: boolean; timeoutMs: number; idleMs: number; restartDelayMs: number; allowSlow: boolean; now: () => number }) {
+  constructor(o: { url: URL; file: string; readOnly: boolean; timeoutMs: number; idleMs: number; restartDelayMs: number; startTimeoutMs: number; allowSlow: boolean; now: () => number }) {
     this.o = o;
   }
 
@@ -122,7 +127,7 @@ class ChildHost {
       child.on('exit', () => this.onExit(child));
       child.on('error', () => this.onExit(child));
       const ready = new Promise<void>((resolve, reject) => { this.ready = { resolve, reject }; });
-      const timer = setTimeout(() => { this.ready?.reject(new DataStoreError('engine', 'the store process did not start')); this.ready = null; this.fail(child, 'crash'); }, 5000);
+      const timer = setTimeout(() => { this.ready?.reject(new DataStoreError('engine', 'the store process did not start')); this.ready = null; this.fail(child, 'crash'); }, this.o.startTimeoutMs);
       timer.unref?.();
       try {
         child.send({ type: 'init', file: this.o.file, readOnly: this.o.readOnly, allowSlow: this.o.allowSlow });
@@ -271,18 +276,19 @@ export class SqliteDataStore implements DataStore {
   private readonly reader: ChildHost;
   private readonly snapshots = new Set<ChildHost>();
   private closed = false;
-  private readonly options: Required<Pick<SqliteDataStoreOptions, 'timeoutMs' | 'snapshotTimeoutMs' | 'idleMs' | 'restartDelayMs' | 'allowSlowForTests' | 'now'>> & { childUrl: URL };
+  private readonly options: Required<Pick<SqliteDataStoreOptions, 'timeoutMs' | 'snapshotTimeoutMs' | 'idleMs' | 'restartDelayMs' | 'startTimeoutMs' | 'allowSlowForTests' | 'now'>> & { childUrl: URL };
 
   constructor(o: SqliteDataStoreOptions) {
     this.file = o.file;
     this.options = {
       timeoutMs: o.timeoutMs ?? 5000, snapshotTimeoutMs: o.snapshotTimeoutMs ?? 120_000,
       idleMs: o.idleMs ?? 5 * 60_000, restartDelayMs: o.restartDelayMs ?? 100,
+      startTimeoutMs: o.startTimeoutMs ?? START_TIMEOUT_MS,
       allowSlowForTests: o.allowSlowForTests === true, now: o.now ?? Date.now,
       childUrl: o.childUrl ?? new URL('./data-store-child.ts', import.meta.url),
     };
     mkdirSync(dirname(o.file), { recursive: true, mode: 0o700 });
-    const common = { url: this.options.childUrl, file: o.file, timeoutMs: this.options.timeoutMs, idleMs: this.options.idleMs, restartDelayMs: this.options.restartDelayMs, allowSlow: this.options.allowSlowForTests, now: this.options.now };
+    const common = { url: this.options.childUrl, file: o.file, timeoutMs: this.options.timeoutMs, idleMs: this.options.idleMs, restartDelayMs: this.options.restartDelayMs, startTimeoutMs: this.options.startTimeoutMs, allowSlow: this.options.allowSlowForTests, now: this.options.now };
     this.writer = new ChildHost({ ...common, readOnly: false });
     this.reader = new ChildHost({ ...common, readOnly: true });
   }
@@ -326,7 +332,7 @@ export class SqliteDataStore implements DataStore {
     if (!existsSync(this.file)) return false;
     const host = new ChildHost({
       url: this.options.childUrl, file: this.file, readOnly: false, timeoutMs: this.options.snapshotTimeoutMs,
-      idleMs: 0, restartDelayMs: this.options.restartDelayMs, allowSlow: false, now: this.options.now,
+      idleMs: 0, restartDelayMs: this.options.restartDelayMs, startTimeoutMs: this.options.startTimeoutMs, allowSlow: false, now: this.options.now,
     });
     this.snapshots.add(host);
     try { return await host.request<boolean>({ type: 'snapshot', to }); }
