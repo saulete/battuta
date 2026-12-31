@@ -65,7 +65,7 @@ function resetServer() {
 resetServer();
 
 const { appState, t } = await import('../web/src/store.ts');
-const { catalog, drafts } = await import('../web/src/catalog.ts');
+const { catalog, drafts, flushDraft } = await import('../web/src/catalog.ts');
 const { defaults, setProviders } = await import('../web/src/models.ts');
 const { sessions, projects, chats } = await import('../web/src/sessions.ts');
 const { render, h } = await import('preact');
@@ -111,6 +111,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  // A box that typed text saves its draft on a timer; wait for it so it lands before the next test resets the drafts.
+  await flushDraft('s1');
   await act(async () => {
     render(null, box);
   });

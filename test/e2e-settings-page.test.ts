@@ -116,6 +116,8 @@ test('nothing ready: «Entrar en Claude Code» leads to the key\'s field with a 
   try {
     await signIn(page, s);
     await goTo(page, '#/settings/models');
+    // OpenCode's row loads apart, above the models: wait for it before pressing something below it.
+    await page.waitFor(`!!document.querySelector('#claude-code-switch') && !!document.querySelector('#opencode-switch')`, 'both assistants loaded');
     const label = 'Entrar en Claude Code';
     await page.waitFor(`[...document.querySelectorAll('#st-models button')].some((x) => x.textContent === '${label}')`, 'no assistant ready');
     await page.eval(`[...document.querySelectorAll('#st-models button')].find((x) => x.textContent === '${label}').id = 'press-me'`);
