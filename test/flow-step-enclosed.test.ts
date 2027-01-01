@@ -596,13 +596,16 @@ test('unenclosed with the confirmation: it runs, still without keys, without chi
   const w = await world();
   process.env.BATTUTA_TEST_FAKE_KEY = 'sk-ant-SECRET-ENV';
   try {
-    const run = runner(w, NO_ENCLOSURE, python, { accepted: 'confirmed', limits: { timeoutMs: 1500 } });
+    // The first script ends by itself, so it gets the runner's usual limit: starting Python and
+    // importing on a busy machine can take longer than the short limit the endless loop below needs.
+    const run = runner(w, NO_ENCLOSURE, python, { accepted: 'confirmed' });
     const found = salida(await run(request(w, leave('found["env"] = " ".join(sorted(os.environ))\nfound["secret"] = str("SECRET" in json.dumps(dict(os.environ)))\nimport subprocess\ntried("child", lambda: subprocess.Popen(["/bin/sleep", "30"]))\nprint("a line of a customer\'s invoice")\nfound["log"] = oct(os.stat(os.getcwd() + ".log").st_mode & 0o777)\nfound["folder"] = oct(os.stat(os.getcwd()).st_mode & 0o777)'))));
     assert.equal(found.secret, 'False');
     // What it prints is customers' data too: its log, beside its folder in the temporary folder, is only Battuta's user's.
     if (process.platform !== 'win32') assert.deepEqual([found.folder, found.log], ['0o700', '0o600']);
     if (process.platform !== 'win32') assert.match(found.child!, /^denied/, 'the limit on processes keeps children out');
-    const slow = await run(request(w, 'while True:\n    pass\n'));
+    const limited = runner(w, NO_ENCLOSURE, python, { accepted: 'confirmed', limits: { timeoutMs: 1500 } });
+    const slow = await limited(request(w, 'while True:\n    pass\n'));
     assert.match((slow as { error: string }).error, /^timeout:/);
   } finally { delete process.env.BATTUTA_TEST_FAKE_KEY; await w.cleanup(); }
 });

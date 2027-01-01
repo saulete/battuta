@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { startImapServer } from './support/imap-server.ts';
 import { SqliteDataStore } from '../src/system/data-store-sqlite.ts';
 import { guardDataStore } from '../src/core/data-store.ts';
-import { STORE_BATCH_OPS_MAX } from '../src/shared/data-store.ts';
+import { STORE_BATCH_OPS_MAX, STORE_BATCH_ROWS_MAX, STORE_INSERT_ROWS_MAX, type StoreOp } from '../src/shared/data-store.ts';
+import { MAIL_MARKS_SPACE, MAIL_MESSAGES_SPACE, MAIL_STATE_SPACE } from '../src/core/mail/store/specs.ts';
+import { markOf, messageIdOf, recordOf, stateIdOf } from '../src/core/mail/store/rows.ts';
 import { MailAccounts } from '../src/core/mail/accounts.ts';
 import { MailBodies } from '../src/core/mail/bodies.ts';
 import { MailDrafts } from '../src/core/mail/drafts.ts';
@@ -404,6 +406,8 @@ test('with the default caps, fifty folders of a thousand rows keep their bodies 
   const s = await setup({ bodyDays: 30 });
   try {
     const body = 'x'.repeat(4_000);
+    const ctx = { person: { id: 'p1', name: 'Ana' }, actor: { kind: 'app' as const, id: 'mail' } };
+    const states: StoreOp[] = [];
     let rows = 0;
     for (let folder = 0; folder < 50; folder++) {
       const name = folder === 0 ? 'INBOX' : `Carpeta ${folder}`;
@@ -420,12 +424,26 @@ test('with the default caps, fifty folders of a thousand rows keep their bodies 
         };
       });
       // The pass keeps the newest 1.000 and the body only of the last 30 days: this is that shape.
-      for (let at = 0; at < batch.length; at += MAIL_BATCH_MESSAGES) {
-        await s.store.writeBatch(s.account.id, name, batch.slice(at, at + MAIL_BATCH_MESSAGES), {
-          uidValidity: 1, lastUid: 1_000, baselineAt: 1, lastSyncAt: 1,
-        });
-        rows += Math.min(MAIL_BATCH_MESSAGES, batch.length - at);
+      // The same message rows, marks and folder state writeBatch saves, written in the insert and
+      // batch sizes the store takes at once: one writeBatch per 49 messages is a thousand
+      // transactions for fifty folders, too slow for one test on a busy machine.
+      const messages = batch.map((m) => recordOf(m, false));
+      const marks = batch.map((m) => markOf(m, messageIdOf(m)));
+      assert.ok(messages.length + marks.length <= STORE_BATCH_ROWS_MAX, 'one folder fits in one store batch');
+      const ops: StoreOp[] = [];
+      for (let at = 0; at < messages.length; at += STORE_INSERT_ROWS_MAX) {
+        ops.push({ op: 'insert', space: MAIL_MESSAGES_SPACE, records: messages.slice(at, at + STORE_INSERT_ROWS_MAX) });
+        ops.push({ op: 'insert', space: MAIL_MARKS_SPACE, records: marks.slice(at, at + STORE_INSERT_ROWS_MAX) });
       }
+      await s.dataStore.batch(ctx, ops);
+      states.push({ op: 'insert', space: MAIL_STATE_SPACE, records: [{
+        id: stateIdOf(s.account.id, name), scope: { kind: 'all' },
+        data: { account: s.account.id, folder: name, uidValidity: 1, lastUid: 1_000, backfillBelow: 0, baselineAt: 1, lastSyncAt: 1 },
+      }] });
+      rows += batch.length;
+    }
+    for (let at = 0; at < states.length; at += STORE_BATCH_OPS_MAX) {
+      await s.dataStore.batch(ctx, states.slice(at, at + STORE_BATCH_OPS_MAX));
     }
     assert.equal(rows, 50_000);
     assert.equal(await s.store.count(s.account.id), 50_000, 'a thousand per folder, no more');
