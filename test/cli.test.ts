@@ -137,7 +137,7 @@ test('a second start while another Battuta is starting waits for it, never takes
   }
 });
 
-test('wait-free: free at once, holds and releases; SIGTERM with BATTUTA_DRAIN_SECONDS and nothing working stops at once', { skip: noSignals() }, async () => {
+test('wait-free: free at once, holds and releases', { skip: noSignals() }, async () => {
   const { dir, cleanup } = await tempDir();
   const home = join(dir, 'home');
   await mkdir(home, { recursive: true });
@@ -166,7 +166,26 @@ test('wait-free: free at once, holds and releases; SIGTERM with BATTUTA_DRAIN_SE
     assert.equal((await work()).heldUntil, null);
     const free = await cli(['wait-free', '--timeout', '10s', '--quiet-for', '0'], env);
     assert.equal(free.out.trim().split('\n').at(-1), 'BATTUTA-FREE');
+  } finally {
+    const exited = exitOf(server);
+    server.kill('SIGKILL');
+    await exited;
+    await cleanup();
+  }
+});
 
+test('wait-free: SIGTERM with BATTUTA_DRAIN_SECONDS and nothing working stops at once', { skip: noSignals() }, async () => {
+  const { dir, cleanup } = await tempDir();
+  const home = join(dir, 'home');
+  await mkdir(home, { recursive: true });
+  await writeFile(join(home, 'settings.json'), JSON.stringify({ version: 1, language: 'en' }));
+  const env = { ...process.env, BATTUTA_HOME: home, CLAUDE_CONFIG_DIR: join(dir, 'claude'), BATTUTA_NO_BROWSER: '1', BATTUTA_DRAIN_SECONDS: '600', BATTUTA_PORT: '0', ...LOCAL_ONLY };
+  const server = spawn(process.execPath, ['src/main.ts', 'start', '--background'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  server.stdout.on('data', (d) => { out += d; });
+  server.stderr.on('data', (d) => { out += d; });
+  try {
+    await started(server, () => out);
     // Held, then the deploy's SIGTERM: nothing works, so it stops at once.
     assert.equal((await cli(['wait-free', '--timeout', '10s', '--quiet-for', '0', '--hold', '10m'], env)).code, 0);
     const exited = exitOf(server);
@@ -306,14 +325,15 @@ test('--help, -h and help print the usage and exit 0; a command that does not ex
   await mkdir(home, { recursive: true });
   const env = { ...process.env, ...LOCAL_ONLY, BATTUTA_HOME: home, HOME: dir, LANG: 'en_US.UTF-8' };
   try {
-    for (const args of [['--help'], ['-h'], ['help'], ['autostart', '--help'], ['autostart', '-h'], ['autostart', 'help']]) {
-      const r = await cli(args, env);
-      assert.equal(r.code, 0, `${args.join(' ')}: ${r.out}`);
-      assert.match(r.out, /Usage: battuta start/, args.join(' '));
-    }
-    for (const args of [['nope'], ['autostart', 'nope']]) {
-      const r = await cli(args, env);
-      assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}`);
+    // Each call starts a fresh process, and starting one on a busy machine can take seconds: run
+    // the independent calls at once, each one waited for by its own exit.
+    const cases: Array<{ args: string[]; code: number }> = [
+      ...['--help', '-h', 'help', 'autostart --help', 'autostart -h', 'autostart help'].map((s) => ({ args: s.split(' '), code: 0 })),
+      ...['nope', 'autostart nope'].map((s) => ({ args: s.split(' '), code: 2 })),
+    ];
+    const results = await Promise.all(cases.map(async ({ args, code }) => ({ args, code, r: await cli(args, env) })));
+    for (const { args, code, r } of results) {
+      assert.equal(r.code, code, `${args.join(' ')}: ${r.out}`);
       assert.match(r.out, /Usage: battuta start/, args.join(' '));
     }
   } finally { await cleanup(); }
